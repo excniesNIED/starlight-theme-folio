@@ -12,7 +12,12 @@
     "types": ["node"]
   },
   "include": [
+    ".astro/types.d.ts",
     "scripts/starlight-env.d.ts",
+    "astro.config.mjs",
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "src/**/*.astro",
     "packages/starlight-theme-folio/**/*.ts",
     "packages/starlight-theme-folio/**/*.d.ts",
     "packages/starlight-theme-folio/**/*.astro"
