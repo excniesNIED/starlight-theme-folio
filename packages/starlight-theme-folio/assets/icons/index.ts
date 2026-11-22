@@ -1,3 +1,15 @@
+import aiClaude from "./ai-claude.svg?url";
+import aiClaudecode from "./ai-claudecode.svg?url";
+import aiCodex from "./ai-codex.svg?url";
+import aiCursor from "./ai-cursor.svg?url";
+import aiDeepseek from "./ai-deepseek.svg?url";
+import aiDevin from "./ai-devin.svg?url";
+import aiGithubcopilot from "./ai-githubcopilot.svg?url";
+import aiGrok from "./ai-grok.svg?url";
+import aiMcp from "./ai-mcp.svg?url";
+import aiOpenai from "./ai-openai.svg?url";
+import aiOpencode from "./ai-opencode.svg?url";
+import aiQoder from "./ai-qoder.svg?url";
 import alertTriangle from "./alert-triangle.svg?url";
 import answerCircle from "./answer-circle.svg?url";
 import answerMinus from "./answer-minus.svg?url";
@@ -24,6 +36,7 @@ import github from "./github.svg?url";
 import home from "./home.svg?url";
 import info from "./info.svg?url";
 import keyboard from "./keyboard.svg?url";
+import languages from "./languages.svg?url";
 import list from "./list.svg?url";
 import mail from "./mail.svg?url";
 import menu from "./menu.svg?url";
@@ -44,6 +57,18 @@ import tag from "./tag.svg?url";
 import user from "./user.svg?url";
 
 export const folioIcons = {
+  "ai-claude": aiClaude,
+  "ai-claudecode": aiClaudecode,
+  "ai-codex": aiCodex,
+  "ai-cursor": aiCursor,
+  "ai-deepseek": aiDeepseek,
+  "ai-devin": aiDevin,
+  "ai-githubcopilot": aiGithubcopilot,
+  "ai-grok": aiGrok,
+  "ai-mcp": aiMcp,
+  "ai-openai": aiOpenai,
+  "ai-opencode": aiOpencode,
+  "ai-qoder": aiQoder,
   "alert-triangle": alertTriangle,
   "answer-circle": answerCircle,
   "answer-minus": answerMinus,
@@ -70,6 +95,7 @@ export const folioIcons = {
   home,
   info,
   keyboard,
+  languages,
   list,
   mail,
   menu,

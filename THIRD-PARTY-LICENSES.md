@@ -11,6 +11,7 @@
 | LXGW Neo ZhiSong (霞鹜新致宋) | [lxgw/LxgwNeoZhiSong](https://github.com/lxgw/LxgwNeoZhiSong) | IPA Font License 1.0 | Optional (site-provided subset) | Ship full IPA 1.0 text; subsetting counts as a modification and must be stated while keeping IPA 1.0 terms |
 | LXGW WenKai (霞鹜文楷) | [lxgw/LxgwWenKai](https://github.com/lxgw/LxgwWenKai) | SIL OFL 1.1 (with RFN web-subset addendum) | Optional (site-provided subset) | Ship `OFL.txt`; Reserved Font Name permitted only for web subsetting/format conversion, not desktop redistribution |
 | UI SVG icons | [Lucide Icons](https://github.com/lucide-icons/lucide) | ISC | Yes (`assets/icons/*.svg`) | Retain copyright and ISC notice |
+| AI brand SVG icons | [LobeHub Icons](https://github.com/lobehub/lobe-icons) (`@lobehub/icons`) | MIT | Yes (`assets/icons/ai-*.svg`) | Retain copyright and MIT notice; brand trademarks belong to their respective owners |
 | FileTree seti file icons | [jesseweed/seti-ui](https://github.com/jesseweed/seti-ui) via Starlight | MIT | Yes (`components/kit/file-tree-icons.js`) | Retain copyright and MIT notice |
 | Expressive Code plugins | [expressive-code/expressive-code](https://github.com/expressive-code/expressive-code) | MIT | Dependency | Standard MIT dependency attribution |
 
@@ -88,3 +89,9 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
+
+### 6. LobeHub Icons (MIT)
+
+Upstream: <https://github.com/lobehub/lobe-icons> (`@lobehub/icons`).
+
+Monochrome `currentColor` AI provider and protocol icons (`assets/icons/ai-*.svg`) are distributed under the MIT License; product names and brand marks remain the property of their respective trademark holders.
