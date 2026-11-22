@@ -1,0 +1,51 @@
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import type { ResolvedFolioOptions } from "../options.js";
+import { remarkIncludes } from "./remark-includes.js";
+import { remarkMarker } from "./remark-marker.js";
+import { remarkAbbreviations } from "./remark-abbreviations.js";
+import { remarkMermaid } from "./remark-mermaid.js";
+import { rehypeImageZoom } from "./rehype-image-zoom.js";
+import { rehypeImageAttrs } from "./rehype-image-attrs.js";
+import { rehypeFigureMath } from "./rehype-figure-math.js";
+
+export {
+  remarkIncludes,
+  remarkMarker,
+  remarkAbbreviations,
+  remarkMermaid,
+  rehypeImageZoom,
+  rehypeImageAttrs,
+  rehypeFigureMath,
+};
+
+export interface FolioMarkdownPluginSet {
+  remarkPlugins: unknown[];
+  rehypePlugins: unknown[];
+}
+
+/**
+ * Builds the remark and rehype plugin arrays according to Folio's `markdown` and `perf` options.
+ */
+export function createFolioMarkdownPlugins(
+  options: Pick<ResolvedFolioOptions, "markdown" | "perf">,
+  rootDir?: string
+): FolioMarkdownPluginSet {
+  const remarkPlugins: unknown[] = [];
+  const rehypePlugins: unknown[] = [];
+
+  if (options.markdown.includes) remarkPlugins.push([remarkIncludes, { rootDir }]);
+  if (options.markdown.mermaid) remarkPlugins.push(remarkMermaid);
+  if (options.markdown.marker) remarkPlugins.push(remarkMarker);
+  if (options.markdown.abbreviations) remarkPlugins.push(remarkAbbreviations);
+  remarkPlugins.push(remarkMath);
+
+  if (options.markdown.figureMath) {
+    rehypePlugins.push([rehypeFigureMath, { katexOutput: options.perf.katexOutput }]);
+  }
+  rehypePlugins.push([rehypeKatex, { strict: false, output: options.perf.katexOutput }]);
+  if (options.perf.imageAttrs) rehypePlugins.push(rehypeImageAttrs);
+  if (options.markdown.imageZoom) rehypePlugins.push(rehypeImageZoom);
+
+  return { remarkPlugins, rehypePlugins };
+}
