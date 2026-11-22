@@ -69,7 +69,7 @@ A plugin cannot modify the content collection schema, so `./schema` must be wire
 14. **Multi-level categories**: the tree, category pages, and the sidebar must share one source; never keep copies, and never hardcode names or routes.
 15. **Content gates**: Chinese typography and answer leaks need machine checks rather than review alone; scripts live in `scripts/`.
 
-## 6. Build enhancements (new, all behind config switches)
+## 6. Build and large-document optimisation (new, all behind config switches)
 
 Three parts of BrushUp's build pipeline are generic and content-independent, so they ship with the theme but stay **off by default**. Option shapes are in [`reference/options.en.md`](reference/options.en.md#build-enhancements).
 
@@ -93,6 +93,23 @@ Three parts of BrushUp's build pipeline are generic and content-independent, so 
 - `cleanupIds` must stay off (it breaks `aria-labelledby`) and so must `removeDesc` (captions may live in `<desc>`); `<script>` / `<style>` literals and KaTeX output are skipped.
 - Switch: `build.optimizeSvg` (default `false`); depends on the `svgo` devDependency.
 - Acceptance: pixel-compare two large illustrations before and after; the maximum channel difference must be at most 1.
+
+### 6.4 Large documents (runtime and styles)
+
+- **Prose selector patch**: replace three near-O(n²) Starlight selectors with tag selectors; `perf.prosePatch` defaults to `'warn'`, and only `apply` rewrites the CSS; a mismatch warns and skips.
+- **Off-screen rendering**: answer blocks, block math, tables, quotes, code blocks, and top-level paragraph lists use `content-visibility: auto` plus `contain-intrinsic-size`; screen only, disabled in print.
+- **DOM size**: `headingLinks: false`; icons externalised through `?url`; `transition:animate="initial"`.
+- **No runtime reflow**: TOC offset cache with rAF binary search; batched answer toggling through rAF; first-screen geometry deferred to rAF.
+- **KaTeX**: `perf.katexOutput` defaults to `html`, dropping the MathML copy per formula.
+
+### 6.5 Acceptance baseline
+
+| Metric | Target |
+| --- | --- |
+| Long-document scroll frame | ≤ 60 ms (58k-node page) |
+| Inline transition CSS | ≤ 0.2 MB |
+| Formula page size | brotli −28% |
+| Print completeness | No missing blocks in a long export |
 
 ## 7. Categories and search
 

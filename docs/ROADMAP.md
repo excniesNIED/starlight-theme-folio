@@ -69,7 +69,7 @@
 14. **多级分类**：树、分类页、sidebar 三处必须同源，禁止各写一份；分类名与路由不得写死。
 15. **内容门禁**：中文排版与答案泄漏必须机器检查，不能只靠审阅；脚本见 `scripts/`。
 
-## 6. 构建增强（新增，全部配置开关）
+## 6. 构建与超大文档优化（新增，全部配置开关）
 
 BrushUp 的构建链里与主题通用、且与内容无关的三块，随包提供但**默认关闭**。开关形状见 [`reference/options.md`](reference/options.md#构建增强)。
 
@@ -93,6 +93,23 @@ BrushUp 的构建链里与主题通用、且与内容无关的三块，随包提
 - 必须关闭 `cleanupIds`（会断 `aria-labelledby` 引用）与 `removeDesc`（图注可能在 `<desc>` 内）；`<script>` / `<style>` 字面量、KaTeX 公式图形不参与。
 - 开关 `build.optimizeSvg`（默认 `false`）；依赖 devDependency `svgo`。
 - 验收：优化前后两张大图逐像素比对，最大通道差 ≤ 1。
+
+### 6.4 超大文档（运行时与样式）
+
+- **正文选择器补丁**：Starlight 三条近 O(n²) 规则换标签选择器；`perf.prosePatch` 默认 `'warn'`，显式 `apply` 才改 CSS，上游不匹配告警跳过。
+- **屏外渲染**：答案块、块级公式、表格、引用、代码块、顶层段落列表用 `content-visibility: auto` + `contain-intrinsic-size`；仅 screen，print 关闭。
+- **DOM 体积**：`headingLinks: false`；图标外置 `?url`；`transition:animate="initial"`。
+- **运行时不重排**：TOC 偏移缓存 + rAF 二分；答案批量开关 rAF 合批；首屏几何测量延后到 rAF。
+- **KaTeX**：`perf.katexOutput` 默认 `html`，去掉每公式 MathML 副本。
+
+### 6.5 验收基线
+
+| 指标 | 目标 |
+| --- | --- |
+| 长文滚动帧 | ≤ 60 ms（58k 节点页） |
+| 内联过渡 CSS | ≤ 0.2 MB |
+| 公式页体积 | brotli −28% |
+| 打印完整性 | 长文导出无漏块 |
 
 ## 7. 分类与搜索
 
