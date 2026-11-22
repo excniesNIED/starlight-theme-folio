@@ -6,6 +6,8 @@
  * Markdown remark/rehype extensions, Expressive Code defaults, and build helpers.
  */
 
+import fs from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 import type { StarlightPlugin } from "@astrojs/starlight/types";
@@ -111,6 +113,14 @@ function routeEntrypoint(relativePath: string): string {
   return fileURLToPath(new URL(relativePath, import.meta.url));
 }
 
+function hasStaticOrPageFile(rootDir: string, srcDir: string, filename: string): boolean {
+  const pubPath = path.join(rootDir, "public", filename);
+  if (fs.existsSync(pubPath)) return true;
+  const pagesDir = path.join(srcDir, "pages");
+  const candidates = [filename, `${filename}.ts`, `${filename}.js`, `${filename}.mjs`];
+  return candidates.some(name => fs.existsSync(path.join(pagesDir, name)));
+}
+
 function createFolioAstroIntegration(
   options: ResolvedFolioOptions,
   locales: Record<string, unknown> | undefined
@@ -209,6 +219,25 @@ function createFolioAstroIntegration(
               entrypoint: routeEntrypoint("./routes/categories-branch.astro"),
             });
           }
+        }
+
+        const rootDirPath = fileURLToPath(config.root);
+        const srcDirPath = fileURLToPath(config.srcDir);
+
+        // Static /robots.txt route (skipped gracefully if the site already defines one)
+        if (options.seo.robots && !hasStaticOrPageFile(rootDirPath, srcDirPath, "robots.txt")) {
+          injectRoute({
+            pattern: "/robots.txt",
+            entrypoint: routeEntrypoint("./routes/robots.txt.ts"),
+          });
+        }
+
+        // Static /rss.xml feed (skipped gracefully if the site already defines one)
+        if (options.seo.rss && !hasStaticOrPageFile(rootDirPath, srcDirPath, "rss.xml")) {
+          injectRoute({
+            pattern: "/rss.xml",
+            entrypoint: routeEntrypoint("./routes/rss.xml.ts"),
+          });
         }
 
         const existingInlineLimit = config.vite?.build?.assetsInlineLimit;
