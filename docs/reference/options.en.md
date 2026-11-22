@@ -19,6 +19,7 @@ English | [中文](options.md)
 | `langPref` | `boolean` | `false` | settled | Redirect by explicit user choice |
 | `markdown` | `object` | all on | settled | Switches for the four Markdown plugins |
 | `build` | `object` | all off | planned | Build enhancements, see below |
+| `perf` | `object` | see below | planned | Large-document optimisations |
 
 ## Appearance
 
@@ -112,3 +113,16 @@ folio({
 | `optimizeSvg` | `boolean` | `false` | Runs SVGO over inline content SVGs after build |
 
 `og` needs `satori`, `sharp`, and `@resvg/resvg-js`; `optimizeSvg` needs `svgo`. Missing packages produce a readable error and skip that step without blocking the rest of the build.
+
+## Large documents
+
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `prosePatch` | `'off' \| 'warn' \| 'apply'` | `'warn'` | Replace three Starlight prose selectors; only `apply` rewrites CSS |
+| `contentVisibility` | `boolean` | `true` | `content-visibility` for off-screen blocks, screen only |
+| `headingLinks` | `boolean` | `false` | Heading anchor SVGs |
+| `katexOutput` | `'html' \| 'htmlAndMathml'` | `'html'` | Formula output layer |
+| `imageAttrs` | `boolean` | `true` | Injects `decoding` and `loading` |
+
+- No site data is read and no threshold is hardcoded; every key can be disabled on its own.
+- A selector mismatch only warns and skips; it never blocks the build.

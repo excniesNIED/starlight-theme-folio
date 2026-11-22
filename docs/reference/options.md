@@ -19,6 +19,7 @@
 | `langPref` | `boolean` | `false` | 已定 | 按用户显式选择重定向 |
 | `markdown` | `object` | 全开 | 已定 | 四个 Markdown 插件开关 |
 | `build` | `object` | 全关 | 计划 | 构建增强，见下节 |
+| `perf` | `object` | 见下 | 计划 | 超大文档优化开关 |
 
 ## 外观
 
@@ -112,3 +113,16 @@ folio({
 | `optimizeSvg` | `boolean` | `false` | 构建后对正文内联 SVG 跑 SVGO |
 
 `og` 需要 `satori`、`sharp`、`@resvg/resvg-js`；`optimizeSvg` 需要 `svgo`。未安装时给出可读报错并跳过，不阻断其余构建。
+
+## 超大文档
+
+| 键 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `prosePatch` | `'off' \| 'warn' \| 'apply'` | `'warn'` | 替换 Starlight 三条正文选择器；`apply` 才改 CSS |
+| `contentVisibility` | `boolean` | `true` | 屏外块启用 `content-visibility`，仅 screen |
+| `headingLinks` | `boolean` | `false` | 标题锚点 SVG |
+| `katexOutput` | `'html' \| 'htmlAndMathml'` | `'html'` | 公式输出层 |
+| `imageAttrs` | `boolean` | `true` | 注入 `decoding` 与 `loading` |
+
+- 不读站点数据、不写死阈值；每项可单独关闭。
+- 上游选择器不匹配时只告警并跳过，不阻断构建。
