@@ -15,7 +15,11 @@ const SKIP_DIRS = new Set(["node_modules", "dist", ".astro", "temp", ".git", "as
 const ZH = /[\u4e00-\u9fff]/;
 const HITS = [
   { re: /[\u4e00-\u9fff]["']|["'][\u4e00-\u9fff]/g, rule: "半角引号", fix: "改用全角 “ ” ‘ ’" },
-  { re: /[\u4e00-\u9fff][,;:?!]|[,;:?!][\u4e00-\u9fff]/g, rule: "半角标点", fix: "改用全角 ，；：？！" },
+  {
+    re: /[\u4e00-\u9fff][,;:?!]|[,;:?!][\u4e00-\u9fff]/g,
+    rule: "半角标点",
+    fix: "改用全角 ，；：？！",
+  },
 ];
 
 function collect(root = ROOT, out = []) {
