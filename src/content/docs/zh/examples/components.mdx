@@ -1,6 +1,6 @@
 ---
 title: 组件库
-description: Starlight Folio 零框架 MDX 组件库的在线交互展示。
+description: Starlight Folio 全部 20 个零框架 MDX 组件的在线交互展示。
 tags: [组件, kit]
 printable: true
 ---
@@ -9,35 +9,57 @@ import {
   Accordion,
   AccordionItem,
   Badge,
+  BilibiliCard,
+  BilibiliVideo,
+  CodeBlock,
   EncryptedContent,
   FileTree,
+  GitHubCard,
+  Icon,
+  Kbd,
+  LinkCard,
+  McpExample,
   Preview,
   PropsTable,
   Steps,
   TabItem,
   Tabs,
   Timeline,
+  YouTubeVideo,
 } from "starlight-theme-folio/kit";
 
-## 徽标与预览框
+## 徽标、图标与预览框（`Badge` / `Icon` / `Preview`）
 
-<Preview title="状态徽标">
+`Preview` 同时支持默认 `<slot />` 子组件与构建器 `html` 字符串两种用法：
+
+<Preview title="状态徽标与内联图标">
   <Badge text="默认" />{" "}
   <Badge text="说明" variant="note" />{" "}
   <Badge text="提示" variant="tip" />{" "}
   <Badge text="注意" variant="caution" />{" "}
   <Badge text="警告" variant="danger" />{" "}
-  <Badge text="成功" variant="success" />
+  <Badge text="成功" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
 </Preview>
 
-## 同步标签页
+<Preview
+  label="HTML 字符串预览容器"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">通过 <code>html</code> 属性渲染的预览内容。</div>'
+/>
+
+## 键盘快捷键（`Kbd`）
+
+按 <Kbd keys="Ctrl+K" /> 跳转搜索，macOS 上按 <Kbd keys="Cmd+Shift+P" platform="mac" />，或使用数组形式 <Kbd keys={["Ctrl", "Shift", "K"]} />。
+
+## 同步标签页（`Tabs` / `TabItem`）
 
 <Tabs syncKey="demo-pkg-zh">
   <TabItem label="Bun">执行 `bun install` 与 `bun run dev`。</TabItem>
-  <TabItem label="pnpm">执行 `pnpm install` 与 `pnpm dev`。</TabItem>
+  <TabItem label="pnpm" icon="approve-check">执行 `pnpm install` 与 `pnpm dev`。</TabItem>
 </Tabs>
 
-## 步骤条
+## 步骤条与链接卡片（`Steps` / `LinkCard`）
 
 <Steps>
 1. 安装 `starlight-theme-folio`。
@@ -45,7 +67,13 @@ import {
 3. 在 `src/content.config.ts` 中通过 `folioSchema` 扩展 `docsSchema`。
 </Steps>
 
-## 文件树
+<LinkCard
+  title="Starlight 官方文档"
+  href="https://starlight.astro.build/"
+  description="了解 Astro Starlight 的路由、国际化与组件覆写机制。"
+/>
+
+## 文件树（`FileTree`）
 
 <FileTree>
 - astro.config.mjs
@@ -56,28 +84,62 @@ import {
       - index.mdx
 </FileTree>
 
-## 折叠手风琴
+## 折叠手风琴（`Accordion` / `AccordionItem`）
 
 <Accordion>
   <AccordionItem title="组件库是否依赖 React 或 Vue？">
     不依赖。全部 20 个组件均编译为静态 Astro HTML 与轻量原生脚本。
   </AccordionItem>
-  <AccordionItem title="打印导出时组件样式是否兼容？">
+  <AccordionItem title="打印导出时组件样式是否兼容？" open>
     兼容。打印壳强制展开内容并保护卡片避免在分页处被拦腰截断。
   </AccordionItem>
 </Accordion>
 
-## 时间线
+## 时间线（`Timeline`）
 
 <Timeline
+  label="Folio 演进阶段"
   items={[
     { year: "阶段 1", title: "配色与字体", description: "四档纸墨配色与独立中西文字体栈。" },
     { year: "阶段 2", title: "框架与目录", description: "滚动零回流 BlockToc 与移动端顶栏目录胶囊。" },
-    { year: "阶段 3", title: "打印与构建", description: "独立白纸打印壳与长文选择器优化补丁。" },
+    { year: "阶段 3", title: "SEO 与 GEO", description: "JSON-LD、原始 Markdown、llms.txt 与 MCP 指南。" },
+    { year: "阶段 4", title: "打印与构建", description: "独立白纸打印壳与长文选择器优化补丁。" },
   ]}
 />
 
-## 属性表
+## 带框架代码块（`CodeBlock`）
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  scopedStyleStrategy: "where",\n});`}
+/>
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+  ]}
+/>
+
+## 媒体与仓库卡片（`GitHubCard` / `BilibiliCard` / `BilibiliVideo` / `YouTubeVideo`）
+
+半宽双列（`layout="half"`）：
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+
+通栏（`layout="full"`）与默认居中（`layout="center"`）：
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
+<GitHubCard owner="vercel" repo="ai" />
+
+零首屏请求视频占位播放器（点击时再加载 iframe）：
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili 视频占位播放器示例" />
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube 无 Cookie 占位播放器示例" />
+
+## 属性表（`PropsTable`）
 
 <PropsTable
   labels={{ prop: "参数", type: "类型", default: "默认值" }}
@@ -85,13 +147,30 @@ import {
     accents: { type: "FolioAccent[]", default: '["gray","green","cream","dark"]', description: "启用的主题配色列表。" },
     answers: { type: "boolean", default: "false", description: "启用折叠答案顶栏开关与文末汇总。" },
     print: { type: "boolean", default: "false", description: "注入独立 /print/[...slug] 打印壳路由。" },
+    "geo.rawMarkdown": { type: "boolean", default: "false", description: "开启 /raw/[...id].md 与 PageTitle 问问 AI 分裂菜单。" },
   }}
 />
 
-## 加密内容块
+## 加密内容块（`EncryptedContent`）
 
 输入演示密码 `folio` 即可在浏览器本地解密下方受保护内容：
 
 <EncryptedContent password="folio" scope="demo-components-zh">
   <p>已通过浏览器原生 Web Crypto AES-256-GCM 与 PBKDF2-SHA-256 完成本地解锁。</p>
 </EncryptedContent>
+
+## MCP 对话卡片（`McpExample`）
+
+<McpExample
+  badge="示例"
+  title="在 Agent 中探索"
+  brand="Starlight Folio"
+  intro="接入站点 MCP 端点后，直接在对话中检索文档与组件用法。"
+  prompts={[
+    "如何启用独立的中西文 WOFF2 字体切换？",
+    "展示折叠答案与独立打印路由的配置方式。",
+    "四档纸墨配色由哪些 CSS 令牌控制？",
+  ]}
+  copyLabel="复制提示词"
+  copiedLabel="已复制"
+/>
