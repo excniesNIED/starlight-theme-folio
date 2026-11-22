@@ -1,0 +1,124 @@
+---
+/**
+ * RelatedPosts — build-time related pages recommendation grid.
+ *
+ * Ranks sibling and tag-overlapping pages in the same locale, excluding drafts,
+ * unlisted pages, splash pages, and password-protected entries.
+ */
+import { getCollection } from "astro:content";
+import { folioT } from "../i18n/index.js";
+
+interface DocData {
+  title?: string;
+  description?: string;
+  tags?: string[];
+  draft?: boolean;
+  unlisted?: boolean;
+  contentPassword?: string;
+  template?: string;
+  pubDatetime?: Date;
+}
+
+const route = Astro.locals.starlightRoute as {
+  locale?: string;
+  entry?: {
+    id: string;
+    data: DocData;
+  };
+};
+
+const current = route?.entry;
+const locale = route?.locale;
+
+function matchesLocale(id: string, activeLocale: string | undefined): boolean {
+  if (activeLocale) {
+    return id === activeLocale || id.startsWith(`${activeLocale}/`);
+  }
+  // Root locale: skip ids that start with another 2-letter locale prefix only if current doesn't
+  return !/^[a-z]{2}(?:-[a-z]{2})?\//i.test(id);
+}
+
+function docHref(id: string): string {
+  const clean = id.replace(/^\/+|\/+$/g, "");
+  if (!clean || clean === "index") return "/";
+  if (clean.endsWith("/index")) return `/${clean.slice(0, -"/index".length)}/`;
+  return `/${clean}/`;
+}
+
+let related: { href: string; title: string; description?: string }[] = [];
+
+if (current && current.data.template !== "splash") {
+  const currentTags = new Set((current.data.tags ?? []).map(t => t.toLowerCase()));
+  const currentSegments = current.id.split("/").slice(0, -1);
+
+  const all = await getCollection("docs");
+  const scored = all
+    .filter(item => {
+      const data = item.data as DocData;
+      return (
+        item.id !== current.id &&
+        matchesLocale(item.id, locale) &&
+        data.draft !== true &&
+        data.unlisted !== true &&
+        data.template !== "splash" &&
+        !data.contentPassword &&
+        Boolean(data.title)
+      );
+    })
+    .map(item => {
+      const data = item.data as DocData;
+      const itemTags = (data.tags ?? []).map(t => t.toLowerCase());
+      let tagOverlap = 0;
+      for (const tag of itemTags) {
+        if (currentTags.has(tag)) tagOverlap += 1;
+      }
+
+      const itemSegments = item.id.split("/").slice(0, -1);
+      let sharedPrefix = 0;
+      for (let i = 0; i < Math.min(currentSegments.length, itemSegments.length); i++) {
+        if (currentSegments[i] === itemSegments[i]) sharedPrefix += 1;
+        else break;
+      }
+
+      const score = tagOverlap * 4 + sharedPrefix * 2;
+      const time = data.pubDatetime instanceof Date ? data.pubDatetime.getTime() : 0;
+      return {
+        id: item.id,
+        href: docHref(item.id),
+        title: data.title ?? item.id,
+        description: data.description,
+        score,
+        time,
+      };
+    })
+    .filter(item => item.score > 0)
+    .sort((a, b) => b.score - a.score || b.time - a.time || a.id.localeCompare(b.id))
+    .slice(0, 4);
+
+  related = scored;
+}
+---
+
+{
+  related.length > 0 && (
+    <section
+      class="folio-related not-content print:hidden"
+      data-pagefind-ignore
+      aria-labelledby="folio-related-title"
+    >
+      <h2 id="folio-related-title" class="folio-related__title">
+        {folioT(Astro.locals, "folio.related.title")}
+      </h2>
+      <ul class="folio-related__list">
+        {related.map(item => (
+          <li>
+            <a class="folio-related__link" href={item.href}>
+              <span class="folio-related__name">{item.title}</span>
+              {item.description && <span class="folio-related__desc">{item.description}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

@@ -1,0 +1,373 @@
+---
+/**
+ * PageTitle — Starlight PageTitle override for Starlight Folio.
+ *
+ * - Notion-style full-bleed cover banner with longhand CSS scroll-driven parallax.
+ * - Preserves `h1#_top` with paired `transition:name` + `transition:animate="initial"`.
+ * - Optional updated timestamp, print button (when `print: true` and `printable: true`),
+ *   and copy-link button.
+ * - Optional Pagefind category filter metadata when `categories` is configured.
+ */
+import folioConfig from "virtual:starlight-theme-folio/config";
+import { iconHref } from "../assets/icons/index.js";
+import { folioT } from "../i18n/index.js";
+import {
+  resolveCategoryFromId,
+  resolveCategoryLabel,
+  toTransitionName,
+} from "../lib/categories.js";
+import { isPrintableEntry, printHrefForDocId } from "../print/index.js";
+
+const route = Astro.locals.starlightRoute as {
+  lang?: string;
+  locale?: string;
+  entry?: {
+    id: string;
+    data: {
+      title?: string;
+      description?: string;
+      template?: string;
+      cover?: string | { src: string; width?: number; height?: number };
+      printable?: boolean;
+      draft?: boolean;
+      contentPassword?: string;
+      pubDatetime?: Date;
+      modDatetime?: Date | null;
+      lastUpdated?: Date | boolean;
+    };
+  };
+};
+
+const entry = route?.entry;
+const docId = entry?.id ?? "";
+const lang = route?.lang ?? "en";
+
+const isDocPage = entry !== undefined && entry.data.template !== "splash";
+const title = entry?.data?.title ?? "";
+const description = entry?.data?.description ?? "";
+
+const cover = entry?.data?.cover;
+const coverSrc = typeof cover === "string" ? cover : cover?.src;
+const wide = (typeof cover === "object" && cover?.width) || 1200;
+const high = (typeof cover === "object" && cover?.height) || 675;
+
+const rawDate =
+  entry?.data?.modDatetime ??
+  (entry?.data?.lastUpdated instanceof Date ? entry.data.lastUpdated : undefined) ??
+  entry?.data?.pubDatetime;
+
+const updatedIso = rawDate instanceof Date ? rawDate.toISOString().slice(0, 10) : "";
+const updatedDisplay =
+  rawDate instanceof Date
+    ? rawDate.toLocaleDateString(lang, {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        timeZone: "UTC",
+      })
+    : "";
+
+const canPrint =
+  folioConfig.print &&
+  entry !== undefined &&
+  isPrintableEntry({
+    printable: entry.data.printable,
+    draft: entry.data.draft,
+    contentPassword: entry.data.contentPassword,
+  });
+
+const printHref = canPrint ? `${printHrefForDocId(docId)}?noprint=1` : "";
+
+let categoryName: string | undefined;
+if (folioConfig.categories && docId) {
+  const node = resolveCategoryFromId(
+    folioConfig.categories.tree,
+    docId,
+    folioConfig.categories.contentPrefix
+  );
+  if (node) categoryName = resolveCategoryLabel(node, lang);
+}
+
+const copyLabel = folioT(Astro.locals, "folio.page.copyLink");
+const copiedLabel = folioT(Astro.locals, "folio.page.copied");
+const printLabel = folioT(Astro.locals, "folio.page.print");
+const updatedLabel = folioT(Astro.locals, "folio.page.updated");
+const categoryFilterKey = folioT(Astro.locals, "folio.categories.title");
+---
+
+{
+  isDocPage && (
+    <>
+      {coverSrc && (
+        <figure class="folio-doc-cover" data-folio-cover style={`--cover-ratio: ${wide} / ${high}`}>
+          <div class="folio-doc-cover-media">
+            <img
+              src={coverSrc}
+              alt=""
+              width={wide}
+              height={high}
+              loading="eager"
+              decoding="async"
+              onerror="this.closest('figure').style.display='none'"
+            />
+          </div>
+        </figure>
+      )}
+
+      <h1 id="_top" transition:name={toTransitionName(title)} transition:animate="initial">
+        {title}
+      </h1>
+
+      {description && <p class="folio-doc-desc">{description}</p>}
+
+      {(updatedDisplay || canPrint) && (
+        <div class="folio-doc-meta-row not-content">
+          <div class="folio-doc-meta-left">
+            {updatedDisplay && (
+              <p class="folio-doc-date">
+                {updatedLabel} <time datetime={updatedIso}>{updatedDisplay}</time>
+              </p>
+            )}
+          </div>
+          <div class="folio-doc-actions print:hidden">
+            {canPrint && (
+              <a class="folio-doc-btn" href={printHref} target="_blank" rel="noopener">
+                <svg
+                  aria-hidden="true"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <use href={iconHref("printer")} />
+                </svg>
+                <span>{printLabel}</span>
+              </a>
+            )}
+            <button
+              type="button"
+              class="folio-doc-btn"
+              data-folio-copy-link
+              data-label-default={copyLabel}
+              data-label-copied={copiedLabel}
+              aria-label={copyLabel}
+            >
+              <svg
+                class="folio-doc-btn-icon-copy"
+                aria-hidden="true"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <use href={iconHref("copy-alt")} />
+              </svg>
+              <svg
+                class="folio-doc-btn-icon-check"
+                aria-hidden="true"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <use href={iconHref("check-alt")} />
+              </svg>
+              <span data-folio-copy-label>{copyLabel}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {categoryName && (
+        <span class="sr-only" data-pagefind-filter={categoryFilterKey}>
+          {categoryName}
+        </span>
+      )}
+    </>
+  )
+}
+
+<style>
+  .folio-doc-cover {
+    margin: -1.5rem calc(-1 * var(--sl-content-pad-x)) 0;
+    aspect-ratio: var(--cover-ratio, 16 / 9);
+    border: 0;
+    border-radius: 0;
+    background-color: var(--sl-color-gray-6);
+    overflow: clip;
+  }
+
+  .folio-doc-cover-media {
+    display: block;
+    transform-origin: center center;
+  }
+
+  .folio-doc-cover img {
+    display: block;
+    width: 100%;
+    height: auto;
+    transform-origin: center center;
+    content-visibility: visible;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .folio-doc-cover-media {
+      animation: folio-cover-enter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @supports (animation-timeline: view()) {
+      .folio-doc-cover img {
+        /* Keep scroll-driven animation declarations strictly longhand so CSS minifiers never merge view() into animation shorthand. */
+        will-change: transform;
+        animation-name: folio-cover-parallax;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: exit 0% exit 100%;
+      }
+    }
+  }
+
+  @keyframes folio-cover-enter {
+    from {
+      transform: scale(1.04);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes folio-cover-parallax {
+    from {
+      transform: scale(1) translateY(0);
+    }
+    to {
+      transform: scale(1.4) translateY(8%);
+    }
+  }
+
+  h1 {
+    margin-top: 1rem;
+    font-size: var(--sl-text-h1);
+    line-height: var(--sl-line-height-headings);
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+
+  .folio-doc-desc {
+    margin-block: 0.375rem 0;
+    color: var(--sl-color-gray-3);
+  }
+
+  .folio-doc-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-block-start: 0.875rem;
+  }
+
+  .folio-doc-meta-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+  }
+
+  .folio-doc-date {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .folio-doc-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+  }
+
+  .folio-doc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-md);
+    background: transparent;
+    color: var(--sl-color-gray-1);
+    font-size: 0.8125rem;
+    font-family: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+
+  .folio-doc-btn:hover {
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+  }
+
+  .folio-doc-btn:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+
+  .folio-doc-btn-icon-check {
+    display: none;
+  }
+
+  .folio-doc-btn[data-copied="1"] .folio-doc-btn-icon-copy {
+    display: none;
+  }
+
+  .folio-doc-btn[data-copied="1"] .folio-doc-btn-icon-check {
+    display: inline-block;
+    color: var(--sl-color-text-accent);
+  }
+</style>
+
+<script>
+  function setupCopyLink(): void {
+    for (const btn of document.querySelectorAll<HTMLButtonElement>(
+      "[data-folio-copy-link]:not([data-copy-init])"
+    )) {
+      btn.dataset.copyInit = "1";
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+        } catch {
+          return;
+        }
+        const label = btn.querySelector<HTMLElement>("[data-folio-copy-label]");
+        btn.dataset.copied = "1";
+        if (label) label.textContent = btn.dataset.labelCopied || "Copied";
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          delete btn.dataset.copied;
+          if (label) label.textContent = btn.dataset.labelDefault || "Copy link";
+        }, 1800);
+      });
+    }
+  }
+
+  setupCopyLink();
+  document.addEventListener("astro:page-load", setupCopyLink);
+</script>
