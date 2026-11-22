@@ -1,0 +1,90 @@
+# Third-Party Licenses
+
+`starlight-theme-folio` itself is licensed under the [MIT License](LICENSE). This file records the provenance, license terms, and distribution obligations for bundled and referenced third-party assets.
+
+## Summary
+
+| Asset | Upstream | License | Bundled in npm package | Key obligations |
+| --- | --- | --- | --- | --- |
+| Starlight vendor components & processors | [@astrojs/starlight](https://github.com/withastro/starlight) (0.43.x) | MIT | Yes (derived) | Retain copyright and MIT notice |
+| Maple Mono NL (Latin WOFF2) | [subframe7536/maple-font](https://github.com/subframe7536/maple-font) | SIL OFL 1.1 | Yes (Regular & Bold WOFF2 + `LICENSE.txt`) | Ship `LICENSE.txt`; do not sell font alone; rename before altering glyphs |
+| LXGW Neo ZhiSong (霞鹜新致宋) | [lxgw/LxgwNeoZhiSong](https://github.com/lxgw/LxgwNeoZhiSong) | IPA Font License 1.0 | Optional (site-provided subset) | Ship full IPA 1.0 text; subsetting counts as a modification and must be stated while keeping IPA 1.0 terms |
+| LXGW WenKai (霞鹜文楷) | [lxgw/LxgwWenKai](https://github.com/lxgw/LxgwWenKai) | SIL OFL 1.1 (with RFN web-subset addendum) | Optional (site-provided subset) | Ship `OFL.txt`; Reserved Font Name permitted only for web subsetting/format conversion, not desktop redistribution |
+| UI SVG icons | [Lucide Icons](https://github.com/lucide-icons/lucide) | ISC | Yes (`assets/icons/*.svg`) | Retain copyright and ISC notice |
+| FileTree seti file icons | [jesseweed/seti-ui](https://github.com/jesseweed/seti-ui) via Starlight | MIT | Yes (`components/kit/file-tree-icons.js`) | Retain copyright and MIT notice |
+| Expressive Code plugins | [expressive-code/expressive-code](https://github.com/expressive-code/expressive-code) | MIT | Dependency | Standard MIT dependency attribution |
+
+> Note: The Markdown plugins in `packages/starlight-theme-folio/markdown/` (`remark-includes`, `remark-marker`, `remark-abbreviations`, `rehype-image-zoom`) are original MIT implementations written for this package; no unlicensed external code is vendored.
+
+---
+
+## Detailed Notices
+
+### 1. Astro & Starlight Derived Components (MIT)
+
+Derived components and processors (`SidebarSublist.astro`, `Badge.astro`, `FileTree.astro`, `LinkCard.astro`, `Steps.astro`, `Tabs.astro`, and their build-time processors) originate from `@astrojs/starlight` `0.43.x`.
+
+```text
+MIT License
+
+Copyright (c) 2023 Astro contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### 2. Maple Mono NL / CN (SIL OFL 1.1)
+
+Copyright 2022 The Maple Mono Project Authors (<https://github.com/subframe7536/maple-font>).
+
+Licensed under the SIL Open Font License, Version 1.1. The full license text is distributed alongside the bundled WOFF2 files at `packages/starlight-theme-folio/assets/fonts/MapleMonoNormalNL/LICENSE.txt`.
+
+### 3. LXGW Neo ZhiSong / 霞鹜新致宋 (IPA Font License 1.0)
+
+Upstream: <https://github.com/lxgw/LxgwNeoZhiSong>.
+
+- License: **IPA Font License Agreement v1.0** (<https://opensource.org/licenses/IPA>).
+- Not included in the default npm tarball to keep package size small. Sites that configure and bundle a WOFF2 subset must ship the full IPA Font License 1.0 text, must not sell the font standalone, and must note that the web subset is a Modified Program derived from LXGW Neo ZhiSong under IPA Font License 1.0.
+
+### 4. LXGW WenKai / 霞鹜文楷 (SIL OFL 1.1 + Web Subset Addendum)
+
+Upstream: <https://github.com/lxgw/LxgwWenKai>.
+
+- License: **SIL Open Font License 1.1** with Reserved Font Name ("LXGW WenKai") and upstream's explicit web-subsetting / format-conversion allowance.
+- Not included in the default npm tarball. Sites bundling WOFF2 subsets must ship `OFL.txt` and must not redistribute subsetted files as desktop fonts under the Reserved Font Name.
+
+### 5. Lucide-Style Icons (ISC)
+
+```text
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT).
+All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
