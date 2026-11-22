@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: docs/i18n/translation-rules.en.md
+sections:
+  s0:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    zh: "773c1db5c8a264ba"
+    en: "f7764d498b6f9b22"
+  s2:
+    zh: "bc2a3466fe949c1c"
+    en: "5cd9b532016e7869"
+  s3:
+    zh: "a69dbc166cdddaea"
+    en: "390ded29023e8cf2"
+  s4:
+    zh: "280c3ef9b85ecc02"
+    en: "9790941aab62b7f4"
+  s5:
+    zh: "d680a3eac3dde75c"
+    en: "6b7b8eae583c8fa2"
+  s6:
+    zh: "0695cab8d83c3615"
+    en: "b3e08c053e674056"
+  s7:
+    zh: "bfa7a0d33636672f"
+    en: "54e0d6eb4facfa10"
