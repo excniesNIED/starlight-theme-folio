@@ -1,0 +1,96 @@
+---
+title: Kit Components
+description: Interactive showcase of Folio's zero-framework MDX component library.
+tags: [components, kit]
+printable: true
+---
+
+import {
+  Accordion,
+  AccordionItem,
+  Badge,
+  EncryptedContent,
+  FileTree,
+  Preview,
+  PropsTable,
+  Steps,
+  TabItem,
+  Tabs,
+  Timeline,
+} from "starlight-theme-folio/kit";
+
+## Badges and Preview
+
+<Preview title="Status badges">
+  <Badge text="Default" />{" "}
+  <Badge text="Note" variant="note" />{" "}
+  <Badge text="Tip" variant="tip" />{" "}
+  <Badge text="Caution" variant="caution" />{" "}
+  <Badge text="Danger" variant="danger" />{" "}
+  <Badge text="Success" variant="success" />
+</Preview>
+
+## Synced Tabs
+
+<Tabs syncKey="demo-pkg">
+  <TabItem label="Bun">Run `bun install` and `bun run dev`.</TabItem>
+  <TabItem label="pnpm">Run `pnpm install` and `pnpm dev`.</TabItem>
+</Tabs>
+
+## Steps
+
+<Steps>
+1. Install `starlight-theme-folio`.
+2. Set `scopedStyleStrategy: "where"` in `astro.config.mjs`.
+3. Extend `docsSchema` with `folioSchema` in `src/content.config.ts`.
+</Steps>
+
+## FileTree
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+
+## Accordion
+
+<Accordion>
+  <AccordionItem title="Does Kit require React or Vue?">
+    No. All 20 components compile to static Astro HTML with lightweight vanilla scripts.
+  </AccordionItem>
+  <AccordionItem title="Do components work in print export?">
+    Yes. Print styles force visible layouts and protect cards from splitting mid-page.
+  </AccordionItem>
+</Accordion>
+
+## Timeline
+
+<Timeline
+  items={[
+    { year: "Step 1", title: "Palette & Fonts", description: "Four schemes plus independent CJK/Latin stacks." },
+    { year: "Step 2", title: "Chrome & TOC", description: "Zero-reflow BlockToc and mobile header pill." },
+    { year: "Step 3", title: "Print & Build", description: "Standalone print shell and prose perf patch." },
+  ]}
+/>
+
+## PropsTable
+
+<PropsTable
+  type={{
+    accents: { type: "FolioAccent[]", default: '["gray","green","cream","dark"]', description: "Enabled color schemes." },
+    answers: { type: "boolean", default: "false", description: "Enable collapsible answer toolbar and appendix." },
+    print: { type: "boolean", default: "false", description: "Inject the standalone /print/[...slug] shell." },
+  }}
+/>
+
+## EncryptedContent
+
+Try unlocking the demo block below with password `folio`:
+
+<EncryptedContent password="folio" scope="demo-components">
+  <p>Unlocked cleanly in the browser using Web Crypto AES-256-GCM and PBKDF2-SHA-256.</p>
+</EncryptedContent>

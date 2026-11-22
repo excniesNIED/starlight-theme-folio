@@ -1,0 +1,50 @@
+---
+title: Code Blocks
+description: Expressive Code frames with line numbers, collapsible sections, and Folio's tabbed CodeBlock.
+tags: [code, expressive-code]
+---
+
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+## Expressive Code with line numbers
+
+```ts title="astro.config.mjs" showLineNumbers
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [folio({ print: true, answers: true })],
+    }),
+  ],
+});
+```
+
+## Collapsible code sections
+
+```ts title="reader-prefs.ts" collapse={4-8}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#222019",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+## Multi-file tabbed CodeBlock
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>

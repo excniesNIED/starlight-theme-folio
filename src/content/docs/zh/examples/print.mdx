@@ -1,0 +1,29 @@
+---
+title: 打印导出
+description: 同步主题与字体的独立 /print/[...slug] 打印壳与纯白底黑字 PDF 导出示例。
+tags: [打印, pdf]
+printable: true
+---
+
+import { Steps } from "starlight-theme-folio/kit";
+
+本页在 front matter 中声明了 `printable: true`。点击上方标题区的**打印页面**按钮，即可在新标签页打开 `/print/zh/examples/print/?noprint=1`。
+
+## 打印壳核心特性
+
+<Steps>
+1. 屏幕预览自动同步当前主题配色与已选的中西文字体。
+2. 右侧设置抽屉支持实时调节字号、段落间距、1 至 3 栏分栏，以及答案展示方式（正文展开、仅题面、或文末独立页含客观题分表）。
+3. 导出 PDF 时强制白纸黑字，关闭离屏 `content-visibility` 防止长文缺页，并自动隐藏交互工具栏。
+</Steps>
+
+### 打印示例题
+
+哪一条 CSS 媒体查询保证导出 PDF 恒为白底黑字？
+
+<details data-answer>
+<summary>查看答案</summary>
+
+Folio 独立打印样式表中的 `@media print` 规则会将全部背景色重设为 `#ffffff`、墨色重设为 `#000000`。
+
+</details>

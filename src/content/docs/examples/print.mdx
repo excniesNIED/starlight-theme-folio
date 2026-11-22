@@ -1,0 +1,29 @@
+---
+title: Print Export
+description: Standalone /print/[...slug] shell with screen theme sync and pure white-paper PDF output.
+tags: [print, pdf]
+printable: true
+---
+
+import { Steps } from "starlight-theme-folio/kit";
+
+This page has `printable: true` in frontmatter. Click the **Print page** button above to open the standalone print shell at `/print/examples/print/?noprint=1`.
+
+## What the print shell provides
+
+<Steps>
+1. Screen preview syncs with your active Folio theme and CJK/Latin font choices.
+2. Adjust font size, paragraph spacing, 1–3 columns, and answer modes (inline expanded, questions only, or separate appendix page with optional MCQ tables).
+3. Exporting to PDF forces pure white paper and black ink, disables off-screen `content-visibility`, and hides interactive toolbars.
+</Steps>
+
+### Sample print question
+
+Which media query enforces white paper and black ink on export?
+
+<details data-answer>
+<summary>Show answer</summary>
+
+`@media print` inside Folio's standalone print stylesheet resets all surface tokens to `#ffffff` and ink tokens to `#000000`.
+
+</details>

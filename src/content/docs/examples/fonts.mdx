@@ -1,0 +1,21 @@
+---
+title: Font Switcher
+description: Independent CJK and Latin font stacks that leave code blocks monospace.
+tags: [fonts, typography]
+printable: true
+---
+
+Open **Reading settings** (sliders icon in the header) and change the **Chinese** and **Latin** font dropdowns independently. Both selections persist in `localStorage` (`folio-font-cjk` and `folio-font-latin`) and synchronize with the standalone print page.
+
+## Mixed-script specimen
+
+Paper-and-ink typography pairs crisp Latin letterforms with balanced Chinese cadence: 纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+
+## Code blocks stay monospace
+
+No matter whether you select **Serif**, **Sans-serif**, or **Mono** for Latin prose, code blocks and inline code remain locked to `--folio-font-mono` (Maple Mono Normal NL):
+
+```ts
+const stack = "var(--folio-font-latin), var(--folio-font-cjk), sans-serif";
+const code = "var(--folio-font-mono)";
+```

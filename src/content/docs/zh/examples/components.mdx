@@ -1,0 +1,97 @@
+---
+title: 组件库
+description: Starlight Folio 零框架 MDX 组件库的在线交互展示。
+tags: [组件, kit]
+printable: true
+---
+
+import {
+  Accordion,
+  AccordionItem,
+  Badge,
+  EncryptedContent,
+  FileTree,
+  Preview,
+  PropsTable,
+  Steps,
+  TabItem,
+  Tabs,
+  Timeline,
+} from "starlight-theme-folio/kit";
+
+## 徽标与预览框
+
+<Preview title="状态徽标">
+  <Badge text="默认" />{" "}
+  <Badge text="说明" variant="note" />{" "}
+  <Badge text="提示" variant="tip" />{" "}
+  <Badge text="注意" variant="caution" />{" "}
+  <Badge text="警告" variant="danger" />{" "}
+  <Badge text="成功" variant="success" />
+</Preview>
+
+## 同步标签页
+
+<Tabs syncKey="demo-pkg-zh">
+  <TabItem label="Bun">执行 `bun install` 与 `bun run dev`。</TabItem>
+  <TabItem label="pnpm">执行 `pnpm install` 与 `pnpm dev`。</TabItem>
+</Tabs>
+
+## 步骤条
+
+<Steps>
+1. 安装 `starlight-theme-folio`。
+2. 在 `astro.config.mjs` 中设置 `scopedStyleStrategy: "where"`。
+3. 在 `src/content.config.ts` 中通过 `folioSchema` 扩展 `docsSchema`。
+</Steps>
+
+## 文件树
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+
+## 折叠手风琴
+
+<Accordion>
+  <AccordionItem title="组件库是否依赖 React 或 Vue？">
+    不依赖。全部 20 个组件均编译为静态 Astro HTML 与轻量原生脚本。
+  </AccordionItem>
+  <AccordionItem title="打印导出时组件样式是否兼容？">
+    兼容。打印壳强制展开内容并保护卡片避免在分页处被拦腰截断。
+  </AccordionItem>
+</Accordion>
+
+## 时间线
+
+<Timeline
+  items={[
+    { year: "阶段 1", title: "配色与字体", description: "四档纸墨配色与独立中西文字体栈。" },
+    { year: "阶段 2", title: "框架与目录", description: "滚动零回流 BlockToc 与移动端顶栏目录胶囊。" },
+    { year: "阶段 3", title: "打印与构建", description: "独立白纸打印壳与长文选择器优化补丁。" },
+  ]}
+/>
+
+## 属性表
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    accents: { type: "FolioAccent[]", default: '["gray","green","cream","dark"]', description: "启用的主题配色列表。" },
+    answers: { type: "boolean", default: "false", description: "启用折叠答案顶栏开关与文末汇总。" },
+    print: { type: "boolean", default: "false", description: "注入独立 /print/[...slug] 打印壳路由。" },
+  }}
+/>
+
+## 加密内容块
+
+输入演示密码 `folio` 即可在浏览器本地解密下方受保护内容：
+
+<EncryptedContent password="folio" scope="demo-components-zh">
+  <p>已通过浏览器原生 Web Crypto AES-256-GCM 与 PBKDF2-SHA-256 完成本地解锁。</p>
+</EncryptedContent>

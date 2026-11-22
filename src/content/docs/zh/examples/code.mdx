@@ -1,0 +1,50 @@
+---
+title: 代码块
+description: 预置行号与折叠段落的 Expressive Code 代码块，以及多文件标签页 CodeBlock 组件。
+tags: [代码块, expressive-code]
+---
+
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+## 带行号的 Expressive Code
+
+```ts title="astro.config.mjs" showLineNumbers
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "我的文档",
+      plugins: [folio({ print: true, answers: true })],
+    }),
+  ],
+});
+```
+
+## 可折叠代码段
+
+```ts title="reader-prefs.ts" collapse={4-8}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#222019",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+## 多文件标签页 CodeBlock
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
