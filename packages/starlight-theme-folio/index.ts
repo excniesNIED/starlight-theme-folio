@@ -1,0 +1,358 @@
+/**
+ * starlight-theme-folio — Starlight plugin entry point.
+ *
+ * Registers Folio's stylesheets, component overrides, bilingual dictionaries,
+ * virtual config & fonts modules, optional routes (/search, /print, /categories),
+ * Markdown remark/rehype extensions, Expressive Code defaults, and build helpers.
+ */
+
+import { fileURLToPath } from "node:url";
+import type { AstroIntegration } from "astro";
+import type { StarlightPlugin } from "@astrojs/starlight/types";
+import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
+import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
+import {
+  collectOgItemsFromDist,
+  createDataStoreExternalizerPlugin,
+  createStarlightProsePerfPatchPlugin,
+  generateOgImages,
+  optimizeDistSvg,
+} from "./build/index.js";
+import { folioTranslations } from "./i18n/index.js";
+import { buildFontsCss } from "./lib/fonts.js";
+import { createFolioMarkdownPlugins } from "./markdown/index.js";
+import {
+  resolveFolioOptions,
+  type FolioUserOptions,
+  type ResolvedFolioOptions,
+} from "./options.js";
+import { assertNoRouteConflict } from "./print/index.js";
+import { folioSchema } from "./schema.js";
+
+export { folioSchema, resolveFolioOptions, createFolioMarkdownPlugins };
+export type {
+  FolioAccent,
+  FolioBuildOptions,
+  FolioCategoriesOptions,
+  FolioCategoryNode,
+  FolioFooterLink,
+  FolioFooterOptions,
+  FolioMarkdownOptions,
+  FolioNavItem,
+  FolioOgFontSpec,
+  FolioOgOptions,
+  FolioPerfOptions,
+  FolioUserOptions,
+  ResolvedFolioOptions,
+} from "./options.js";
+export type { FontChoice, FontsUserConfig, ResolvedFontsConfig } from "./lib/fonts.js";
+export type { FolioTranslationKey } from "./i18n/index.js";
+
+const CONFIG_VIRTUAL_ID = "virtual:starlight-theme-folio/config";
+const RESOLVED_CONFIG_VIRTUAL_ID = `\0${CONFIG_VIRTUAL_ID}`;
+const FONTS_CSS_VIRTUAL_ID = "virtual:starlight-theme-folio/fonts.css";
+const RESOLVED_FONTS_CSS_VIRTUAL_ID = `\0${FONTS_CSS_VIRTUAL_ID}`;
+
+const DEFAULT_PAGEFIND_EXCLUDES = [
+  "[data-pagefind-ignore]",
+  ".folio-related",
+  ".folio-tip",
+  ".folio-footer",
+  ".folio-toc",
+  ".folio-htoc",
+  ".folio-prefs",
+  ".folio-theme-select",
+  ".answers-split",
+];
+
+interface UnifiedProcessorLike {
+  name?: string;
+  options?: {
+    remarkPlugins?: unknown[];
+    rehypePlugins?: unknown[];
+  };
+}
+
+function createVirtualModulesPlugin(options: ResolvedFolioOptions) {
+  const serializedConfig = `export default ${JSON.stringify(options)};`;
+  const generatedFontsCss = buildFontsCss(options.fonts);
+
+  return {
+    name: "starlight-theme-folio-virtual-modules",
+    resolveId(id: string) {
+      if (id === CONFIG_VIRTUAL_ID) return RESOLVED_CONFIG_VIRTUAL_ID;
+      if (id === FONTS_CSS_VIRTUAL_ID) return RESOLVED_FONTS_CSS_VIRTUAL_ID;
+      return null;
+    },
+    load(id: string) {
+      if (id === RESOLVED_CONFIG_VIRTUAL_ID) return serializedConfig;
+      if (id === RESOLVED_FONTS_CSS_VIRTUAL_ID) return generatedFontsCss;
+      return null;
+    },
+  };
+}
+
+function routeEntrypoint(relativePath: string): string {
+  return fileURLToPath(new URL(relativePath, import.meta.url));
+}
+
+function createFolioAstroIntegration(
+  options: ResolvedFolioOptions,
+  locales: Record<string, unknown> | undefined
+): AstroIntegration {
+  let cacheStoreDir = "";
+  let dotAstroStoreDir = "";
+  let distDir = "";
+
+  return {
+    name: "starlight-theme-folio-integration",
+    hooks: {
+      "astro:config:setup": ({ config, command, injectRoute, updateConfig, logger }) => {
+        const vitePlugins: unknown[] = [createVirtualModulesPlugin(options)];
+
+        const prosePlugin = createStarlightProsePerfPatchPlugin(options.perf.prosePatch);
+        if (prosePlugin) vitePlugins.push(prosePlugin);
+
+        if (command === "build") {
+          const dsPlugin = createDataStoreExternalizerPlugin(options.build.dataStore, {
+            getCacheStoreDir: () => cacheStoreDir,
+            getDotAstroStoreDir: () => dotAstroStoreDir,
+          });
+          if (dsPlugin) vitePlugins.push(dsPlugin);
+        }
+
+        // Attach remark/rehype plugins when the site uses `@astrojs/markdown-remark`'s `unified()` processor
+        const processor = (config.markdown as { processor?: UnifiedProcessorLike } | undefined)
+          ?.processor;
+        if (processor?.name === "unified" && processor.options) {
+          const rootDir = fileURLToPath(config.root);
+          const { remarkPlugins, rehypePlugins } = createFolioMarkdownPlugins(options, rootDir);
+          processor.options.remarkPlugins ??= [];
+          processor.options.rehypePlugins ??= [];
+          processor.options.remarkPlugins.push(...remarkPlugins);
+          processor.options.rehypePlugins.push(...rehypePlugins);
+        } else {
+          const wantsUnified =
+            options.markdown.includes ||
+            options.markdown.marker ||
+            options.markdown.abbreviations ||
+            options.markdown.imageZoom ||
+            options.markdown.figureMath ||
+            options.markdown.mermaid;
+          if (wantsUnified) {
+            logger.info(
+              'Folio Markdown plugins (includes, marker, abbreviations, KaTeX, Mermaid, image zoom) require `markdown: { processor: unified({}) }` from "@astrojs/markdown-remark" in astro.config.mjs.'
+            );
+          }
+        }
+
+        const nonRootLocales = Object.keys(locales ?? {}).filter(key => key !== "root");
+
+        // Dedicated search page route
+        if (options.search === "page") {
+          assertNoRouteConflict(config.srcDir, "search");
+          injectRoute({
+            pattern: "/search",
+            entrypoint: routeEntrypoint("./routes/search.astro"),
+          });
+          for (const locale of nonRootLocales) {
+            injectRoute({
+              pattern: `/${locale}/search`,
+              entrypoint: routeEntrypoint("./routes/search.astro"),
+            });
+          }
+        }
+
+        // Standalone print route
+        if (options.print) {
+          assertNoRouteConflict(config.srcDir, "print");
+          injectRoute({
+            pattern: "/print/[...slug]",
+            entrypoint: routeEntrypoint("./routes/print.astro"),
+          });
+        }
+
+        // Multi-level category index & branch routes
+        if (options.categories) {
+          const basePath = options.categories.basePath || "/categories";
+          assertNoRouteConflict(config.srcDir, basePath);
+          injectRoute({
+            pattern: basePath,
+            entrypoint: routeEntrypoint("./routes/categories-index.astro"),
+          });
+          injectRoute({
+            pattern: `${basePath}/[...cata]`,
+            entrypoint: routeEntrypoint("./routes/categories-branch.astro"),
+          });
+          for (const locale of nonRootLocales) {
+            injectRoute({
+              pattern: `/${locale}${basePath}`,
+              entrypoint: routeEntrypoint("./routes/categories-index.astro"),
+            });
+            injectRoute({
+              pattern: `/${locale}${basePath}/[...cata]`,
+              entrypoint: routeEntrypoint("./routes/categories-branch.astro"),
+            });
+          }
+        }
+
+        updateConfig({
+          vite: {
+            plugins: vitePlugins as NonNullable<typeof config.vite.plugins>,
+            ...(options.markdown.mermaid ? { optimizeDeps: { include: ["mermaid"] } } : {}),
+          },
+        });
+      },
+
+      "astro:config:done": ({ config }) => {
+        cacheStoreDir = fileURLToPath(new URL("data-store/", config.cacheDir));
+        dotAstroStoreDir = fileURLToPath(new URL(".astro/data-store/", config.root));
+        distDir = fileURLToPath(config.outDir);
+      },
+
+      "astro:build:done": async ({ dir, logger }) => {
+        const finalDist = fileURLToPath(dir) || distDir;
+
+        if (options.build.optimizeSvg) {
+          await optimizeDistSvg(finalDist, logger);
+        }
+
+        if (options.build.og) {
+          const items = await collectOgItemsFromDist(finalDist);
+          await generateOgImages(items, options.build.og, logger);
+        }
+      },
+    },
+  };
+}
+
+/**
+ * Creates the Starlight Folio theme plugin.
+ */
+export function starlightThemeFolio(userOptions?: FolioUserOptions): StarlightPlugin {
+  const options = resolveFolioOptions(userOptions);
+
+  return {
+    name: "starlight-theme-folio",
+    hooks: {
+      "i18n:setup"({ injectTranslations }) {
+        injectTranslations(folioTranslations);
+      },
+
+      "config:setup"({ config, updateConfig, addIntegration, astroConfig, logger }) {
+        if (astroConfig.scopedStyleStrategy !== "where") {
+          logger.warn(
+            'Set `scopedStyleStrategy: "where"` in astro.config.mjs so Folio\'s zero-specificity theme rules work cleanly alongside component styles.'
+          );
+        }
+
+        const folioCss = [
+          "starlight-theme-folio/styles/palette.css",
+          "starlight-theme-folio/styles/fonts.css",
+          "starlight-theme-folio/styles/base.css",
+          "starlight-theme-folio/styles/layout.css",
+          "starlight-theme-folio/styles/chrome.css",
+          "starlight-theme-folio/styles/doc-prose.css",
+          "starlight-theme-folio/styles/kit-base.css",
+          "starlight-theme-folio/styles/kit.css",
+          ...(options.answers ? ["starlight-theme-folio/styles/answers.css"] : []),
+        ];
+
+        const existingComponents = config.components ?? {};
+        const componentDefaults: Record<string, string> = {
+          Head: "starlight-theme-folio/components/Head.astro",
+          Header: "starlight-theme-folio/components/Header.astro",
+          ThemeProvider: "starlight-theme-folio/components/ThemeProvider.astro",
+          ThemeSelect: "starlight-theme-folio/components/ThemeSelect.astro",
+          Sidebar: "starlight-theme-folio/components/Sidebar.astro",
+          TableOfContents: "starlight-theme-folio/components/BlockToc.astro",
+          MobileTableOfContents: "starlight-theme-folio/components/MobileTableOfContents.astro",
+          MobileMenuFooter: "starlight-theme-folio/components/MobileMenuFooter.astro",
+          PageTitle: "starlight-theme-folio/components/PageTitle.astro",
+          MarkdownContent: "starlight-theme-folio/components/MarkdownContent.astro",
+          Footer: "starlight-theme-folio/components/Footer.astro",
+          ...(options.search === "page"
+            ? { Search: "starlight-theme-folio/components/Search.astro" }
+            : {}),
+        };
+
+        const mergedComponents: Record<string, string> = { ...existingComponents };
+        for (const [slot, target] of Object.entries(componentDefaults)) {
+          if (!mergedComponents[slot]) {
+            mergedComponents[slot] = target;
+          }
+        }
+
+        // Expressive Code defaults (switch theme by data-mode so gray/green/cream all get light code blocks)
+        let expressiveCodeUpdate: Record<string, unknown> | undefined;
+        if (config.expressiveCode !== false) {
+          const userEc =
+            typeof config.expressiveCode === "object" && config.expressiveCode !== null
+              ? config.expressiveCode
+              : {};
+          const userPlugins = Array.isArray(userEc.plugins) ? userEc.plugins : [];
+          const hasLineNumbers = userPlugins.some(
+            p => (p as { name?: string })?.name === "Line Numbers"
+          );
+          const hasCollapsible = userPlugins.some(
+            p => (p as { name?: string })?.name === "Collapsible Sections"
+          );
+          expressiveCodeUpdate = {
+            expressiveCode: {
+              ...userEc,
+              themeCssSelector:
+                userEc.themeCssSelector ??
+                ((theme: { type: string }) => `[data-mode='${theme.type}']`),
+              styleOverrides: {
+                borderRadius: "var(--folio-radius-md, 8px)",
+                codeFontFamily: "var(--folio-font-mono)",
+                ...(userEc.styleOverrides ?? {}),
+              },
+              plugins: [
+                ...userPlugins,
+                ...(hasLineNumbers ? [] : [pluginLineNumbers()]),
+                ...(hasCollapsible ? [] : [pluginCollapsibleSections()]),
+              ],
+            },
+          };
+        }
+
+        // Pagefind default excludeSelectors (preserve user exclusions)
+        let pagefindUpdate: Record<string, unknown> | undefined;
+        if (config.pagefind !== false) {
+          const userPf =
+            typeof config.pagefind === "object" && config.pagefind !== null ? config.pagefind : {};
+          const userExcludes = userPf.index?.excludeSelectors ?? [];
+          const mergedExcludes = Array.from(
+            new Set([...DEFAULT_PAGEFIND_EXCLUDES, ...userExcludes])
+          );
+          pagefindUpdate = {
+            pagefind: {
+              ...userPf,
+              index: {
+                ...userPf.index,
+                excludeSelectors: mergedExcludes,
+              },
+            },
+          };
+        }
+
+        updateConfig({
+          customCss: [...folioCss, ...(config.customCss ?? [])],
+          components: mergedComponents,
+          markdown: {
+            ...config.markdown,
+            headingLinks: config.markdown?.headingLinks ?? options.perf.headingLinks,
+          },
+          ...expressiveCodeUpdate,
+          ...pagefindUpdate,
+        });
+
+        addIntegration(createFolioAstroIntegration(options, config.locales));
+      },
+    },
+  };
+}
+
+export const folio = starlightThemeFolio;
+export default starlightThemeFolio;
