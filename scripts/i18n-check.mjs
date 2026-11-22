@@ -118,8 +118,9 @@ function main() {
 
   for (const zhFile of files) {
     const rel = relative(ROOT, zhFile);
-    if (rel === "AGENTS.md" || rel === "docs/AGENTS.md") continue; // 规则文件单语
+    if (rel === "AGENTS.md" || rel === "docs/AGENTS.md" || rel === "CONTRIBUTING.md") continue; // 单语规则文件
     if (rel.startsWith("src/")) continue; // 演示站内容不在文档配对范围
+    if (rel.startsWith(".github/")) continue; // GitHub 模板不参与配对
     const enFile = zhFile.replace(/\.md$/, ".en.md");
     if (!existsSync(enFile)) {
       problems.push(`${rel}: 缺少 ${relative(ROOT, enFile)}`);
