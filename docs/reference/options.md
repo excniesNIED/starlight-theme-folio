@@ -22,6 +22,8 @@
 | `markdown` | `object` | 全开 | 已定 | Markdown 扩展插件开关 |
 | `build` | `object` | 见下 | 已定 | 构建增强，见下节 |
 | `perf` | `object` | 见下 | 已定 | 超大文档优化开关 |
+| `seo` | `object` | 基础项默认开 | 已定 | Head SEO、JSON-LD、`/robots.txt` 与 `/rss.xml` |
+| `geo` | `object` | 按需开启 | 已定 | `/raw/*.md`、问问 AI 分裂菜单、`llms.txt` 与 MCP 语料 |
 
 ## 外观
 
@@ -130,6 +132,33 @@ folio({
 - 不读站点数据、不写死阈值；每项可单独关闭。
 - 上游选择器不匹配时只告警并跳过，不阻断构建。
 
+## SEO（`seo.*`）
+
+| 键 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `dedupTitle` | `boolean` | `true` | 去掉同名页重复的 `\| SiteTitle` 后缀 |
+| `homeTitle` | `string` | — | 首页自定义 `<title>` |
+| `ogMeta` | `boolean` | `true` | 输出 `og:image:type` / `alt` / `secure_url` 与 `twitter:image:alt` |
+| `defaultOgImage` | `string` | — | 无 `ogImage` 与构建期 OG 图时的站点默认图 |
+| `jsonLd` | `boolean \| object` | `true` | 首页输出 `Organization + WebSite(SearchAction) + Blog`，文档页输出 `BlogPosting + BreadcrumbList` |
+| `chinaSocialMeta` | `boolean` | `true` | 输出 `itemprop`、`qq:*`、`weibo:*`、`bdapp:*` 分享标签 |
+| `robots` | `boolean \| { extraRules?: string[] }` | `true` | 注入 `/robots.txt`（若站点已定义则自动跳过） |
+| `rss` | `boolean \| { title?, description?, limit?, contentPrefix? }` | `true` | 注入零依赖 `/rss.xml` 与 RSS autodiscovery（若站点已定义则跳过） |
+| `noindexUnlisted` | `boolean` | `true` | `unlisted: true` 页面输出 `noindex, nofollow` |
+| `keywords` | `string \| string[]` | — | 可选 `<meta name="keywords">` |
+| `verification` | `{ google?, baidu?, bing?, yandex? }` | `{}` | 搜索引擎站点验证标签 |
+
+## GEO（`geo.*`）
+
+| 键 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `rawMarkdown` | `boolean` | `false` | 按需开启 `/raw/[...id].md`、`rel="alternate" type="text/markdown"` 与 PageTitle「复制 Markdown / 问问 AI」分裂按钮 |
+| `llms` | `boolean \| object` | `false` | 按需在构建后生成 `dist/llms.txt`、`dist/llms-full.txt` 与 `dist/llms/{category}.txt` |
+| `mcp` | `boolean \| object` | `false` | 按需开启 Agent 菜单 MCP 入口（`docHref` 默认 `/use-mcp`），并在配置 `outDir` 时生成 `catalog.js` / `bodies.js`（部署见 [`../user/mcp-deployment.md`](../user/mcp-deployment.md)） |
+| `author` | `{ name?, email?, url?, github? }` | `{}` | 受限正文政策提示与 `llms.txt` 使用的作者联系信息 |
+| `restrictedPolicy` | `string` | — | 自定义 `copyable: false && printable: false` 受限正文政策声明 |
+| `restrictedPolicySummary` | `string[]` | — | `llms.txt` 顶部内容使用政策要点列表 |
+
 ## Front matter 扩展（`./schema`）
 
 通过 `docsSchema({ extend: folioSchema })` 启用以下可选字段：
@@ -138,11 +167,12 @@ folio({
 | --- | --- | --- | --- |
 | `tocCompact` | `[number, number]` | — | `[层级, 每 N 条]` 压缩连续同级 TOC 条目（`0` 表示最深层） |
 | `printable` | `boolean` | `false` | 允许生成 `/print/...` 路由并显示打印入口 |
-| `copyable` | `boolean` | `true` | 是否显示复制动作 |
+| `copyable` | `boolean` | `true` | 是否允许复制正文与导出原始 Markdown（`false` 时启用禁选中与复制守卫） |
+| `aiReadHref` | `string` | — | 覆盖「问问 AI」提示词中的原文 URL（常用于受限页指向公开说明） |
 | `cover` | `image \| string` | — | 标题上方满宽封面横幅 |
 | `contentPassword` | `string` | — | 配合 `encrypted: true` 启用构建期正文加密 |
 | `foldQuestionHeadings` | `boolean` | `false` | 启用题目标题下内容折叠 |
 | `tags` | `string[]` | `[]` | 标签列表，同时用于相关推荐匹配 |
 | `pubDatetime` | `Date` | — | 发布日期，用于侧栏与分类排序 |
 | `modDatetime` | `Date \| null` | — | 最近更新时间 |
-| `unlisted` | `boolean` | `false` | 从侧栏、分类与相关推荐中隐藏 |
+| `unlisted` | `boolean` | `false` | 从侧栏、分类、RSS 与相关推荐中隐藏并输出 `noindex` |

@@ -22,6 +22,8 @@ English | [中文](options.md)
 | `markdown` | `object` | all on | settled | Switches for Markdown extension plugins |
 | `build` | `object` | see below | settled | Build enhancements, see below |
 | `perf` | `object` | see below | settled | Large-document optimisations |
+| `seo` | `object` | core on | settled | Head SEO, JSON-LD, `/robots.txt`, and `/rss.xml` |
+| `geo` | `object` | opt-in | settled | `/raw/*.md`, Ask AI split menu, `llms.txt`, and MCP corpus |
 
 ## Appearance
 
@@ -130,6 +132,33 @@ folio({
 - No site data is read and no threshold is hardcoded; every key can be disabled on its own.
 - A selector mismatch only warns and skips; it never blocks the build.
 
+## SEO (`seo.*`)
+
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `dedupTitle` | `boolean` | `true` | Strip redundant `\| SiteTitle` suffixes when page title matches site title |
+| `homeTitle` | `string` | — | Optional custom `<title>` for the homepage |
+| `ogMeta` | `boolean` | `true` | Emit `og:image:type`, `alt`, `secure_url`, and `twitter:image:alt` |
+| `defaultOgImage` | `string` | — | Site fallback OG image when no `ogImage` or generated card exists |
+| `jsonLd` | `boolean \| object` | `true` | Emit `Organization + WebSite(SearchAction) + Blog` on home and `BlogPosting + BreadcrumbList` on docs |
+| `chinaSocialMeta` | `boolean` | `true` | Emit `itemprop`, `qq:*`, `weibo:*`, and `bdapp:*` sharing tags |
+| `robots` | `boolean \| { extraRules?: string[] }` | `true` | Inject `/robots.txt` (skipped automatically if the site defines one) |
+| `rss` | `boolean \| { title?, description?, limit?, contentPrefix? }` | `true` | Inject zero-dependency `/rss.xml` and RSS autodiscovery (skipped if site defines one) |
+| `noindexUnlisted` | `boolean` | `true` | Emit `noindex, nofollow` on `unlisted: true` pages |
+| `keywords` | `string \| string[]` | — | Optional `<meta name="keywords">` |
+| `verification` | `{ google?, baidu?, bing?, yandex? }` | `{}` | Search engine site verification tags |
+
+## GEO (`geo.*`)
+
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `rawMarkdown` | `boolean` | `false` | Opt-in `/raw/[...id].md`, `rel="alternate" type="text/markdown"`, and PageTitle Copy Markdown / Ask AI split button |
+| `llms` | `boolean \| object` | `false` | Opt-in build-time `dist/llms.txt`, `dist/llms-full.txt`, and `dist/llms/{category}.txt` |
+| `mcp` | `boolean \| object` | `false` | Opt-in Agent tab MCP link (`docHref` default `/use-mcp`) and optional `catalog.js` / `bodies.js` emission when `outDir` is set (see [`../user/mcp-deployment.en.md`](../user/mcp-deployment.en.md)) |
+| `author` | `{ name?, email?, url?, github? }` | `{}` | Author contact metadata for restricted notices and `llms.txt` |
+| `restrictedPolicy` | `string` | — | Custom policy notice for `copyable: false && printable: false` pages |
+| `restrictedPolicySummary` | `string[]` | — | Top-level policy bullet list for `llms.txt` exports |
+
 ## Front matter extensions (`./schema`)
 
 Attach `docsSchema({ extend: folioSchema })` to enable these optional fields:
@@ -138,11 +167,12 @@ Attach `docsSchema({ extend: folioSchema })` to enable these optional fields:
 | --- | --- | --- | --- |
 | `tocCompact` | `[number, number]` | — | `[level, every N]` collapses consecutive same-level TOC entries (`0` = deepest) |
 | `printable` | `boolean` | `false` | Emits `/print/...` route and shows print trigger |
-| `copyable` | `boolean` | `true` | Controls copy action visibility |
+| `copyable` | `boolean` | `true` | Allows copying prose and exporting raw Markdown (`false` enables selection/copy guard) |
+| `aiReadHref` | `string` | — | Overrides the URL passed to Ask AI prompts (e.g., pointing restricted pages to a public guide) |
 | `cover` | `image \| string` | — | Full-width Notion-style cover banner above the title |
 | `contentPassword` | `string` | — | Enables build-time content encryption with `encrypted: true` |
 | `foldQuestionHeadings` | `boolean` | `false` | Enables folding sections under matching question headings |
 | `tags` | `string[]` | `[]` | Page tags, also used for tag-intersection related posts |
 | `pubDatetime` | `Date` | — | Publication date for sidebar and category sorting |
 | `modDatetime` | `Date \| null` | — | Last modified timestamp |
-| `unlisted` | `boolean` | `false` | Hides the page from sidebar, categories, and related posts |
+| `unlisted` | `boolean` | `false` | Hides the page from sidebar, categories, RSS, and related posts, and emits `noindex` |
