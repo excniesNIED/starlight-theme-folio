@@ -1,21 +1,22 @@
 # Subsystem index
 
-> Each subsystem gets its own page once implementation starts; below are responsibilities, contracts, and status. Until a contract is settled, [`../ROADMAP.en.md`](../ROADMAP.en.md) is authoritative.
+> Each subsystem has its own page specifying responsibilities, public contract, dependencies, failure modes, and verification; milestone sequencing lives in [`../ROADMAP.en.md`](../ROADMAP.en.md).
 
 English | [中文](index.md)
 
-| Subsystem | Responsibility | Entry | Status |
+| Subsystem | Responsibility | Doc | Status |
 | --- | --- | --- | --- |
-| Theme plugin | Assembles `customCss`, component overrides, routes, and Markdown plugins | `packages/starlight-theme-folio/index.ts` | planned |
-| Chrome | Header, Sidebar, header TOC, Footer | `components/` | planned |
-| ThemeSelect | Four accents plus system, in a dropdown | `components/ThemeSelect.astro` | planned |
-| Fonts | Chinese and Western choices, woff2 loaded on demand | [`fonts.en.md`](fonts.en.md) | planned |
-| Categories | Multi-level category tree, routes, category pages, sidebar grouping | [`categories.en.md`](categories.en.md) | planned |
-| Search | `/search` page, Pagefind UI, category filters | [`search.en.md`](search.en.md) | planned |
-| Answer folding | `data-answer` contract, three-state toggle, end-of-page summary | `lib/answers` | planned |
-| Print | Standalone print shell and export | `print/` | planned |
-| Markdown | include, highlight, abbreviations, image zoom | `markdown/` | planned |
-| Kit | The 20 MDX components | `components/kit/` | planned |
+| Theme plugin | Assembles `customCss`, component overrides, routes, schema, and Markdown plugins | [`plugin.en.md`](plugin.en.md) | finalized |
+| Chrome | Head, Header, Sidebar, BlockToc, PageTitle, and Footer | [`chrome.en.md`](chrome.en.md) | finalized |
+| ThemeSelect | Four accents plus system dropdown and reader-settings popover | [`theme-select.en.md`](theme-select.en.md) | finalized |
+| Fonts | Five CJK and three Latin choices, woff2 loaded on demand | [`fonts.en.md`](fonts.en.md) | finalized |
+| Categories | Multi-level category tree, routes, category pages, and sidebar grouping | [`categories.en.md`](categories.en.md) | finalized |
+| Search | Dedicated `/search` page, Pagefind UI, and category filters | [`search.en.md`](search.en.md) | finalized |
+| Answer folding | `data-answer` contract, three-state toggle, four-state defaults, and end appendix | [`answers.en.md`](answers.en.md) | finalized |
+| Print | Standalone `/print/...` shell, route conflict checks, and white-paper PDF export | [`print.en.md`](print.en.md) | finalized |
+| Markdown | include, highlight, abbreviations, image zoom, figure math, and Mermaid | [`markdown.en.md`](markdown.en.md) | finalized |
+| Kit | All 20 MDX components and shared sliding tab indicator | [`kit.en.md`](kit.en.md) | finalized |
+| Build & perf | Large-document switches (`perf.*`) and opt-in build hooks (`build.*`) | [`build-perf.en.md`](build-perf.en.md) | finalized |
 
 ## Writing requirements
 

@@ -1,21 +1,22 @@
 # 子系统索引
 
-> 每个子系统在实现阶段单独成文；下面是职责、契约与状态。行为细节未定稿前，以 [`../ROADMAP.md`](../ROADMAP.md) 为准。
+> 每个子系统均单独成文记录职责、对外契约、依赖、失败模式与验收方法；整体阶段规划见 [`../ROADMAP.md`](../ROADMAP.md)。
 
 [English](index.en.md) | 中文
 
-| 子系统 | 职责 | 入口 | 状态 |
+| 子系统 | 职责 | 文档 | 状态 |
 | --- | --- | --- | --- |
-| 主题插件 | 装配 `customCss`、组件覆写、路由与 Markdown 插件 | `packages/starlight-theme-folio/index.ts` | 计划 |
-| Chrome | Header、Sidebar、顶栏 TOC、Footer | `components/` | 计划 |
-| ThemeSelect | 四档 accent + system 下拉 | `components/ThemeSelect.astro` | 计划 |
-| 字体 | 中文 / 西文两组切换，woff2 按需加载 | [`fonts.md`](fonts.md) | 计划 |
-| 分类 | 多级分类树、分类路由、分类页与 sidebar 分组 | [`categories.md`](categories.md) | 计划 |
-| 搜索 | `/search` 页、Pagefind UI、分类筛选 | [`search.md`](search.md) | 计划 |
-| 折叠答案 | `data-answer` 契约、三态按钮、文末汇总 | `lib/answers` | 计划 |
-| 打印 | 独立打印壳与导出 | `print/` | 计划 |
-| Markdown | include、高亮、缩写、图片放大 | `markdown/` | 计划 |
-| 组件库 | 20 个 MDX 组件 | `components/kit/` | 计划 |
+| 主题插件 | 装配 `customCss`、组件覆写、路由、Schema 与 Markdown 插件 | [`plugin.md`](plugin.md) | 已定 |
+| Chrome | Head、Header、Sidebar、BlockToc、PageTitle、Footer | [`chrome.md`](chrome.md) | 已定 |
+| ThemeSelect | 四档 accent + system 下拉菜单与阅读设置面板 | [`theme-select.md`](theme-select.md) | 已定 |
+| 字体 | 中文五档 / 西文三档切换，woff2 按需加载 | [`fonts.md`](fonts.md) | 已定 |
+| 分类 | 多级分类树、分类路由、分类页与 sidebar 分组 | [`categories.md`](categories.md) | 已定 |
+| 搜索 | 独立 `/search` 页、Pagefind UI、分类筛选 | [`search.md`](search.md) | 已定 |
+| 折叠答案 | `data-answer` 契约、顶栏三态按钮、四态默认与文末汇总 | [`answers.md`](answers.md) | 已定 |
+| 打印 | 独立 `/print/...` 打印壳、路由冲突检测与白纸黑字导出 | [`print.md`](print.md) | 已定 |
+| Markdown | include、高亮、缩写、图片放大、图注公式与 Mermaid | [`markdown.md`](markdown.md) | 已定 |
+| 组件库 | 20 个 MDX 组件与共享滑动指示器 | [`kit.md`](kit.md) | 已定 |
+| 构建与性能 | 超大文档优化（`perf.*`）与可选构建增强（`build.*`） | [`build-perf.md`](build-perf.md) | 已定 |
 
 ## 写作要求
 
