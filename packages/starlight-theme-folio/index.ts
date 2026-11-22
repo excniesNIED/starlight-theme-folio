@@ -17,6 +17,8 @@ import {
   collectOgItemsFromDist,
   createDataStoreExternalizerPlugin,
   createStarlightProsePerfPatchPlugin,
+  generateLlmsFiles,
+  generateMcpIndexFiles,
   generateOgImages,
   optimizeDistSvg,
 } from "./build/index.js";
@@ -128,6 +130,8 @@ function createFolioAstroIntegration(
   let cacheStoreDir = "";
   let dotAstroStoreDir = "";
   let distDir = "";
+  let projectRootDir = "";
+  let siteOrigin = "https://example.com";
 
   return {
     name: "starlight-theme-folio-integration",
@@ -240,6 +244,15 @@ function createFolioAstroIntegration(
           });
         }
 
+        // Opt-in raw Markdown route (/raw/[...id].md)
+        if (options.geo.rawMarkdown) {
+          assertNoRouteConflict(config.srcDir, "raw");
+          injectRoute({
+            pattern: "/raw/[...id].md",
+            entrypoint: routeEntrypoint("./routes/raw-md.ts"),
+          });
+        }
+
         const existingInlineLimit = config.vite?.build?.assetsInlineLimit;
         updateConfig({
           vite: {
@@ -264,9 +277,11 @@ function createFolioAstroIntegration(
       },
 
       "astro:config:done": ({ config }) => {
+        projectRootDir = fileURLToPath(config.root);
         cacheStoreDir = fileURLToPath(new URL("data-store/", config.cacheDir));
         dotAstroStoreDir = fileURLToPath(new URL(".astro/data-store/", config.root));
         distDir = fileURLToPath(config.outDir);
+        siteOrigin = (config.site ?? "https://example.com").replace(/\/+$/, "");
       },
 
       "astro:build:done": async ({ dir, logger }) => {
@@ -279,6 +294,14 @@ function createFolioAstroIntegration(
         if (options.build.og) {
           const items = await collectOgItemsFromDist(finalDist);
           await generateOgImages(items, options.build.og, logger);
+        }
+
+        if (options.geo.llms) {
+          generateLlmsFiles(projectRootDir, finalDist, siteOrigin, options, logger);
+        }
+
+        if (options.geo.mcp && options.geo.mcp.outDir) {
+          generateMcpIndexFiles(projectRootDir, finalDist, siteOrigin, options, logger);
         }
       },
     },

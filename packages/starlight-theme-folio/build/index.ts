@@ -18,3 +18,16 @@ export {
   type OgItem,
   type OgRenderOptions,
 } from "./og.js";
+export {
+  cleanMarkdownBody,
+  collectIndexedDocs,
+  demoteHeadings,
+  flattenCategories,
+  isRestrictedFrontMatter,
+  parseFrontMatter,
+  resolveRestrictedPolicy,
+  type FlatCategorySummary,
+  type IndexedDoc,
+} from "./content-index.js";
+export { generateLlmsFiles, type GenerateLlmsResult } from "./llms.js";
+export { generateMcpIndexFiles, type GenerateMcpIndexResult } from "./mcp-index.js";
