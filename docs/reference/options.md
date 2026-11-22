@@ -1,0 +1,114 @@
+# 选项
+
+> 状态列：`已定` = 契约已定，随包实现；`计划` = 尚未实现。实际可用性以 [`../ROADMAP.md`](../ROADMAP.md) 的阶段为准。
+
+[English](options.en.md) | 中文
+
+## 顶层
+
+| 选项 | 类型 | 默认 | 状态 | 说明 |
+| --- | --- | --- | --- | --- |
+| `accents` | `Array<'gray' \| 'green' \| 'cream' \| 'dark'>` | 四档全开 | 已定 | ThemeSelect 可见条目 |
+| `prefs` | `boolean` | `true` | 已定 | 阅读设置面板 |
+| `answers` | `boolean` | `false` | 已定 | 折叠答案样式与三态按钮 |
+| `print` | `boolean` | `false` | 已定 | 注入 `/print/...` |
+| `search` | `'page' \| 'modal' \| 'native'` | `'page'` | 已定 | 独立搜索页 / 弹窗 / Starlight 原生 |
+| `categories` | `false \| { tree: CategoryNode[] }` | `false` | 计划 | 多级分类页与 sidebar 分组 |
+| `fonts` | `object` | 见下 | 计划 | 中文 / 西文两组字体切换，全部 woff2 |
+| `nav` | `Array<{ href: string; label: string }>` | `[]` | 已定 | 顶栏条目；空则沿用 sidebar |
+| `langPref` | `boolean` | `false` | 已定 | 按用户显式选择重定向 |
+| `markdown` | `object` | 全开 | 已定 | 四个 Markdown 插件开关 |
+| `build` | `object` | 全关 | 计划 | 构建增强，见下节 |
+
+## 外观
+
+- `accents` 只控制可见条目，不改变配色值；`system` 恒在首位。
+- 配色值走 `--folio-*` 设计令牌，见 [`tokens.md`](tokens.md)。
+
+## 阅读设置
+
+`prefs` 开启后提供正文宽度、可见栏位、字号档位、段落间距；偏好写 localStorage，跨页保持。
+
+## 折叠答案
+
+`answers` 开启后：`<details data-answer>` 获得统一描边与间距，顶栏出现三态按钮（收起 / 展开 / 隐藏）。依赖内容使用该契约。
+
+## 打印
+
+`print` 开启后注入打印路由。屏幕预览跟随主题，导出 PDF 恒白底黑字。站点已有 `/print` 路由时构建报错。
+
+## 搜索
+
+`search: 'page'` 注入独立 `/search` 页（Pagefind，分类多选，窄屏折叠）。`'native'` 回退 Starlight 内置搜索，`'modal'` 保留弹窗实现但默认不启用。
+
+## 导航
+
+`nav` 为空时顶栏只显示站点标题、搜索与主题控件；非空时按数组顺序渲染，`href` 以前缀匹配高亮。
+
+## 语言
+
+`langPref: true` 时，用户选择过的语言与当前路径不一致会重定向；未选择过则不动。禁止按 IP 或 `Accept-Language` 自动跳转。
+
+## 字体
+
+两组独立选择，组合成正文栈；默认 `{ cjk: 'song', latin: 'serif' }`。控件在调色板面板的「字体」分组。
+
+| 组 | id | 来源 |
+| --- | --- | --- |
+| 中文 | `song` | 系统宋体（`Songti SC` / `SimSun` / `Noto Serif CJK SC`） |
+| 中文 | `zhi-song` | 霞鹜新致宋 woff2 + 宋体回退 |
+| 中文 | `hei` | 系统黑体（`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`） |
+| 中文 | `maple-cn` | Maple CN woff2 + 黑体回退 |
+| 中文 | `wen-kai` | 霞鹜文楷 woff2 + 楷体回退 |
+| 西文 | `serif` | 系统衬线（`Georgia` / `Times New Roman`） |
+| 西文 | `sans` | 系统无衬线（`-apple-system` / `Segoe UI` / `Roboto`） |
+| 西文 | `mono` | Maple Mono woff2 + `ui-monospace` |
+
+```ts
+folio({
+  fonts: {
+    default: { cjk: "song", latin: "serif" },
+    cjk: [
+      { id: "song", label: "宋体", stack: "'Songti SC', 'SimSun', serif" },
+      { id: "zhi-song", label: "霞鹜新致宋", stack: "'Folio ZhiSong', 'Songti SC', serif", woff2: "assets/fonts/zhi-song.woff2" },
+    ],
+  },
+});
+```
+
+- `woff2` 必须是 `.woff2` 路径，否则启动报错；省略则只用 `stack`。
+- 系统栈零字节；随包字体只在被选中时下载；只 preload 拉丁等宽一份。
+- 代码块与 kbd 固定走等宽，不跟随西文选择。
+
+## Markdown
+
+| 键 | 默认 | 作用 |
+| --- | --- | --- |
+| `includes` | `true` | `<!-- @include: file{10-25} -->` 片段导入 |
+| `marker` | `true` | `==高亮=={.variant}` 五档 |
+| `abbreviations` | `true` | `*[SSR]: 服务端渲染` 自动 `abbr` |
+| `imageZoom` | `true` | 正文图片点击放大 |
+
+四项都依赖 `remark-directive`；关闭任意一项不会引入其余插件。
+
+## 构建增强
+
+```ts
+folio({
+  build: {
+    og: { outDir: "dist/og", scale: 0.75, concurrency: 8, fonts: [] },
+    prosePerfPatch: false,
+    dataStore: "auto",
+    optimizeSvg: false,
+  },
+});
+```
+
+| 键 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `og` | `false \| object` | `false` | 构建后并行渲染分享图；`scale` 默认 `0.75` |
+| `prosePerfPatch` | `boolean` | `false` | 替换 Starlight 三条正文选择器；缺失只告警 |
+| `dataStore` | `'auto' \| 'externalize' \| 'off'` | `'auto'` | 超大 data-store 外置策略 |
+| `optimizeSvg` | `boolean` | `false` | 构建后对正文内联 SVG 跑 SVGO |
+
+`og` 需要 `satori`、`sharp`、`@resvg/resvg-js`；`optimizeSvg` 需要 `svgo`。未安装时给出可读报错并跳过，不阻断其余构建。
