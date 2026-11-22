@@ -118,9 +118,16 @@ function main() {
 
   for (const zhFile of files) {
     const rel = relative(ROOT, zhFile);
-    if (rel === "AGENTS.md" || rel === "docs/AGENTS.md" || rel === "CONTRIBUTING.md") continue; // 单语规则文件
+    if (
+      rel === "AGENTS.md" ||
+      rel === "docs/AGENTS.md" ||
+      rel === "CONTRIBUTING.md" ||
+      rel === "THIRD-PARTY-LICENSES.md"
+    )
+      continue; // 单语规则或法务文件
     if (rel.startsWith("src/")) continue; // 演示站内容不在文档配对范围
-    if (rel.startsWith(".github/")) continue; // GitHub 模板不参与配对
+    if (rel.startsWith(".github/") || rel.startsWith(".changeset/")) continue; // 模板与变更集不参与配对
+    if (rel.startsWith("packages/")) continue; // npm 包内英文自述不参与配对
     const enFile = zhFile.replace(/\.md$/, ".en.md");
     if (!existsSync(enFile)) {
       problems.push(`${rel}: 缺少 ${relative(ROOT, enFile)}`);
