@@ -1,0 +1,72 @@
+---
+/**
+ * DemoFooter — demo-branch-only Starlight Footer override.
+ *
+ * Wraps Folio's built-in Footer and defers Umami analytics + session recorder
+ * loading until after window `load` and browser idle (`requestIdleCallback`),
+ * keeping analytics off the critical rendering path.
+ */
+import FolioFooter from "starlight-theme-folio/components/Footer.astro";
+---
+
+<FolioFooter />
+
+<script>
+  const UMAMI_WEBSITE_ID = "fc1878a2-6a44-411b-ba46-0dcafa7e58d8";
+  const UMAMI_SCRIPTS = [
+    { src: "https://analytics.hxcn.dev/recorder.js", websiteId: UMAMI_WEBSITE_ID },
+    { src: "https://analytics.hxcn.dev/script.js", websiteId: UMAMI_WEBSITE_ID },
+  ] as const;
+
+  function scheduleDemoAnalytics(): void {
+    const w = window as Window & { __folioDemoUmamiScheduled?: boolean };
+    if (w.__folioDemoUmamiScheduled) return;
+
+    try {
+      if (localStorage.getItem("umami.disabled") === "1") return;
+    } catch {
+      /* ignore */
+    }
+
+    if (UMAMI_SCRIPTS.every(({ src }) => document.querySelector(`script[src="${src}"]`))) {
+      return;
+    }
+
+    w.__folioDemoUmamiScheduled = true;
+
+    const inject = (): void => {
+      try {
+        if (localStorage.getItem("umami.disabled") === "1") return;
+      } catch {
+        /* ignore */
+      }
+
+      for (const { src, websiteId } of UMAMI_SCRIPTS) {
+        if (document.querySelector(`script[src="${src}"]`)) continue;
+        const script = document.createElement("script");
+        script.defer = true;
+        script.src = src;
+        script.dataset.websiteId = websiteId;
+        document.head.appendChild(script);
+      }
+    };
+
+    const enqueue = (): void => {
+      const ric = (window as Window & { requestIdleCallback?: Window["requestIdleCallback"] })
+        .requestIdleCallback;
+      if (typeof ric === "function") {
+        ric.call(window, inject, { timeout: 2000 });
+      } else {
+        window.setTimeout(inject, 1200);
+      }
+    };
+
+    if (document.readyState === "complete") {
+      enqueue();
+    } else {
+      window.addEventListener("load", enqueue, { once: true });
+    }
+  }
+
+  scheduleDemoAnalytics();
+</script>
