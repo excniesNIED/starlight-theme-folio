@@ -1,0 +1,25 @@
+---
+import Icon from "./Icon.astro";
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends Omit<HTMLAttributes<"a">, "title"> {
+  title: string;
+  description?: string;
+  /** 布局：full 单行铺满 / center 单个居中（默认）/ half 一行两列（连续两个自动并排） */
+  layout?: "full" | "center" | "half";
+}
+
+const { title, description, layout, ...attributes } = Astro.props;
+---
+
+<div class:list={["kit-card-layout", "not-content", layout ?? "center"]}>
+  <div class="sl-link-card">
+    <span class="sl-flex stack">
+      <a {...attributes}>
+        <span class="title" set:html={title} />
+      </a>
+      {description && <span class="description" set:html={description} />}
+    </span>
+    <Icon name="right-arrow" size="1.333em" class="icon rtl:flip" />
+  </div>
+</div>

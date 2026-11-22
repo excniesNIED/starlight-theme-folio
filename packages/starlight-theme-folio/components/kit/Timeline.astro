@@ -1,0 +1,233 @@
+---
+import { iconHref } from "../../assets/icons/index.js";
+
+export type TimelineItem = {
+  year: string;
+  title: string;
+  description?: string;
+};
+
+interface Props {
+  items: TimelineItem[];
+  label?: string;
+  orientation?: "horizontal" | "vertical";
+  class?: string;
+}
+
+const lang = Astro.locals.starlightRoute?.lang ?? "en";
+const isZh = lang.toLowerCase().startsWith("zh");
+
+const {
+  items,
+  label = isZh ? "时间线" : "Timeline",
+  orientation = "horizontal",
+  class: className,
+} = Astro.props;
+
+const tToolbar = isZh ? "时间线工具" : "Timeline controls";
+const tOrientation = isZh ? "切换横向 / 纵向" : "Toggle orientation";
+const tHeight = isZh ? "切换固定高度 / 完整高度" : "Toggle fixed / full height";
+const tWidth = isZh ? "切换最大宽度 / 自适应宽度" : "Toggle max / fit width";
+const tFull = isZh ? "全屏" : "Fullscreen";
+const tCopy = isZh ? "复制时间线" : "Copy timeline";
+---
+
+<div
+  class:list={[
+    "folio-timeline",
+    orientation === "vertical" && "folio-timeline--vertical",
+    orientation === "vertical" && "folio-timeline--fixed-height",
+    "not-content",
+    className,
+  ]}
+  role="group"
+  aria-label={label}
+  data-folio-timeline
+  data-check-href={iconHref("check")}
+  data-label-height={tHeight}
+  data-label-width={tWidth}
+>
+  <div class="folio-timeline__toolbar" role="toolbar" aria-label={tToolbar}>
+    <button
+      type="button"
+      class="folio-code-toolbtn"
+      data-folio-timeline-action="orientation"
+      title={tOrientation}
+      aria-label={tOrientation}
+      aria-pressed={orientation === "vertical" ? "true" : "false"}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <use href={iconHref("swap-vertical")}></use>
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="folio-code-toolbtn"
+      data-folio-timeline-action="width"
+      title={orientation === "vertical" ? tHeight : tWidth}
+      aria-label={orientation === "vertical" ? tHeight : tWidth}
+      aria-pressed={orientation === "vertical" ? "true" : "false"}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <use href={iconHref("swap-horizontal")}></use>
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="folio-code-toolbtn"
+      data-folio-timeline-action="fullscreen"
+      title={tFull}
+      aria-label={tFull}
+      aria-pressed="false"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <use href={iconHref("expand")}></use>
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="folio-code-toolbtn"
+      data-folio-timeline-action="copy"
+      title={tCopy}
+      aria-label={tCopy}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+        <use href={iconHref("copy")}></use>
+      </svg>
+    </button>
+  </div>
+
+  <div class="folio-timeline__scroll">
+    <ol class="folio-timeline__track">
+      {
+        items.map(item => (
+          <li class="folio-timeline__item">
+            <span class="folio-timeline__year">{item.year}</span>
+            <span class="folio-timeline__tick" aria-hidden="true" />
+            <span class="folio-timeline__dot" aria-hidden="true" />
+            <div class="folio-timeline__card">
+              <strong>{item.title}</strong>
+              {item.description && <span>{item.description}</span>}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</div>
+
+<script>
+  const copyText = async (text: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      textarea.remove();
+      return ok;
+    }
+  };
+
+  const initTimeline = (root: HTMLElement) => {
+    if (root.dataset.timelineInit === "true") return;
+    root.dataset.timelineInit = "true";
+
+    const checkHref = root.dataset.checkHref || "";
+    const heightLabel = root.dataset.labelHeight || "Toggle height";
+    const widthLabel = root.dataset.labelWidth || "Toggle width";
+
+    const orientationBtn = root.querySelector<HTMLButtonElement>(
+      '[data-folio-timeline-action="orientation"]'
+    );
+    const widthBtn = root.querySelector<HTMLButtonElement>('[data-folio-timeline-action="width"]');
+    const fullBtn = root.querySelector<HTMLButtonElement>(
+      '[data-folio-timeline-action="fullscreen"]'
+    );
+    const copyBtn = root.querySelector<HTMLButtonElement>('[data-folio-timeline-action="copy"]');
+
+    const syncWidthBtn = () => {
+      const vertical = root.classList.contains("folio-timeline--vertical");
+      const fixed = root.classList.contains("folio-timeline--fixed-height");
+      const fit = root.classList.contains("folio-timeline--fit");
+      const title = vertical ? heightLabel : widthLabel;
+      widthBtn?.setAttribute("title", title);
+      widthBtn?.setAttribute("aria-label", title);
+      widthBtn?.setAttribute(
+        "aria-pressed",
+        vertical ? (fixed ? "true" : "false") : fit ? "true" : "false"
+      );
+    };
+
+    orientationBtn?.addEventListener("click", () => {
+      const vertical = root.classList.toggle("folio-timeline--vertical");
+      orientationBtn.setAttribute("aria-pressed", vertical ? "true" : "false");
+      if (vertical) root.classList.add("folio-timeline--fixed-height");
+      else root.classList.remove("folio-timeline--fixed-height");
+      syncWidthBtn();
+    });
+
+    widthBtn?.addEventListener("click", () => {
+      if (root.classList.contains("folio-timeline--vertical")) {
+        root.classList.toggle("folio-timeline--fixed-height");
+      } else {
+        root.classList.toggle("folio-timeline--fit");
+      }
+      syncWidthBtn();
+    });
+
+    fullBtn?.addEventListener("click", () => {
+      if (document.fullscreenElement === root) {
+        void document.exitFullscreen?.();
+      } else {
+        void root.requestFullscreen?.().catch(() => {});
+      }
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      const active = document.fullscreenElement === root;
+      fullBtn?.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+
+    copyBtn?.addEventListener("click", async () => {
+      const lines: string[] = [];
+      root.querySelectorAll<HTMLElement>(".folio-timeline__item").forEach(item => {
+        const year = item.querySelector(".folio-timeline__year")?.textContent?.trim() ?? "";
+        const title = item.querySelector(".folio-timeline__card strong")?.textContent?.trim() ?? "";
+        const desc = item.querySelector(".folio-timeline__card span")?.textContent?.trim() ?? "";
+        if (!year) return;
+        lines.push(`- **${year}**`);
+        if (title) lines.push(`  - ${title}`);
+        if (desc) lines.push(`  - ${desc}`);
+      });
+      const ok = await copyText(lines.join("\n"));
+      if (!ok) return;
+      const original = copyBtn.innerHTML;
+      if (checkHref) {
+        copyBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="${checkHref}"/></svg>`;
+      }
+      copyBtn.dataset.copied = "true";
+      window.setTimeout(() => {
+        copyBtn.innerHTML = original;
+        delete copyBtn.dataset.copied;
+      }, 1200);
+    });
+  };
+
+  const bootTimeline = () => {
+    document.querySelectorAll<HTMLElement>("[data-folio-timeline]").forEach(initTimeline);
+  };
+
+  bootTimeline();
+  document.addEventListener("astro:page-load", bootTimeline);
+</script>

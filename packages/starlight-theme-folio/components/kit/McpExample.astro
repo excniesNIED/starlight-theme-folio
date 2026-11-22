@@ -1,0 +1,293 @@
+---
+import { iconHref } from "../../assets/icons/index.js";
+
+interface Props {
+  badge?: string;
+  title?: string;
+  brand?: string;
+  intro?: string;
+  prompts?: string[];
+  caption?: string;
+  copyText?: string;
+  copyLabel?: string;
+  copiedLabel?: string;
+  modelLabel?: string;
+  modelTier?: string;
+}
+
+const {
+  badge = "Example",
+  title = "What should we explore in",
+  brand = "Starlight Folio",
+  intro = "Connect to the documentation endpoint and answer questions about the guides.",
+  prompts = [
+    "How do I enable independent CJK and Latin WOFF2 font switching?",
+    "Show how to configure collapsible answers and the standalone print shell.",
+    "Which CSS tokens control the four accent palettes?",
+  ],
+  caption = "Copy the starter prompt and replace the target path with your documentation URL.",
+  copyText = intro,
+  copyLabel = "Copy prompt",
+  copiedLabel = "Copied",
+  modelLabel = "Assistant",
+  modelTier = "Pro",
+} = Astro.props;
+---
+
+<div class="not-content folio-mcp-example" data-folio-mcp>
+  <div class="folio-mcp-example__bar">
+    <span>{badge}</span>
+    <button
+      type="button"
+      class="folio-mcp-example__copy"
+      data-mcp-copy
+      data-copied-label={copiedLabel}
+    >
+      {copyLabel}
+    </button>
+  </div>
+  <figure class="folio-mcp-chat">
+    <div class="folio-mcp-composer">
+      <p class="folio-mcp-composer__title">
+        {title}
+        <strong>{brand}</strong>?
+      </p>
+      <div class="folio-mcp-composer__box">
+        <p class="folio-mcp-composer__intro">{intro}</p>
+        <div class="folio-mcp-composer__prompts">
+          <div class="folio-mcp-composer__track" data-mcp-rotator>
+            {prompts.map(item => <p>{item}</p>)}
+          </div>
+        </div>
+        <div class="folio-mcp-composer__tools">
+          <svg class="folio-mcp-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href={iconHref("paperclip")}></use>
+          </svg>
+          <div class="folio-mcp-composer__right">
+            <span class="folio-mcp-model">
+              <svg class="folio-mcp-model__logo" viewBox="0 0 24 24" aria-hidden="true">
+                <use href={iconHref("sparkle")}></use>
+              </svg>
+              <span class="folio-mcp-model__id">{modelLabel}</span>
+              <span class="folio-mcp-model__level">{modelTier}</span>
+              <svg class="folio-mcp-model__caret" viewBox="0 0 24 24" aria-hidden="true">
+                <use href={iconHref("chevron-down")}></use>
+              </svg>
+            </span>
+            <svg class="folio-mcp-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <use href={iconHref("microphone")}></use>
+            </svg>
+            <span class="folio-mcp-send">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <use href={iconHref("send-arrow")}></use>
+              </svg>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    {caption && <figcaption>{caption}</figcaption>}
+  </figure>
+  <pre hidden data-mcp-copy-text>{copyText}</pre>
+</div>
+
+<script>
+  function initMcpExamples(): void {
+    for (const root of document.querySelectorAll<HTMLElement>("[data-folio-mcp]")) {
+      if (root.dataset.mcpInit === "1") continue;
+      root.dataset.mcpInit = "1";
+
+      const btn = root.querySelector<HTMLButtonElement>("[data-mcp-copy]");
+      const pre = root.querySelector<HTMLElement>("[data-mcp-copy-text]");
+      if (btn && pre) {
+        const orig = btn.textContent || "Copy";
+        const copied = btn.dataset.copiedLabel || "Copied";
+        btn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(pre.textContent || "");
+            btn.textContent = copied;
+            window.setTimeout(() => {
+              btn.textContent = orig;
+            }, 1400);
+          } catch {
+            // Clipboard unavailable.
+          }
+        });
+      }
+
+      const track = root.querySelector<HTMLElement>("[data-mcp-rotator]");
+      if (!track || track.children.length < 2) continue;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) continue;
+
+      let idx = 0;
+      const items = Array.from(track.children) as HTMLElement[];
+      items.forEach((el, i) => {
+        el.hidden = i !== 0;
+      });
+      window.setInterval(() => {
+        if (!track.isConnected) return;
+        items[idx].hidden = true;
+        idx = (idx + 1) % items.length;
+        items[idx].hidden = false;
+      }, 3200);
+    }
+  }
+
+  initMcpExamples();
+  document.addEventListener("astro:page-load", initMcpExamples);
+</script>
+
+<style>
+  .folio-mcp-example {
+    margin-block-end: 1.5rem;
+  }
+
+  .folio-mcp-example__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    max-width: 44rem;
+    margin: 1.25rem auto 0.5rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .folio-mcp-example__copy {
+    margin: 0 !important;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-sm);
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .folio-mcp-example__copy:hover {
+    border-color: var(--sl-color-text-accent);
+    color: var(--sl-color-text-accent);
+  }
+
+  .folio-mcp-chat {
+    margin: 0;
+  }
+
+  .folio-mcp-chat figcaption {
+    margin: 0.85rem auto 0 !important;
+    max-width: 44rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .folio-mcp-composer {
+    max-width: 44rem;
+    margin: 0 auto;
+  }
+
+  .folio-mcp-composer__title {
+    margin: 0 0 1.25rem !important;
+    color: var(--sl-color-white);
+    font-size: clamp(1.25rem, 3vw, 1.75rem);
+    font-weight: 400;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .folio-mcp-composer__title strong {
+    font-weight: 600;
+  }
+
+  .folio-mcp-composer__box {
+    padding: 1rem 1.2rem 0.8rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-xl);
+    background: var(--sl-color-bg);
+    box-shadow: var(--sl-shadow-sm);
+  }
+
+  .folio-mcp-composer__intro,
+  .folio-mcp-composer__track p {
+    margin: 0 !important;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--sl-color-fg);
+  }
+
+  .folio-mcp-composer__prompts {
+    margin-block-start: 0.45rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .folio-mcp-composer__track p {
+    color: var(--sl-color-gray-3);
+  }
+
+  .folio-mcp-composer__tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-start: 0.85rem;
+    padding-block-start: 0.6rem;
+    border-block-start: 1px solid var(--sl-color-gray-5);
+    color: var(--sl-color-gray-3);
+  }
+
+  .folio-mcp-composer__right {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .folio-mcp-icon {
+    inline-size: 1rem;
+    block-size: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+
+  .folio-mcp-model {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--folio-radius-full);
+    background: var(--sl-color-gray-6);
+    font-size: 0.76rem;
+    color: var(--sl-color-fg);
+  }
+
+  .folio-mcp-model__logo,
+  .folio-mcp-model__caret {
+    inline-size: 0.85rem;
+    block-size: 0.85rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+
+  .folio-mcp-model__level {
+    font-size: 0.7rem;
+    color: var(--sl-color-text-accent);
+    font-weight: 600;
+  }
+
+  .folio-mcp-send {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.65rem;
+    block-size: 1.65rem;
+    border-radius: var(--folio-radius-full);
+    background: var(--sl-color-fg);
+    color: var(--sl-color-bg);
+  }
+
+  .folio-mcp-send svg {
+    inline-size: 0.9rem;
+    block-size: 0.9rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+</style>

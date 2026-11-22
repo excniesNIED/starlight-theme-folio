@@ -1,0 +1,48 @@
+---
+// Accordion — 手风琴折叠容器（kit 组件，与题库答案 details[data-answer] 无关：
+// 不进导航栏答案计数 / 全局三态钮 / 自测隐藏，语义为「内容分组折叠」）。
+// 用法：
+//   <Accordion>
+//     <AccordionItem title="标题一">内容一</AccordionItem>
+//     <AccordionItem title="标题二" open>内容二</AccordionItem>
+//   </Accordion>
+interface Props {
+  /** 是否允许多项同时展开（默认是；false 时展开一项自动收起其余） */
+  exclusive?: boolean;
+}
+const { exclusive = false } = Astro.props;
+---
+
+<ul
+  class:list={["kit-accordion", "not-content", { "kit-accordion-exclusive": exclusive }]}
+  data-kit-accordion
+>
+  <slot />
+</ul>
+
+<script>
+  // exclusive 模式：同名容器内展开一项时收起其余项（事件委托，astro 页面切换幂等）
+  function setupExclusiveAccordions() {
+    document
+      .querySelectorAll<HTMLUListElement>("ul[data-kit-accordion].kit-accordion-exclusive")
+      .forEach(ul => {
+        if (ul.dataset.kitBound) return;
+        ul.dataset.kitBound = "1";
+        ul.addEventListener(
+          "toggle",
+          e => {
+            const target = e.target as HTMLDetailsElement;
+            if (!target.open) return;
+            ul.querySelectorAll<HTMLDetailsElement>("details.kit-accordion-item[open]").forEach(
+              d => {
+                if (d !== target) d.open = false;
+              }
+            );
+          },
+          true
+        );
+      });
+  }
+  setupExclusiveAccordions();
+  document.addEventListener("astro:page-load", setupExclusiveAccordions);
+</script>
