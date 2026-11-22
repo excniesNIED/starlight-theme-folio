@@ -23,7 +23,7 @@
 
 ### ReaderPrefs 面板契约
 
-- 分组：布局（`all | no-toc | no-nav | clean`）、正文宽度（`default | wide | full`，受断点与布局门控）、顶部区域（`show-all | hide-title | hide-cover | hide-both`）、字体（中文 / 西文两个原生 `select`）、字号（10 档 `8pt`–`20pt`）、段落间距（10 档 `0.25em`–`2.5em`）；启用 `answers` 时追加答案默认态与文末汇总分表设置。
+- 分组：布局（`all | no-toc | no-nav | clean`）、正文宽度（`default | wide | full`，受断点与布局门控）、顶部区域（`show-all | hide-title | hide-cover | hide-both`）、字体（中文 / 西文两个项目定制 `listbox` 下拉菜单，全站零原生 `<select>`）、字号（10 档 `8pt`–`20pt`）、段落间距（10 档 `0.25em`–`2.5em`）；启用 `answers` 时追加答案默认态与文末汇总分表设置。
 - 统一事件：变更时派发 `folio:prefs-changed`，联动 TOC、滑动指示器与答案附录。
 - 重置按钮清空布局、排版、字体与答案偏好并恢复默认值。
 

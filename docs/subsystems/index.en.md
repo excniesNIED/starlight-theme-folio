@@ -17,6 +17,7 @@ English | [中文](index.md)
 | Markdown | include, highlight, abbreviations, image zoom, figure math, and Mermaid | [`markdown.en.md`](markdown.en.md) | finalized |
 | Kit | All 20 MDX components and shared sliding tab indicator | [`kit.en.md`](kit.en.md) | finalized |
 | Build & perf | Large-document switches (`perf.*`) and opt-in build hooks (`build.*`) | [`build-perf.en.md`](build-perf.en.md) | finalized |
+| SEO & GEO | Metadata, JSON-LD, `robots.txt`, `rss.xml`, `/raw/*.md`, `llms.txt`, and MCP corpus | [`seo-geo.en.md`](seo-geo.en.md) | finalized |
 
 ## Writing requirements
 

@@ -6,11 +6,11 @@
 
 ## 职责
 
-- **Head**：预绘制内联脚本写入主题、`data-mode`、字体与阅读布局属性；加载 `<ClientRouter />`；按页内容按需注入 `katex.css` 等样式；可选启用 `langPref` 语言偏好重定向。
-- **Header**：渲染站点标题、可配置顶栏导航 `nav`、窄屏标题与 TOC 胶囊无缝切换、可选折叠答案三态按钮、抽屉切换钮、搜索入口、社交图标、阅读设置与 `ThemeSelect`，并保留 Starlight 内置 `<LanguageSelect />`。
+- **Head**：预绘制内联脚本写入主题、`data-mode`、字体与阅读布局属性；加载 `<ClientRouter />`；按页内容按需注入 `katex.css` 等样式；输出去重标题、结构化 OG/社媒标签、JSON-LD、RSS/Markdown 可发现性标签与 `ai-content-policy`；可选启用 `langPref` 语言偏好重定向。
+- **Header 与 LanguageSelect**：渲染站点标题、可配置顶栏导航 `nav`、窄屏标题与 TOC 胶囊无缝切换、可选折叠答案三态按钮、抽屉切换钮、搜索入口、社交图标、阅读设置、`ThemeSelect`，以及覆写后的**仅图标自定义下拉 `LanguageSelect`**（消除 Windows 原生蓝白 `<select>`）。
 - **Sidebar 与 SidebarSublist**：左侧目录树支持桌面端折叠持久化（`folio-sidebar-collapsed`）与无左栏布局下的原生 `popover` 抽屉；目录组图标改用 `?url` 外置 SVG，消除内联重复。
 - **BlockToc 与 MobileTableOfContents**：右栏块级目录支持连续可见区间高亮、目录折叠持久化（`folio-toc-folded`）、返回顶部与 `tocCompact` 压缩；移动端第二行目录条置空，由顶栏胶囊接管。
-- **PageTitle**：支持 Notion 风格 `cover` 视差封面图（滚动驱动动效全部使用 longhand）、带 `transition:animate="initial"` 的 `<h1>`、副标题，以及可选打印与复制按钮。
+- **PageTitle**：支持 Notion 风格 `cover` 视差封面图（滚动驱动动效全部使用 longhand）、带 `transition:animate="initial"` 的 `<h1>`、副标题、BrushUp 风格分裂操作按钮（打印 / 复制与下载 Markdown / 「问问 AI」Web 与 Agent 双 Tab 菜单 / MCP 入口，按 `printable`、`geo.rawMarkdown` 与 `geo.mcp` 门控）以及 `copyable: false` 禁复制守卫。
 - **MarkdownContent 与 ReaderTip**：包装 Starlight 正文，按需提供可关闭阅读提示、题目标题折叠作用域与加密门。
 - **Pagination、RelatedPosts 与 Footer**：卡片式前后页、基于标签交集的相关文章卡片，以及可配置导航与社交链接的简洁页脚。
 

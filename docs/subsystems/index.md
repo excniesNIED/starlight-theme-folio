@@ -17,6 +17,7 @@
 | Markdown | include、高亮、缩写、图片放大、图注公式与 Mermaid | [`markdown.md`](markdown.md) | 已定 |
 | 组件库 | 20 个 MDX 组件与共享滑动指示器 | [`kit.md`](kit.md) | 已定 |
 | 构建与性能 | 超大文档优化（`perf.*`）与可选构建增强（`build.*`） | [`build-perf.md`](build-perf.md) | 已定 |
+| SEO 与 GEO | 元信息、JSON-LD、`robots.txt`、`rss.xml`、`/raw/*.md`、`llms.txt` 与 MCP 语料 | [`seo-geo.md`](seo-geo.md) | 已定 |
 
 ## 写作要求
 
