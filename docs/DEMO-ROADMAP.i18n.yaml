@@ -1,0 +1,31 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: docs/DEMO-ROADMAP.en.md
+sections:
+  s0:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    zh: "3190d60dc78b13a8"
+    en: "e90f46cb1d248f60"
+  s2:
+    zh: "1ddafda1bfbcc92a"
+    en: "57de09bd45837317"
+  s3:
+    zh: "b438d87c8caff750"
+    en: "28cb0eb80ee53949"
+  s4:
+    zh: "dfc8b39aac14961a"
+    en: "97d39b4744e7de27"
+  s5:
+    zh: "cb3482bae2965ab0"
+    en: "f5d426c3c7e1ffea"
+  s6:
+    zh: "fed514435280af50"
+    en: "f2ae9ba3027d3585"
+  s7:
+    zh: "fbccab0f259b84d6"
+    en: "82bc8fc4869d1411"
+  s8:
+    zh: "b51c50f8e4ccac89"
+    en: "91cf91de1d47de72"
