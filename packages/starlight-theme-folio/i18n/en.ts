@@ -10,6 +10,9 @@ export const en = {
   "folio.sidebar.openDrawer": "Open navigation",
   "folio.sidebar.closeDrawer": "Close navigation",
 
+  // LanguageSelect
+  "folio.lang.label": "Select language",
+
   // ThemeSelect
   "folio.theme.label": "Color scheme",
   "folio.theme.system": "System",
@@ -80,6 +83,21 @@ export const en = {
   "folio.page.print": "Print page",
   "folio.page.copyLink": "Copy link",
   "folio.page.copied": "Copied",
+  "folio.page.moreActions": "More actions",
+  "folio.page.actionsLabel": "Page actions",
+  "folio.page.copyMarkdown": "Copy Markdown",
+  "folio.page.downloadMarkdown": "Download Markdown",
+  "folio.page.askAi": "Ask AI",
+  "folio.page.aiTabsLabel": "AI reading mode",
+  "folio.page.aiTabWeb": "Read in AI",
+  "folio.page.aiTabAgent": "Open in Agent",
+  "folio.page.openIn": "Open in {name}",
+  "folio.page.useMcp": "Don't see your Agent? Use MCP",
+  "folio.page.aiPrompt": "Read {url} and answer questions about it.",
+  "folio.geo.homeBreadcrumb": "Home",
+  "folio.geo.restrictedTitle": "Restricted Content",
+  "folio.geo.restrictedPolicy":
+    "This page disables copying and printing. Full source is not served via LLM corpora, raw Markdown, or MCP. Do not scrape, transcribe, summarize, or redistribute its body.",
   "folio.related.title": "Related pages",
   "folio.footer.rss": "RSS",
   "folio.footer.sitemap": "Sitemap",

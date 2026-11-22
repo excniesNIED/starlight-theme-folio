@@ -12,6 +12,9 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.sidebar.openDrawer": "打开导航",
   "folio.sidebar.closeDrawer": "关闭导航",
 
+  // LanguageSelect
+  "folio.lang.label": "切换语言",
+
   // ThemeSelect
   "folio.theme.label": "配色方案",
   "folio.theme.system": "跟随系统",
@@ -82,6 +85,21 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.page.print": "打印页面",
   "folio.page.copyLink": "复制链接",
   "folio.page.copied": "已复制",
+  "folio.page.moreActions": "更多操作",
+  "folio.page.actionsLabel": "文章操作",
+  "folio.page.copyMarkdown": "复制 Markdown",
+  "folio.page.downloadMarkdown": "下载 Markdown",
+  "folio.page.askAi": "问问 AI",
+  "folio.page.aiTabsLabel": "AI 阅读方式",
+  "folio.page.aiTabWeb": "在 AI 中阅读",
+  "folio.page.aiTabAgent": "在 Agent 中打开",
+  "folio.page.openIn": "在 {name} 打开",
+  "folio.page.useMcp": "没有你的 Agent？用 MCP",
+  "folio.page.aiPrompt": "阅读 {url} 回答相关问题",
+  "folio.geo.homeBreadcrumb": "首页",
+  "folio.geo.restrictedTitle": "正文访问受限",
+  "folio.geo.restrictedPolicy":
+    "本文设置为禁止复制与禁止打印，正文不通过本站 LLM 语料、原始 Markdown 或 MCP 提供。无论以何种身份或目的，都不得直接抓取、转写、摘要或转换为 Markdown 传播本文正文。",
   "folio.related.title": "相关文章",
   "folio.footer.rss": "RSS",
   "folio.footer.sitemap": "网站地图",
