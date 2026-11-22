@@ -854,7 +854,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
     }
     initVideoFacades();
 
-    if (el.dataset.folioZoom === "1" && document.querySelector("[data-folio-zoomable]")) {
+    if (el.dataset.folioZoom === "1" && document.querySelector("img[data-folio-zoom]")) {
       const { initImageZoom } = await import("../lib/image-zoom.js");
       initImageZoom();
     }
