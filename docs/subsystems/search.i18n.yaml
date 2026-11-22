@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: docs/subsystems/search.en.md
+sections:
+  s0:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    zh: "5e1fee6d9a2fe41a"
+    en: "8088db4fa74772ac"
+  s2:
+    zh: "0d95f014f8fa1e21"
+    en: "5f8a0e1cf58b6b78"
+  s3:
+    zh: "ea3ecbc2bcfed99d"
+    en: "f5da0bbf10f766a2"
+  s4:
+    zh: "80b44b05e0f65ca2"
+    en: "34996ec3f39a5132"
+  s5:
+    zh: "f1d46a60ab644709"
+    en: "6b2b0fc35b82d203"
+  s6:
+    zh: "0112a2b0765d37ed"
+    en: "ce71f00232dcfeae"
+  s7:
+    zh: "7b4a91cd7783e700"
+    en: "f6e7d7578d2be970"
