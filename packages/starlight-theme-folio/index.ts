@@ -76,6 +76,7 @@ const DEFAULT_PAGEFIND_EXCLUDES = [
   ".folio-htoc",
   ".folio-prefs",
   ".folio-theme-select",
+  ".folio-lang-select",
   ".answers-split",
 ];
 
@@ -293,6 +294,7 @@ export function starlightThemeFolio(userOptions?: FolioUserOptions): StarlightPl
           Header: "starlight-theme-folio/components/Header.astro",
           ThemeProvider: "starlight-theme-folio/components/ThemeProvider.astro",
           ThemeSelect: "starlight-theme-folio/components/ThemeSelect.astro",
+          LanguageSelect: "starlight-theme-folio/components/LanguageSelect.astro",
           Sidebar: "starlight-theme-folio/components/Sidebar.astro",
           TableOfContents: "starlight-theme-folio/components/BlockToc.astro",
           MobileTableOfContents: "starlight-theme-folio/components/MobileTableOfContents.astro",
