@@ -25,7 +25,8 @@ export function getFolioLabels(lang?: string): Record<FolioTranslationKey, strin
  */
 export function folioT(
   locals: { t?: (key: string) => string; starlightRoute?: { lang?: string } } | undefined,
-  key: FolioTranslationKey
+  key: FolioTranslationKey,
+  fallbackLang?: string
 ): string {
   try {
     if (typeof locals?.t === "function") {
@@ -33,7 +34,15 @@ export function folioT(
       if (value && value !== key) return value;
     }
   } catch {
-    // Fall back to bundled dictionary when key is missing in custom i18n setups.
+    // Fall back to bundled dictionary when key is missing or rendered outside Starlight routes.
   }
-  return getFolioLabels(locals?.starlightRoute?.lang)[key];
+  let lang = fallbackLang;
+  if (!lang) {
+    try {
+      lang = locals?.starlightRoute?.lang;
+    } catch {
+      lang = undefined;
+    }
+  }
+  return getFolioLabels(lang)[key];
 }

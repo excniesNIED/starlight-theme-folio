@@ -14,7 +14,12 @@ interface Props {
   class?: string;
 }
 
-const lang = Astro.locals.starlightRoute?.lang ?? "en";
+let lang = Astro.currentLocale ?? "en";
+try {
+  lang = Astro.locals.starlightRoute?.lang ?? lang;
+} catch {
+  // Rendered on a standalone route (such as /print/[...slug]) without starlightRoute
+}
 const isZh = lang.toLowerCase().startsWith("zh");
 
 const {

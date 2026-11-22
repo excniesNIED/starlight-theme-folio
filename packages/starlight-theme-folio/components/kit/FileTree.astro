@@ -2,7 +2,13 @@
 import { processFileTree } from "./file-tree-processor";
 
 const fileTreeHtml = await Astro.slots.render("default");
-const html = processFileTree(fileTreeHtml, Astro.locals.t("fileTree.directory"));
+let dirLabel = (Astro.currentLocale ?? "").toLowerCase().startsWith("zh") ? "目录" : "Directory";
+try {
+  dirLabel = Astro.locals.t("fileTree.directory");
+} catch {
+  // Rendered outside Starlight route middleware (e.g. /print/[...slug])
+}
+const html = processFileTree(fileTreeHtml, dirLabel);
 ---
 
 <starlight-file-tree set:html={html} class="not-content" data-pagefind-ignore />
