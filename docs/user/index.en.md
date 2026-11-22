@@ -16,8 +16,9 @@ The theme package source has been extracted into `packages/starlight-theme-folio
 
 1. [`installation.en.md`](installation.en.md): install and wire the content collection.
 2. [`configuration.en.md`](configuration.en.md): minimal config, multilingual setup, build switches.
-3. [`../reference/options.en.md`](../reference/options.en.md): every option and its default.
-4. [`../reference/tokens.en.md`](../reference/tokens.en.md): CSS variables, `data-*` attributes, and localStorage keys.
+3. [`mcp-deployment.en.md`](mcp-deployment.en.md): self-hosting `/mcp` across 12 deployment platforms and connecting agents.
+4. [`../reference/options.en.md`](../reference/options.en.md): every option and its default.
+5. [`../reference/tokens.en.md`](../reference/tokens.en.md): CSS variables, `data-*` attributes, and localStorage keys.
 
 ## Getting help
 

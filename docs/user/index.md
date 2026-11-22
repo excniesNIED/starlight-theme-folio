@@ -16,8 +16,9 @@
 
 1. [`installation.md`](installation.md)：装包与内容集合接线。
 2. [`configuration.md`](configuration.md)：最小配置、多语言、构建增强开关。
-3. [`../reference/options.md`](../reference/options.md)：全部选项与默认值。
-4. [`../reference/tokens.md`](../reference/tokens.md)：CSS 变量、`data-*` 与 localStorage 键。
+3. [`mcp-deployment.md`](mcp-deployment.md)：自建 `/mcp` 端点（12 种主流托管平台对比与代码模板）及 Agent 接入指南。
+4. [`../reference/options.md`](../reference/options.md)：全部选项与默认值。
+5. [`../reference/tokens.md`](../reference/tokens.md)：CSS 变量、`data-*` 与 localStorage 键。
 
 ## 获取帮助
 
