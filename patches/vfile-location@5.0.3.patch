@@ -1,0 +1,189 @@
+diff --git a/lib/index.js b/lib/index.js
+index d2c13c48991b657e27219762d9762df2e9c4a918..3f1263aca3dab51af8c627caecfccdc1523e9485 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -1,93 +1,111 @@
+ /**
+- * @import {VFile, Value} from 'vfile'
+- * @import {Location} from 'vfile-location'
++ * vfile-location（本地 patch）：行/列 ↔ 偏移换算。
++ *
++ * 原 5.0.3 实现的两个缺口，在本站 500 KB / 10k 行的重内联 SVG 文档上会被放大：
++ *   1. `location(file)` 每次都重新扫描全文建立行首表；
++ *   2. `toPoint(offset)` 每次都从第 0 行线性推进。
++ * `hast-util-raw` 每解析一个原始 HTML 片段就新建一次 `location(file)` 并对整篇文件
++ * 调用 `toPoint(0)` / `toPoint(length)`，实测单次 84 ms（590 KB / 10126 行），
++ * 一篇文档内数百个内联 SVG/HTML 块叠加即造成数十秒主线程卡死。
++ *
++ * 本实现按源字符串缓存行首表（同一篇文档只扫描一次），`toPoint` 二分查找、
++ * `toOffset` 直接索引；返回结构与 5.0.3 完全一致（line/column 1 基、
++ * `\r` / `\n` / `\r\n` 同样视为换行、越界返回 undefined）。
+  */
+ 
+ /**
+- * Create an index of the given document to translate between line/column and
+- * offset based positional info.
+- *
+- * Also implemented in Rust in [`wooorm/markdown-rs`][markdown-rs].
+- *
+- * [markdown-rs]: https://github.com/wooorm/markdown-rs/blob/main/src/util/location.rs
+- *
+- * @param {VFile | Value} file
+- *   File to index.
+- * @returns {Location}
+- *   Accessors for index.
++ * 行首表缓存：key 是源字符串本身。
++ * V8 会缓存字符串的哈希，重复查找是 O(1)；同一篇文档只做一次 O(n) 扫描。
++ * 按累计字符数做上限，避免长会话里一直持有旧文档。
++ */
++const cache = new Map()
++let cachedChars = 0
++const MAX_CHARS = 8 * 1024 * 1024
++
++/**
++ * @param {string} value
++ * @returns {Array<number>}
++ */
++function lineStarts(value) {
++  const cached = cache.get(value)
++  if (cached) return cached
++
++  /** @type {Array<number>} */
++  const starts = [0]
++  const size = value.length
++
++  for (let index = 0; index < size; index++) {
++    const code = value.charCodeAt(index)
++    if (code === 10) {
++      starts.push(index + 1)
++    } else if (code === 13) {
++      if (value.charCodeAt(index + 1) === 10) index++
++      starts.push(index + 1)
++    }
++  }
++
++  cache.set(value, starts)
++  cachedChars += size
++
++  while (cachedChars > MAX_CHARS && cache.size > 1) {
++    const oldest = cache.keys().next().value
++    if (oldest === value) break
++    cache.delete(oldest)
++    cachedChars -= oldest.length
++  }
++
++  return starts
++}
++
++/**
++ * @param {ConstructorParameters<typeof String>[0] | {toString(): string}} file
+  */
+ export function location(file) {
+   const value = String(file)
+-  /**
+-   * List, where each index is a line number (0-based), and each value is the
+-   * byte index *after* where the line ends.
+-   *
+-   * @type {Array<number>}
+-   */
+-  const indices = []
+ 
+   return {toOffset, toPoint}
+ 
+-  /** @type {Location['toPoint']} */
++  /**
++   * @param {number} offset
++   */
+   function toPoint(offset) {
+-    if (typeof offset === 'number' && offset > -1 && offset <= value.length) {
+-      let index = 0
+-
+-      while (true) {
+-        let end = indices[index]
+-
+-        if (end === undefined) {
+-          const eol = next(value, indices[index - 1])
+-          end = eol === -1 ? value.length + 1 : eol + 1
+-          indices[index] = end
+-        }
+-
+-        if (end > offset) {
+-          return {
+-            line: index + 1,
+-            column: offset - (index > 0 ? indices[index - 1] : 0) + 1,
+-            offset
+-          }
+-        }
+-
+-        index++
+-      }
++    if (!(typeof offset === 'number' && offset > -1 && offset <= value.length)) {
++      return undefined
+     }
++
++    const starts = lineStarts(value)
++    let low = 0
++    let high = starts.length - 1
++
++    while (low < high) {
++      const mid = (low + high + 1) >> 1
++      if (starts[mid] <= offset) low = mid
++      else high = mid - 1
++    }
++
++    return {line: low + 1, column: offset - starts[low] + 1, offset}
+   }
+ 
+-  /** @type {Location['toOffset']} */
++  /**
++   * @param {{line: number, column: number}} point
++   */
+   function toOffset(point) {
+     if (
+-      point &&
+-      typeof point.line === 'number' &&
+-      typeof point.column === 'number' &&
+-      !Number.isNaN(point.line) &&
+-      !Number.isNaN(point.column)
++      !point ||
++      typeof point.line !== 'number' ||
++      typeof point.column !== 'number' ||
++      Number.isNaN(point.line) ||
++      Number.isNaN(point.column) ||
++      point.line < 1
+     ) {
+-      while (indices.length < point.line) {
+-        const from = indices[indices.length - 1]
+-        const eol = next(value, from)
+-        const end = eol === -1 ? value.length + 1 : eol + 1
+-        if (from === end) break
+-        indices.push(end)
+-      }
+-
+-      const offset =
+-        (point.line > 1 ? indices[point.line - 2] : 0) + point.column - 1
+-      // The given `column` could not exist on this line.
+-      if (offset < indices[point.line - 1]) return offset
++      return undefined
+     }
+-  }
+-}
+ 
+-/**
+- * @param {string} value
+- * @param {number} from
+- */
+-function next(value, from) {
+-  const cr = value.indexOf('\r', from)
+-  const lf = value.indexOf('\n', from)
+-  if (lf === -1) return cr
+-  if (cr === -1 || cr + 1 === lf) return lf
+-  return cr < lf ? cr : lf
++    const starts = lineStarts(value)
++    if (point.line > starts.length) return undefined
++
++    const offset = starts[point.line - 1] + point.column - 1
++    const lineEnd = point.line < starts.length ? starts[point.line] : value.length + 1
++    return offset < lineEnd ? offset : undefined
++  }
+ }
