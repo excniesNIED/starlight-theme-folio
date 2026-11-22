@@ -199,7 +199,6 @@ function createFolioAstroIntegration(
         updateConfig({
           vite: {
             plugins: vitePlugins as NonNullable<typeof config.vite.plugins>,
-            ...(options.markdown.mermaid ? { optimizeDeps: { include: ["mermaid"] } } : {}),
           },
         });
       },
