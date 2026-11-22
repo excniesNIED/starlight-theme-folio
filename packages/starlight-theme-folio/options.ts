@@ -3,6 +3,22 @@ import type { FolioIconName } from "./assets/icons/index.js";
 
 export type FolioAccent = "gray" | "green" | "cream" | "dark";
 
+export interface FolioLocaleMeta {
+  code: string;
+  label: string;
+  lang?: string;
+  dir?: "ltr" | "rtl";
+}
+
+export interface FolioSiteRuntime {
+  title: string;
+  titleByLocale: Record<string, string>;
+  description: string;
+  defaultLocale: string;
+  locales: Record<string, FolioLocaleMeta>;
+  trailingSlash: "always" | "never" | "ignore";
+}
+
 export interface FolioNavItem {
   href: string;
   label: string;
@@ -84,6 +100,94 @@ export interface FolioBuildOptions {
   optimizeSvg?: boolean;
 }
 
+export interface FolioJsonLdOptions {
+  organizationName?: string;
+  alternateNames?: string[];
+  authorName?: string;
+  authorUrl?: string;
+  contactEmail?: string;
+  addressCountry?: string;
+  sameAs?: string[];
+  logo?: string;
+}
+
+export interface FolioRobotsOptions {
+  extraRules?: string[];
+}
+
+export interface FolioRssOptions {
+  title?: string;
+  description?: string;
+  limit?: number;
+  contentPrefix?: string;
+}
+
+export interface FolioSeoVerification {
+  google?: string;
+  baidu?: string;
+  bing?: string;
+  yandex?: string;
+}
+
+export interface FolioSeoOptions {
+  dedupTitle?: boolean;
+  homeTitle?: string;
+  ogMeta?: boolean;
+  defaultOgImage?: string;
+  jsonLd?: boolean | FolioJsonLdOptions;
+  chinaSocialMeta?: boolean;
+  robots?: boolean | FolioRobotsOptions;
+  rss?: boolean | FolioRssOptions;
+  noindexUnlisted?: boolean;
+  keywords?: string | string[];
+  verification?: FolioSeoVerification;
+}
+
+export interface FolioGeoAuthor {
+  name?: string;
+  email?: string;
+  url?: string;
+  github?: string;
+}
+
+export interface FolioGeoContentSource {
+  dir: string;
+  prefix?: string;
+  locale?: string;
+}
+
+export interface FolioLlmsOptions {
+  siteName?: string;
+  tagline?: string;
+  summary?: string;
+  whenToUse?: string[];
+  notFor?: string;
+  navLinks?: { label: string; href: string }[];
+  recentLimit?: number;
+  contentPrefix?: string;
+  extraSources?: FolioGeoContentSource[];
+}
+
+export interface FolioMcpOptions {
+  endpoint?: string;
+  docHref?: string;
+  outDir?: string;
+  siteName?: string;
+  alias?: string;
+  description?: string;
+  contentPrefix?: string;
+  extraSources?: FolioGeoContentSource[];
+}
+
+export interface FolioGeoOptions {
+  rawMarkdown?: boolean;
+  llms?: boolean | FolioLlmsOptions;
+  mcp?: boolean | FolioMcpOptions;
+  author?: FolioGeoAuthor;
+  restrictedPolicy?: string;
+  restrictedPolicySummary?: string[];
+}
+
 export interface FolioUserOptions {
   accents?: FolioAccent[];
   prefs?: boolean;
@@ -99,6 +203,50 @@ export interface FolioUserOptions {
   markdown?: FolioMarkdownOptions;
   perf?: FolioPerfOptions;
   build?: FolioBuildOptions;
+  seo?: FolioSeoOptions;
+  geo?: FolioGeoOptions;
+}
+
+export interface ResolvedFolioSeoOptions {
+  dedupTitle: boolean;
+  homeTitle?: string;
+  ogMeta: boolean;
+  defaultOgImage?: string;
+  jsonLd: false | FolioJsonLdOptions;
+  chinaSocialMeta: boolean;
+  robots: false | Required<FolioRobotsOptions>;
+  rss:
+    | false
+    | {
+        title?: string;
+        description?: string;
+        limit: number;
+        contentPrefix: string;
+      };
+  noindexUnlisted: boolean;
+  keywords?: string;
+  verification: FolioSeoVerification;
+}
+
+export interface ResolvedFolioGeoOptions {
+  rawMarkdown: boolean;
+  llms:
+    | false
+    | (Omit<FolioLlmsOptions, "recentLimit" | "contentPrefix" | "extraSources"> & {
+        recentLimit: number;
+        contentPrefix: string;
+        extraSources: FolioGeoContentSource[];
+      });
+  mcp:
+    | false
+    | (Omit<FolioMcpOptions, "docHref" | "contentPrefix" | "extraSources"> & {
+        docHref: string;
+        contentPrefix: string;
+        extraSources: FolioGeoContentSource[];
+      });
+  author: FolioGeoAuthor;
+  restrictedPolicy?: string;
+  restrictedPolicySummary?: string[];
 }
 
 export interface ResolvedFolioOptions {
@@ -128,9 +276,21 @@ export interface ResolvedFolioOptions {
     dataStore: "auto" | "externalize" | "off";
     optimizeSvg: boolean;
   };
+  seo: ResolvedFolioSeoOptions;
+  geo: ResolvedFolioGeoOptions;
+  site: FolioSiteRuntime;
 }
 
 const VALID_ACCENTS: readonly FolioAccent[] = ["gray", "green", "cream", "dark"];
+
+const DEFAULT_SITE_RUNTIME: FolioSiteRuntime = {
+  title: "Starlight Folio",
+  titleByLocale: {},
+  description: "",
+  defaultLocale: "root",
+  locales: {},
+  trailingSlash: "ignore",
+};
 
 export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioOptions {
   const accents = (
@@ -165,6 +325,98 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
         fonts: user.build.og.fonts ?? [],
       }
     : false;
+
+  const userSeo = user.seo ?? {};
+  const keywords = Array.isArray(userSeo.keywords)
+    ? userSeo.keywords.filter(Boolean).join(",") || undefined
+    : userSeo.keywords?.trim() || undefined;
+
+  const seo: ResolvedFolioSeoOptions = {
+    dedupTitle: userSeo.dedupTitle ?? true,
+    homeTitle: userSeo.homeTitle,
+    ogMeta: userSeo.ogMeta ?? true,
+    defaultOgImage: userSeo.defaultOgImage,
+    jsonLd:
+      userSeo.jsonLd === false
+        ? false
+        : typeof userSeo.jsonLd === "object" && userSeo.jsonLd !== null
+          ? { ...userSeo.jsonLd }
+          : {},
+    chinaSocialMeta: userSeo.chinaSocialMeta ?? true,
+    robots:
+      userSeo.robots === false
+        ? false
+        : {
+            extraRules:
+              typeof userSeo.robots === "object" && userSeo.robots !== null
+                ? (userSeo.robots.extraRules ?? [])
+                : [],
+          },
+    rss:
+      userSeo.rss === false
+        ? false
+        : {
+            title:
+              typeof userSeo.rss === "object" && userSeo.rss !== null
+                ? userSeo.rss.title
+                : undefined,
+            description:
+              typeof userSeo.rss === "object" && userSeo.rss !== null
+                ? userSeo.rss.description
+                : undefined,
+            limit:
+              typeof userSeo.rss === "object" && userSeo.rss !== null
+                ? Math.max(1, userSeo.rss.limit ?? 50)
+                : 50,
+            contentPrefix:
+              typeof userSeo.rss === "object" && userSeo.rss !== null
+                ? (userSeo.rss.contentPrefix ?? "").replace(/^\/+|\/+$/g, "")
+                : "",
+          },
+    noindexUnlisted: userSeo.noindexUnlisted ?? true,
+    keywords,
+    verification: userSeo.verification ?? {},
+  };
+
+  const userGeo = user.geo ?? {};
+  const llms = userGeo.llms
+    ? {
+        ...(typeof userGeo.llms === "object" ? userGeo.llms : {}),
+        recentLimit:
+          typeof userGeo.llms === "object" ? Math.max(1, userGeo.llms.recentLimit ?? 15) : 15,
+        contentPrefix:
+          typeof userGeo.llms === "object"
+            ? (userGeo.llms.contentPrefix ?? "").replace(/^\/+|\/+$/g, "")
+            : "",
+        extraSources: typeof userGeo.llms === "object" ? (userGeo.llms.extraSources ?? []) : [],
+      }
+    : false;
+
+  const mcp = userGeo.mcp
+    ? {
+        ...(typeof userGeo.mcp === "object" ? userGeo.mcp : {}),
+        docHref:
+          typeof userGeo.mcp === "object" && userGeo.mcp.docHref
+            ? userGeo.mcp.docHref.startsWith("/")
+              ? userGeo.mcp.docHref
+              : `/${userGeo.mcp.docHref}`
+            : "/use-mcp",
+        contentPrefix:
+          typeof userGeo.mcp === "object"
+            ? (userGeo.mcp.contentPrefix ?? "").replace(/^\/+|\/+$/g, "")
+            : "",
+        extraSources: typeof userGeo.mcp === "object" ? (userGeo.mcp.extraSources ?? []) : [],
+      }
+    : false;
+
+  const geo: ResolvedFolioGeoOptions = {
+    rawMarkdown: userGeo.rawMarkdown ?? false,
+    llms,
+    mcp,
+    author: userGeo.author ?? {},
+    restrictedPolicy: userGeo.restrictedPolicy,
+    restrictedPolicySummary: userGeo.restrictedPolicySummary,
+  };
 
   return {
     accents,
@@ -206,5 +458,8 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
       dataStore: user.build?.dataStore ?? "auto",
       optimizeSvg: user.build?.optimizeSvg ?? false,
     },
+    seo,
+    geo,
+    site: { ...DEFAULT_SITE_RUNTIME },
   };
 }

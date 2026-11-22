@@ -37,13 +37,27 @@ export type {
   FolioCategoryNode,
   FolioFooterLink,
   FolioFooterOptions,
+  FolioGeoAuthor,
+  FolioGeoContentSource,
+  FolioGeoOptions,
+  FolioJsonLdOptions,
+  FolioLlmsOptions,
+  FolioLocaleMeta,
   FolioMarkdownOptions,
+  FolioMcpOptions,
   FolioNavItem,
   FolioOgFontSpec,
   FolioOgOptions,
   FolioPerfOptions,
+  FolioRobotsOptions,
+  FolioRssOptions,
+  FolioSeoOptions,
+  FolioSeoVerification,
+  FolioSiteRuntime,
   FolioUserOptions,
+  ResolvedFolioGeoOptions,
   ResolvedFolioOptions,
+  ResolvedFolioSeoOptions,
 } from "./options.js";
 export type { FontChoice, FontsUserConfig, ResolvedFontsConfig } from "./lib/fonts.js";
 export type { FolioTranslationKey } from "./i18n/index.js";
@@ -351,6 +365,47 @@ export function starlightThemeFolio(userOptions?: FolioUserOptions): StarlightPl
             },
           };
         }
+
+        // Capture Starlight site metadata & locales cleanly for runtime components (zero internal Starlight virtual imports)
+        const rawTitle = config.title;
+        const titleByLocale: Record<string, string> = {};
+        let resolvedTitle = "Starlight Folio";
+        if (typeof rawTitle === "string") {
+          resolvedTitle = rawTitle;
+        } else if (rawTitle && typeof rawTitle === "object") {
+          for (const [k, v] of Object.entries(rawTitle as Record<string, string>)) {
+            if (typeof v === "string") titleByLocale[k] = v;
+          }
+          resolvedTitle =
+            titleByLocale.en ??
+            titleByLocale[config.defaultLocale ?? "root"] ??
+            Object.values(titleByLocale)[0] ??
+            "Starlight Folio";
+        }
+        const resolvedLocales: Record<
+          string,
+          { code: string; label: string; lang?: string; dir?: "ltr" | "rtl" }
+        > = {};
+        if (config.locales && typeof config.locales === "object") {
+          for (const [code, loc] of Object.entries(config.locales)) {
+            if (!loc || typeof loc !== "object") continue;
+            const entry = loc as { label?: string; lang?: string; dir?: "ltr" | "rtl" };
+            resolvedLocales[code] = {
+              code,
+              label: entry.label ?? code,
+              lang: entry.lang,
+              dir: entry.dir,
+            };
+          }
+        }
+        options.site = {
+          title: resolvedTitle,
+          titleByLocale,
+          description: typeof config.description === "string" ? config.description : "",
+          defaultLocale: config.defaultLocale ?? "root",
+          locales: resolvedLocales,
+          trailingSlash: astroConfig.trailingSlash ?? "ignore",
+        };
 
         updateConfig({
           customCss: [...folioCss, ...(config.customCss ?? [])],
