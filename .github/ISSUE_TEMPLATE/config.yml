@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Usage documentation
+    url: https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs
+    about: Installation, configuration, options, and subsystem contracts.
+  - name: Report a security issue
+    url: https://github.com/excniesNIED/starlight-theme-folio/security/advisories/new
+    about: Send vulnerabilities privately instead of opening a public issue.
