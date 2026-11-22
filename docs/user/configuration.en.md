@@ -12,6 +12,7 @@ import starlight from "@astrojs/starlight";
 import folio from "starlight-theme-folio";
 
 export default defineConfig({
+  scopedStyleStrategy: "where",
   integrations: [
     starlight({
       title: "Docs",
@@ -26,14 +27,17 @@ export default defineConfig({
 | Group | Key options | Purpose |
 | --- | --- | --- |
 | Appearance | `accents` | The four schemes: gray / green / cream / dark |
-| Reader settings | `prefs` | Width, columns, font size, paragraph spacing |
-| Answer folding | `answers` | `data-answer` styling and the three-state toolbar toggle |
-| Print | `print` | Injects the `/print/...` route |
-| Search | `search` | `page` (default) / `modal` / `native` |
-| Navigation | `nav` | Header entries; falls back to the Starlight sidebar |
+| Reader settings | `prefs` | Width, columns, header area, fonts, font size, paragraph spacing |
+| Answer folding | `answers` | `data-answer` styling, three-state toolbar toggle, end appendix |
+| Print | `print` | Injects the `/print/[...slug]` route |
+| Encryption | `encrypted` | Opt-in client unlock runtime for `EncryptedContent` |
+| Search | `search` | `page` (default) or `native` |
+| Categories | `categories` | Multi-level category tree, pages, and sidebar grouping |
+| Navigation & footer | `nav` / `footer` | Header entries and footer copyright, links, and social slots |
 | Language | `langPref` | Redirect only when the user has chosen a language |
-| Markdown | `markdown` | include / highlight / abbreviations / image zoom |
-| Build enhancements | `build` | OG, prose CSS patch, SVG optimisation |
+| Markdown | `markdown` | include / highlight / abbreviations / image zoom / figure math / Mermaid |
+| Large documents | `perf` | Prose selector patch, `content-visibility`, KaTeX output, image attributes |
+| Build enhancements | `build` | OG cards, externalized data-store, and inline SVG optimisation |
 
 ## Multilingual
 
@@ -52,7 +56,7 @@ The theme ships en / zh-CN copy; content mirroring and sidebar `translations` be
 
 ## Fonts
 
-Chinese and Western fonts are chosen separately from the "Fonts" group of the palette panel; the default is `{ cjk: 'song', latin: 'serif' }`. Bundled faces must be woff2:
+Chinese and Western fonts are chosen separately from the "Fonts" group of the reader settings panel; the default is `{ cjk: 'song', latin: 'serif' }`. Bundled faces must be woff2:
 
 ```ts
 folio({
@@ -68,20 +72,28 @@ folio({
 - Code and kbd always use the mono stack and ignore the Western choice.
 - Every `woff2` path must end in `.woff2`, otherwise startup fails.
 
-## Build enhancements
+## Build enhancements and large documents
 
-All three switches are off by default; enable what you need:
+Enable the prose selector patch and post-build passes as needed:
 
 ```ts
 folio({
+  perf: {
+    prosePatch: "apply",
+    contentVisibility: true,
+    headingLinks: false,
+    katexOutput: "html",
+    imageAttrs: true,
+  },
   build: {
-    og: { outDir: "dist/og", scale: 0.75, concurrency: 8 },
-    prosePerfPatch: true,
+    og: { outDir: "dist/og", scale: 0.75, concurrency: 4 },
+    dataStore: "auto",
     optimizeSvg: true,
   },
 });
 ```
 
-## Routes and conflicts
+## Wrapping components and route conflicts
 
-`/search` and `/print/...` are injected routes. If the site already owns the same route the build fails instead of overwriting; rename or disable the switch first.
+- To attach site-specific scripts (such as deferred analytics on the demo site), wrap `starlight-theme-folio/components/Footer.astro` in `starlight({ components: { Footer: "./src/components/SiteFooter.astro" } })`; the theme never overwrites component slots explicitly supplied by the consumer.
+- `/search`, `/print/[...slug]`, and `/categories` are injected routes. If the site already owns the same route the build fails instead of overwriting; rename or disable the switch first.
