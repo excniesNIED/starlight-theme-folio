@@ -1,0 +1,75 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import EmptySheets from "../components/art/EmptySheets.astro";
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "404",
+    description: "Page not found.",
+    template: "splash",
+    pagefind: false,
+  }}
+>
+  <div class="demo-404 not-content">
+    <EmptySheets class="demo-404-svg" />
+    <h2>Page not found / 页面未找到</h2>
+    <p>The page you requested does not exist. Try returning home or searching the live examples.</p>
+    <div class="demo-404-actions">
+      <a class="demo-404-btn" href="/">Home</a>
+      <a class="demo-404-btn" href="/zh/">中文首页</a>
+      <a class="demo-404-btn" href="/search">Search</a>
+    </div>
+  </div>
+</StarlightPage>
+
+<style>
+  .demo-404 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1rem;
+    padding-block: 3rem 4rem;
+  }
+
+  .demo-404-svg {
+    width: 11rem;
+    height: 11rem;
+    border-radius: var(--folio-radius-xl, 16px);
+  }
+
+  .demo-404 h2 {
+    margin: 0;
+    color: var(--sl-color-white);
+  }
+
+  .demo-404 p {
+    margin: 0;
+    max-width: 30rem;
+    color: var(--sl-color-gray-2);
+  }
+
+  .demo-404-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+
+  .demo-404-btn {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-md, 8px);
+    color: var(--sl-color-fg);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .demo-404-btn:hover {
+    border-color: var(--sl-color-text-accent);
+    color: var(--sl-color-text-accent);
+  }
+</style>

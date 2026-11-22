@@ -1,0 +1,308 @@
+---
+import HeroSheets from "./art/HeroSheets.astro";
+import FeatureTheme from "./art/FeatureTheme.astro";
+import FeatureReading from "./art/FeatureReading.astro";
+import FeatureAnswers from "./art/FeatureAnswers.astro";
+import FeatureKit from "./art/FeatureKit.astro";
+
+interface Props {
+  locale: "en" | "zh";
+}
+
+const { locale } = Astro.props;
+const isZh = locale === "zh";
+const prefix = isZh ? "/zh" : "";
+
+const copy = isZh
+  ? {
+      badge: "Starlight 阅读主题",
+      title: "纸与墨的长文阅读体验",
+      lead: "四档纸墨配色与跟随系统、独立阅读设置面板、按需中文字体切换、可折叠答案、独立打印导出与 20 个零框架 MDX 组件。",
+      primaryCta: "浏览交互示例",
+      secondaryCta: "阅读文档",
+      installTitle: "快速安装",
+      featuresTitle: "核心能力",
+      features: [
+        {
+          id: "theme",
+          title: "四档配色与系统联动",
+          desc: "灰、绿、米、深四套纸墨色阶，项目定制下拉菜单，支持系统深浅色联动与对角线平滑切换。",
+          href: `${prefix}/examples/typography/`,
+        },
+        {
+          id: "reading",
+          title: "阅读设置与独立字体",
+          desc: "按需切换正文宽度、隐藏栏位、字号、段落间距，以及独立的中西文 WOFF2 字体组合。",
+          href: `${prefix}/examples/fonts/`,
+        },
+        {
+          id: "answers",
+          title: "折叠答案与打印导出",
+          desc: "顶栏三态答案控制与文末汇总，配合独立白纸黑字打印壳，导出 PDF 自动分栏与分表。",
+          href: `${prefix}/examples/answers/`,
+        },
+        {
+          id: "kit",
+          title: "20 个 MDX 组件与扩展",
+          desc: "内置 Tabs、Steps、FileTree、Timeline、EncryptedContent 与 Mermaid、KaTeX、@include 语法。",
+          href: `${prefix}/examples/components/`,
+        },
+      ],
+    }
+  : {
+      badge: "Starlight Reading Theme",
+      title: "Paper-and-ink clarity for long-form docs",
+      lead: "Four warm & charcoal accent schemes, a dedicated reader-settings panel, independent CJK/Latin font switching, collapsible answers, print export, and 20 zero-framework MDX components.",
+      primaryCta: "Explore live examples",
+      secondaryCta: "Read the docs",
+      installTitle: "Quick install",
+      featuresTitle: "What ships inside",
+      features: [
+        {
+          id: "theme",
+          title: "Four schemes + system sync",
+          desc: "Gray, Green, Cream, and Dark neutral ramps via a custom menu dropdown with diagonal View Transition wipes.",
+          href: `${prefix}/examples/typography/`,
+        },
+        {
+          id: "reading",
+          title: "Reader settings & fonts",
+          desc: "Adjust layout columns, reading width, font size, paragraph spacing, and independent CJK/Latin WOFF2 fonts.",
+          href: `${prefix}/examples/fonts/`,
+        },
+        {
+          id: "answers",
+          title: "Collapsible answers & print",
+          desc: "Three-state header answer controls, end-of-page appendices, and a standalone white-paper PDF print shell.",
+          href: `${prefix}/examples/answers/`,
+        },
+        {
+          id: "kit",
+          title: "20 MDX components & plugins",
+          desc: "Tabs, Steps, FileTree, Timeline, EncryptedContent, plus Mermaid, KaTeX, @include, highlights, and zoom.",
+          href: `${prefix}/examples/components/`,
+        },
+      ],
+    };
+---
+
+<div class="demo-home not-content">
+  <section class="demo-hero">
+    <div class="demo-hero-copy">
+      <p class="demo-badge">{copy.badge}</p>
+      <h1 class="demo-title">{copy.title}</h1>
+      <p class="demo-lead">{copy.lead}</p>
+      <div class="demo-actions">
+        <a class="demo-btn demo-btn-primary" href={`${prefix}/examples/`}>{copy.primaryCta}</a>
+        <a class="demo-btn demo-btn-secondary" href={`${prefix}/docs/user/`}>{copy.secondaryCta}</a>
+      </div>
+      <div class="demo-install" aria-label={copy.installTitle}>
+        <code>bun add starlight-theme-folio</code>
+      </div>
+    </div>
+    <div class="demo-hero-art">
+      <HeroSheets class="demo-hero-svg" />
+    </div>
+  </section>
+
+  <section class="demo-features" aria-labelledby="demo-features-heading">
+    <h2 id="demo-features-heading" class="demo-section-title">{copy.featuresTitle}</h2>
+    <div class="demo-feature-grid">
+      {
+        copy.features.map(item => (
+          <a class="demo-feature-card" href={item.href}>
+            <div class="demo-feature-art">
+              {item.id === "theme" && <FeatureTheme class="demo-feature-svg" />}
+              {item.id === "reading" && <FeatureReading class="demo-feature-svg" />}
+              {item.id === "answers" && <FeatureAnswers class="demo-feature-svg" />}
+              {item.id === "kit" && <FeatureKit class="demo-feature-svg" />}
+            </div>
+            <div class="demo-feature-body">
+              <h3>{item.title}</h3>
+              <p>{item.desc}</p>
+            </div>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</div>
+
+<style>
+  .demo-home {
+    display: flex;
+    flex-direction: column;
+    gap: 3.5rem;
+    padding-block: 1rem 2rem;
+  }
+
+  .demo-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    align-items: center;
+  }
+
+  @media (min-width: 56rem) {
+    .demo-hero {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+      gap: 3rem;
+    }
+  }
+
+  .demo-badge {
+    display: inline-flex;
+    margin: 0 0 0.85rem;
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-full, 9999px);
+    background: var(--sl-color-bg-nav, var(--sl-color-bg));
+    color: var(--sl-color-text-accent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .demo-title {
+    margin: 0 0 1rem;
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--sl-color-white);
+  }
+
+  .demo-lead {
+    margin: 0 0 1.5rem;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: var(--sl-color-gray-2);
+  }
+
+  .demo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .demo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem 1.2rem;
+    border-radius: var(--folio-radius-md, 8px);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      opacity 150ms ease,
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .demo-btn-primary {
+    background: var(--sl-color-text-accent);
+    color: var(--sl-color-text-invert, #fff);
+    border: 1px solid transparent;
+  }
+
+  .demo-btn-primary:hover {
+    opacity: 0.9;
+  }
+
+  .demo-btn-secondary {
+    background: transparent;
+    color: var(--sl-color-fg);
+    border: 1px solid var(--sl-color-gray-5);
+  }
+
+  .demo-btn-secondary:hover {
+    border-color: var(--sl-color-text-accent);
+    color: var(--sl-color-text-accent);
+  }
+
+  .demo-install {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-md, 8px);
+    background: var(--sl-color-bg-nav, var(--sl-color-bg));
+    font-family: var(--folio-font-mono, monospace);
+    font-size: 0.875rem;
+    color: var(--sl-color-fg);
+  }
+
+  .demo-install code {
+    background: transparent;
+    padding: 0;
+  }
+
+  .demo-hero-art {
+    display: flex;
+    justify-content: center;
+  }
+
+  .demo-hero-svg {
+    width: 100%;
+    max-width: 32rem;
+    height: auto;
+    display: block;
+    border-radius: var(--folio-radius-xl, 16px);
+  }
+
+  .demo-section-title {
+    margin: 0 0 1.25rem;
+    font-size: 1.5rem;
+    color: var(--sl-color-white);
+  }
+
+  .demo-feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    gap: 1.25rem;
+  }
+
+  .demo-feature-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.15rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-lg, 12px);
+    background: var(--sl-color-bg-nav, var(--sl-color-bg));
+    text-decoration: none;
+    color: inherit;
+    transition:
+      border-color 150ms ease,
+      transform 150ms ease;
+  }
+
+  .demo-feature-card:hover {
+    border-color: var(--sl-color-text-accent);
+    transform: translateY(-2px);
+  }
+
+  .demo-feature-art {
+    display: flex;
+  }
+
+  .demo-feature-svg {
+    width: 5.5rem;
+    height: 5.5rem;
+    display: block;
+    border-radius: var(--folio-radius-md, 8px);
+  }
+
+  .demo-feature-body h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.0625rem;
+    color: var(--sl-color-white);
+  }
+
+  .demo-feature-body p {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--sl-color-gray-2);
+  }
+</style>
