@@ -42,6 +42,11 @@ export default defineConfig({
               slug: "docs/user/configuration",
             },
             {
+              label: "MCP Deployment",
+              translations: { "zh-CN": "MCP 自建部署" },
+              slug: "docs/user/mcp-deployment",
+            },
+            {
               label: "Options Reference",
               translations: { "zh-CN": "选项参考" },
               slug: "docs/reference/options",
@@ -109,6 +114,11 @@ export default defineConfig({
           ],
         },
         {
+          label: "MCP Guide",
+          translations: { "zh-CN": "MCP 接入" },
+          slug: "use-mcp",
+        },
+        {
           label: "Changelog",
           translations: { "zh-CN": "变更记录" },
           slug: "changelog",
@@ -161,6 +171,33 @@ export default defineConfig({
               },
             ],
             relatedPosts: true,
+            rss: true,
+            sitemap: true,
+          },
+          seo: {
+            homeTitle: "Starlight Folio — Paper-and-Ink Reading Theme for Starlight",
+            jsonLd: {
+              organizationName: "Starlight Folio",
+              authorName: "Starlight Folio Contributors",
+              sameAs: ["https://github.com/excniesNIED/starlight-theme-folio"],
+            },
+          },
+          geo: {
+            rawMarkdown: true,
+            llms: {
+              siteName: "Starlight Folio",
+              summary:
+                "Starlight Folio is a warm paper-and-ink reading theme for Astro Starlight featuring four accent palettes, CJK/Latin font switching, collapsible answers, standalone print export, and 20 zero-framework MDX Kit components.",
+              whenToUse: [
+                "Installing and configuring starlight-theme-folio in an Astro Starlight project",
+                "Exploring Folio subsystems: chrome, ThemeSelect, ReaderPrefs, fonts, categories, search, answers, print, Markdown plugins, Kit components, and SEO/GEO",
+                "Self-hosting a remote MCP Streamable HTTP endpoint across Cloudflare, Vercel, Netlify, EdgeOne, Fly.io, Railway, Render, DigitalOcean, AWS Amplify, Coolify, Dokku, or GitHub Pages",
+              ],
+            },
+            mcp: {
+              endpoint: "https://folio.hxcn.dev/mcp",
+              docHref: "/use-mcp",
+            },
           },
           perf: {
             prosePatch: "apply",

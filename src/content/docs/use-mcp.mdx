@@ -1,0 +1,92 @@
+---
+title: MCP Access
+description: Connect Starlight Folio documentation to MCP-compatible AI agents, or self-host your own /mcp endpoint across 12 deployment platforms.
+tags: [mcp, geo, ai]
+printable: true
+---
+
+import { CodeBlock, McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+
+## Reserved `/use-mcp` visitor guide
+
+When a site enables `geo.rawMarkdown: true` and `geo.mcp` in `astro.config.mjs`, Folio's PageTitle **Ask AI → Open in Agent** tab automatically appends a **"Don't see your Agent? Use MCP"** link pointing to `/use-mcp` (localized automatically to `/zh/use-mcp` under Chinese locales).
+
+Because an MCP Streamable HTTP endpoint requires server functions or an HTTP container rather than purely static files, Folio generates the clean build-time corpus (`catalog.js` and `bodies.js`) while leaving runtime hosting to your chosen platform.
+
+> Looking to deploy `/mcp` on your own site? Read the complete 12-platform deployment guide (Cloudflare, Vercel, Netlify, Tencent EdgeOne, DigitalOcean App Platform, Render, Fly.io, Railway, AWS Amplify, Coolify, Dokku, and GitHub Pages) in [MCP Self-Hosting & Connection Guide](/docs/user/mcp-deployment/).
+
+## Standard read-only tools
+
+| Tool | Purpose | Parameters |
+| --- | --- | --- |
+| `search_posts` | Full-text keyword search across title, description, tags, and Markdown body | `query` (required), `category`, `limit` |
+| `get_post` | Return clean raw Markdown for a single document (respects restricted policies) | `id` (`docId`, pathname, or slug) |
+| `list_categories` | Return the declared category tree and per-category document counts | `category` (optional subtree filter) |
+| `get_llms_index` | Return `/llms.txt` in full | None |
+
+## Client configuration templates
+
+Replace `https://docs.example.com/mcp` with your deployed MCP endpoint URL.
+
+### Claude Code
+
+<CodeBlock
+  lang="bash"
+  filename="Terminal"
+  code={`claude mcp add --transport http folio-docs https://docs.example.com/mcp\nclaude mcp list`}
+/>
+
+### Cursor / Trae / Cline
+
+<CodeBlock
+  lang="json"
+  filename="~/.cursor/mcp.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### VS Code
+
+<CodeBlock
+  lang="json"
+  filename=".vscode/mcp.json"
+  code={`{\n  "servers": {\n    "folio-docs": {\n      "type": "http",\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Antigravity (IDE / `agy` CLI)
+
+<CodeBlock
+  lang="json"
+  filename="~/.gemini/config/mcp_config.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "disabled": false,\n      "serverUrl": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Codex / opencode / Copilot CLI
+
+<CodeBlock
+  tabs={[
+    {
+      label: "Codex",
+      lang: "bash",
+      code: "codex mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "opencode",
+      lang: "bash",
+      code: "opencode mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "Copilot CLI",
+      lang: "bash",
+      code: "copilot mcp add --transport http folio-docs https://docs.example.com/mcp",
+    },
+  ]}
+/>
+
+## Related GEO endpoints on this site
+
+- Site index: [`/llms.txt`](/llms.txt)
+- Full text export: [`/llms-full.txt`](/llms-full.txt)
+- Raw Markdown for this page: [`/raw/use-mcp.md`](/raw/use-mcp.md)
+- Developer deployment guide: [MCP Self-Hosting & Connection Guide](/docs/user/mcp-deployment/)
