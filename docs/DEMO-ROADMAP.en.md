@@ -16,7 +16,7 @@ English | [中文](DEMO-ROADMAP.md)
 | Demo config and routes (`astro.config.*`, `src/pages`, `src/content`) | Theme components, styles, library code |
 | Landing, example, and changelog pages | Articles, exam papers, or images carried over from BrushUp |
 | Demo icons and illustrations (see the illustration section) | Font files shipped in the npm package (they live on main) |
-| Screenshots and deploy config | Credentials, image-host secrets, analytics IDs |
+| Screenshots, deploy config, and demo-only deferred footer analytics (never in main) | Credentials, image-host secrets, private-site analytics IDs |
 
 ## 3. Site structure
 
