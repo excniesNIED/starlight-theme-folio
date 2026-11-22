@@ -1,0 +1,22 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: docs/develop/repo-map.en.md
+sections:
+  s0:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    zh: "9c9c55e6aa400da8"
+    en: "70defd304a311b36"
+  s2:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s3:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s4:
+    zh: "c0cb7dd00e9ea5b1"
+    en: "4a76966aa64e6c37"
+  s5:
+    zh: "91b8bcbd72084fb0"
+    en: "8ab25db3ec339b57"

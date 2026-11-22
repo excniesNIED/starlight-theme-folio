@@ -1,0 +1,22 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: docs/develop/index.en.md
+sections:
+  s0:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    zh: "0772b01e99e8a050"
+    en: "e28ba9d0454f93d6"
+  s2:
+    zh: "09b844128ffd71bb"
+    en: "8065d64361f4260e"
+  s3:
+    zh: "e1029ac90f15455a"
+    en: "fc2860e0b3bc51a3"
+  s4:
+    zh: "e84ac5f5e9227d34"
+    en: "c1ac7959cafa2b40"
+  s5:
+    zh: "061bf32d277c4f7d"
+    en: "69f96fbe46059207"
