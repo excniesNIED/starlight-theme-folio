@@ -4,9 +4,9 @@
 
 English | [中文](README.md)
 
-**Status: design and scaffolding.** The theme package is not published yet. The repository currently holds a minimal Astro + Starlight scaffold plus documentation. Progress lives in [`docs/ROADMAP.en.md`](docs/ROADMAP.en.md).
+**Status: extracted and publish-ready (release on hold).** The standalone theme package lives under `packages/starlight-theme-folio/`; npm publishing, demo deployment, and the upstream Starlight PR remain on hold. Progress lives in [`docs/ROADMAP.en.md`](docs/ROADMAP.en.md).
 
-## What it will include
+## What it includes
 
 - **Four accent schemes + system**: gray, green, cream, dark. `ThemeSelect` is a project-styled dropdown menu, not a native `<select>`.
 - **Reader settings**: content width, visible columns, font size, paragraph spacing, persisted locally.
@@ -20,24 +20,29 @@ English | [中文](README.md)
 
 ```text
 .
-├── AGENTS.md            # Collaboration and code rules (Chinese)
-├── astro.config.mjs     # Demo site config
-├── docs/                # Documentation (Chinese source + English mirror)
-│   ├── i18n/            # Pairing contract, translation rules, terminology
-│   ├── user/            # Install, configuration, usage
-│   ├── develop/         # Repository map, build and verification
-│   ├── reference/       # Options and CSS tokens
-│   ├── subsystems/      # Subsystem index
-│   └── ROADMAP.md       # Design and implementation plan
-├── scripts/             # Documentation gates (i18n pairing)
-└── src/                 # Demo content and theme source (in progress)
+├── AGENTS.md                        # Collaboration and code rules (Chinese)
+├── docs/                            # Documentation (Chinese source + English mirror)
+│   ├── i18n/                        # Pairing contract, translation rules, terminology
+│   ├── user/                        # Install, configuration, usage
+│   ├── develop/                     # Repository map, build and verification
+│   ├── reference/                   # Options and CSS tokens
+│   ├── subsystems/                  # Subsystem index
+│   └── ROADMAP.md                   # Design and implementation plan
+├── packages/starlight-theme-folio/  # Theme package source and public exports
+├── scripts/                         # Documentation and content gates
+├── THIRD-PARTY-LICENSES.md          # Third-party asset license inventory
+└── .github/workflows/               # CI, release, and Starlight latest matrix
 ```
+
+The interactive demo app (`astro.config.mjs`, `src/**`, `public/**`) lives on the `demo` branch and consumes `packages/starlight-theme-folio/` directly.
 
 ## Local verification
 
 ```bash
 bun install
-bunx astro build
+bun run check
+bun run lint
+bun run format:check
 bun run check:docs
 ```
 

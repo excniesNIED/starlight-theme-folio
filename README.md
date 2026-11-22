@@ -4,7 +4,7 @@
 
 [English](README.en.md) | 中文
 
-**状态：设计与骨架阶段。** 主题包尚未发布，仓库里目前只有 Astro + Starlight 的最小脚手架和文档。实现进度见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
+**状态：主题包已完成提取（暂缓发布）。** `packages/starlight-theme-folio/` 已具备完整可发布结构；npm 发布、演示站部署与上游 PR 均处于暂缓状态。路线图见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
 
 ## 包含什么
 
@@ -20,24 +20,29 @@
 
 ```text
 .
-├── AGENTS.md            # 协作与代码强制约定（中文）
-├── astro.config.mjs     # 演示站配置
-├── docs/                # 文档（中文主文件 + 英文镜像）
-│   ├── i18n/            # 配对契约、翻译规则、术语
-│   ├── user/            # 安装、配置、主题用法
-│   ├── develop/         # 仓库地图、构建与验证
-│   ├── reference/       # 选项与 CSS token
-│   ├── subsystems/      # 子系统索引
-│   └── ROADMAP.md       # 设计与实施计划
-├── scripts/             # 文档门禁（i18n 配对）
-└── src/                 # 演示站内容与主题源码（建设中）
+├── AGENTS.md                        # 协作与代码强制约定（中文）
+├── docs/                            # 文档（中文主文件 + 英文镜像）
+│   ├── i18n/                        # 配对契约、翻译规则、术语
+│   ├── user/                        # 安装、配置、主题用法
+│   ├── develop/                     # 仓库地图、构建与验证
+│   ├── reference/                   # 选项与 CSS token
+│   ├── subsystems/                  # 子系统索引
+│   └── ROADMAP.md                   # 设计与实施计划
+├── packages/starlight-theme-folio/  # 主题包源码与公开导出
+├── scripts/                         # 文档与内容门禁脚本
+├── THIRD-PARTY-LICENSES.md          # 第三方资产许可清单
+└── .github/workflows/               # CI、发布与 Starlight 最新版矩阵
 ```
+
+演示站应用（`astro.config.mjs`、`src/**`、`public/**`）位于 `demo` 分支，直接消费 `packages/starlight-theme-folio/`。
 
 ## 本地验证
 
 ```bash
 bun install
-bunx astro build
+bun run check
+bun run lint
+bun run format:check
 bun run check:docs
 ```
 

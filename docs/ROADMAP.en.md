@@ -39,7 +39,7 @@ A plugin cannot modify the content collection schema, so `./schema` must be wire
 - Sync direction is `main` → `demo`; theme work lands on main first and demo only follows.
 - Demo files never enter main; theme files are never edited on demo alone.
 - Documentation lives on main and the demo consumes it through a loader, never a copy.
-- During the transition, `astro.config.mjs` and `src/` on main are a temporary development shell and are removed once `packages/` lands.
+- `packages/starlight-theme-folio/` has landed on `main`, and the temporary development shell has been removed from `main`.
 
 ## 4. Port inventory
 

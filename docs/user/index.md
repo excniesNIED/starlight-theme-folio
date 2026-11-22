@@ -10,7 +10,7 @@
 
 ## 当前状态
 
-主题包尚未发布。本仓库目前是演示站脚手架与文档；能力清单、开关与进度见 [`../ROADMAP.md`](../ROADMAP.md)。
+主题包源码已在 `packages/starlight-theme-folio/` 提取完成，npm 正式发布暂缓；演示站位于 `demo` 分支。能力清单、开关与进度见 [`../ROADMAP.md`](../ROADMAP.md)。
 
 ## 阅读顺序
 

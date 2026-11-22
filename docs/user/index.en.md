@@ -10,7 +10,7 @@ English | [中文](index.md)
 
 ## Current status
 
-The package is not published yet. This repository currently holds the demo scaffold and documentation; capabilities, switches, and progress are in [`../ROADMAP.en.md`](../ROADMAP.en.md).
+The theme package source has been extracted into `packages/starlight-theme-folio/`, while npm publishing remains on hold; the live demo application resides on the `demo` branch. Capabilities, switches, and progress are in [`../ROADMAP.en.md`](../ROADMAP.en.md).
 
 ## Reading order
 

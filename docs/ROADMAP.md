@@ -39,7 +39,7 @@
 - 同步方向 `main` → `demo`；主题改动先落 main，demo 只跟随。
 - 演示站文件永不进 main；主题文件不在 demo 单独改。
 - 文档由 main 维护，demo 通过 loader 消费，不复制。
-- 过渡期 main 上的 `astro.config.mjs` 与 `src/` 是临时开发壳，`packages/` 落地后删除。
+- `packages/starlight-theme-folio/` 已在 `main` 落地，临时开发壳已从 `main` 移除。
 
 ## 4. 迁移清单
 
