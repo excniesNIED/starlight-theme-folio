@@ -1,0 +1,102 @@
+---
+import { getCollection } from "astro:content";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import folioConfig from "virtual:starlight-theme-folio/config";
+import CategoryCard from "../components/CategoryCard.astro";
+import { getFolioLabels } from "../i18n/index.js";
+import {
+  getTopLevelCategories,
+  isAncestorOrSelf,
+  resolveCategoryFromId,
+  resolveCategoryName,
+  slugifySegment,
+} from "../lib/categories.js";
+
+const catConfig = folioConfig.categories;
+const lang = Astro.currentLocale || "en";
+const labels = getFolioLabels(lang);
+
+const basePath = catConfig ? catConfig.basePath : "/categories";
+const contentPrefix = catConfig ? catConfig.contentPrefix : "";
+const skip = new Set(catConfig ? catConfig.skipTopLevel : []);
+const tree = catConfig ? catConfig.tree : [];
+
+const allDocs = (await getCollection("docs")).filter(entry => {
+  const data = entry.data as Record<string, unknown>;
+  if (data.draft === true || data.unlisted === true) return false;
+  if (contentPrefix && !entry.id.startsWith(`${contentPrefix}/`)) return false;
+  const first = entry.id.split("/")[0] ?? "";
+  if (skip.has(first)) return false;
+  return true;
+});
+
+const topCats = getTopLevelCategories(tree);
+const cards = topCats.map(cat => {
+  const matching = allDocs.filter(doc =>
+    isAncestorOrSelf(cat.path, resolveCategoryFromId(tree, doc.id, contentPrefix).path)
+  );
+  const subcats = cat.children
+    .map(child => {
+      const subPath = `${cat.path}/${slugifySegment(child.path)}`;
+      const count = allDocs.filter(doc =>
+        isAncestorOrSelf(subPath, resolveCategoryFromId(tree, doc.id, contentPrefix).path)
+      ).length;
+      return {
+        name: resolveCategoryName(child, lang),
+        href: `${basePath}/${subPath}`,
+        count,
+      };
+    })
+    .filter(s => s.count > 0);
+
+  const countText =
+    subcats.length > 0
+      ? labels["folio.categories.subcatsCount"].replace("{count}", String(subcats.length))
+      : labels["folio.categories.pagesCount"].replace("{count}", String(matching.length));
+
+  return {
+    name: resolveCategoryName(cat, lang),
+    href: `${basePath}/${cat.path}`,
+    totalCount: matching.length,
+    subcats,
+    posts: matching.map(doc => ({
+      href: `/${doc.id.replace(/\/index$/, "")}`,
+      title: doc.data.title,
+    })),
+    countLabel: countText,
+  };
+});
+---
+
+<StarlightPage
+  frontmatter={{
+    template: "splash",
+    title: labels["folio.categories.title"],
+    description: labels["folio.categories.description"],
+    pagefind: false,
+  }}
+>
+  <div class="folio-cats-grid not-content" data-pagefind-ignore>
+    {
+      cards.map(card => (
+        <CategoryCard
+          name={card.name}
+          href={card.href}
+          totalCount={card.totalCount}
+          subcats={card.subcats}
+          posts={card.posts}
+          countLabel={card.countLabel}
+          browseLabel={labels["folio.categories.browseAll"]}
+        />
+      ))
+    }
+  </div>
+</StarlightPage>
+
+<style>
+  .folio-cats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+    gap: 1rem;
+  }
+</style>

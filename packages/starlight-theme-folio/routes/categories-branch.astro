@@ -1,0 +1,274 @@
+---
+import { getCollection } from "astro:content";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import folioConfig from "virtual:starlight-theme-folio/config";
+import CategorySubTree, { type CategoryTreeBranch } from "../components/CategorySubTree.astro";
+import { getFolioLabels } from "../i18n/index.js";
+import {
+  findCategoryByPath,
+  getAllCategoryPaths,
+  isAncestorOrSelf,
+  resolveCategoryFromId,
+  resolveCategoryName,
+  slugifySegment,
+  type CategoryNode,
+} from "../lib/categories.js";
+
+export async function getStaticPaths() {
+  const catConfig = folioConfig.categories;
+  if (!catConfig) return [];
+  return getAllCategoryPaths(catConfig.tree).map(cata => ({
+    params: { cata },
+    props: { cata },
+  }));
+}
+
+interface Props {
+  cata: string;
+}
+
+const { cata } = Astro.props;
+const catConfig = folioConfig.categories;
+const lang = Astro.currentLocale || "en";
+const labels = getFolioLabels(lang);
+
+const basePath = catConfig ? catConfig.basePath : "/categories";
+const contentPrefix = catConfig ? catConfig.contentPrefix : "";
+const skip = new Set(catConfig ? catConfig.skipTopLevel : []);
+const tree = catConfig ? catConfig.tree : [];
+
+const current = findCategoryByPath(tree, cata);
+const pageTitle = current ? resolveCategoryName(current, lang) : cata;
+
+const allDocs = (await getCollection("docs")).filter(entry => {
+  const data = entry.data as Record<string, unknown>;
+  if (data.draft === true || data.unlisted === true) return false;
+  if (contentPrefix && !entry.id.startsWith(`${contentPrefix}/`)) return false;
+  const first = entry.id.split("/")[0] ?? "";
+  if (skip.has(first)) return false;
+  return true;
+});
+
+function formatDate(entry: (typeof allDocs)[number]): string | undefined {
+  const raw = (entry.data as Record<string, unknown>).pubDatetime;
+  if (!raw) return undefined;
+  const d = raw instanceof Date ? raw : new Date(String(raw));
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString().slice(0, 10);
+}
+
+function buildBranch(node: CategoryNode, fullPath: string): CategoryTreeBranch {
+  const children = (node.children ?? [])
+    .map(child => buildBranch(child, `${fullPath}/${slugifySegment(child.path)}`))
+    .filter(b => b.totalCount > 0);
+  const directPosts = allDocs
+    .filter(doc => resolveCategoryFromId(tree, doc.id, contentPrefix).path === fullPath)
+    .map(doc => ({
+      href: `/${doc.id.replace(/\/index$/, "")}`,
+      title: doc.data.title,
+      date: formatDate(doc),
+    }));
+  const totalCount =
+    directPosts.length + children.reduce((sum, child) => sum + child.totalCount, 0);
+  return {
+    name: resolveCategoryName(node, lang),
+    href: `${basePath}/${fullPath}`,
+    totalCount,
+    children,
+    directPosts,
+  };
+}
+
+const breadcrumbs: Array<{ name: string; href: string }> = [
+  { name: labels["folio.categories.title"], href: basePath },
+];
+const segs = cata.split("/");
+for (let i = 0; i < segs.length; i += 1) {
+  const p = segs.slice(0, i + 1).join("/");
+  const found = findCategoryByPath(tree, p);
+  breadcrumbs.push({
+    name: found ? resolveCategoryName(found, lang) : segs[i],
+    href: `${basePath}/${p}`,
+  });
+}
+
+const branch = current ? buildBranch(current.node, current.path) : null;
+const leafDocs = allDocs.filter(doc =>
+  isAncestorOrSelf(cata, resolveCategoryFromId(tree, doc.id, contentPrefix).path)
+);
+---
+
+<StarlightPage
+  frontmatter={{
+    template: "splash",
+    title: pageTitle,
+    pagefind: false,
+  }}
+>
+  <div class="folio-cat-page not-content" data-pagefind-ignore>
+    <nav class="folio-cat-crumbs" aria-label="Breadcrumb">
+      {
+        breadcrumbs.map((crumb, idx) => (
+          <>
+            {idx > 0 && <span aria-hidden="true">/</span>}
+            <a href={crumb.href} aria-current={idx === breadcrumbs.length - 1 ? "page" : undefined}>
+              {crumb.name}
+            </a>
+          </>
+        ))
+      }
+    </nav>
+
+    {
+      branch && branch.children.length > 0 ? (
+        <>
+          <div class="folio-cat-toolbar">
+            <button type="button" class="folio-cat-btn" data-folio-cat-expand>
+              {labels["folio.categories.expandAll"]}
+            </button>
+            <button type="button" class="folio-cat-btn" data-folio-cat-collapse>
+              {labels["folio.categories.collapseAll"]}
+            </button>
+          </div>
+
+          {branch.children.map(child => (
+            <CategorySubTree
+              branch={child}
+              otherLabel={labels["folio.categories.otherPages"]}
+              defaultOpen={true}
+            />
+          ))}
+
+          {branch.directPosts.length > 0 && (
+            <section class="folio-cat-leaf">
+              <h2 class="folio-cat-leaf__title">{labels["folio.categories.otherPages"]}</h2>
+              <ul class="folio-cat-leaf__list">
+                {branch.directPosts.map(post => (
+                  <li class="folio-cat-leaf__item">
+                    {post.date && <time class="folio-cat-leaf__date">{post.date}</time>}
+                    <a href={post.href}>{post.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      ) : (
+        <section class="folio-cat-leaf">
+          <h2 class="folio-cat-leaf__title">{labels["folio.categories.allPages"]}</h2>
+          <ul class="folio-cat-leaf__list">
+            {leafDocs.map(doc => {
+              const date = formatDate(doc);
+              return (
+                <li class="folio-cat-leaf__item">
+                  {date && <time class="folio-cat-leaf__date">{date}</time>}
+                  <a href={`/${doc.id.replace(/\/index$/, "")}`}>{doc.data.title}</a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</StarlightPage>
+
+<script>
+  function bindCatToolbar(): void {
+    const expand = document.querySelector<HTMLButtonElement>("[data-folio-cat-expand]");
+    const collapse = document.querySelector<HTMLButtonElement>("[data-folio-cat-collapse]");
+    expand?.addEventListener("click", () => {
+      document
+        .querySelectorAll<HTMLDetailsElement>("[data-folio-cat-branch]")
+        .forEach(el => (el.open = true));
+    });
+    collapse?.addEventListener("click", () => {
+      document
+        .querySelectorAll<HTMLDetailsElement>("[data-folio-cat-branch]")
+        .forEach(el => (el.open = false));
+    });
+  }
+  bindCatToolbar();
+  document.addEventListener("astro:page-load", bindCatToolbar);
+</script>
+
+<style>
+  .folio-cat-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-block-end: 1rem;
+    font-size: 0.875rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .folio-cat-crumbs a {
+    color: var(--sl-color-gray-2);
+    text-decoration: none !important;
+  }
+
+  .folio-cat-crumbs a:hover,
+  .folio-cat-crumbs a[aria-current="page"] {
+    color: var(--sl-color-text-accent);
+  }
+
+  .folio-cat-toolbar {
+    display: flex;
+    gap: 0.5rem;
+    margin-block-end: 1rem;
+  }
+
+  .folio-cat-btn {
+    margin: 0 !important;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-sm);
+    background: var(--sl-color-bg);
+    color: var(--sl-color-gray-2);
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+
+  .folio-cat-btn:hover {
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-text-accent);
+  }
+
+  .folio-cat-leaf__title {
+    margin: 1rem 0 0.65rem !important;
+    font-size: 1rem;
+    color: var(--sl-color-white);
+  }
+
+  .folio-cat-leaf__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin: 0 !important;
+    padding: 0;
+    list-style: none;
+  }
+
+  .folio-cat-leaf__item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  .folio-cat-leaf__date {
+    flex-shrink: 0;
+    font-size: 0.78rem;
+    font-family: var(--folio-font-mono);
+    color: var(--sl-color-gray-3);
+  }
+
+  .folio-cat-leaf__item a {
+    color: var(--sl-color-gray-2);
+    text-decoration: none !important;
+  }
+
+  .folio-cat-leaf__item a:hover {
+    color: var(--sl-color-text-accent);
+  }
+</style>

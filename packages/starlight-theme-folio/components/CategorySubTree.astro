@@ -1,0 +1,162 @@
+---
+import { iconHref } from "../assets/icons/index.js";
+import { toTransitionName } from "../lib/categories.js";
+
+export interface CategoryTreeBranch {
+  name: string;
+  href: string;
+  totalCount: number;
+  children: CategoryTreeBranch[];
+  directPosts: Array<{ href: string; title: string; date?: string }>;
+}
+
+interface Props {
+  branch: CategoryTreeBranch;
+  otherLabel: string;
+  defaultOpen?: boolean;
+}
+
+const { branch, otherLabel, defaultOpen = true } = Astro.props;
+---
+
+<details class="folio-cat-branch not-content" open={defaultOpen} data-folio-cat-branch>
+  <summary class="folio-cat-branch__summary">
+    <svg
+      class="folio-cat-branch__caret"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <use href={iconHref("caret-right")}></use>
+    </svg>
+    <a
+      class="folio-cat-branch__link"
+      href={branch.href}
+      transition:name={toTransitionName(branch.href)}
+      transition:animate="initial"
+    >
+      {branch.name}
+    </a>
+    <span class="folio-cat-branch__count">{branch.totalCount}</span>
+  </summary>
+
+  <div class="folio-cat-branch__body">
+    {
+      branch.children.map(child => (
+        <Astro.self branch={child} otherLabel={otherLabel} defaultOpen={false} />
+      ))
+    }
+
+    {
+      branch.directPosts.length > 0 && (
+        <div class="folio-cat-branch__direct">
+          {branch.children.length > 0 && <h4 class="folio-cat-branch__subhead">{otherLabel}</h4>}
+          <ul class="folio-cat-branch__list">
+            {branch.directPosts.map(post => (
+              <li class="folio-cat-branch__item">
+                {post.date && <time class="folio-cat-branch__date">{post.date}</time>}
+                <a class="folio-cat-branch__post" href={post.href}>
+                  {post.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+  </div>
+</details>
+
+<style>
+  .folio-cat-branch {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-md);
+    background: var(--sl-color-bg);
+    margin-block-end: 0.75rem;
+    break-inside: avoid;
+  }
+
+  .folio-cat-branch__summary {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.65rem 0.9rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .folio-cat-branch__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .folio-cat-branch__caret {
+    flex-shrink: 0;
+    color: var(--sl-color-gray-3);
+    transition: transform 0.16s var(--folio-ease-out);
+  }
+
+  .folio-cat-branch[open] > .folio-cat-branch__summary .folio-cat-branch__caret {
+    transform: rotate(90deg);
+  }
+
+  .folio-cat-branch__link {
+    font-weight: 600;
+    color: var(--sl-color-white);
+    text-decoration: none !important;
+  }
+
+  .folio-cat-branch__link:hover {
+    color: var(--sl-color-text-accent);
+  }
+
+  .folio-cat-branch__count {
+    margin-inline-start: auto;
+    font-size: 0.78rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .folio-cat-branch__body {
+    padding: 0.25rem 0.9rem 0.85rem;
+    border-block-start: 1px solid var(--sl-color-gray-5);
+  }
+
+  .folio-cat-branch__subhead {
+    margin: 0.65rem 0 0.4rem !important;
+    font-size: 0.82rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .folio-cat-branch__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin: 0.5rem 0 0 !important;
+    padding: 0;
+    list-style: none;
+  }
+
+  .folio-cat-branch__item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin: 0 !important;
+  }
+
+  .folio-cat-branch__date {
+    flex-shrink: 0;
+    font-size: 0.78rem;
+    font-family: var(--folio-font-mono);
+    color: var(--sl-color-gray-3);
+  }
+
+  .folio-cat-branch__post {
+    color: var(--sl-color-gray-2);
+    text-decoration: none !important;
+  }
+
+  .folio-cat-branch__post:hover {
+    color: var(--sl-color-text-accent);
+  }
+</style>

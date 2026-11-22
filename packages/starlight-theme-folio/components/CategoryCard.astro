@@ -1,0 +1,195 @@
+---
+import { iconHref } from "../assets/icons/index.js";
+import { toTransitionName } from "../lib/categories.js";
+
+export interface CategoryCardPost {
+  href: string;
+  title: string;
+}
+
+export interface CategoryCardSubcat {
+  href: string;
+  name: string;
+  count: number;
+}
+
+interface Props {
+  name: string;
+  href: string;
+  totalCount: number;
+  subcats: CategoryCardSubcat[];
+  posts: CategoryCardPost[];
+  countLabel: string;
+  browseLabel: string;
+}
+
+const { name, href, subcats, posts, countLabel, browseLabel } = Astro.props;
+const visibleSubcats = subcats.slice(0, 8);
+const visiblePosts = posts.slice(0, 4);
+---
+
+<article class="folio-cat-card not-content">
+  <header class="folio-cat-card__head">
+    <h2 class="folio-cat-card__title">
+      <a href={href} transition:name={toTransitionName(href)} transition:animate="initial">{name}</a
+      >
+    </h2>
+    <span class="folio-cat-card__count">{countLabel}</span>
+  </header>
+
+  {
+    visibleSubcats.length > 0 && (
+      <ul class="folio-cat-card__chips">
+        {visibleSubcats.map(sub => (
+          <li>
+            <a class="folio-cat-card__chip" href={sub.href}>
+              <span>{sub.name}</span>
+              <span class="folio-cat-card__chip-n">{sub.count}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  {
+    visiblePosts.length > 0 && (
+      <ul class="folio-cat-card__posts">
+        {visiblePosts.map(post => (
+          <li>
+            <a href={post.href}>{post.title}</a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  <footer class="folio-cat-card__foot">
+    <a class="folio-cat-card__more" href={href}>
+      <span>{browseLabel}</span>
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <use href={iconHref("arrow-right")}></use>
+      </svg>
+    </a>
+  </footer>
+</article>
+
+<style>
+  .folio-cat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-lg);
+    background: var(--sl-color-bg);
+    break-inside: avoid;
+  }
+
+  .folio-cat-card__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .folio-cat-card__title {
+    margin: 0 !important;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  .folio-cat-card__title a {
+    color: var(--sl-color-white);
+    text-decoration: none !important;
+  }
+
+  .folio-cat-card__title a:hover {
+    color: var(--sl-color-text-accent);
+  }
+
+  .folio-cat-card__count {
+    font-size: 0.78rem;
+    color: var(--sl-color-gray-3);
+    white-space: nowrap;
+  }
+
+  .folio-cat-card__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 !important;
+    padding: 0;
+    list-style: none;
+  }
+
+  .folio-cat-card__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.6rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-full);
+    color: var(--sl-color-gray-2);
+    font-size: 0.78rem;
+    text-decoration: none !important;
+  }
+
+  .folio-cat-card__chip:hover {
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-text-accent);
+  }
+
+  .folio-cat-card__chip-n {
+    font-size: 0.72rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .folio-cat-card__posts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0 !important;
+    padding: 0;
+    list-style: none;
+  }
+
+  .folio-cat-card__posts a {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--sl-color-gray-2);
+    text-decoration: none !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .folio-cat-card__posts a:hover {
+    color: var(--sl-color-text-accent);
+  }
+
+  .folio-cat-card__foot {
+    margin-block-start: auto;
+    padding-block-start: 0.35rem;
+  }
+
+  .folio-cat-card__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--sl-color-text-accent);
+    text-decoration: none !important;
+  }
+</style>
