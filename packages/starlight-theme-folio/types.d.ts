@@ -14,8 +14,7 @@ declare module "*.woff2?url" {
 }
 
 declare module "virtual:starlight-theme-folio/config" {
-  import type { ResolvedFolioOptions } from "./options.js";
-  const config: ResolvedFolioOptions;
+  const config: import("./options.js").ResolvedFolioOptions;
   export default config;
 }
 

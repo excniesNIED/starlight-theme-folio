@@ -11,11 +11,7 @@
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref } from "../assets/icons/index.js";
 import { folioT } from "../i18n/index.js";
-import {
-  resolveCategoryFromId,
-  resolveCategoryLabel,
-  toTransitionName,
-} from "../lib/categories.js";
+import { resolveCategoryFromId, resolveCategoryName, toTransitionName } from "../lib/categories.js";
 import { isPrintableEntry, printHrefForDocId } from "../print/index.js";
 
 const route = Astro.locals.starlightRoute as {
@@ -80,12 +76,14 @@ const printHref = canPrint ? `${printHrefForDocId(docId)}?noprint=1` : "";
 
 let categoryName: string | undefined;
 if (folioConfig.categories && docId) {
-  const node = resolveCategoryFromId(
+  const resolved = resolveCategoryFromId(
     folioConfig.categories.tree,
     docId,
     folioConfig.categories.contentPrefix
   );
-  if (node) categoryName = resolveCategoryLabel(node, lang);
+  if (resolved && resolved.path !== "others") {
+    categoryName = resolveCategoryName(resolved.node, lang);
+  }
 }
 
 const copyLabel = folioT(Astro.locals, "folio.page.copyLink");

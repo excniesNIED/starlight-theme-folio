@@ -20,11 +20,13 @@ import {
 import { isPrintableEntry, printSlugFromDocId } from "../print/index.js";
 
 export async function getStaticPaths() {
-  const entries = (await getCollection("docs")).filter(entry =>
-    isPrintableEntry(
-      entry.data as { printable?: boolean; draft?: boolean; contentPassword?: string }
-    )
-  );
+  const allEntries = (await getCollection("docs")) as Array<
+    CollectionEntry<"docs"> & {
+      id: string;
+      data: { printable?: boolean; draft?: boolean; contentPassword?: string };
+    }
+  >;
+  const entries = allEntries.filter(entry => isPrintableEntry(entry.data));
 
   return entries.map(entry => ({
     params: { slug: printSlugFromDocId(entry.id) },

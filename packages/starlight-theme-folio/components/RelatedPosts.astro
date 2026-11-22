@@ -51,10 +51,10 @@ if (current && current.data.template !== "splash") {
   const currentTags = new Set((current.data.tags ?? []).map(t => t.toLowerCase()));
   const currentSegments = current.id.split("/").slice(0, -1);
 
-  const all = await getCollection("docs");
+  const all = (await getCollection("docs")) as Array<{ id: string; data: DocData }>;
   const scored = all
     .filter(item => {
-      const data = item.data as DocData;
+      const data = item.data;
       return (
         item.id !== current.id &&
         matchesLocale(item.id, locale) &&

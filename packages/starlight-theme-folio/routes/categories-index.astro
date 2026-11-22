@@ -21,8 +21,17 @@ const contentPrefix = catConfig ? catConfig.contentPrefix : "";
 const skip = new Set(catConfig ? catConfig.skipTopLevel : []);
 const tree = catConfig ? catConfig.tree : [];
 
-const allDocs = (await getCollection("docs")).filter(entry => {
-  const data = entry.data as Record<string, unknown>;
+type CategoryDoc = {
+  id: string;
+  data: {
+    title: string;
+    draft?: boolean;
+    unlisted?: boolean;
+  };
+};
+
+const allDocs = ((await getCollection("docs")) as CategoryDoc[]).filter(entry => {
+  const data = entry.data;
   if (data.draft === true || data.unlisted === true) return false;
   if (contentPrefix && !entry.id.startsWith(`${contentPrefix}/`)) return false;
   const first = entry.id.split("/")[0] ?? "";
