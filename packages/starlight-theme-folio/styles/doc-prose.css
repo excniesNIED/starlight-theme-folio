@@ -256,3 +256,15 @@ dialog.folio-zoom-dialog img {
     contain-intrinsic-size: auto 3.5rem;
   }
 }
+
+/* Copy guard for restricted pages (`copyable: false`); code blocks remain selectable */
+html[data-folio-copyable="0"] .sl-markdown-content {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html[data-folio-copyable="0"] .sl-markdown-content pre,
+html[data-folio-copyable="0"] .sl-markdown-content code {
+  user-select: text;
+  -webkit-user-select: text;
+}
