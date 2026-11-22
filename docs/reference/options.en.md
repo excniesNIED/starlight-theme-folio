@@ -11,15 +11,17 @@ English | [中文](options.md)
 | `accents` | `Array<'gray' \| 'green' \| 'cream' \| 'dark'>` | all four | settled | Entries visible in ThemeSelect |
 | `prefs` | `boolean` | `true` | settled | Reader settings panel |
 | `answers` | `boolean` | `false` | settled | Answer styling and the three-state toggle |
-| `print` | `boolean` | `false` | settled | Injects `/print/...` |
-| `search` | `'page' \| 'modal' \| 'native'` | `'page'` | settled | Standalone page / modal / native Starlight search |
-| `categories` | `false \| { tree: CategoryNode[] }` | `false` | planned | Multi-level category pages and sidebar grouping |
-| `fonts` | `object` | see below | planned | Chinese and Western font switching, woff2 only |
-| `nav` | `Array<{ href: string; label: string }>` | `[]` | settled | Header entries; empty falls back to the sidebar |
+| `print` | `boolean` | `false` | settled | Injects `/print/[...slug]` |
+| `encrypted` | `boolean` | `false` | settled | Enables client unlock runtime for `EncryptedContent` |
+| `search` | `'page' \| 'native'` | `'page'` | settled | Standalone search page or native Starlight search |
+| `categories` | `false \| { tree: CategoryNode[]; basePath?: string; contentPrefix?: string }` | `false` | settled | Multi-level category pages and sidebar grouping |
+| `fonts` | `object` | see below | settled | Chinese and Western font switching, woff2 only |
+| `nav` | `Array<{ href: string; label: string; translations?: Record<string, string> }>` | `[]` | settled | Header entries; empty falls back to the sidebar |
+| `footer` | `object` | see below | settled | Footer copyright, navigation, social links, and related posts toggle |
 | `langPref` | `boolean` | `false` | settled | Redirect by explicit user choice |
-| `markdown` | `object` | all on | settled | Switches for the four Markdown plugins |
-| `build` | `object` | all off | planned | Build enhancements, see below |
-| `perf` | `object` | see below | planned | Large-document optimisations |
+| `markdown` | `object` | all on | settled | Switches for Markdown extension plugins |
+| `build` | `object` | see below | settled | Build enhancements, see below |
+| `perf` | `object` | see below | settled | Large-document optimisations |
 
 ## Appearance
 
@@ -28,23 +30,24 @@ English | [中文](options.md)
 
 ## Reader settings
 
-With `prefs` on, the panel exposes content width, visible columns, font-size steps, and paragraph spacing; preferences persist in localStorage across pages.
+With `prefs` on, the panel exposes content width, visible columns, header area, CJK/Latin fonts, font-size steps, and paragraph spacing; preferences persist in localStorage across pages.
 
 ## Answer folding
 
-With `answers` on: `<details data-answer>` gains the shared outline and spacing, and the header shows a three-state toggle (collapsed / expanded / hidden). Content must follow that contract.
+With `answers` on: `<details data-answer>` gains the shared outline and spacing, the header shows a three-state toggle (collapsed / expanded / hidden), and ReaderPrefs adds the four-state default and end-of-page table controls. Content must follow that contract.
 
 ## Print
 
-With `print` on, the print route is injected. The screen preview follows the theme; exported PDFs stay black on white. A site that already owns `/print` fails the build.
+With `print` on, the print route is injected. The screen preview follows the active theme and selected fonts; exported PDFs stay black on white. A site that already owns `/print` fails the build.
 
 ## Search
 
-`search: 'page'` injects a standalone `/search` page (Pagefind, category multi-select, mobile folding). `'native'` falls back to Starlight's built-in search; `'modal'` keeps the dialog implementation but is not enabled by default.
+`search: 'page'` injects a standalone `/search` page (Pagefind 1.6, category multi-select, mobile folding). `'native'` falls back to Starlight's built-in search.
 
-## Navigation
+## Navigation and footer
 
-With an empty `nav`, the header only shows the site title, search, and theme controls. A non-empty array renders in order and highlights by `href` prefix.
+- With an empty `nav`, the header shows only the site title, search, theme, and language controls. A non-empty array renders in order, highlights by `href` prefix, and supports per-locale `translations`.
+- `footer` configures `copyright`, `brand`, `links`, `socials`, and `relatedPosts` (default `true`); it never embeds analytics scripts.
 
 ## Language
 
@@ -52,7 +55,7 @@ With `langPref: true`, a language the user has chosen redirects when the current
 
 ## Fonts
 
-The two groups are chosen independently and combine into the body stack; the default is `{ cjk: 'song', latin: 'serif' }`. The controls live in the "Fonts" group of the palette panel.
+The two groups are chosen independently and combine into the body stack; the default is `{ cjk: 'song', latin: 'serif' }`. The controls live in the "Fonts" group of the reader settings panel.
 
 | Group | id | Source |
 | --- | --- | --- |
@@ -85,20 +88,21 @@ folio({
 
 | Key | Default | Purpose |
 | --- | --- | --- |
-| `includes` | `true` | `<!-- @include: file{10-25} -->` fragment inclusion |
+| `includes` | `true` | `<!-- @include: file{10-25} -->` and `#region` fragment inclusion |
 | `marker` | `true` | `==highlight=={.variant}` with five variants |
 | `abbreviations` | `true` | `*[SSR]: server-side rendering` becomes an `abbr` |
 | `imageZoom` | `true` | Click-to-zoom for content images |
+| `figureMath` | `true` | Inline math inside `<figcaption>` and `<svg><text>` |
+| `mermaid` | `true` | Mermaid code fence transform and interactive pan/zoom renderer |
 
-All four depend on `remark-directive`; turning one off does not pull in the others.
+Every switch can be disabled independently without affecting the others.
 
 ## Build enhancements
 
 ```ts
 folio({
   build: {
-    og: { outDir: "dist/og", scale: 0.75, concurrency: 8, fonts: [] },
-    prosePerfPatch: false,
+    og: { outDir: "dist/og", scale: 0.75, concurrency: 4, fonts: [] },
     dataStore: "auto",
     optimizeSvg: false,
   },
@@ -108,11 +112,10 @@ folio({
 | Key | Type | Default | Purpose |
 | --- | --- | --- | --- |
 | `og` | `false \| object` | `false` | Parallel share-image rendering after build; `scale` defaults to `0.75` |
-| `prosePerfPatch` | `boolean` | `false` | Replaces three Starlight prose selectors; a missing source only warns |
 | `dataStore` | `'auto' \| 'externalize' \| 'off'` | `'auto'` | Strategy for the oversized data-store |
 | `optimizeSvg` | `boolean` | `false` | Runs SVGO over inline content SVGs after build |
 
-`og` needs `satori`, `sharp`, and `@resvg/resvg-js`; `optimizeSvg` needs `svgo`. Missing packages produce a readable error and skip that step without blocking the rest of the build.
+`og` needs `satori`, `sharp`, and `@resvg/resvg-js`; `optimizeSvg` needs `svgo`. Missing packages produce a readable warning and skip that step without blocking the rest of the build. The prose CSS selector patch is controlled by `perf.prosePatch` below.
 
 ## Large documents
 
@@ -126,3 +129,20 @@ folio({
 
 - No site data is read and no threshold is hardcoded; every key can be disabled on its own.
 - A selector mismatch only warns and skips; it never blocks the build.
+
+## Front matter extensions (`./schema`)
+
+Attach `docsSchema({ extend: folioSchema })` to enable these optional fields:
+
+| Field | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `tocCompact` | `[number, number]` | — | `[level, every N]` collapses consecutive same-level TOC entries (`0` = deepest) |
+| `printable` | `boolean` | `false` | Emits `/print/...` route and shows print trigger |
+| `copyable` | `boolean` | `true` | Controls copy action visibility |
+| `cover` | `image \| string` | — | Full-width Notion-style cover banner above the title |
+| `contentPassword` | `string` | — | Enables build-time content encryption with `encrypted: true` |
+| `foldQuestionHeadings` | `boolean` | `false` | Enables folding sections under matching question headings |
+| `tags` | `string[]` | `[]` | Page tags, also used for tag-intersection related posts |
+| `pubDatetime` | `Date` | — | Publication date for sidebar and category sorting |
+| `modDatetime` | `Date \| null` | — | Last modified timestamp |
+| `unlisted` | `boolean` | `false` | Hides the page from sidebar, categories, and related posts |
