@@ -1,0 +1,275 @@
+/* Starlight Folio Chrome — sidebar tree, TOC controls, navbar tightening, dropdown geometry, related cards. */
+
+/* Sidebar typography, guide lines, and active highlight */
+.sidebar-pane {
+  view-transition-name: none;
+}
+
+.sidebar-content .large,
+.sidebar-content a.large {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--sl-color-fg);
+}
+
+.sidebar-content ul ul a {
+  font-size: 0.8125rem;
+  border-radius: var(--folio-radius-sm);
+}
+
+.sidebar-content details > summary {
+  padding-block: 0.35em;
+}
+
+.sidebar-content a[aria-current="page"] {
+  font-weight: 500;
+  color: var(--sl-color-text-accent);
+  background: color-mix(in srgb, var(--sl-color-text-accent) 10%, transparent);
+  border-radius: var(--folio-radius-sm);
+}
+
+.sidebar-content ul ul {
+  border-inline-start: 1px solid var(--sl-color-hairline-light) !important;
+  margin-inline-start: 0.5rem !important;
+  padding-inline-start: 0 !important;
+}
+
+.sidebar-content ul ul li {
+  position: relative;
+  border-inline-start: none !important;
+  margin-inline-start: 0 !important;
+  padding-inline-start: 0.5rem !important;
+}
+
+.sidebar-content ul ul li + li {
+  margin-block-start: 0.5rem;
+}
+
+.sidebar-content ul ul li:has(> a[aria-current="page"])::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.375rem;
+  inset-inline-start: -1px !important;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--sl-color-text-accent);
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-content a[aria-current="page"] {
+    animation: folio-sidebar-active-fade 220ms var(--folio-ease-out);
+  }
+
+  .sidebar-content ul ul li:has(> a[aria-current="page"])::before {
+    animation: folio-sidebar-indicator-fade 220ms var(--folio-ease-out);
+  }
+}
+
+@keyframes folio-sidebar-active-fade {
+  from {
+    background-color: transparent;
+    color: var(--sl-color-gray-2);
+  }
+}
+
+@keyframes folio-sidebar-indicator-fade {
+  from {
+    opacity: 0;
+    transform: scaleY(0.35);
+  }
+}
+
+/* TOC actions and fold state */
+.folio-toc[data-folded] .folio-toc-scroll {
+  display: none;
+}
+
+.folio-toc-fold-icon {
+  transition: transform 150ms var(--folio-ease-out);
+}
+
+.folio-toc[data-folded] .folio-toc-fold-icon {
+  transform: rotate(180deg);
+}
+
+.folio-toc-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin-block-start: auto;
+  padding-block: 0.5rem 0.25rem;
+  border-block-start: 1px solid var(--sl-color-hairline);
+}
+
+.folio-toc-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--folio-radius-sm);
+  background: transparent;
+  color: var(--sl-color-gray-3);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.folio-toc-action:hover {
+  color: var(--sl-color-text-accent);
+  background: color-mix(in srgb, var(--sl-color-fg) 6%, transparent);
+}
+
+.folio-toc-action:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
+}
+
+.folio-mobile-toc-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.5rem 1rem 0.75rem;
+  border-block-start: 1px solid var(--sl-color-hairline);
+  background: var(--sl-color-black);
+}
+
+/* Non-prose link normalization */
+.folio-site-nav a:not(.current),
+.sidebar-content a,
+.folio-toc-item,
+.folio-footer-link,
+.folio-footer-brand,
+.folio-footer-socials a {
+  text-decoration: none;
+}
+
+.folio-site-nav a:hover,
+.sidebar-content a:hover,
+.folio-toc-item:hover,
+.folio-footer-link:hover,
+.folio-footer-brand:hover,
+.folio-footer-socials a:hover {
+  color: var(--sl-color-text-accent);
+}
+
+.folio-doc-desc {
+  color: var(--sl-color-gray-3);
+}
+
+/* Unified chrome radius geometry (6px trigger / 8px panel / 4px micro) */
+site-search button[data-open-modal] {
+  border-radius: var(--folio-radius-full);
+}
+
+@media (min-width: 50rem) {
+  site-search button[data-open-modal] {
+    border-radius: var(--folio-radius-sm);
+  }
+}
+
+site-search button > kbd {
+  border-radius: var(--folio-radius-xs);
+}
+
+site-search dialog {
+  border-radius: var(--folio-radius-xl);
+}
+
+.sl-markdown-content .expressive-code {
+  --ec-brdRad: var(--folio-radius-md);
+}
+
+.pagination-links a[rel="prev"],
+.pagination-links a[rel="next"] {
+  border-radius: var(--folio-radius-md);
+}
+
+/* Single-row narrow header: zero out Starlight's second-row mobile TOC offset */
+@media (max-width: 71.99rem) {
+  :root {
+    --sl-mobile-toc-height: 0rem;
+  }
+}
+
+@media (max-width: 49.99rem) {
+  :root {
+    --sl-nav-height: 3rem;
+    --sl-nav-pad-x: 0.75rem;
+    --sl-nav-pad-y: 0.5rem;
+    --sl-nav-gap: 0.5rem;
+    --folio-ctrl-h: 1.875rem;
+    --sl-menu-button-size: var(--folio-ctrl-h);
+  }
+
+  .sl-menu-button {
+    padding: 0.375rem;
+  }
+
+  .sl-menu-button svg {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+}
+
+/* Related posts cards */
+.folio-related {
+  margin-block-start: 2.5rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--sl-color-gray-5);
+  text-align: start;
+}
+
+.folio-related__title {
+  margin: 0 0 0.9rem;
+  font-size: var(--sl-text-lg);
+  color: var(--sl-color-white);
+}
+
+.folio-related__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.folio-related__link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  block-size: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: var(--folio-radius-md);
+  text-decoration: none !important;
+  color: var(--sl-color-gray-2);
+  transition: border-color 0.15s ease;
+  break-inside: avoid;
+}
+
+.folio-related__link:hover,
+.folio-related__link:focus-visible {
+  border-color: var(--sl-color-gray-3);
+}
+
+.folio-related__name {
+  color: var(--sl-color-white);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.folio-related__desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
