@@ -12,3 +12,11 @@ declare module "*.woff2?url" {
   const src: string;
   export default src;
 }
+
+declare module "virtual:starlight-theme-folio/config" {
+  import type { ResolvedFolioOptions } from "./options.js";
+  const config: ResolvedFolioOptions;
+  export default config;
+}
+
+declare module "virtual:starlight-theme-folio/fonts.css" {}
