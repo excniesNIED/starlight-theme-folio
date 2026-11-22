@@ -1,0 +1,2203 @@
+---
+import { type CollectionEntry, getCollection, render } from "astro:content";
+import folioConfig from "virtual:starlight-theme-folio/config";
+import "virtual:starlight-theme-folio/fonts.css";
+import "../styles/print.css";
+import "../styles/fonts.css";
+import "../styles/kit-base.css";
+import katexCssUrl from "katex/dist/katex.min.css?url";
+import kitCssUrl from "../styles/kit.css?url";
+import { iconHref } from "../assets/icons/index.js";
+import { getFolioLabels } from "../i18n/index.js";
+import { needsKatexStylesheet } from "../lib/needs-katex.js";
+import {
+  DEFAULT_FONT_IDX,
+  DEFAULT_GAP_IDX,
+  FONT_PRESETS,
+  GAP_PRESETS,
+  presetTickLabel,
+} from "../lib/reader-prefs.js";
+import { isPrintableEntry, printSlugFromDocId } from "../print/index.js";
+
+export async function getStaticPaths() {
+  const entries = (await getCollection("docs")).filter(entry =>
+    isPrintableEntry(
+      entry.data as { printable?: boolean; draft?: boolean; contentPassword?: string }
+    )
+  );
+
+  return entries.map(entry => ({
+    params: { slug: printSlugFromDocId(entry.id) },
+    props: { post: entry },
+  }));
+}
+
+interface Props {
+  post: CollectionEntry<"docs">;
+}
+
+const { post } = Astro.props;
+const { title, description } = post.data;
+const { Content } = await render(post);
+
+const postRaw = [
+  (post as { rendered?: { html?: string } })?.rendered?.html ?? "",
+  (post as { body?: string })?.body ?? "",
+].join("\n");
+
+const printNeedsKatex = needsKatexStylesheet(postRaw, post.body, post.filePath);
+const printNeedsKit =
+  Boolean(post.filePath?.endsWith(".mdx")) ||
+  /(?:folio-(?:code|bili|github|mermaid|preview|type-table|video|timeline)|sl-link-card|sl-steps|sl-badge|starlight-tabs|starlight-file-tree|```mermaid)/.test(
+    postRaw
+  );
+
+const cleanId = printSlugFromDocId(post.id);
+const sourceUrl =
+  cleanId === "index"
+    ? "/"
+    : cleanId.endsWith("/index")
+      ? `/${cleanId.slice(0, -"/index".length)}/`
+      : `/${cleanId}/`;
+const canonicalHref = new URL(sourceUrl, Astro.site ?? Astro.url.origin).href;
+
+const isZh = /^zh(?:[-_/]|$)/i.test(cleanId);
+const htmlLang = isZh ? "zh-CN" : "en";
+const labels = getFolioLabels(htmlLang);
+const pageTitle = `${labels["folio.print.title"]} · ${title}`;
+
+const showAnswersControls = Boolean(folioConfig.answers);
+const defaultCjk = folioConfig.fonts.default.cjk;
+const defaultLatin = folioConfig.fonts.default.latin;
+
+const ui = isZh
+  ? {
+      answersOpen: "正文中展开全部答案",
+      answersClosed: "正文中收起答案（仅题面）",
+      answersEnd: "答案汇总到文末独立页",
+      col3: "三栏",
+      otherObjective: "其他客观题",
+      layoutLabel: "版式",
+      pairsSuffix: (n: number) => `${n} 组，共 ${n * 2} 列`,
+      pairsCapSuffix: (cap: number) => `；当前字号最多 ${cap} 组（A4 纸宽自适应）`,
+    }
+  : {
+      answersOpen: "Expand all answers inline",
+      answersClosed: "Hide inline answers (questions only)",
+      answersEnd: "Move answers to appendix page",
+      col3: "3 cols",
+      otherObjective: "Other objective",
+      layoutLabel: "Layout",
+      pairsSuffix: (n: number) => `${n} pairs (${n * 2} columns)`,
+      pairsCapSuffix: (cap: number) => `; up to ${cap} pairs at this font size on A4`,
+    };
+
+const bootstrapScript = `(function () {
+  var d = document.documentElement;
+  var defaultCjk = ${JSON.stringify(defaultCjk)};
+  var defaultLatin = ${JSON.stringify(defaultLatin)};
+  function resolveTheme(raw) {
+    if (raw === "gray" || raw === "green" || raw === "cream" || raw === "dark") return raw;
+    if (raw === "light") return "cream";
+    try {
+      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "gray";
+    } catch (e) {
+      return "gray";
+    }
+  }
+  function sync() {
+    var t = null, cjk = null, latin = null;
+    try {
+      t = localStorage.getItem("folio-theme");
+      cjk = localStorage.getItem("folio-font-cjk");
+      latin = localStorage.getItem("folio-font-latin");
+    } catch (e) {}
+    var resolved = resolveTheme(t);
+    d.setAttribute("data-theme", resolved);
+    d.setAttribute("data-mode", resolved === "dark" ? "dark" : "light");
+    d.setAttribute("data-folio-font-cjk", cjk || defaultCjk);
+    d.setAttribute("data-folio-font-latin", latin || defaultLatin);
+  }
+  sync();
+  window.addEventListener("storage", function (e) {
+    if (
+      e.key === null ||
+      e.key === "folio-theme" ||
+      e.key === "folio-font-cjk" ||
+      e.key === "folio-font-latin"
+    ) {
+      sync();
+    }
+  });
+})();`;
+---
+
+<!doctype html>
+<html lang={htmlLang}>
+  <head>
+    <meta charset="UTF-8" />
+    <script is:inline set:html={bootstrapScript} />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    {description && <meta name="description" content={description} />}
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="canonical" href={canonicalHref} />
+    {printNeedsKit && <link rel="stylesheet" href={kitCssUrl} />}
+    {printNeedsKatex && <link rel="stylesheet" href={katexCssUrl} />}
+  </head>
+  <body>
+    <div
+      id="print-root"
+      class="print-page"
+      data-font-presets={FONT_PRESETS.join(",")}
+      data-gap-presets={GAP_PRESETS.join(",")}
+      data-answers-enabled={showAnswersControls ? "1" : "0"}
+      data-lang={isZh ? "zh" : "en"}
+      data-label-appendix={labels["folio.answers.appendixTitle"]}
+      data-label-col-q={labels["folio.answers.colQuestion"]}
+      data-label-col-a={labels["folio.answers.colAnswer"]}
+      data-label-essay={labels["folio.answers.groupEssay"]}
+      data-label-table-single={labels["folio.answers.groupSingle"]}
+      data-label-table-multi={labels["folio.answers.groupMulti"]}
+      data-label-table-judge={labels["folio.answers.groupJudge"]}
+      data-label-table-other={ui.otherObjective}
+      data-label-pairs-hint={labels["folio.answers.tablePairsHint"]}
+      style={`--print-font-size: ${FONT_PRESETS[DEFAULT_FONT_IDX]}; --print-block-gap: ${GAP_PRESETS[DEFAULT_GAP_IDX]}; --print-columns: 1;`}
+    >
+      <header class="print-screen-only print-topbar">
+        <div class="print-topbar-inner">
+          <div class="print-topbar-title">{labels["folio.print.title"]}</div>
+          <div class="print-topbar-actions">
+            <button
+              type="button"
+              id="print-settings-open"
+              class="print-btn print-btn-ghost"
+              aria-haspopup="dialog"
+              aria-controls="print-settings-drawer"
+              aria-expanded="false"
+            >
+              {labels["folio.print.settings"]}
+            </button>
+            <a href={sourceUrl} class="print-btn print-btn-ghost">{labels["folio.print.back"]}</a>
+            <button type="button" id="print-now" class="print-btn print-btn-primary">
+              {labels["folio.print.start"]}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="print-layout-shell">
+        <div class="print-sheet" id="print-sheet">
+          <h1 class="print-doc-title">{title}</h1>
+
+          <article id="article" class="print-doc-body">
+            <Content />
+          </article>
+
+          <section
+            id="print-answers-appendix"
+            class="print-answers-appendix"
+            hidden
+            aria-label={labels["folio.answers.appendixTitle"]}
+          >
+            <h2 id="print-answers-appendix-title" class="print-appendix-title">
+              {labels["folio.answers.appendixTitle"]}
+            </h2>
+            <div id="print-answers-list" class="print-answers-list"></div>
+          </section>
+        </div>
+
+        <div
+          id="print-settings-drawer"
+          class="print-screen-only print-settings-host"
+          data-open="false"
+        >
+          <button
+            type="button"
+            class="print-drawer-overlay"
+            data-print-overlay
+            data-print-close
+            tabindex="-1"
+            aria-label={labels["folio.print.close"]}></button>
+
+          <aside
+            class="print-settings-panel"
+            aria-label={labels["folio.print.settings"]}
+            data-print-sheet
+            id="print-settings-panel"
+          >
+            <div class="print-settings-head">
+              <div class="print-settings-title">{labels["folio.print.settings"]}</div>
+              <button
+                type="button"
+                class="print-btn print-btn-ghost"
+                data-print-close
+                aria-label={labels["folio.print.close"]}
+              >
+                {labels["folio.print.close"]}
+              </button>
+            </div>
+
+            <div class="print-settings-body">
+              <p class="print-control-hint">{labels["folio.print.hint"]}</p>
+
+              {
+                showAnswersControls && (
+                  <>
+                    <div>
+                      <div class="print-section-label">{labels["folio.print.answersMode"]}</div>
+                      <div
+                        class="print-vtab-list"
+                        id="print-answer-tabs"
+                        role="tablist"
+                        aria-orientation="vertical"
+                        aria-label={labels["folio.print.answersMode"]}
+                      >
+                        <div class="print-vtab-indicator" id="print-tab-indicator" />
+                        <button
+                          type="button"
+                          class="print-vtab-btn"
+                          role="tab"
+                          data-answers="open"
+                          data-active="true"
+                          aria-selected="true"
+                        >
+                          {ui.answersOpen}
+                        </button>
+                        <button
+                          type="button"
+                          class="print-vtab-btn"
+                          role="tab"
+                          data-answers="closed"
+                          data-active="false"
+                          aria-selected="false"
+                        >
+                          {ui.answersClosed}
+                        </button>
+                        <button
+                          type="button"
+                          class="print-vtab-btn"
+                          role="tab"
+                          data-answers="end"
+                          data-active="false"
+                          aria-selected="false"
+                        >
+                          {ui.answersEnd}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div id="print-end-format" class="print-end-format" data-visible="false" hidden>
+                      <label class="print-check-row" for="print-auto-mcq">
+                        <input id="print-auto-mcq" type="checkbox" />
+                        <span class="print-check-text">
+                          <span class="print-check-title">{labels["folio.answers.autoMcq"]}</span>
+                        </span>
+                      </label>
+                      <div class="print-strip-warn" id="print-auto-mcq-hint" role="status">
+                        <img
+                          src={iconHref("alert-triangle")}
+                          alt=""
+                          width="18"
+                          height="18"
+                          class="print-strip-warn-icon"
+                          aria-hidden="true"
+                        />
+                        <span class="print-strip-warn-text">
+                          {labels["folio.answers.autoMcqHint"]}
+                        </span>
+                      </div>
+
+                      <div
+                        class="print-control"
+                        id="print-table-pairs-wrap"
+                        data-visible="false"
+                        hidden
+                      >
+                        <div class="print-control-head">
+                          <span class="print-control-label">
+                            {labels["folio.answers.tablePairs"]}
+                          </span>
+                          <span class="print-control-value" id="print-table-pairs-value">
+                            3
+                          </span>
+                        </div>
+                        <p class="print-control-hint" id="print-pairs-hint">
+                          {labels["folio.answers.tablePairsHint"]}
+                        </p>
+                        <input
+                          id="print-table-pairs-range"
+                          class="print-slider"
+                          type="range"
+                          min="1"
+                          max="5"
+                          step="1"
+                          value="3"
+                          list="print-table-pairs-ticks"
+                          aria-valuetext={ui.pairsSuffix(3)}
+                        />
+                        <datalist id="print-table-pairs-ticks">
+                          {[1, 2, 3, 4, 5].map(i => (
+                            <option value={String(i)} />
+                          ))}
+                        </datalist>
+                        <div class="print-preset-marks" id="print-pairs-marks" aria-hidden="true">
+                          {[1, 2, 3, 4, 5].map(v => (
+                            <span data-pairs-tick={v}>{v}</span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )
+              }
+
+              <div class="print-layout-panel" aria-label={ui.layoutLabel}>
+                <div class="print-control">
+                  <div class="print-control-head">
+                    <span class="print-control-label">{labels["folio.prefs.fontSize"]}</span>
+                    <span class="print-control-value" id="print-font-value">
+                      {FONT_PRESETS[DEFAULT_FONT_IDX]}
+                    </span>
+                  </div>
+                  <input
+                    id="print-font-range"
+                    class="print-slider"
+                    type="range"
+                    min="0"
+                    max={FONT_PRESETS.length - 1}
+                    step="1"
+                    value={DEFAULT_FONT_IDX}
+                    list="print-font-ticks"
+                    aria-valuetext={FONT_PRESETS[DEFAULT_FONT_IDX]}
+                  />
+                  <datalist id="print-font-ticks">
+                    {FONT_PRESETS.map((_, i) => <option value={String(i)} />)}
+                  </datalist>
+                  <div class="print-preset-marks" aria-hidden="true">
+                    {FONT_PRESETS.map(v => <span>{presetTickLabel(v)}</span>)}
+                  </div>
+                </div>
+
+                <div class="print-control">
+                  <div class="print-control-head">
+                    <span class="print-control-label">{labels["folio.prefs.blockGap"]}</span>
+                    <span class="print-control-value" id="print-gap-value">
+                      {GAP_PRESETS[DEFAULT_GAP_IDX]}
+                    </span>
+                  </div>
+                  <input
+                    id="print-gap-range"
+                    class="print-slider"
+                    type="range"
+                    min="0"
+                    max={GAP_PRESETS.length - 1}
+                    step="1"
+                    value={DEFAULT_GAP_IDX}
+                    list="print-gap-ticks"
+                    aria-valuetext={GAP_PRESETS[DEFAULT_GAP_IDX]}
+                  />
+                  <datalist id="print-gap-ticks">
+                    {GAP_PRESETS.map((_, i) => <option value={String(i)} />)}
+                  </datalist>
+                  <div class="print-preset-marks" aria-hidden="true">
+                    {GAP_PRESETS.map(v => <span>{presetTickLabel(v)}</span>)}
+                  </div>
+                </div>
+
+                <div class="print-control">
+                  <span class="print-control-label">{labels["folio.print.columns"]}</span>
+                  <div class="print-col-seg" id="print-columns" role="group">
+                    <button type="button" class="print-col-btn" data-cols="1" data-active="true">
+                      {labels["folio.print.col1"]}
+                    </button>
+                    <button type="button" class="print-col-btn" data-cols="2" data-active="false">
+                      {labels["folio.print.col2"]}
+                    </button>
+                    <button type="button" class="print-col-btn" data-cols="3" data-active="false">
+                      {ui.col3}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      import { initMermaidDiagrams } from "../lib/kit/mermaid.js";
+      import { initVideoFacades } from "../lib/kit/video.js";
+
+      void initMermaidDiagrams();
+      initVideoFacades();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  body:has(#print-root) {
+    background: var(--pp-bg) !important;
+    color: var(--pp-fg);
+  }
+
+  body:has(#print-root) > header:not(.print-topbar),
+  body:has(#print-root) footer {
+    display: none !important;
+  }
+
+  .print-page {
+    position: relative;
+    min-height: 100svh;
+    background: var(--pp-bg);
+    color: var(--pp-fg);
+    --print-font-size: 12pt;
+    --print-block-gap: 0.85em;
+    --print-columns: 1;
+    --print-sidebar-w: 20rem;
+  }
+
+  .print-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: var(--pp-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0.65rem 1rem;
+  }
+
+  .print-topbar-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+  }
+
+  .print-topbar-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .print-topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.45rem;
+    margin-inline-start: auto;
+  }
+
+  .print-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--folio-radius-sm, 6px);
+    padding: 0.4rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    text-decoration: none;
+    transition:
+      opacity 0.15s ease,
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .print-btn-primary {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--accent-foreground);
+  }
+
+  .print-btn-primary:hover {
+    opacity: 0.9;
+  }
+
+  .print-btn-ghost {
+    background: transparent;
+    color: var(--foreground);
+  }
+
+  .print-btn-ghost:hover {
+    background: color-mix(in oklab, var(--muted) 55%, transparent);
+  }
+
+  .print-layout-shell {
+    display: block;
+  }
+
+  .print-settings-host {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    overscroll-behavior: contain;
+  }
+
+  .print-settings-host[data-open="false"] {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .print-settings-host[data-open="true"] {
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .print-drawer-overlay {
+    position: absolute;
+    inset: 0;
+    border: none;
+    padding: 0;
+    margin: 0;
+    background: rgba(0, 0, 0, 0.3);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    cursor: pointer;
+  }
+
+  .print-settings-host[data-open="true"] .print-drawer-overlay {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .print-settings-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    height: 100%;
+    width: min(22rem, 92vw);
+    flex-direction: column;
+    border-inline-start: 1px solid var(--border);
+    background: var(--pp-panel);
+    box-shadow: -12px 0 40px rgba(0, 0, 0, 0.12);
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+    will-change: transform;
+  }
+
+  .print-settings-host[data-open="true"] .print-settings-panel {
+    transform: translateX(0);
+  }
+
+  @media (min-width: 1024px) {
+    .print-layout-shell {
+      display: block;
+      min-height: calc(100svh - 3.25rem);
+      padding-inline-end: 0;
+      transition: padding-inline-end 0.15s ease;
+    }
+
+    .print-layout-shell[data-panel="open"] {
+      padding-inline-end: var(--print-sidebar-w);
+    }
+
+    .print-layout-shell[data-panel="closed"] {
+      padding-inline-end: 0;
+    }
+
+    .print-settings-host {
+      position: fixed !important;
+      top: 3.25rem !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      left: auto !important;
+      z-index: 55;
+      width: var(--print-sidebar-w);
+      height: auto !important;
+      max-height: none;
+      border-inline-start: 1px solid var(--border);
+      background: var(--pp-panel);
+      overscroll-behavior: contain;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .print-settings-host[data-open="false"] {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    .print-settings-host[data-open="true"] {
+      display: block !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+    }
+
+    .print-drawer-overlay {
+      display: none !important;
+    }
+
+    .print-settings-panel {
+      position: relative !important;
+      top: auto !important;
+      right: auto !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-height: calc(100svh - 3.25rem);
+      transform: none !important;
+      box-shadow: none !important;
+      border-inline-start: none;
+      will-change: auto;
+    }
+  }
+
+  .print-settings-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+    padding: 0.9rem 1rem;
+    background: var(--pp-panel);
+    flex: 0 0 auto;
+  }
+
+  .print-settings-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    -webkit-overflow-scrolling: touch;
+    background: var(--pp-panel);
+  }
+
+  .print-vtab-list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-radius: var(--folio-radius-md, 8px);
+    background: var(--muted);
+    border: 1px solid var(--border);
+    padding: 3px;
+  }
+
+  .print-vtab-indicator {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    border-radius: var(--folio-radius-sm, 6px);
+    background: var(--pp-card);
+    border: 1px solid var(--pp-border);
+    box-shadow: var(--sl-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.08));
+    transition:
+      top 0.22s var(--folio-ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+      height 0.22s var(--folio-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .print-vtab-btn {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    border: none;
+    border-radius: var(--folio-radius-sm, 6px);
+    background: transparent;
+    padding: 0.65rem 0.85rem;
+    text-align: start;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .print-vtab-btn:hover {
+    color: var(--foreground);
+  }
+
+  .print-vtab-btn[data-active="true"] {
+    color: var(--pp-accent-text);
+    font-weight: 600;
+  }
+
+  .print-layout-panel {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .print-control {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .print-control-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .print-control-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .print-control-value {
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted-foreground);
+  }
+
+  .print-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 1.5rem;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .print-slider:focus-visible {
+    outline: none;
+  }
+
+  .print-slider::-webkit-slider-runnable-track {
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--muted) 85%, var(--border));
+  }
+
+  .print-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    margin-top: -0.3rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 9999px;
+    background: var(--accent);
+    border: 2px solid #fff;
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent),
+      0 1px 3px rgba(0, 0, 0, 0.18);
+  }
+
+  .print-slider::-moz-range-track {
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--muted) 85%, var(--border));
+  }
+
+  .print-slider::-moz-range-thumb {
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 9999px;
+    background: var(--accent);
+    border: 2px solid #fff;
+  }
+
+  .print-preset-marks {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.125rem;
+    font-size: 0.6rem;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+
+  .print-col-seg {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    width: 100%;
+    border-radius: var(--folio-radius-md, 8px);
+    border: 1px solid var(--pp-border);
+    background: var(--pp-muted);
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .print-col-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    border-radius: var(--folio-radius-sm, 6px);
+    padding: 0.4rem 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    cursor: pointer;
+  }
+
+  .print-col-btn[data-active="true"] {
+    background: var(--pp-card);
+    color: var(--pp-accent-text);
+    font-weight: 600;
+    box-shadow: var(--sl-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.08));
+  }
+
+  .print-sheet {
+    position: relative;
+    z-index: 1;
+    max-width: 52rem;
+    margin: 0 auto;
+    padding: 1.25rem 1.1rem 3rem;
+    background: var(--pp-paper) !important;
+    color: #1a1a1a;
+  }
+
+  @media (min-width: 1024px) {
+    .print-sheet {
+      max-width: none;
+      padding: 1.5rem 1.75rem 3rem;
+    }
+  }
+
+  .print-doc-title,
+  .print-appendix-title {
+    font-size: calc(var(--print-font-size) * 1.45);
+    font-weight: 700;
+    line-height: 1.3;
+    color: #1a1a1a;
+    margin: 0 0 calc(var(--print-block-gap) * 1.2);
+  }
+
+  .print-doc-body {
+    font-size: var(--print-font-size);
+    line-height: 1.65;
+    color: #1a1a1a;
+    column-count: var(--print-columns);
+    column-gap: 1.5rem;
+    column-fill: auto;
+  }
+
+  .print-doc-body > * {
+    margin-block: var(--print-block-gap);
+  }
+
+  .print-doc-body > :first-child {
+    margin-top: 0;
+  }
+
+  .print-doc-body h1,
+  .print-doc-body h2,
+  .print-doc-body h3,
+  .print-doc-body h4,
+  .print-doc-body details[data-answer],
+  .print-doc-body pre,
+  .print-doc-body table,
+  .print-doc-body figure,
+  .print-doc-body img {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  @media screen {
+    .print-doc-body > * {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 120px;
+    }
+  }
+
+  .print-answers-appendix {
+    display: none;
+    margin-top: 0;
+    padding-top: 0;
+    clear: both;
+    break-inside: auto;
+  }
+
+  .print-answers-appendix.is-active {
+    display: block;
+  }
+
+  .print-answers-list {
+    font-size: var(--print-font-size);
+    line-height: 1.55;
+    color: #1a1a1a;
+    column-count: var(--print-columns);
+    column-gap: 1.5rem;
+    column-fill: auto;
+  }
+
+  .print-check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    margin-top: 0.35rem;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .print-check-row input[type="checkbox"] {
+    margin-top: 0.2rem;
+    width: 1rem;
+    height: 1rem;
+    flex: 0 0 auto;
+    accent-color: var(--accent);
+  }
+
+  .print-check-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+
+  .print-check-title {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--foreground);
+    line-height: 1.35;
+  }
+
+  .print-control-hint {
+    margin: 0;
+    font-size: 0.7rem;
+    line-height: 1.35;
+    color: var(--muted-foreground);
+  }
+
+  .print-end-format {
+    display: none;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .print-end-format[data-visible="true"] {
+    display: flex;
+  }
+
+  #print-table-pairs-wrap[data-visible="true"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .print-strip-warn {
+    display: flex;
+    gap: 0.65rem;
+    align-items: flex-start;
+    margin: 0;
+    padding: 0.7rem 0.8rem;
+    border-radius: var(--folio-radius-lg, 12px);
+    border: 1px solid #b45309;
+    background: #fefce8;
+    color: #854d0e;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  .print-strip-warn[hidden] {
+    display: none !important;
+  }
+
+  .print-strip-warn-icon {
+    flex: 0 0 auto;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0.05rem;
+  }
+
+  .print-strip-warn-text {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  html[data-theme="dark"] .print-strip-warn,
+  :root[data-theme="dark"] .print-strip-warn {
+    border-color: #b45309;
+    background: rgba(245, 165, 36, 0.12);
+    color: #fde68a;
+  }
+
+  .print-table-section {
+    margin: 0 0 1.15em;
+  }
+
+  .print-table-section-title {
+    font-size: calc(var(--print-font-size) * 1.05);
+    font-weight: 700;
+    margin: 0 0 0.45em;
+    color: #111;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .print-answers-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 0 0 1.25em;
+  }
+
+  .print-answers-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: calc(var(--print-font-size) * 0.95);
+    line-height: 1.35;
+    color: #111;
+  }
+
+  .print-answers-table th,
+  .print-answers-table td {
+    border: 1px solid #333;
+    padding: 0.28em 0.4em;
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  .print-answers-table th {
+    background: rgba(0, 0, 0, 0.04);
+    font-weight: 700;
+  }
+
+  .print-answers-table td.is-empty {
+    border-color: transparent;
+  }
+
+  .print-answers-table .print-at-q {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .print-answers-table .print-at-a {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .print-essay-block {
+    margin-top: 1.1em;
+  }
+
+  .print-essay-title {
+    font-size: calc(var(--print-font-size) * 1.15);
+    font-weight: 700;
+    margin: 0 0 0.65em;
+  }
+
+  .print-answers-list[data-format="table"] {
+    column-count: 1 !important;
+  }
+
+  .print-answer-item {
+    display: block;
+    margin: 0 0 0.55em;
+    padding: 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    orphans: 2;
+    widows: 2;
+  }
+
+  .print-answer-label {
+    font-weight: 700;
+    margin-right: 0.35em;
+  }
+
+  .print-answer-body {
+    font-weight: 400;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  #article [data-collapse-controls] {
+    display: none !important;
+  }
+
+  #article[data-print-answers="closed"] details[data-answer],
+  #article[data-print-answers="end"] details[data-answer] {
+    display: none !important;
+  }
+
+  @media print {
+    @page {
+      size: A4;
+      margin: 12mm 14mm;
+    }
+
+    html,
+    body,
+    body:has(#print-root) {
+      background: #fff !important;
+      color: #000 !important;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+
+    header,
+    footer,
+    nav,
+    .print-screen-only,
+    #back-button,
+    #print-button,
+    #print-settings-drawer,
+    [data-pagefind-ignore] {
+      display: none !important;
+    }
+
+    body {
+      min-height: 0 !important;
+    }
+
+    .print-layout-shell {
+      display: block !important;
+      padding-inline-end: 0 !important;
+    }
+
+    #print-root {
+      background: transparent !important;
+    }
+
+    .print-sheet {
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: transparent !important;
+      position: relative;
+      z-index: 1;
+    }
+
+    .print-doc-body,
+    .print-answers-list,
+    .print-doc-title,
+    .print-appendix-title {
+      background: transparent !important;
+    }
+
+    details[data-answer] > summary {
+      list-style: none;
+    }
+
+    #article [data-collapse-controls] {
+      display: none !important;
+    }
+
+    #article[data-print-answers="closed"] details[data-answer],
+    #article[data-print-answers="end"] details[data-answer] {
+      display: none !important;
+    }
+
+    .print-answers-appendix.is-active {
+      display: block !important;
+      break-before: page;
+      page-break-before: always;
+      margin-top: 0 !important;
+      padding-top: 0 !important;
+    }
+
+    .print-appendix-title {
+      break-after: avoid;
+      page-break-after: avoid;
+      margin-bottom: 0.8em;
+    }
+
+    a[href]::after {
+      content: none !important;
+    }
+
+    .print-doc-body > * {
+      content-visibility: visible !important;
+      contain: none !important;
+    }
+
+    :root {
+      --pp-bg: #ffffff;
+      --pp-panel: #ffffff;
+      --pp-paper: #ffffff;
+      --pp-fg: #000000;
+      --pp-muted: #ffffff;
+      --pp-border: #999999;
+      --pp-card: #ffffff;
+      --pp-accent-text: #000000;
+    }
+
+    .print-answers-table-wrap {
+      overflow: visible !important;
+      max-width: none !important;
+      max-height: none !important;
+    }
+
+    .print-answers-table {
+      display: table;
+    }
+
+    .print-answers-table thead {
+      display: table-header-group;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .print-answers-table tbody {
+      display: table-row-group;
+    }
+
+    .print-answers-table tr {
+      display: table-row;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .print-table-section-title {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+  }
+</style>
+
+<script is:inline data-astro-rerun>
+  (function () {
+    var root = document.getElementById("print-root");
+    if (!root) return;
+
+    var params = new URLSearchParams(window.location.search);
+    var isZh = root.getAttribute("data-lang") === "zh";
+    var answersEnabled = root.getAttribute("data-answers-enabled") === "1";
+
+    (function stripCollapseControls() {
+      var nodes = document.querySelectorAll("#article [data-collapse-controls]");
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (n && n.parentNode) n.parentNode.removeChild(n);
+      }
+    })();
+
+    var tabs = document.getElementById("print-answer-tabs");
+    var indicator = document.getElementById("print-tab-indicator");
+    var appendix = document.getElementById("print-answers-appendix");
+    var list = document.getElementById("print-answers-list");
+    var appendixTitle = document.getElementById("print-answers-appendix-title");
+    var article = document.getElementById("article");
+    var drawer = document.getElementById("print-settings-drawer");
+    var openBtn = document.getElementById("print-settings-open");
+    var appendixLabel = root.getAttribute("data-label-appendix") || "Reference Answers";
+
+    var fontPresets = (root.getAttribute("data-font-presets") || "").split(",").filter(Boolean);
+    var gapPresets = (root.getAttribute("data-gap-presets") || "").split(",").filter(Boolean);
+
+    var lastMode = null;
+    var mqDesktop = window.matchMedia("(min-width: 1024px)");
+    var urlTimer = 0;
+    var drawerScrollY = 0;
+    var bodyLock = null;
+
+    var ANSWERS_KEY = "folio-answers-default";
+    var AMCQ_KEY = "folio-print-auto-mcq";
+    var PAIRS_KEY = "folio-print-table-pairs";
+    var FONT_IDX_KEY = "folio-reader-font";
+    var GAP_IDX_KEY = "folio-reader-gap";
+    var PAIRS_MAX = 5;
+    var A4_USABLE_PT = 516;
+    var PAIR_MIN_EM = 7;
+
+    function isDesktop() {
+      return mqDesktop.matches;
+    }
+
+    function readPref(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writePref(key, val) {
+      try {
+        localStorage.setItem(key, String(val));
+      } catch (e) {
+        /* ignore */
+      }
+    }
+
+    function modeFromPref() {
+      var v = readPref(ANSWERS_KEY);
+      if (v === "end") return "end";
+      if (v === "expanded") return "open";
+      if (v === "collapsed" || v === "hidden") return "closed";
+      return "open";
+    }
+
+    function getMode() {
+      if (!answersEnabled) return "open";
+      var active = document.querySelector('#print-answer-tabs .print-vtab-btn[data-active="true"]');
+      if (active && active.getAttribute("data-answers")) {
+        return active.getAttribute("data-answers");
+      }
+      return params.get("answers") || modeFromPref();
+    }
+
+    function moveIndicator(btn) {
+      if (!indicator || !tabs || !btn) return;
+      if (drawer && drawer.getAttribute("data-open") !== "true") return;
+      var listRect = tabs.getBoundingClientRect();
+      var btnRect = btn.getBoundingClientRect();
+      if (!btnRect.height || !listRect.height) return;
+      indicator.style.top = btnRect.top - listRect.top + "px";
+      indicator.style.height = btnRect.height + "px";
+    }
+
+    function setActiveTab(mode) {
+      if (!tabs) return;
+      var buttons = tabs.querySelectorAll(".print-vtab-btn");
+      var target = null;
+      for (var i = 0; i < buttons.length; i++) {
+        var btn = buttons[i];
+        var on = btn.getAttribute("data-answers") === mode;
+        btn.setAttribute("data-active", on ? "true" : "false");
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+        if (on) target = btn;
+      }
+      if (target) {
+        requestAnimationFrame(function () {
+          moveIndicator(target);
+        });
+      }
+    }
+
+    function lockBody() {
+      if (bodyLock) return;
+      drawerScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+      bodyLock = {
+        position: document.body.style.position,
+        top: document.body.style.top,
+        width: document.body.style.width,
+        overflow: document.body.style.overflow,
+        htmlOverflow: document.documentElement.style.overflow,
+      };
+      document.body.style.position = "fixed";
+      document.body.style.top = "-" + drawerScrollY + "px";
+      document.body.style.width = "100%";
+      document.body.style.overflow = "hidden";
+      document.documentElement.style.overflow = "hidden";
+    }
+
+    function unlockBody() {
+      if (!bodyLock) return;
+      document.body.style.position = bodyLock.position || "";
+      document.body.style.top = bodyLock.top || "";
+      document.body.style.width = bodyLock.width || "";
+      document.body.style.overflow = bodyLock.overflow || "";
+      document.documentElement.style.overflow = bodyLock.htmlOverflow || "";
+      window.scrollTo(0, drawerScrollY || 0);
+      bodyLock = null;
+    }
+
+    function setShellPanel(open) {
+      var shell = document.querySelector(".print-layout-shell");
+      if (shell) shell.setAttribute("data-panel", open ? "open" : "closed");
+    }
+
+    function openDrawer() {
+      if (!(drawer instanceof HTMLElement)) return;
+      drawer.setAttribute("data-open", "true");
+      if (openBtn) openBtn.setAttribute("aria-expanded", "true");
+      setShellPanel(true);
+      if (isDesktop()) {
+        drawer.style.display = "";
+        drawer.style.visibility = "";
+        drawer.style.pointerEvents = "";
+        unlockBody();
+      } else {
+        lockBody();
+      }
+      requestAnimationFrame(function () {
+        var active = document.querySelector(
+          '#print-answer-tabs .print-vtab-btn[data-active="true"]'
+        );
+        moveIndicator(active);
+      });
+    }
+
+    function closeDrawer() {
+      if (!(drawer instanceof HTMLElement)) return;
+      drawer.setAttribute("data-open", "false");
+      if (openBtn) openBtn.setAttribute("aria-expanded", "false");
+      setShellPanel(false);
+      if (isDesktop()) {
+        unlockBody();
+        return;
+      }
+      window.setTimeout(function () {
+        if (drawer.getAttribute("data-open") === "false") {
+          unlockBody();
+        }
+      }, 200);
+    }
+
+    function onBreakpointChange() {
+      if (!(drawer instanceof HTMLElement)) return;
+      var open = drawer.getAttribute("data-open") === "true";
+      setShellPanel(open);
+      if (isDesktop()) {
+        unlockBody();
+      } else if (open) {
+        lockBody();
+      }
+      var active = document.querySelector('#print-answer-tabs .print-vtab-btn[data-active="true"]');
+      requestAnimationFrame(function () {
+        moveIndicator(active);
+      });
+    }
+
+    function syncUrl(mode) {
+      if (urlTimer) window.clearTimeout(urlTimer);
+      urlTimer = window.setTimeout(function () {
+        try {
+          var url = new URL(window.location.href);
+          if (answersEnabled) url.searchParams.set("answers", mode);
+          var fontRange = document.getElementById("print-font-range");
+          var gapRange = document.getElementById("print-gap-range");
+          if (fontRange) url.searchParams.set("fs", String(fontRange.value));
+          if (gapRange) url.searchParams.set("gap", String(gapRange.value));
+          url.searchParams.set(
+            "cols",
+            String(root.style.getPropertyValue("--print-columns").trim() || "1")
+          );
+          if (answersEnabled) {
+            url.searchParams.set("afmt", answerFormat);
+            url.searchParams.set("apairs", String(tablePairs));
+            url.searchParams.set("amcq", autoMcq ? "1" : "0");
+          }
+          if (url.searchParams.get("autoprint") !== "1") {
+            url.searchParams.set("noprint", "1");
+          }
+          window.history.replaceState({}, "", url);
+        } catch (e) {
+          /* ignore */
+        }
+      }, 80);
+    }
+
+    function maxPairsForFont() {
+      var fs = parseFloat(root.style.getPropertyValue("--print-font-size")) || 12;
+      return Math.max(1, Math.min(PAIRS_MAX, Math.floor(A4_USABLE_PT / (fs * PAIR_MIN_EM))));
+    }
+
+    function refreshPairsUI() {
+      var cap = maxPairsForFont();
+      var range = document.getElementById("print-table-pairs-range");
+      if (range) {
+        range.max = String(cap);
+        range.value = String(tablePairs);
+        range.setAttribute(
+          "aria-valuetext",
+          isZh
+            ? tablePairs + " 组，共 " + tablePairs * 2 + " 列"
+            : tablePairs + " pairs (" + tablePairs * 2 + " columns)"
+        );
+      }
+      var val = document.getElementById("print-table-pairs-value");
+      if (val) val.textContent = String(tablePairs);
+      var ticks = document.querySelectorAll("#print-pairs-marks [data-pairs-tick]");
+      for (var i = 0; i < ticks.length; i++) {
+        ticks[i].style.visibility =
+          Number(ticks[i].getAttribute("data-pairs-tick")) <= cap ? "" : "hidden";
+      }
+      var opts = document.querySelectorAll("#print-table-pairs-ticks option");
+      for (var j = 0; j < opts.length; j++) {
+        if (Number(opts[j].value) > cap) opts[j].setAttribute("disabled", "");
+        else opts[j].removeAttribute("disabled");
+      }
+      var hint = document.getElementById("print-pairs-hint");
+      if (hint) {
+        var base = root.getAttribute("data-label-pairs-hint") || "";
+        hint.textContent =
+          cap < PAIRS_MAX
+            ? base +
+              (isZh
+                ? "；当前字号最多 " + cap + " 组（A4 纸宽自适应）"
+                : "; up to " + cap + " pairs at this font size on A4")
+            : base;
+      }
+    }
+
+    var colQ = root.getAttribute("data-label-col-q") || "Q";
+    var colA = root.getAttribute("data-label-col-a") || "Answer";
+    var essayTitle = root.getAttribute("data-label-essay") || "Free Response";
+    var titleSingle = root.getAttribute("data-label-table-single") || "Single Choice";
+    var titleMulti = root.getAttribute("data-label-table-multi") || "Multiple Choice";
+    var titleJudge = root.getAttribute("data-label-table-judge") || "True / False";
+    var titleOther = root.getAttribute("data-label-table-other") || "Other objective";
+
+    var answerFormat = "list";
+    var tablePairs = 3;
+    var autoMcq = false;
+    var appendixItemsCache = null;
+    var appendixBuiltKey = "";
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function findQuestionLabel(details, index) {
+      var cached = details.getAttribute("data-print-label");
+      if (cached) return cached;
+      var el = details.previousElementSibling;
+      var hops = 0;
+      while (el && hops < 8) {
+        if (el.tagName && /^H[1-6]$/.test(el.tagName)) {
+          var text = (el.textContent || "").replace(/\s+/g, " ").trim();
+          if (text) {
+            details.setAttribute("data-print-label", text);
+            return text;
+          }
+        }
+        el = el.previousElementSibling;
+        hops += 1;
+      }
+      var fallback = String(index);
+      details.setAttribute("data-print-label", fallback);
+      return fallback;
+    }
+
+    function extractQuestionNumber(label, index) {
+      var s = String(label || "").trim();
+      var m =
+        s.match(/(?:题目|第)\s*([0-9]+(?:\s*[-–—]\s*[0-9]+)?)\s*题?/) ||
+        s.match(/^([0-9]+(?:\s*[-–—]\s*[0-9]+)?)\s*[.．、:：)]\s*/) ||
+        s.match(/^([0-9]+)$/) ||
+        s.match(/^[Qq]\s*([0-9]+)/);
+      if (m) return m[1].replace(/\s+/g, "");
+      return String(index);
+    }
+
+    function getAnswerText(details) {
+      var parts = [];
+      for (var n = details.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 1 && n.tagName === "SUMMARY") continue;
+        var t = (n.textContent || "").replace(/\s+/g, " ").trim();
+        if (t) parts.push(t);
+      }
+      return parts.join(" ");
+    }
+
+    function normalizeObjectiveKey(raw) {
+      var s = String(raw || "")
+        .replace(/\u00a0/g, " ")
+        .replace(/[*_~`]+/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!s) return { key: "", kind: null };
+
+      s = s.replace(/^(?:参考)?答案\s*[:：]\s*/i, "");
+      s = s.replace(/^Answer\s*[:：]\s*/i, "");
+      s = s.replace(/^[-•·]\s*/, "");
+
+      var judge =
+        s.match(/^(正确|错误|对|错|是|否|√|×|✔|✘|T|F|True|False)\b/i) ||
+        s.match(/^(正确|错误|对|错)(?=[。．.!！\s]|$)/);
+      if (judge) {
+        var j = judge[1];
+        var jl = j.toLowerCase();
+        var trueLabel = isZh ? "正确" : "True";
+        var falseLabel = isZh ? "错误" : "False";
+        if (jl === "t" || jl === "true" || j === "√" || j === "✔" || j === "对" || j === "是") {
+          j = trueLabel;
+        } else if (
+          jl === "f" ||
+          jl === "false" ||
+          j === "×" ||
+          j === "✘" ||
+          j === "错" ||
+          j === "否"
+        ) {
+          j = falseLabel;
+        } else if (j === "正确") {
+          j = trueLabel;
+        } else if (j === "错误") {
+          j = falseLabel;
+        }
+        return { key: j, kind: "judge" };
+      }
+
+      var multiSep = s.match(/^([A-Ga-g])(?:\s*[,，、/|\s]\s*([A-Ga-g])){1,7}\b/);
+      if (multiSep) {
+        var letters = (s.match(/[A-Ga-g]/g) || []).slice(0, 8).map(function (x) {
+          return x.toUpperCase();
+        });
+        var seen = {};
+        var uniq = [];
+        for (var i = 0; i < letters.length; i++) {
+          if (!seen[letters[i]]) {
+            seen[letters[i]] = 1;
+            uniq.push(letters[i]);
+          }
+        }
+        var keyM = uniq.join("");
+        return { key: keyM, kind: keyM.length > 1 ? "multi" : "single" };
+      }
+
+      var compact = s.match(/^([A-Ga-g]{2,8})\b/);
+      if (compact && compact[1].length >= 2) {
+        return { key: compact[1].toUpperCase(), kind: "multi" };
+      }
+
+      var single = s.match(/^([A-Ga-g])(?:\s*[.．、:：)\]]\s*|\s+)[\s\S]*/);
+      if (single) return { key: single[1].toUpperCase(), kind: "single" };
+
+      var only = s.match(/^([A-Ga-g])\s*$/);
+      if (only) return { key: only[1].toUpperCase(), kind: "single" };
+
+      return { key: "", kind: null };
+    }
+
+    function typeFromLabel(label) {
+      var s = String(label || "");
+      if (/判断|true\s*\/\s*false/i.test(s)) return "judge";
+      if (/多选|多项选择|不定项|multiple/i.test(s)) return "multi";
+      if (/单选|单项选择|single/i.test(s)) return "single";
+      if (/选择/.test(s) && !/多选/.test(s)) return "single";
+      return null;
+    }
+
+    function classifyItem(label, answer, details) {
+      var fromLabel = typeFromLabel(label);
+      var norm = normalizeObjectiveKey(answer);
+      if (fromLabel === "judge" || norm.kind === "judge") {
+        if (norm.kind === "judge") {
+          return { type: "judge", key: norm.key, objective: true };
+        }
+        var n2 = normalizeObjectiveKey((answer || "").split(/[。．.!！]/)[0]);
+        if (n2.kind === "judge") {
+          return { type: "judge", key: n2.key, objective: true };
+        }
+      }
+
+      if (norm.kind === "single" || norm.kind === "multi") {
+        var t = fromLabel || norm.kind;
+        if (fromLabel === "multi" || (norm.key && norm.key.length > 1)) t = "multi";
+        if (fromLabel === "single" && norm.key && norm.key.length === 1) t = "single";
+        if (!fromLabel && norm.key.length > 1) t = "multi";
+        if (!fromLabel && norm.key.length === 1) t = "single";
+        return { type: t, key: norm.key, objective: true };
+      }
+
+      if (details && details.querySelector("img, pre, table, svg")) {
+        return { type: "essay", key: "", objective: false };
+      }
+      return { type: "essay", key: "", objective: false };
+    }
+
+    function collectAppendixItems() {
+      if (appendixItemsCache) return appendixItemsCache;
+      if (!article) {
+        appendixItemsCache = { items: [], count: 0 };
+        return appendixItemsCache;
+      }
+      var nodes = article.querySelectorAll("details[data-answer]");
+      var items = [];
+      for (var i = 0; i < nodes.length; i++) {
+        var details = nodes[i];
+        var label = findQuestionLabel(details, i + 1);
+        var answer = getAnswerText(details);
+        var num = extractQuestionNumber(label, i + 1);
+        var cls = classifyItem(label, answer, details);
+        items.push({
+          index: i + 1,
+          num: num,
+          label: label,
+          answer: answer,
+          type: cls.type,
+          key: cls.key,
+          objective: cls.objective,
+        });
+      }
+      appendixItemsCache = { items: items, count: items.length };
+      return appendixItemsCache;
+    }
+
+    function buildListHtml(items, useKey) {
+      var chunks = new Array(items.length);
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        var body = useKey && it.key ? it.key : it.answer;
+        chunks[i] =
+          '<p class="print-answer-item"><span class="print-answer-label">' +
+          escapeHtml(it.label) +
+          '.</span> <span class="print-answer-body">' +
+          escapeHtml(body) +
+          "</span></p>";
+      }
+      return chunks.join("");
+    }
+
+    function buildTableHtml(items, pairs) {
+      var n = items.length;
+      if (!n) return "";
+      var pairCount = Math.max(1, Math.min(pairs | 0 || 3, maxPairsForFont(), n));
+      var rows = Math.ceil(n / pairCount);
+      var qPct = ((100 / (pairCount * 2)) * 0.62).toFixed(2);
+      var aPct = ((100 / (pairCount * 2)) * 1.38).toFixed(2);
+      var colgroup = "<colgroup>";
+      var thead = "<thead><tr>";
+      for (var p = 0; p < pairCount; p++) {
+        colgroup += '<col style="width:' + qPct + '%"><col style="width:' + aPct + '%">';
+        thead +=
+          '<th class="print-at-q" scope="col">' +
+          escapeHtml(colQ) +
+          '</th><th class="print-at-a" scope="col">' +
+          escapeHtml(colA) +
+          "</th>";
+      }
+      colgroup += "</colgroup>";
+      thead += "</tr></thead>";
+      var body = "<tbody>";
+      for (var r = 0; r < rows; r++) {
+        body += "<tr>";
+        for (var c = 0; c < pairCount; c++) {
+          var idx = r * pairCount + c;
+          if (idx < n) {
+            var it = items[idx];
+            var ans = it.key || it.answer;
+            body +=
+              '<td class="print-at-q">' +
+              escapeHtml(it.num) +
+              '</td><td class="print-at-a">' +
+              escapeHtml(ans) +
+              "</td>";
+          } else {
+            body += '<td class="print-at-q is-empty"></td><td class="print-at-a is-empty"></td>';
+          }
+        }
+        body += "</tr>";
+      }
+      body += "</tbody>";
+      return (
+        '<div class="print-answers-table-wrap"><table class="print-answers-table">' +
+        colgroup +
+        thead +
+        body +
+        "</table></div>"
+      );
+    }
+
+    function sectionTable(title, items) {
+      if (!items.length) return "";
+      return (
+        '<section class="print-table-section"><h3 class="print-table-section-title">' +
+        escapeHtml(title) +
+        "</h3>" +
+        buildTableHtml(items, tablePairs) +
+        "</section>"
+      );
+    }
+
+    function buildAppendixHtml() {
+      var data = collectAppendixItems();
+      if (answerFormat !== "table") {
+        return { key: "list", html: buildListHtml(data.items, false), count: data.count };
+      }
+
+      var single = [];
+      var multi = [];
+      var judge = [];
+      var otherObj = [];
+      var essays = [];
+
+      for (var i = 0; i < data.items.length; i++) {
+        var it = data.items[i];
+        if (it.type === "single" && it.key) single.push(it);
+        else if (it.type === "multi" && it.key) multi.push(it);
+        else if (it.type === "judge" && it.key) judge.push(it);
+        else if (it.objective && it.key) otherObj.push(it);
+        else essays.push(it);
+      }
+
+      var html = "";
+      html += sectionTable(titleSingle, single);
+      html += sectionTable(titleMulti, multi);
+      html += sectionTable(titleJudge, judge);
+      if (otherObj.length) html += sectionTable(titleOther, otherObj);
+
+      if (essays.length) {
+        html +=
+          '<div class="print-essay-block"><h3 class="print-essay-title">' +
+          escapeHtml(essayTitle) +
+          "</h3>" +
+          buildListHtml(essays, false) +
+          "</div>";
+      }
+
+      if (!html) html = buildListHtml(data.items, false);
+
+      return {
+        key:
+          "table:" +
+          tablePairs +
+          ":" +
+          maxPairsForFont() +
+          ":" +
+          single.length +
+          ":" +
+          multi.length +
+          ":" +
+          judge.length +
+          ":" +
+          essays.length,
+        html: html,
+        count: data.count,
+      };
+    }
+
+    function syncTableOptionsUi() {
+      var box = document.getElementById("print-end-format");
+      var endOn = !!(box && box.getAttribute("data-visible") === "true");
+      var wrap = document.getElementById("print-table-pairs-wrap");
+      if (wrap) {
+        wrap.hidden = !endOn;
+        wrap.setAttribute("data-visible", endOn ? "true" : "false");
+      }
+    }
+
+    function setEndFormatVisible(on) {
+      var box = document.getElementById("print-end-format");
+      if (!box) return;
+      box.hidden = !on;
+      box.setAttribute("data-visible", on ? "true" : "false");
+      syncTableOptionsUi();
+    }
+
+    function setTablePairs(n) {
+      var v = parseInt(n, 10);
+      if (isNaN(v)) v = 3;
+      tablePairs = Math.max(1, Math.min(maxPairsForFont(), v));
+      refreshPairsUI();
+      appendixBuiltKey = "";
+      if (list) list.removeAttribute("data-built");
+    }
+
+    function setAutoMcq(on) {
+      autoMcq = !!on;
+      answerFormat = autoMcq ? "table" : "list";
+      var box = document.getElementById("print-auto-mcq");
+      if (box) box.checked = autoMcq;
+      appendixBuiltKey = "";
+      if (list) list.removeAttribute("data-built");
+      syncTableOptionsUi();
+    }
+
+    function showAppendix() {
+      if (!list || !appendix) return;
+      var built = buildAppendixHtml();
+      if (list.getAttribute("data-built") !== "1" || appendixBuiltKey !== built.key) {
+        list.innerHTML = built.html;
+        list.setAttribute("data-built", "1");
+        list.setAttribute("data-format", answerFormat);
+        appendixBuiltKey = built.key;
+      }
+      if (appendixTitle) appendixTitle.textContent = appendixLabel;
+      appendix.hidden = false;
+      appendix.classList.add("is-active");
+      if (article) article.setAttribute("data-print-answers", "end");
+      setEndFormatVisible(true);
+    }
+
+    function hideAppendix() {
+      if (appendix) {
+        appendix.hidden = true;
+        appendix.classList.remove("is-active");
+      }
+      if (article) article.removeAttribute("data-print-answers");
+      setEndFormatVisible(false);
+    }
+
+    function setDetailsOpen(open) {
+      if (!article) return;
+      var nodes = article.querySelectorAll("details[data-answer]");
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i].open !== open) nodes[i].open = open;
+      }
+    }
+
+    function prepareAnswers(mode) {
+      if (!answersEnabled) return;
+      if (mode === lastMode) {
+        if (mode === "end") showAppendix();
+        return;
+      }
+      if (mode === "end") {
+        showAppendix();
+        lastMode = mode;
+        return;
+      }
+      hideAppendix();
+      if (mode === "closed") {
+        if (article) article.setAttribute("data-print-answers", "closed");
+      } else {
+        if (article) article.removeAttribute("data-print-answers");
+        setDetailsOpen(true);
+      }
+      lastMode = mode;
+    }
+
+    function applyFont(idx) {
+      var i = Math.max(0, Math.min(fontPresets.length - 1, idx | 0));
+      var val = fontPresets[i] || "12pt";
+      root.style.setProperty("--print-font-size", val);
+      var el = document.getElementById("print-font-value");
+      if (el) el.textContent = val;
+      var range = document.getElementById("print-font-range");
+      if (range) {
+        range.value = String(i);
+        range.setAttribute("aria-valuetext", val);
+      }
+      if (answersEnabled) setTablePairs(tablePairs);
+    }
+
+    function applyGap(idx) {
+      var i = Math.max(0, Math.min(gapPresets.length - 1, idx | 0));
+      var val = gapPresets[i] || "0.85em";
+      root.style.setProperty("--print-block-gap", val);
+      var el = document.getElementById("print-gap-value");
+      if (el) el.textContent = val;
+      var range = document.getElementById("print-gap-range");
+      if (range) {
+        range.value = String(i);
+        range.setAttribute("aria-valuetext", val);
+      }
+    }
+
+    function applyColumns(n) {
+      var cols = n === 2 || n === 3 ? n : 1;
+      root.style.setProperty("--print-columns", String(cols));
+      var buttons = document.querySelectorAll("#print-columns .print-col-btn");
+      for (var i = 0; i < buttons.length; i++) {
+        var btn = buttons[i];
+        var on = Number(btn.getAttribute("data-cols")) === cols;
+        btn.setAttribute("data-active", on ? "true" : "false");
+      }
+    }
+
+    function triggerPrint() {
+      var mode = getMode();
+      prepareAnswers(mode);
+      syncUrl(mode);
+      closeDrawer();
+      var run = function () {
+        window.print();
+      };
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(run).catch(run);
+          } else {
+            run();
+          }
+        });
+      });
+    }
+
+    function readStoredIdx(key, fallback) {
+      try {
+        var raw = localStorage.getItem(key);
+        if (raw == null) return fallback;
+        var n = parseInt(raw, 10);
+        return isNaN(n) ? fallback : n;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    var fs = params.has("fs")
+      ? parseInt(params.get("fs") || "4", 10)
+      : readStoredIdx(FONT_IDX_KEY, 4);
+    var gap = params.has("gap")
+      ? parseInt(params.get("gap") || "4", 10)
+      : readStoredIdx(GAP_IDX_KEY, 4);
+    var cols = parseInt(params.get("cols") || "1", 10);
+    if (isNaN(fs)) fs = 4;
+    if (isNaN(gap)) gap = 4;
+    if (isNaN(cols)) cols = 1;
+    applyFont(fs);
+    applyGap(gap);
+    applyColumns(cols);
+
+    if (answersEnabled) {
+      var apairsParam = params.get("apairs");
+      var apairs = parseInt(apairsParam != null ? apairsParam : readPref(PAIRS_KEY) || "3", 10);
+      if (isNaN(apairs)) apairs = 3;
+      setTablePairs(apairs);
+
+      var amcqParam = params.get("amcq");
+      var afmtParam = params.get("afmt");
+      var enableTable =
+        amcqParam === "1" ||
+        (amcqParam == null && (afmtParam === "table" || readPref(AMCQ_KEY) === "1"));
+      setAutoMcq(!!enableTable);
+
+      var initial = params.get("answers") || modeFromPref();
+      if (initial !== "open" && initial !== "closed" && initial !== "end") initial = "open";
+      setActiveTab(initial);
+      setEndFormatVisible(initial === "end");
+
+      var applyInitialMode = function () {
+        prepareAnswers(initial);
+        requestAnimationFrame(function () {
+          var active = document.querySelector(
+            '#print-answer-tabs .print-vtab-btn[data-active="true"]'
+          );
+          moveIndicator(active);
+        });
+      };
+      if (initial === "end") {
+        if ("requestIdleCallback" in window) {
+          requestIdleCallback(applyInitialMode, { timeout: 400 });
+        } else {
+          setTimeout(applyInitialMode, 0);
+        }
+      } else {
+        applyInitialMode();
+      }
+    }
+
+    openDrawer();
+    onBreakpointChange();
+
+    if (typeof mqDesktop.addEventListener === "function") {
+      mqDesktop.addEventListener("change", onBreakpointChange);
+    }
+
+    window.addEventListener("resize", function () {
+      var active = document.querySelector('#print-answer-tabs .print-vtab-btn[data-active="true"]');
+      moveIndicator(active);
+    });
+
+    if (openBtn) {
+      openBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        if (drawer && drawer.getAttribute("data-open") === "true") closeDrawer();
+        else openDrawer();
+      });
+    }
+
+    if (drawer) {
+      drawer.addEventListener("click", function (e) {
+        var t = e.target;
+        if (!(t instanceof Element)) return;
+        if (t.closest("[data-print-close]")) {
+          e.preventDefault();
+          closeDrawer();
+        }
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeDrawer();
+      });
+    }
+
+    if (tabs && answersEnabled) {
+      tabs.addEventListener("click", function (e) {
+        var btn = e.target.closest(".print-vtab-btn");
+        if (!btn || !tabs.contains(btn)) return;
+        var mode = btn.getAttribute("data-answers") || "open";
+        if (mode === lastMode) {
+          setActiveTab(mode);
+          return;
+        }
+        setActiveTab(mode);
+        if (mode === "end") {
+          var runEnd = function () {
+            prepareAnswers("end");
+            syncUrl("end");
+          };
+          if ("requestIdleCallback" in window) {
+            requestIdleCallback(runEnd, { timeout: 180 });
+          } else {
+            setTimeout(runEnd, 0);
+          }
+        } else {
+          prepareAnswers(mode);
+          syncUrl(mode);
+        }
+      });
+    }
+
+    var fontRange = document.getElementById("print-font-range");
+    if (fontRange) {
+      fontRange.addEventListener("input", function () {
+        var nextFs = parseInt(fontRange.value, 10);
+        applyFont(nextFs);
+        writePref(FONT_IDX_KEY, nextFs);
+        if (answersEnabled && getMode() === "end") showAppendix();
+        syncUrl(getMode());
+      });
+    }
+
+    var gapRange = document.getElementById("print-gap-range");
+    if (gapRange) {
+      gapRange.addEventListener("input", function () {
+        var nextGap = parseInt(gapRange.value, 10);
+        applyGap(nextGap);
+        writePref(GAP_IDX_KEY, nextGap);
+        syncUrl(getMode());
+      });
+    }
+
+    var colGroup = document.getElementById("print-columns");
+    if (colGroup) {
+      colGroup.addEventListener("click", function (e) {
+        var btn = e.target.closest(".print-col-btn");
+        if (!btn) return;
+        applyColumns(parseInt(btn.getAttribute("data-cols") || "1", 10));
+        syncUrl(getMode());
+      });
+    }
+
+    var pairsRange = document.getElementById("print-table-pairs-range");
+    if (pairsRange && answersEnabled) {
+      pairsRange.addEventListener("input", function () {
+        setTablePairs(parseInt(pairsRange.value, 10));
+        writePref(PAIRS_KEY, tablePairs);
+        if (getMode() === "end") {
+          showAppendix();
+          syncUrl("end");
+        }
+      });
+    }
+
+    var autoBox = document.getElementById("print-auto-mcq");
+    if (autoBox && answersEnabled) {
+      autoBox.addEventListener("change", function () {
+        setAutoMcq(!!autoBox.checked);
+        writePref(AMCQ_KEY, autoMcq ? "1" : "0");
+        if (getMode() === "end") {
+          showAppendix();
+          syncUrl("end");
+        }
+      });
+    }
+
+    var printBtn = document.getElementById("print-now");
+    if (printBtn) {
+      printBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        if (answersEnabled && getMode() === "end") collectAppendixItems();
+        triggerPrint();
+      });
+    }
+
+    if (params.get("autoprint") !== "1") return;
+    if (document.readyState === "complete") {
+      setTimeout(triggerPrint, 50);
+    } else {
+      window.addEventListener("load", function () {
+        setTimeout(triggerPrint, 50);
+      });
+    }
+  })();
+</script>
