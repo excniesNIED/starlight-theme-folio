@@ -196,9 +196,25 @@ function createFolioAstroIntegration(
           }
         }
 
+        const existingInlineLimit = config.vite?.build?.assetsInlineLimit;
         updateConfig({
           vite: {
             plugins: vitePlugins as NonNullable<typeof config.vite.plugins>,
+            build: {
+              assetsInlineLimit(filePath: string, content: Buffer) {
+                const normalized = filePath.replaceAll("\\", "/");
+                if (normalized.includes("/assets/icons/") && normalized.endsWith(".svg")) {
+                  return false;
+                }
+                if (typeof existingInlineLimit === "function") {
+                  return existingInlineLimit(filePath, content);
+                }
+                if (typeof existingInlineLimit === "number") {
+                  return content.byteLength < existingInlineLimit;
+                }
+                return undefined;
+              },
+            },
           },
         });
       },
