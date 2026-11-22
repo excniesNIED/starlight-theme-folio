@@ -27,7 +27,7 @@ Any failure exits 1. After editing a document, run `--write` and then `--check`.
 ## 3. Scope
 
 - Included: `README.md`, `docs/**/*.md`.
-- Exceptions: `AGENTS.md` and `docs/AGENTS.md` are single-language rule files and are not paired.
+- Exceptions: `AGENTS.md`, `docs/AGENTS.md`, and `CONTRIBUTING.md` are single-language files and are not paired.
 - Excluded: `dist/`, `node_modules/`, `temp/`, and build output.
 
 ## 4. Code and links

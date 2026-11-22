@@ -88,7 +88,7 @@
 - 每篇文档三件套：`foo.md`（中文，默认）+ `foo.en.md`（英文）+ `foo.i18n.yaml`（一致性记录）。
 - `.i18n.yaml` 只由 `bun run i18n:write` 生成，禁止手改。
 - 两语言必须同义、同结构：分节数、标题层级、代码围栏数量一致；两边都要有语言切换链接。
-- `AGENTS.md` 与 `docs/AGENTS.md` 是单语规则文件，不参与配对。
+- `AGENTS.md`、`docs/AGENTS.md`、`CONTRIBUTING.md` 是单语文件，不参与配对。
 - 新增分区或文件时，先看 [`docs/i18n/README.md`](docs/i18n/README.md) 的收录范围。
 
 ## 9. 禁止事项
