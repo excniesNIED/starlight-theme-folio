@@ -6,5 +6,6 @@ bun.lock
 patches/
 **/*.i18n.yaml
 **/*.md
+**/*.mdx
 packages/starlight-theme-folio/components/kit/file-tree-icons.js
 packages/starlight-theme-folio/components/kit/icons-internal.js
