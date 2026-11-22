@@ -1,0 +1,63 @@
+---
+import "../../styles/demo-art.css";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg
+  class:list={["folio-art", className]}
+  viewBox="0 0 560 440"
+  width="560"
+  height="440"
+  fill="none"
+  role="img"
+  aria-label="Layered folio paper sheets with fountain pen sketch"
+  data-svg-keep
+>
+  <rect width="560" height="440" rx="20" fill="var(--art-terracotta)"></rect>
+  <path
+    d="M84 62C158 48 394 44 472 58C492 128 498 318 478 386C392 400 154 398 78 382C62 308 66 136 84 62Z"
+    fill="var(--art-carrier)"></path>
+  <path
+    d="M126 106C198 100 326 98 382 104C386 176 384 268 378 338C308 344 196 342 128 336C122 264 122 178 126 106Z"
+    stroke="var(--art-ink)"
+    stroke-width="4.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+  <path
+    d="M158 84C230 78 358 76 418 82C424 156 422 252 414 316C404 317 394 318 382 318"
+    stroke="var(--art-ink)"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+  <path
+    d="M164 156C212 152 276 153 336 156M164 194C224 191 286 192 340 195M164 232C210 230 258 231 304 233M164 270C196 268 232 269 266 271"
+    stroke="var(--art-ink)"
+    stroke-width="3"
+    stroke-linecap="round"></path>
+  <path
+    d="M320 288C346 254 388 212 436 176C446 184 452 192 456 202C412 240 370 278 334 306C325 304 321 297 320 288Z"
+    fill="var(--art-carrier)"
+    stroke="var(--art-ink)"
+    stroke-width="4.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+  <path
+    d="M320 288C309 300 301 312 296 322C308 318 322 313 334 306"
+    stroke="var(--art-ink)"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+  <path
+    d="M164 128C184 126 206 126 226 128M304 318C284 320 264 318 248 314"
+    stroke="var(--art-ink)"
+    stroke-width="1.8"
+    stroke-linecap="round"></path>
+  <circle cx="104" cy="96" r="4" fill="var(--art-ink)"></circle>
+  <circle cx="448" cy="348" r="4.5" fill="var(--art-ink)"></circle>
+  <circle cx="288" cy="326" r="3" fill="var(--art-ink)"></circle>
+</svg>

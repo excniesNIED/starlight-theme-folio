@@ -1,0 +1,42 @@
+---
+import "../../styles/demo-art.css";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg
+  class:list={["folio-art", className]}
+  viewBox="0 0 160 160"
+  width="160"
+  height="160"
+  fill="none"
+  role="img"
+  aria-label="Adjustable reading margins and typography sliders"
+  data-svg-keep
+>
+  <rect width="160" height="160" rx="14" fill="var(--art-heather)"></rect>
+  <path
+    d="M22 30C58 20 110 22 138 32C144 64 142 110 134 134C98 142 50 140 24 130C18 96 18 58 22 30Z"
+    fill="var(--art-carrier)"></path>
+  <path
+    d="M40 44C40 68 40 94 40 116M120 44C120 68 120 94 120 116"
+    stroke="var(--art-ink)"
+    stroke-width="3.6"
+    stroke-linecap="round"></path>
+  <path
+    d="M54 56C68 54 92 54 106 56M54 74C72 72 90 73 106 74M54 92C68 91 84 91 96 92"
+    stroke="var(--art-ink)"
+    stroke-width="2.4"
+    stroke-linecap="round"></path>
+  <path
+    d="M46 112C68 111 92 111 114 112M30 80C33 77 36 77 38 80M122 80C125 77 128 77 130 80"
+    stroke="var(--art-ink)"
+    stroke-width="1.5"
+    stroke-linecap="round"></path>
+  <circle cx="88" cy="112" r="4.5" fill="var(--art-ink)"></circle>
+  <circle cx="56" cy="44" r="2.2" fill="var(--art-ink)"></circle>
+</svg>

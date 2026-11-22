@@ -1,0 +1,43 @@
+---
+import "../../styles/demo-art.css";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg
+  class:list={["folio-art", className]}
+  viewBox="0 0 200 200"
+  width="200"
+  height="200"
+  fill="none"
+  role="img"
+  aria-label="Blank folio sheet indicating page not found"
+  data-svg-keep
+>
+  <rect width="200" height="200" rx="18" fill="var(--art-oat)"></rect>
+  <path
+    d="M32 30C72 22 134 24 168 34C176 74 174 134 166 168C128 176 68 174 34 166C24 126 24 70 32 30Z"
+    fill="var(--art-carrier)"></path>
+  <path
+    d="M58 50C84 47 118 47 142 50C144 82 144 120 140 150C114 153 84 153 60 150C56 120 56 82 58 50Z"
+    stroke="var(--art-ink)"
+    stroke-width="4"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+  <path
+    d="M84 88C90 76 110 76 114 88C117 97 104 102 100 112"
+    stroke="var(--art-ink)"
+    stroke-width="3"
+    stroke-linecap="round"></path>
+  <path
+    d="M72 134C88 133 112 133 128 134"
+    stroke="var(--art-ink)"
+    stroke-width="1.6"
+    stroke-linecap="round"></path>
+  <circle cx="100" cy="124" r="3.5" fill="var(--art-ink)"></circle>
+  <circle cx="46" cy="48" r="2.5" fill="var(--art-ink)"></circle>
+</svg>

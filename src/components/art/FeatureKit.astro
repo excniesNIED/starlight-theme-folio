@@ -1,0 +1,49 @@
+---
+import "../../styles/demo-art.css";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg
+  class:list={["folio-art", className]}
+  viewBox="0 0 160 160"
+  width="160"
+  height="160"
+  fill="none"
+  role="img"
+  aria-label="Modular MDX component cards connected together"
+  data-svg-keep
+>
+  <rect width="160" height="160" rx="14" fill="var(--art-sky)"></rect>
+  <path
+    d="M24 26C56 18 108 20 136 28C142 60 140 108 134 134C102 142 52 140 24 132C18 102 18 58 24 26Z"
+    fill="var(--art-carrier)"></path>
+  <path
+    d="M40 44C56 42 74 42 90 44C91 56 91 68 90 78C74 80 56 80 40 78C39 66 39 54 40 44Z"
+    stroke="var(--art-ink)"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+  <path
+    d="M70 86C86 84 104 84 120 86C121 98 121 110 120 120C104 122 86 122 70 120C69 108 69 96 70 86Z"
+    stroke="var(--art-ink)"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+  <path
+    d="M90 60C104 60 112 68 112 84M68 104C54 104 46 96 46 78"
+    stroke="var(--art-ink)"
+    stroke-width="2.4"
+    stroke-linecap="round"></path>
+  <path
+    d="M50 56C60 55 70 55 80 56M50 67C58 66 66 66 74 67M80 98C90 97 100 97 110 98M80 109C88 108 96 108 104 109"
+    stroke="var(--art-ink)"
+    stroke-width="1.5"
+    stroke-linecap="round"></path>
+  <circle cx="112" cy="52" r="3" fill="var(--art-ink)"></circle>
+  <circle cx="46" cy="112" r="2.5" fill="var(--art-ink)"></circle>
+</svg>

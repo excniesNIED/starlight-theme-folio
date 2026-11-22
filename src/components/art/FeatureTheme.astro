@@ -1,0 +1,44 @@
+---
+import "../../styles/demo-art.css";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg
+  class:list={["folio-art", className]}
+  viewBox="0 0 160 160"
+  width="160"
+  height="160"
+  fill="none"
+  role="img"
+  aria-label="Four layered paper color swatches"
+  data-svg-keep
+>
+  <rect width="160" height="160" rx="14" fill="var(--art-cactus)"></rect>
+  <path
+    d="M24 28C54 20 112 22 136 30C142 62 140 108 134 134C102 142 52 140 26 132C18 100 18 58 24 28Z"
+    fill="var(--art-carrier)"></path>
+  <path
+    d="M42 108C40 84 42 58 46 44C62 40 78 40 90 44C92 66 90 92 86 112C70 114 54 112 42 108Z"
+    stroke="var(--art-ink)"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+  <path
+    d="M72 110C82 88 94 64 106 48C118 54 126 64 130 74C118 94 104 110 90 120"
+    stroke="var(--art-ink)"
+    stroke-width="2.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+  <path
+    d="M54 62C64 60 72 60 80 62M54 78C62 77 70 77 78 78M54 94C60 93 68 93 74 94"
+    stroke="var(--art-ink)"
+    stroke-width="1.5"
+    stroke-linecap="round"></path>
+  <circle cx="66" cy="100" r="3" fill="var(--art-ink)"></circle>
+  <circle cx="114" cy="40" r="2.5" fill="var(--art-ink)"></circle>
+</svg>
