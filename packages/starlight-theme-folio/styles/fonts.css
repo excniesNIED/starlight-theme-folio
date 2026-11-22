@@ -1,0 +1,77 @@
+/* Starlight Folio Fonts — bundled Maple Mono Latin WOFF2 + composed body/mono font stacks.
+ * License: Maple Mono NL is licensed under SIL OFL 1.1 (assets/fonts/MapleMonoNormalNL/LICENSE.txt).
+ */
+
+@font-face {
+  font-family: "Folio Maple Mono";
+  src: url("../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL-Regular.ttf.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Folio Maple Mono";
+  src: url("../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL-Bold.ttf.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF;
+}
+
+:root {
+  --folio-font-cjk: "Songti SC", "SimSun", "Noto Serif CJK SC", serif;
+  --folio-font-latin: Georgia, "Times New Roman", serif;
+  --folio-font-mono:
+    "Folio Maple Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "PingFang SC",
+    "Microsoft YaHei", monospace;
+
+  /* Body text composes Latin first, falling back to CJK, then system emoji/sans */
+  --sl-font:
+    var(--folio-font-latin), var(--folio-font-cjk), -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  /* Code blocks and <kbd> always use monospace regardless of Latin selection */
+  --sl-font-mono: var(--folio-font-mono);
+}
+
+/* Built-in default CJK / Latin attribute mappings (supplemented by virtual fonts CSS for custom entries) */
+:root[data-folio-font-cjk="song"] {
+  --folio-font-cjk: "Songti SC", "SimSun", "Noto Serif CJK SC", serif;
+}
+
+:root[data-folio-font-cjk="zhi-song"] {
+  --folio-font-cjk: "Folio ZhiSong", "Songti SC", "SimSun", serif;
+}
+
+:root[data-folio-font-cjk="hei"] {
+  --folio-font-cjk: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+
+:root[data-folio-font-cjk="maple-cn"] {
+  --folio-font-cjk: "Folio Maple CN", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+:root[data-folio-font-cjk="wen-kai"] {
+  --folio-font-cjk: "Folio WenKai", "Kaiti SC", "KaiTi", serif;
+}
+
+:root[data-folio-font-latin="serif"] {
+  --folio-font-latin: Georgia, "Times New Roman", serif;
+}
+
+:root[data-folio-font-latin="sans"] {
+  --folio-font-latin: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+:root[data-folio-font-latin="mono"] {
+  --folio-font-latin:
+    "Folio Maple Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--folio-font-mono);
+}
