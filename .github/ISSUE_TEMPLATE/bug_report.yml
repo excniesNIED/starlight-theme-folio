@@ -1,0 +1,76 @@
+name: Bug report
+description: Report something that behaves differently from the docs
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. A minimal reproduction gets a fix much faster.
+        Do not paste private content, credentials, or unlicensed material.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: One paragraph describing the observed behaviour.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Configure ...
+        2. Open ...
+        3. See ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: input
+    id: repro-link
+    attributes:
+      label: Minimal reproduction
+      description: A repository, StackBlitz, or gist that shows the bug.
+      placeholder: https://...
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Starlight and Astro versions, plus the theme version or commit.
+      placeholder: "@astrojs/starlight 0.43.1, astro 7.4.13, theme 0.1.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, OS, and whether the page is built or running in dev.
+      placeholder: Chrome 131 / macOS 15 / built site
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Console errors or screenshots that show the problem.
+      render: shell
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched open and closed issues for the same problem.
+          required: true
+        - label: This report contains no private content or credentials.
+          required: true

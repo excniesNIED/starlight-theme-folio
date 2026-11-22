@@ -27,7 +27,7 @@
 ## 3. 收录范围
 
 - 收录：`README.md`、`docs/**/*.md`。
-- 例外：`AGENTS.md`、`docs/AGENTS.md` 是单语规则文件，不配对。
+- 例外：`AGENTS.md`、`docs/AGENTS.md`、`CONTRIBUTING.md` 是单语文件，不配对。
 - 不收录：`dist/`、`node_modules/`、`temp/`、构建产物。
 
 ## 4. 代码与链接

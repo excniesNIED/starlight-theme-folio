@@ -50,6 +50,7 @@ bun run check:docs
 - Looking up options: [`docs/reference/options.en.md`](docs/reference/options.en.md)
 - Changing one surface: [`docs/subsystems/index.en.md`](docs/subsystems/index.en.md)
 - Writing docs: [`docs/i18n/README.en.md`](docs/i18n/README.en.md)
+- Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
 ## License
 

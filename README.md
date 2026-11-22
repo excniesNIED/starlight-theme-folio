@@ -50,6 +50,7 @@ bun run check:docs
 - 要查选项： [`docs/reference/options.md`](docs/reference/options.md)
 - 要改某个面： [`docs/subsystems/index.md`](docs/subsystems/index.md)
 - 文档协作： [`docs/i18n/README.md`](docs/i18n/README.md)
+- 参与贡献： [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
 ## 许可
 
