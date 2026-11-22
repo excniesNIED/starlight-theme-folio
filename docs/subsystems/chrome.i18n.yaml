@@ -1,0 +1,25 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: docs/subsystems/chrome.en.md
+sections:
+  s0:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    zh: "18267a9b5981ba42"
+    en: "803835cf17d601db"
+  s2:
+    zh: "396d0b1a002ec101"
+    en: "d6d2e781fc1582c9"
+  s3:
+    zh: "f2f02085bacf470e"
+    en: "6521671d5005f48e"
+  s4:
+    zh: "8a1662fe3e73b3a6"
+    en: "b612d6bb4a31b187"
+  s5:
+    zh: "5a0ea6505ed50366"
+    en: "e0fce75c8f74d6c6"
+  s6:
+    zh: "c31604eedf81a129"
+    en: "262ce9a17a4709a0"
