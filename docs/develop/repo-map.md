@@ -4,47 +4,68 @@
 
 [English](repo-map.en.md) | 中文
 
-## 当前
+## 主分支（`main`）
 
 ```text
 .
 ├── AGENTS.md
-├── astro.config.mjs
+├── CONTRIBUTING.md
+├── LICENSE
+├── THIRD-PARTY-LICENSES.md
+├── README.md / README.en.md
+├── .changeset/
+├── .github/
 ├── docs/
-├── package.json
-├── patches/
-├── scripts/i18n-check.mjs
-└── src/
-    ├── content.config.ts
-    └── content/docs/index.md
+│   ├── i18n/
+│   ├── user/
+│   ├── develop/
+│   ├── reference/
+│   ├── subsystems/
+│   └── ROADMAP.md
+├── packages/starlight-theme-folio/
+│   ├── package.json        # exports: "." / "./schema" / "./kit" / "./answers" / "./print" / "./categories" / "./build"
+│   ├── index.ts            # plugin entry
+│   ├── options.ts          # option schema and validation
+│   ├── schema.ts           # front matter extensions
+│   ├── i18n/               # en and zh-CN UI dictionaries
+│   ├── assets/             # icons/*.svg and Maple Mono woff2
+│   ├── styles/             # palette / fonts / base / layout / chrome / doc-prose / kit / answers / print
+│   ├── lib/                # reader-prefs / fonts / toc / answers / categories / sliding-indicator / kit
+│   ├── markdown/           # remark / rehype plugins
+│   ├── build/              # prose-patch / data-store / optimize-svg / og
+│   ├── components/         # Starlight overrides and 20 Kit components
+│   └── routes/             # injected /search, /print, and /categories pages
+└── scripts/                # zero-dependency docs and content gates
 ```
 
-## 目标
+## 演示分支（`demo`）
+
+在 `main` 的基础上额外包含演示站 Astro 应用，不复制或改写 `packages/`：
 
 ```text
 .
-├── packages/starlight-theme-folio/
-│   ├── index.ts            # plugin entry
-│   ├── components/         # Starlight overrides
-│   ├── markdown/           # remark / rehype plugins
-│   ├── styles/             # palette / layout / chrome / prose / kit
-│   ├── assets/             # icons and fonts
-│   ├── lib/                # toc, reader prefs, answers
-│   └── schema.ts           # front matter extensions
-├── docs/                   # demo site + documentation
-├── scripts/                # zero-dependency gates and build helpers
-└── src/                    # demo content and local overrides
+├── astro.config.mjs        # bilingual demo config consuming starlight-theme-folio
+├── docs/DEMO-ROADMAP.md    # demo branch roadmap
+├── public/                 # static favicon and demo assets
+└── src/
+    ├── content.config.ts   # docsSchema({ extend: folioSchema }) + repo docs loader
+    ├── config/             # demo category tree
+    ├── components/
+    │   ├── DemoFooter.astro # wraps Folio Footer + deferred demo analytics
+    │   └── art/            # Anthropic-style SVG illustrations
+    ├── content/docs/       # landing, examples, changelog (en + zh)
+    └── pages/              # 404 and custom demo routes
 ```
 
 ## 职责
 
-| 路径 | 职责 | 不放进来的东西 |
-| --- | --- | --- |
-| `packages/starlight-theme-folio/` | 可发布的主题包 | 演示内容、站点配置 |
-| `docs/` | 演示站与文档三件套 | 私有文章、真题、密钥 |
-| `scripts/` | 文档门禁、构建增强脚本 | 运行时逻辑 |
-| `src/` | 演示站内容与本地覆写 | 应进包的主题源码 |
+| 路径 | 分支 | 职责 | 不放进来的东西 |
+| --- | --- | --- | --- |
+| `packages/starlight-theme-folio/` | `main` | 可发布的主题包 | 演示内容、站点统计、站点配置 |
+| `docs/` | `main` | 框架文档三件套 | 私有文章、真题、密钥 |
+| `scripts/` | `main` | 文档与内容门禁 | 运行时逻辑 |
+| `astro.config.mjs` / `src/` | `demo` | 演示站配置、示例、插画与页脚追踪 | 应进包的主题源码 |
 
 ## 子系统
 
-Header / Sidebar / TOC / ThemeSelect / Answers / Print / Search / Markdown / Kit 的职责与状态在 [`../subsystems/index.md`](../subsystems/index.md) 统一列出。
+全部 11 个子系统的契约文档统一索引在 [`../subsystems/index.md`](../subsystems/index.md)。

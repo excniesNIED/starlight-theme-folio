@@ -4,16 +4,24 @@ English | [中文](testing.md)
 
 ## Before committing
 
+On the `main` branch:
+
 ```bash
 bun install
-bunx astro build
-bunx astro check
+bun run check
 bun run lint
 bun run format:check
 bun run check:docs
 ```
 
-Any failure blocks delivery. For documentation-only changes, at least run the last command.
+On the `demo` branch, also build and type-check the demo site:
+
+```bash
+bunx astro build
+bunx astro check
+```
+
+Any failure blocks delivery. For documentation-only changes, at least run `bun run check:docs`.
 
 ## Documentation changes
 
@@ -21,16 +29,17 @@ Any failure blocks delivery. For documentation-only changes, at least run the la
 2. `bun run check:docs` must pass: pairing, Chinese typography, and answer leaks.
 3. Read both sides: same meaning, same structure, byte-identical code blocks.
 
-## Build enhancement acceptance
+## Build enhancement and large-document acceptance
 
 | Switch | How to check | Pass criteria |
 | --- | --- | --- |
+| `perf.prosePatch` | Read build log and scroll benchmark | Applies on match; warns on miss without failing; ≤ 60 ms scroll frame on 58k nodes |
 | `build.og` | Compare one output against the design | 900×473, title within two lines, tags on one line |
-| `build.prosePerfPatch` | Read the build log | Applied on match; a missing source only warns, never fails |
-| `build.optimizeSvg` | Pixel-compare two large images before and after | Maximum channel difference at most 1, ARIA references intact |
+| `build.optimizeSvg` | Pixel-compare two large images before and after | Maximum channel difference at most 1; `aria-labelledby` and `<desc>` intact |
+| `print` | Export a long page to PDF and verify blocks | Screen tracks theme and fonts; PDF is black on white with no missing blocks |
 
-## CI (planned)
+## CI
 
-- Every PR: install, build, type check, lint, format, i18n gate.
-- Weekly: a `starlight-latest` matrix that builds the demo against the newest Starlight to catch internal coupling early.
-- Run each build enhancement once enabled, and confirm no side effects while all default to off.
+- Every PR: install, type check, lint, format, and `check:docs` gate.
+- Weekly: a `starlight-latest` matrix building against the newest Starlight to catch internal coupling early.
+- Releases are managed with Changesets (publishing currently on hold).
