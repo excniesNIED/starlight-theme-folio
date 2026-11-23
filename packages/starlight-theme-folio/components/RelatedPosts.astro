@@ -1,115 +1,138 @@
 ---
 /**
- * RelatedPosts — build-time related pages recommendation grid.
+ * RelatedPosts — unified related-content grid backed by `lib/related.ts`.
  *
- * Ranks sibling and tag-overlapping pages in the same locale, excluding drafts,
- * unlisted pages, splash pages, and password-protected entries.
+ * Supports two explicit contexts:
+ * - `context="doc"` (default): renders up to `limit` (default 6) static
+ *   same-locale related recommendations for the active Starlight document.
+ * - `context="notFound"`: renders SSR fallback recommendations AND embeds a
+ *   compact pool so static `/404.html` pages dynamically rank same-locale,
+ *   path/category-matched recommendations from `window.location.pathname`.
+ *
+ * Always hidden in print (`print:hidden`) and excluded from Pagefind (`data-pagefind-ignore`).
  */
 import { getCollection } from "astro:content";
-import { folioT } from "../i18n/index.js";
+import folioConfig from "virtual:starlight-theme-folio/config";
+import { folioT, getFolioLabels } from "../i18n/index.js";
+import { resolveCategoryChainFromId } from "../lib/categories.js";
+import { getLocaleContextByCode, normalizeBaseUrl, resolveLocaleFromAstro } from "../lib/locale.js";
+import {
+  DEFAULT_RELATED_LIMIT,
+  indexRelatedDocs,
+  rankRelatedDocs,
+  type RelatedCandidateInput,
+  type RelatedRecommendation,
+} from "../lib/related.js";
 
-interface DocData {
+interface Props {
+  context?: "doc" | "notFound";
+  limit?: number;
   title?: string;
-  description?: string;
-  tags?: string[];
-  draft?: boolean;
-  unlisted?: boolean;
-  contentPassword?: string;
-  template?: string;
-  pubDatetime?: Date;
+  pathname?: string;
 }
 
-const route = Astro.locals.starlightRoute as {
-  locale?: string;
-  entry?: {
-    id: string;
-    data: DocData;
+const configuredLimit =
+  folioConfig.footer.relatedPosts === false
+    ? DEFAULT_RELATED_LIMIT
+    : folioConfig.footer.relatedPosts.limit;
+
+const {
+  context = "doc",
+  limit = configuredLimit,
+  title: titleOverride,
+  pathname: pathnameOverride,
+} = Astro.props;
+
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
+const headingText = titleOverride ?? folioT(Astro.locals, "folio.related.title", localeCtx.lang);
+
+const catConfig = folioConfig.categories;
+const resolveCategoryAncestors = catConfig
+  ? (docId: string) =>
+      resolveCategoryChainFromId(
+        catConfig.tree,
+        docId,
+        catConfig.contentPrefix,
+        folioConfig.site
+      ).map(node => node.path)
+  : undefined;
+
+const allEntries = (await getCollection("docs")) as RelatedCandidateInput[];
+const pool = indexRelatedDocs(allEntries, {
+  site: folioConfig.site,
+  baseUrl,
+  resolveCategoryAncestors,
+});
+
+let related: RelatedRecommendation[] = [];
+
+if (context === "notFound") {
+  related = rankRelatedDocs(
+    pool,
+    {
+      kind: "notFound",
+      pathname: pathnameOverride ?? Astro.url.pathname,
+      localeCode: localeCtx.code,
+    },
+    { site: folioConfig.site, baseUrl, limit }
+  );
+} else {
+  const route = Astro.locals.starlightRoute as {
+    entry?: {
+      id: string;
+      data: RelatedCandidateInput["data"];
+    };
   };
-};
-
-const current = route?.entry;
-const locale = route?.locale;
-
-function matchesLocale(id: string, activeLocale: string | undefined): boolean {
-  if (activeLocale) {
-    return id === activeLocale || id.startsWith(`${activeLocale}/`);
+  const current = route?.entry;
+  if (current && current.data?.template !== "splash") {
+    const ancestors = resolveCategoryAncestors ? resolveCategoryAncestors(current.id) : [];
+    related = rankRelatedDocs(
+      pool,
+      {
+        kind: "doc",
+        id: current.id,
+        tags: current.data.tags,
+        localeCode: localeCtx.code,
+        categoryPath: ancestors[ancestors.length - 1] ?? "",
+        categoryAncestors: ancestors,
+      },
+      { site: folioConfig.site, baseUrl, limit }
+    );
   }
-  // Root locale: skip ids that start with another 2-letter locale prefix only if current doesn't
-  return !/^[a-z]{2}(?:-[a-z]{2})?\//i.test(id);
 }
 
-function docHref(id: string): string {
-  const clean = id.replace(/^\/+|\/+$/g, "");
-  if (!clean || clean === "index") return "/";
-  if (clean.endsWith("/index")) return `/${clean.slice(0, -"/index".length)}/`;
-  return `/${clean}/`;
-}
-
-let related: { href: string; title: string; description?: string }[] = [];
-
-if (current && current.data.template !== "splash") {
-  const currentTags = new Set((current.data.tags ?? []).map(t => t.toLowerCase()));
-  const currentSegments = current.id.split("/").slice(0, -1);
-
-  const all = (await getCollection("docs")) as Array<{ id: string; data: DocData }>;
-  const scored = all
-    .filter(item => {
-      const data = item.data;
-      return (
-        item.id !== current.id &&
-        matchesLocale(item.id, locale) &&
-        data.draft !== true &&
-        data.unlisted !== true &&
-        data.template !== "splash" &&
-        !data.contentPassword &&
-        Boolean(data.title)
-      );
-    })
-    .map(item => {
-      const data = item.data as DocData;
-      const itemTags = (data.tags ?? []).map(t => t.toLowerCase());
-      let tagOverlap = 0;
-      for (const tag of itemTags) {
-        if (currentTags.has(tag)) tagOverlap += 1;
-      }
-
-      const itemSegments = item.id.split("/").slice(0, -1);
-      let sharedPrefix = 0;
-      for (let i = 0; i < Math.min(currentSegments.length, itemSegments.length); i++) {
-        if (currentSegments[i] === itemSegments[i]) sharedPrefix += 1;
-        else break;
-      }
-
-      const score = tagOverlap * 4 + sharedPrefix * 2;
-      const time = data.pubDatetime instanceof Date ? data.pubDatetime.getTime() : 0;
-      return {
-        id: item.id,
-        href: docHref(item.id),
-        title: data.title ?? item.id,
-        description: data.description,
-        score,
-        time,
-      };
-    })
-    .filter(item => item.score > 0)
-    .sort((a, b) => b.score - a.score || b.time - a.time || a.id.localeCompare(b.id))
-    .slice(0, 4);
-
-  related = scored;
-}
+const notFoundPayload =
+  context === "notFound"
+    ? JSON.stringify({
+        site: folioConfig.site,
+        baseUrl,
+        limit,
+        titlesByLocale: Object.fromEntries(
+          ["root", ...Object.keys(folioConfig.site.locales ?? {})].map(code => {
+            const ctx = getLocaleContextByCode(code, folioConfig.site);
+            return [ctx.code, titleOverride ?? getFolioLabels(ctx.lang)["folio.related.title"]];
+          })
+        ),
+        pool,
+      })
+    : undefined;
 ---
 
 {
-  related.length > 0 && (
+  (related.length > 0 || context === "notFound") && (
     <section
       class="folio-related not-content print:hidden"
       data-pagefind-ignore
+      data-folio-related-section
+      data-folio-related-context={context}
       aria-labelledby="folio-related-title"
+      hidden={related.length === 0}
     >
-      <h2 id="folio-related-title" class="folio-related__title">
-        {folioT(Astro.locals, "folio.related.title")}
+      <h2 id="folio-related-title" class="folio-related__title" data-folio-related-title>
+        {headingText}
       </h2>
-      <ul class="folio-related__list">
+      <ul class="folio-related__list" data-folio-related-list>
         {related.map(item => (
           <li>
             <a class="folio-related__link" href={item.href}>
@@ -119,6 +142,94 @@ if (current && current.data.template !== "splash") {
           </li>
         ))}
       </ul>
+      {notFoundPayload && (
+        <script
+          type="application/json"
+          data-folio-related-payload
+          set:html={notFoundPayload.replace(/</g, "\\u003c")}
+        />
+      )}
     </section>
   )
 }
+
+<script>
+  import { resolveLocaleFromPath } from "../lib/locale.js";
+  import { rankRelatedDocs, type IndexedRelatedDoc } from "../lib/related.js";
+  import type { FolioSiteRuntime } from "../options.js";
+
+  interface NotFoundRelatedPayload {
+    site: FolioSiteRuntime;
+    baseUrl: string;
+    limit: number;
+    titlesByLocale: Record<string, string>;
+    pool: IndexedRelatedDoc[];
+  }
+
+  function hydrateNotFoundRelated(): void {
+    const section = document.querySelector<HTMLElement>(
+      '[data-folio-related-section][data-folio-related-context="notFound"]'
+    );
+    if (!section) return;
+    const payloadEl = section.querySelector<HTMLScriptElement>(
+      "script[data-folio-related-payload]"
+    );
+    const list = section.querySelector<HTMLUListElement>("[data-folio-related-list]");
+    const heading = section.querySelector<HTMLElement>("[data-folio-related-title]");
+    if (!payloadEl?.textContent || !list) return;
+
+    let payload: NotFoundRelatedPayload;
+    try {
+      payload = JSON.parse(payloadEl.textContent) as NotFoundRelatedPayload;
+    } catch {
+      return;
+    }
+
+    const pathname = window.location.pathname;
+    const localeCtx = resolveLocaleFromPath(pathname, payload.site, payload.baseUrl);
+    if (heading && payload.titlesByLocale[localeCtx.code]) {
+      heading.textContent = payload.titlesByLocale[localeCtx.code];
+    }
+
+    const items = rankRelatedDocs(
+      payload.pool,
+      { kind: "notFound", pathname, localeCode: localeCtx.code },
+      { site: payload.site, baseUrl: payload.baseUrl, limit: payload.limit }
+    );
+
+    if (items.length === 0) {
+      section.hidden = true;
+      list.innerHTML = "";
+      return;
+    }
+
+    section.hidden = false;
+    list.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    for (const item of items) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.className = "folio-related__link";
+      a.href = item.href;
+
+      const name = document.createElement("span");
+      name.className = "folio-related__name";
+      name.textContent = item.title;
+      a.appendChild(name);
+
+      if (item.description) {
+        const desc = document.createElement("span");
+        desc.className = "folio-related__desc";
+        desc.textContent = item.description;
+        a.appendChild(desc);
+      }
+
+      li.appendChild(a);
+      frag.appendChild(li);
+    }
+    list.appendChild(frag);
+  }
+
+  hydrateNotFoundRelated();
+  document.addEventListener("astro:page-load", hydrateNotFoundRelated);
+</script>

@@ -53,6 +53,15 @@ export {
   type FolioLocaleContext,
 } from "./lib/locale.js";
 export { getFolioLabels, folioT } from "./i18n/index.js";
+export {
+  DEFAULT_RELATED_LIMIT,
+  indexRelatedDocs,
+  rankRelatedDocs,
+  type IndexedRelatedDoc,
+  type RelatedCandidateInput,
+  type RelatedContext,
+  type RelatedRecommendation,
+} from "./lib/related.js";
 export type {
   FolioAccent,
   FolioBuildOptions,
@@ -60,6 +69,7 @@ export type {
   FolioCategoryNode,
   FolioFooterLink,
   FolioFooterOptions,
+  FolioRelatedPostsOptions,
   FolioGeoAuthor,
   FolioGeoContentSource,
   FolioGeoOptions,

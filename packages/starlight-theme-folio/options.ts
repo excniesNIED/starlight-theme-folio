@@ -33,6 +33,11 @@ export interface FolioFooterLink {
   external?: boolean;
 }
 
+export interface FolioRelatedPostsOptions {
+  /** Maximum number of recommendations shown (default `6`). */
+  limit?: number;
+}
+
 export interface FolioFooterOptions {
   copyright?: string;
   brand?: {
@@ -41,7 +46,7 @@ export interface FolioFooterOptions {
   };
   links?: FolioFooterLink[];
   socials?: FolioFooterLink[];
-  relatedPosts?: boolean;
+  relatedPosts?: boolean | FolioRelatedPostsOptions;
   rss?: boolean;
   sitemap?: boolean;
 }
@@ -265,9 +270,10 @@ export interface ResolvedFolioOptions {
   search: "page" | "native";
   categories: false | Required<FolioCategoriesOptions>;
   nav: FolioNavItem[];
-  footer: Required<Omit<FolioFooterOptions, "brand" | "copyright">> & {
+  footer: Required<Omit<FolioFooterOptions, "brand" | "copyright" | "relatedPosts">> & {
     copyright?: string;
     brand?: { label: string; href?: string };
+    relatedPosts: false | { limit: number };
   };
   langPref: boolean;
   fonts: ResolvedFontsConfig;
@@ -440,7 +446,20 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
       brand: user.footer?.brand,
       links: user.footer?.links ?? [],
       socials: user.footer?.socials ?? [],
-      relatedPosts: user.footer?.relatedPosts ?? true,
+      relatedPosts:
+        user.footer?.relatedPosts === false
+          ? false
+          : {
+              limit: Math.max(
+                1,
+                Math.min(
+                  24,
+                  typeof user.footer?.relatedPosts === "object"
+                    ? (user.footer.relatedPosts.limit ?? 6)
+                    : 6
+                )
+              ),
+            },
       rss: user.footer?.rss ?? false,
       sitemap: user.footer?.sitemap ?? false,
     },

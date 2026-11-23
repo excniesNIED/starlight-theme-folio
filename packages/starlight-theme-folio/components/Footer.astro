@@ -64,7 +64,11 @@ const hasFooterContent =
 ---
 
 {hasPagination && <Pagination />}
-{footerCfg.relatedPosts && !isSplash && <RelatedPosts />}
+{
+  footerCfg.relatedPosts && !isSplash && (
+    <RelatedPosts context="doc" limit={footerCfg.relatedPosts.limit} />
+  )
+}
 
 {
   hasFooterContent && (
