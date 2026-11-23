@@ -907,7 +907,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     margin: 0 !important;
     padding: 0;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-full);
+    border-radius: var(--folio-radius-control);
     background: var(--sl-color-bg);
     color: var(--sl-color-gray-2);
     cursor: pointer;
@@ -922,6 +922,11 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     border-color: var(--sl-color-gray-3);
     color: var(--sl-color-fg);
     background: var(--sl-color-gray-6);
+  }
+
+  .folio-prefs-trigger:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
   }
 
   .folio-prefs-icon {
@@ -968,7 +973,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     margin: 0 !important;
     padding: 0.2rem 0.5rem;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-xs);
+    border-radius: var(--folio-radius-menu-item);
     background: transparent;
     color: var(--sl-color-gray-3);
     font: inherit;
@@ -1078,7 +1083,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     margin: 0 !important;
     padding: 0.38rem 0.55rem;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-sm);
+    border-radius: var(--folio-radius-menu-item);
     background: var(--sl-color-bg);
     color: var(--sl-color-fg);
     font: inherit;
@@ -1129,7 +1134,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     padding: 0.25rem;
     list-style: none;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-md);
+    border-radius: var(--folio-radius-menu);
     background: var(--sl-color-bg);
     box-shadow: var(--sl-shadow-md);
   }
@@ -1151,7 +1156,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     margin: 0 !important;
     padding: 0.38rem 0.5rem;
     border: 0;
-    border-radius: var(--folio-radius-xs);
+    border-radius: var(--folio-radius-menu-item);
     background: transparent;
     color: var(--sl-color-gray-2);
     font: inherit;

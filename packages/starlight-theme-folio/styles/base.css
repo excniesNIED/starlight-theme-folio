@@ -8,6 +8,11 @@
   --folio-radius-xl: 16px;
   --folio-radius-full: 9999px;
 
+  /* Semantic chrome control radii: triggers and menus share 8px, inner items nest at 6px. */
+  --folio-radius-control: var(--folio-radius-md);
+  --folio-radius-menu: var(--folio-radius-md);
+  --folio-radius-menu-item: var(--folio-radius-sm);
+
   --folio-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --folio-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 

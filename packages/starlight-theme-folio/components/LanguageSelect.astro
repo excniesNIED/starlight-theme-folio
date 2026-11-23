@@ -270,7 +270,7 @@ const items = localeEntries.map(([code, meta]) => ({
     margin: 0 !important;
     padding: 0;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-full);
+    border-radius: var(--folio-radius-control);
     background: var(--sl-color-bg);
     color: var(--sl-color-gray-2);
     cursor: pointer;
@@ -285,6 +285,11 @@ const items = localeEntries.map(([code, meta]) => ({
     border-color: var(--sl-color-gray-3);
     color: var(--sl-color-fg);
     background: var(--sl-color-gray-6);
+  }
+
+  .folio-lang-trigger:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
   }
 
   .folio-lang-icon {
@@ -302,7 +307,7 @@ const items = localeEntries.map(([code, meta]) => ({
     padding: 0.3rem;
     list-style: none;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-md);
+    border-radius: var(--folio-radius-menu);
     background: var(--sl-color-bg);
     box-shadow: var(--sl-shadow-md);
   }
@@ -329,7 +334,7 @@ const items = localeEntries.map(([code, meta]) => ({
     margin: 0 !important;
     padding: 0.42rem 0.55rem;
     border: 0;
-    border-radius: var(--folio-radius-xs);
+    border-radius: var(--folio-radius-menu-item);
     background: transparent;
     color: var(--sl-color-gray-2);
     font: inherit;
