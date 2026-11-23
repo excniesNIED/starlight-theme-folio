@@ -17,6 +17,7 @@ import ThemeSelect from "virtual:starlight/components/ThemeSelect";
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref } from "../assets/icons/index.js";
 import { folioT } from "../i18n/index.js";
+import { buildFontRuntimeManifest } from "../lib/fonts.js";
 import {
   localizePath,
   normalizeBaseUrl,
@@ -60,6 +61,7 @@ const encryptedEnabled = folioConfig.encrypted;
 const mermaidEnabled = folioConfig.markdown.mermaid;
 const zoomEnabled = folioConfig.markdown.imageZoom;
 const langPrefEnabled = folioConfig.langPref;
+const fontManifestJson = JSON.stringify(buildFontRuntimeManifest(folioConfig.fonts));
 
 const tocTitle = folioT(Astro.locals, "folio.toc.title");
 ---
@@ -72,6 +74,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
   data-folio-mermaid={mermaidEnabled ? "1" : "0"}
   data-folio-zoom={zoomEnabled ? "1" : "0"}
   data-folio-lang-pref={langPrefEnabled ? "1" : "0"}
+  data-folio-font-manifest={fontManifestJson}
   data-label-toc={tocTitle}
   data-label-expand-all={folioT(Astro.locals, "folio.answers.expandAll")}
   data-label-collapse-all={folioT(Astro.locals, "folio.answers.collapseAll")}
@@ -825,6 +828,8 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
 </style>
 
 <script>
+  import { ensureActiveFontsLoaded } from "../lib/font-loader.js";
+  import type { FontRuntimeManifest } from "../lib/fonts.js";
   import { initSlidingIndicators } from "../lib/sliding-indicator.js";
   import { initVideoFacades } from "../lib/kit/video.js";
   import {
@@ -836,10 +841,48 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
 
   const headerRoot = () => document.querySelector<HTMLElement>("[data-folio-header-root]");
 
+  let cachedFontManifest: FontRuntimeManifest | null = null;
+  function getFontManifest(): FontRuntimeManifest | null {
+    if (cachedFontManifest) return cachedFontManifest;
+    const raw = headerRoot()?.dataset.folioFontManifest;
+    if (!raw) return null;
+    try {
+      cachedFontManifest = JSON.parse(raw) as FontRuntimeManifest;
+      return cachedFontManifest;
+    } catch {
+      return null;
+    }
+  }
+
+  function syncActiveFonts(): void {
+    const manifest = getFontManifest();
+    if (manifest) ensureActiveFontsLoaded(manifest);
+  }
+
   const runGliders = () => initSlidingIndicators();
   runGliders();
-  document.addEventListener("astro:page-load", runGliders);
-  document.addEventListener(PREFS_EVENT, runGliders);
+  syncActiveFonts();
+  document.addEventListener("astro:page-load", () => {
+    runGliders();
+    syncActiveFonts();
+  });
+  document.addEventListener(PREFS_EVENT, e => {
+    runGliders();
+    const detail = (e as CustomEvent<PrefsChangeDetail>).detail;
+    if (
+      !detail ||
+      detail.kind === "fontCjk" ||
+      detail.kind === "fontLatin" ||
+      detail.kind === "layout"
+    ) {
+      syncActiveFonts();
+    }
+  });
+  window.addEventListener("storage", e => {
+    if (e.key === null || e.key === "folio-font-cjk" || e.key === "folio-font-latin") {
+      syncActiveFonts();
+    }
+  });
 
   // Lazy-load optional subsystem runtimes only when enabled by plugin config
   let answersAppendixMounted = false;

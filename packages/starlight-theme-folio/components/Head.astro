@@ -278,6 +278,13 @@ const rawAlternateHref =
 
 const defaultCjk = folioConfig.fonts.default.cjk;
 const defaultLatin = folioConfig.fonts.default.latin;
+const validCjkIds = folioConfig.fonts.cjk.map(f => f.id);
+const validLatinIds = folioConfig.fonts.latin.map(f => f.id);
+const fontStylesheets = Object.fromEntries(
+  [...folioConfig.fonts.cjk, ...folioConfig.fonts.latin]
+    .filter(f => Boolean(f.stylesheet))
+    .map(f => [f.id, f.stylesheet as string])
+);
 const allowedSchemes = JSON.stringify(folioConfig.accents);
 const enableAnswers = folioConfig.answers;
 const enableCv = folioConfig.perf.contentVisibility;
@@ -310,10 +317,34 @@ const bootstrapScript = `(() => {
 
   const defaultCjk = ${JSON.stringify(defaultCjk)};
   const defaultLatin = ${JSON.stringify(defaultLatin)};
+  const validCjk = ${JSON.stringify(validCjkIds)};
+  const validLatin = ${JSON.stringify(validLatinIds)};
+  const fontCssMap = ${JSON.stringify(fontStylesheets)};
+  const rawCjk = get('folio-font-cjk');
+  const rawLatin = get('folio-font-latin');
+  const activeCjk = rawCjk && validCjk.includes(rawCjk) ? rawCjk : defaultCjk;
+  const activeLatin = rawLatin && validLatin.includes(rawLatin) ? rawLatin : defaultLatin;
   root.setAttribute('data-folio-default-cjk', defaultCjk);
   root.setAttribute('data-folio-default-latin', defaultLatin);
-  root.setAttribute('data-folio-font-cjk', get('folio-font-cjk') || defaultCjk);
-  root.setAttribute('data-folio-font-latin', get('folio-font-latin') || defaultLatin);
+  root.setAttribute('data-folio-valid-cjk', validCjk.join(','));
+  root.setAttribute('data-folio-valid-latin', validLatin.join(','));
+  root.setAttribute('data-folio-font-cjk', activeCjk);
+  root.setAttribute('data-folio-font-latin', activeLatin);
+  const injectFontCss = (id) => {
+    const href = fontCssMap[id];
+    if (!href || document.head.querySelector('link[data-folio-font-css="' + id + '"]')) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.crossOrigin = 'anonymous';
+    link.media = 'print';
+    link.dataset.folioFontCss = id;
+    link.onload = () => { link.media = 'all'; link.dataset.folioFontLoaded = '1'; };
+    link.onerror = () => { link.dataset.folioFontLoaded = '0'; };
+    document.head.appendChild(link);
+  };
+  injectFontCss(activeCjk);
+  injectFontCss(activeLatin);
 
   if (${JSON.stringify(!enableCv)}) {
     root.setAttribute('data-folio-cv', 'off');

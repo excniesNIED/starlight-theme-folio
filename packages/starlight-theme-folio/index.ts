@@ -92,7 +92,14 @@ export type {
   ResolvedFolioOptions,
   ResolvedFolioSeoOptions,
 } from "./options.js";
-export type { FontChoice, FontsUserConfig, ResolvedFontsConfig } from "./lib/fonts.js";
+export type {
+  FontChoice,
+  FontRuntimeEntry,
+  FontRuntimeManifest,
+  FontsUserConfig,
+  ResolvedFontsConfig,
+} from "./lib/fonts.js";
+export { buildFontRuntimeManifest, LATIN_UNICODE_RANGE } from "./lib/fonts.js";
 export type { FolioTranslationKey } from "./i18n/index.js";
 
 const CONFIG_VIRTUAL_ID = "virtual:starlight-theme-folio/config";

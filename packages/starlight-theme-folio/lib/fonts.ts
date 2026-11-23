@@ -1,13 +1,33 @@
 /**
  * Independent CJK and Latin font switcher registry and CSS generator.
  *
- * Contract (docs/subsystems/fonts.md):
- * - Two independent groups (cjk / latin) composed into:
- *     --sl-font: var(--folio-font-latin), var(--folio-font-cjk), <generic fallback>
- * - Code blocks and <kbd> always use --folio-font-mono regardless of Latin selection.
- * - Any configured `woff2` path must end with `.woff2` (validated at startup).
- * - System stacks cost zero bytes; bundled/configured woff2 faces load on demand.
+ * Architecture:
+ * - Strict codepoint isolation via `unicode-range`:
+ *   Every built-in Latin choice (`serif`, `sans`, `mono`) is backed by `@font-face`
+ *   rules scoped strictly to `LATIN_UNICODE_RANGE` (excluding CJK punctuation
+ *   U+2000-206F), with ZERO generic family keywords in `--folio-font-latin`.
+ *   Therefore:
+ *   1. Switching Latin NEVER alters any CJK character or CJK punctuation.
+ *   2. Switching CJK (even to WebFonts that also ship Latin slices) NEVER alters
+ *      any Latin character because `--folio-font-latin` claims Latin codepoints first.
+ * - Lighthouse-optimal on-demand WebFonts:
+ *   Default CJK is a zero-byte system stack (`song`), so initial loads make ZERO
+ *   external font requests. Remote CJK WebFonts (`zhi-song`, `maple-cn`, `wen-kai`)
+ *   use `cn-font-split` unicode-range sliced stylesheets (`font-display: swap`)
+ *   injected on demand only when selected.
+ * - Startup resource validation:
+ *   Every choice declaring a custom WebFont `family` (outside the 3 built-in Latin
+ *   families) MUST provide either `.woff2` files or a `stylesheet` URL.
  */
+
+export const LATIN_UNICODE_RANGE =
+  "U+0000-00FF, U+0100-024F, U+02B0-02FF, U+1E00-1EFF, U+20AC, U+2122, U+2190-21FF";
+
+const BUILTIN_LATIN_FAMILIES = new Set([
+  "Folio Latin Serif",
+  "Folio Latin Sans",
+  "Folio Maple Mono",
+]);
 
 export interface FontChoice {
   id: string;
@@ -15,7 +35,12 @@ export interface FontChoice {
   translations?: Record<string, string>;
   stack: string;
   family?: string;
+  /** Local or remote `.woff2` file(s) emitted as `@font-face` rules. */
   woff2?: string | string[];
+  /** On-demand sliced WebFont CSS URL (e.g. `cn-font-split` `result.css`), loaded only when selected. */
+  stylesheet?: string;
+  /** Explicit fallback stack if `stylesheet` / `woff2` fails to load. */
+  fallbackStack?: string;
   weight?: string;
   unicodeRange?: string;
 }
@@ -38,6 +63,21 @@ export interface ResolvedFontsConfig {
   latin: FontChoice[];
 }
 
+export interface FontRuntimeEntry {
+  id: string;
+  family?: string;
+  stylesheet?: string;
+  hasWoff2?: boolean;
+  label: string;
+}
+
+export interface FontRuntimeManifest {
+  defaultCjk: string;
+  defaultLatin: string;
+  cjk: Record<string, FontRuntimeEntry>;
+  latin: Record<string, FontRuntimeEntry>;
+}
+
 export const FONT_CJK_KEY = "folio-font-cjk";
 export const FONT_LATIN_KEY = "folio-font-latin";
 
@@ -46,34 +86,44 @@ export const DEFAULT_CJK_FONTS: readonly FontChoice[] = [
     id: "song",
     label: "Songti (System)",
     translations: { "zh-CN": "宋体" },
-    stack: "'Songti SC', 'SimSun', 'Noto Serif CJK SC', serif",
-  },
-  {
-    id: "zhi-song",
-    label: "LXGW Neo ZhiSong",
-    translations: { "zh-CN": "霞鹜新致宋" },
-    family: "Folio ZhiSong",
-    stack: "'Folio ZhiSong', 'Songti SC', 'SimSun', serif",
+    stack:
+      '"Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "AR PL UMing CN", serif',
   },
   {
     id: "hei",
     label: "Heiti (System)",
     translations: { "zh-CN": "黑体" },
-    stack: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif",
+    stack:
+      '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif',
+  },
+  {
+    id: "zhi-song",
+    label: "LXGW Neo ZhiSong",
+    translations: { "zh-CN": "霞鹜新致宋" },
+    family: "LXGW Neo ZhiSong",
+    stylesheet: "https://fontsapi.zeoseven.com/22/main/result.css",
+    stack:
+      '"LXGW Neo ZhiSong", "Songti SC", "SimSun", "Noto Serif CJK SC", "AR PL UMing CN", serif',
+    fallbackStack: '"Songti SC", "SimSun", "Noto Serif CJK SC", "AR PL UMing CN", serif',
   },
   {
     id: "maple-cn",
     label: "Maple CN",
     translations: { "zh-CN": "Maple CN" },
-    family: "Folio Maple CN",
-    stack: "'Folio Maple CN', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+    family: "Maple Mono NF CN",
+    stylesheet: "https://fontsapi.zeoseven.com/442/main/result.css",
+    stack:
+      '"Maple Mono NF CN", "Noto Sans Mono CJK SC", "PingFang SC", "Microsoft YaHei", monospace',
+    fallbackStack: '"Noto Sans Mono CJK SC", "PingFang SC", "Microsoft YaHei", monospace',
   },
   {
     id: "wen-kai",
     label: "LXGW WenKai",
     translations: { "zh-CN": "霞鹜文楷" },
-    family: "Folio WenKai",
-    stack: "'Folio WenKai', 'Kaiti SC', 'KaiTi', serif",
+    family: "LXGW WenKai",
+    stylesheet: "https://fontsapi.zeoseven.com/292/main/result.css",
+    stack: '"LXGW WenKai", "Kaiti SC", "KaiTi", "STKaiti", "AR PL UKai CN", serif',
+    fallbackStack: '"Kaiti SC", "KaiTi", "STKaiti", "AR PL UKai CN", serif',
   },
 ];
 
@@ -82,20 +132,25 @@ export const DEFAULT_LATIN_FONTS: readonly FontChoice[] = [
     id: "serif",
     label: "Serif",
     translations: { "zh-CN": "衬线" },
-    stack: "Georgia, 'Times New Roman', serif",
+    family: "Folio Latin Serif",
+    stack: '"Folio Latin Serif"',
+    unicodeRange: LATIN_UNICODE_RANGE,
   },
   {
     id: "sans",
     label: "Sans-serif",
     translations: { "zh-CN": "无衬线" },
-    stack: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    family: "Folio Latin Sans",
+    stack: '"Folio Latin Sans"',
+    unicodeRange: LATIN_UNICODE_RANGE,
   },
   {
     id: "mono",
     label: "Monospace",
     translations: { "zh-CN": "等宽" },
     family: "Folio Maple Mono",
-    stack: "'Folio Maple Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    stack: '"Folio Maple Mono"',
+    unicodeRange: LATIN_UNICODE_RANGE,
   },
 ];
 
@@ -112,12 +167,38 @@ export function validateWoff2Path(fontId: string, woff2: string | string[] | und
   }
 }
 
+export function validateStylesheetUrl(fontId: string, stylesheet: string | undefined): void {
+  if (!stylesheet) return;
+  const trimmed = stylesheet.trim();
+  if (!/^(?:https?:\/\/|\/)/i.test(trimmed)) {
+    throw new Error(
+      `[starlight-theme-folio] Font "${fontId}" specifies an invalid stylesheet "${stylesheet}". Expected an https:// URL or root-relative path.`
+    );
+  }
+}
+
+function validateFontResourceIntegrity(entry: FontChoice): void {
+  validateWoff2Path(entry.id, entry.woff2);
+  validateStylesheetUrl(entry.id, entry.stylesheet);
+
+  if (
+    entry.family &&
+    !BUILTIN_LATIN_FAMILIES.has(entry.family) &&
+    !entry.woff2 &&
+    !entry.stylesheet
+  ) {
+    throw new Error(
+      `[starlight-theme-folio] Font "${entry.id}" declares custom family "${entry.family}" without any \`woff2\` or \`stylesheet\` resource.`
+    );
+  }
+}
+
 export function resolveFontsConfig(user?: FontsUserConfig): ResolvedFontsConfig {
   const cjk = (user?.cjk?.length ? user.cjk : DEFAULT_CJK_FONTS).map(f => ({ ...f }));
   const latin = (user?.latin?.length ? user.latin : DEFAULT_LATIN_FONTS).map(f => ({ ...f }));
 
   for (const entry of [...cjk, ...latin]) {
-    validateWoff2Path(entry.id, entry.woff2);
+    validateFontResourceIntegrity(entry);
   }
 
   const defaultCjk =
@@ -142,14 +223,38 @@ function primaryFamilyFromStack(entry: FontChoice): string {
   return first.replace(/^['"]|['"]$/g, "");
 }
 
+/** Builds a compact runtime manifest for on-demand stylesheet loading and validation. */
+export function buildFontRuntimeManifest(config: ResolvedFontsConfig): FontRuntimeManifest {
+  const toMap = (list: FontChoice[]): Record<string, FontRuntimeEntry> =>
+    Object.fromEntries(
+      list.map(item => [
+        item.id,
+        {
+          id: item.id,
+          ...(item.family ? { family: item.family } : {}),
+          ...(item.stylesheet ? { stylesheet: item.stylesheet } : {}),
+          ...(item.woff2 ? { hasWoff2: true } : {}),
+          label: item.label,
+        },
+      ])
+    );
+
+  return {
+    defaultCjk: config.default.cjk,
+    defaultLatin: config.default.latin,
+    cjk: toMap(config.cjk),
+    latin: toMap(config.latin),
+  };
+}
+
 /**
  * Generates CSS rules for configured CJK/Latin font stacks and any custom `.woff2` `@font-face` rules.
- * Output is served via a virtual CSS module or inline `<style>` so screen and print shells match.
+ * Single source of truth served via `virtual:starlight-theme-folio/fonts.css` for both screen and print.
  */
 export function buildFontsCss(config: ResolvedFontsConfig): string {
   const lines: string[] = [];
 
-  for (const entry of [...config.cjk, ...config.latin]) {
+  for (const entry of config.cjk) {
     if (!entry.woff2) continue;
     const files = Array.isArray(entry.woff2) ? entry.woff2 : [entry.woff2];
     const family = primaryFamilyFromStack(entry);
@@ -162,11 +267,25 @@ export function buildFontsCss(config: ResolvedFontsConfig): string {
     }
   }
 
+  for (const entry of config.latin) {
+    if (!entry.woff2) continue;
+    const files = Array.isArray(entry.woff2) ? entry.woff2 : [entry.woff2];
+    const family = primaryFamilyFromStack(entry);
+    const weight = entry.weight ?? "400 700";
+    // Always isolate custom Latin WOFF2 faces to Latin codepoints unless explicitly overridden.
+    const range = entry.unicodeRange ?? LATIN_UNICODE_RANGE;
+    for (const file of files) {
+      lines.push(
+        `@font-face {\n  font-family: ${JSON.stringify(family)};\n  src: url(${JSON.stringify(file)}) format("woff2");\n  font-weight: ${weight};\n  font-style: normal;\n  font-display: swap;\n  unicode-range: ${range};\n}`
+      );
+    }
+  }
+
   const defCjk = config.cjk.find(f => f.id === config.default.cjk) ?? config.cjk[0];
   const defLatin = config.latin.find(f => f.id === config.default.latin) ?? config.latin[0];
   if (defCjk || defLatin) {
     lines.push(
-      `:root {\n  --folio-font-cjk: ${defCjk?.stack ?? "'Songti SC', serif"};\n  --folio-font-latin: ${defLatin?.stack ?? "Georgia, serif"};\n}`
+      `:root {\n  --folio-font-cjk: ${defCjk?.stack ?? '"Songti SC", "SimSun", "Noto Serif CJK SC", serif'};\n  --folio-font-latin: ${defLatin?.stack ?? '"Folio Latin Serif"'};\n}`
     );
   }
 
@@ -174,11 +293,21 @@ export function buildFontsCss(config: ResolvedFontsConfig): string {
     lines.push(
       `:root[data-folio-font-cjk=${JSON.stringify(entry.id)}] {\n  --folio-font-cjk: ${entry.stack};\n}`
     );
+    if (entry.fallbackStack) {
+      lines.push(
+        `:root[data-folio-font-cjk=${JSON.stringify(entry.id)}][data-folio-font-failed-cjk=${JSON.stringify(entry.id)}] {\n  --folio-font-cjk: ${entry.fallbackStack};\n}`
+      );
+    }
   }
   for (const entry of config.latin) {
     lines.push(
       `:root[data-folio-font-latin=${JSON.stringify(entry.id)}] {\n  --folio-font-latin: ${entry.stack};\n}`
     );
+    if (entry.fallbackStack) {
+      lines.push(
+        `:root[data-folio-font-latin=${JSON.stringify(entry.id)}][data-folio-font-failed-latin=${JSON.stringify(entry.id)}] {\n  --folio-font-latin: ${entry.fallbackStack};\n}`
+      );
+    }
   }
 
   return lines.join("\n\n") + "\n";
@@ -188,8 +317,13 @@ export function resolveFontLabel(entry: FontChoice, lang?: string): string {
   if (lang && entry.translations) {
     if (entry.translations[lang]) return entry.translations[lang];
     const lower = lang.toLowerCase();
+    const baseLang = lower.split("-")[0];
     for (const [k, v] of Object.entries(entry.translations)) {
-      if (k.toLowerCase() === lower || lower.startsWith(k.toLowerCase().split("-")[0])) {
+      if (k.toLowerCase() === lower) return v;
+    }
+    for (const [k, v] of Object.entries(entry.translations)) {
+      const kLower = k.toLowerCase();
+      if (kLower === baseLang || kLower.startsWith(`${baseLang}-`)) {
         return v;
       }
     }

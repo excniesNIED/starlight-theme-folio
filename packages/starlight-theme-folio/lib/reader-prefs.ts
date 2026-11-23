@@ -185,10 +185,27 @@ export const readFontIdx = (): number =>
 
 export const readGapIdx = (): number => readIdx(GAP_IDX_KEY, GAP_PRESETS.length, DEFAULT_GAP_IDX);
 
-export const readFontCjk = (fallback = DEFAULT_FONT_CJK): string => get(FONT_CJK_KEY) || fallback;
+function validFontList(attr: string): string[] | null {
+  if (typeof document === "undefined") return null;
+  const raw = document.documentElement.getAttribute(attr);
+  if (!raw) return null;
+  const parts = raw.split(",").filter(Boolean);
+  return parts.length > 0 ? parts : null;
+}
 
-export const readFontLatin = (fallback = DEFAULT_FONT_LATIN): string =>
-  get(FONT_LATIN_KEY) || fallback;
+export const readFontCjk = (fallback = DEFAULT_FONT_CJK): string => {
+  const value = get(FONT_CJK_KEY);
+  if (!value) return fallback;
+  const allowed = validFontList("data-folio-valid-cjk");
+  return !allowed || allowed.includes(value) ? value : fallback;
+};
+
+export const readFontLatin = (fallback = DEFAULT_FONT_LATIN): string => {
+  const value = get(FONT_LATIN_KEY);
+  if (!value) return fallback;
+  const allowed = validFontList("data-folio-valid-latin");
+  return !allowed || allowed.includes(value) ? value : fallback;
+};
 
 export const readAnswers = (): AnswerMode => {
   const v = get(ANSWERS_DEFAULT_KEY);
