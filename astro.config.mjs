@@ -76,7 +76,38 @@ export default defineConfig({
             {
               label: "Kit Components",
               translations: { "zh-CN": "组件库" },
-              slug: "examples/components",
+              items: [
+                {
+                  label: "Overview",
+                  translations: { "zh-CN": "组件索引" },
+                  slug: "examples/components",
+                },
+                {
+                  label: "Cards & Inline",
+                  translations: { "zh-CN": "内容卡片与内联" },
+                  slug: "examples/kit/cards",
+                },
+                {
+                  label: "Interactive Containers",
+                  translations: { "zh-CN": "交互容器与门控" },
+                  slug: "examples/kit/containers",
+                },
+                {
+                  label: "Media & Repos",
+                  translations: { "zh-CN": "媒体与仓库卡片" },
+                  slug: "examples/kit/media",
+                },
+                {
+                  label: "Code & Files",
+                  translations: { "zh-CN": "代码块与文件树" },
+                  slug: "examples/kit/code-and-files",
+                },
+                {
+                  label: "Timeline",
+                  translations: { "zh-CN": "时间线" },
+                  slug: "examples/kit/timeline",
+                },
+              ],
             },
             {
               label: "Markdown Extensions",

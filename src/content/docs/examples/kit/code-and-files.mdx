@@ -1,0 +1,170 @@
+---
+title: Code, File Trees & API Tables
+description: CodeBlock (single, shell, multi-tab, and compact Hero variant), FileTree, and PropsTable components for technical documentation.
+tags: [components, kit, code, filetree, props]
+printable: true
+---
+
+import { CodeBlock, FileTree, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+`CodeBlock` uses a structural whitespace model so template indentation never leaks into `<pre>`, guarantees exact newline fidelity on copy, and offers a `compact` sizing variant for Hero and install banners. `FileTree` visualizes project folders with Seti file icons, and `PropsTable` renders consistent API documentation tables.
+
+## Minimal Examples
+
+### Single-Line, Multi-Line, and Multi-Tab `CodeBlock`
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+Compact Hero variant (`compact={true}`):
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+```
+
+### FileTree
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+</FileTree>
+```
+
+### PropsTable
+
+<PropsTable
+  type={{
+    accents: {
+      type: "FolioAccent[]",
+      default: '["gray","green","cream","dark"]',
+      description: "Enabled paper-and-ink color schemes.",
+    },
+    answers: {
+      type: "boolean",
+      default: "false",
+      description: "Enable collapsible answer toolbar and appendix.",
+    },
+    print: {
+      type: "boolean",
+      default: "false",
+      description: "Inject the standalone /print/[...slug] shell.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  type={{
+    print: { type: "boolean", default: "false", description: "Enable print route." },
+  }}
+/>
+```
+
+## Props Reference
+
+### `CodeBlock`
+
+<PropsTable
+  type={{
+    code: { type: "string", description: "Source code string (omitted when using `tabs`)." },
+    lang: {
+      type: "string",
+      description: "Language slug; append `-root` for root shell prompt (e.g. `bash-root`).",
+    },
+    filename: { type: "string", description: "Header filename label with matching Seti icon." },
+    tabs: {
+      type: "{ label: string; code: string; lang?: string }[]",
+      description: "Multi-tab snippet list sharing sliding indicator and active-tab copy.",
+    },
+    lineNumbers: {
+      type: "boolean",
+      description: "Auto-enabled for multi-line non-shell blocks; `false` forces off.",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "Shrink-to-content compact variant for Hero and install command rows.",
+    },
+  }}
+/>
+
+### `FileTree` & `PropsTable`
+
+<PropsTable
+  type={{
+    "FileTree (slot)": {
+      type: "Markdown list",
+      required: true,
+      description: "Nested unordered list representing folders (ending in `/`) and files.",
+    },
+    "PropsTable.type": {
+      type: "Record<string, PropSpec>",
+      required: true,
+      description: "Map of property names to `{ type, default?, required?, description? }`.",
+    },
+    "PropsTable.labels": {
+      type: "{ prop?: string; type?: string; default?: string }",
+      description: "Optional localized table header labels.",
+    },
+  }}
+/>
+
+## Accessibility Notes
+
+- `CodeBlock` tab bars expose `role="tablist"` and `role="tab"` with synchronized `aria-selected`, and the copy button swaps its copy/check SVG in place with zero size shift.
+- Shell prompt prefixes (`$` / `#`) are painted via CSS pseudo-elements so screen readers and clipboard copies never include prompt glyphs.
+- `PropsTable` renders semantic `<table>` headers (`<th scope="col">`) wrapped in a horizontally scrollable container on narrow viewports.
+
+## Common Pitfalls
+
+- **Trailing blank lines in template literals**: `CodeBlock` strips leading and trailing blank lines automatically, while preserving intentional inner blank lines cleanly (even in shell blocks without spurious `$` prefixes).
+- **Forgetting trailing `/` on folders in `FileTree`**: directories must end with `/` to receive the folder icon and nested indentation styling.
+- **Passing both `code` and `tabs` to `CodeBlock`**: when `tabs` is non-empty, it takes precedence over `code` and `filename`.

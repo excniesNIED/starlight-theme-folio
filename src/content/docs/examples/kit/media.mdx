@@ -1,0 +1,118 @@
+---
+title: Media & Repository Cards
+description: GitHubCard, BilibiliCard, BilibiliVideo, and YouTubeVideo components with CSS Grid half-width pairing and click-to-load video facades.
+tags: [components, kit, media, github, video]
+printable: true
+---
+
+import {
+  BilibiliCard,
+  BilibiliVideo,
+  CardGrid,
+  GitHubCard,
+  PropsTable,
+  YouTubeVideo,
+} from "starlight-theme-folio/kit";
+
+## Overview
+
+Media and repository cards embed external GitHub repositories and Bilibili/YouTube videos with zero first-paint third-party iframes. Cards support `layout="half"` (auto-grouped into CSS Grid pairs by `rehypeCardGrid` regardless of blank lines between components), `layout="center"`, and `layout="full"`.
+
+## Minimal Examples
+
+### Half-Width Cards (`layout="half"` Auto-Grid)
+
+Adjacent half cards without blank lines:
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+
+Separated by blank lines (three cards wrap cleanly into 2 + 1 without stretching):
+
+<GitHubCard owner="withastro" repo="docs" layout="half" />
+
+<GitHubCard owner="withastro" repo="compiler" layout="half" />
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="half" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+```
+
+### Explicit `<CardGrid>`, Full-Width, and Centered Cards
+
+<CardGrid>
+  <GitHubCard owner="vercel" repo="ai" layout="full" />
+  <BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
+</CardGrid>
+
+Full-width (`layout="full"`) and default centered (`layout="center"`):
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
+<GitHubCard owner="vercel" repo="ai" />
+
+```mdx
+import { BilibiliCard, GitHubCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
+<GitHubCard owner="vercel" repo="ai" />
+```
+
+### Click-to-Load Video Facades
+
+Zero third-party scripts or iframes are loaded until the visitor clicks play:
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade player demo" />
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube nocookie facade player demo" />
+
+```mdx
+import { BilibiliVideo, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili demo" />
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube demo" />
+```
+
+## Props Reference
+
+### `GitHubCard` & `BilibiliCard`
+
+<PropsTable
+  type={{
+    "GitHubCard.owner": { type: "string", required: true, description: "GitHub organization or user login." },
+    "GitHubCard.repo": { type: "string", required: true, description: "GitHub repository name." },
+    "BilibiliCard.bvid": { type: "string", required: true, description: "Bilibili BV video identifier." },
+    layout: {
+      type: '"center" | "full" | "half"',
+      default: '"center"',
+      description: "Width mode; consecutive `half` cards auto-group into a 2-column CSS Grid.",
+    },
+    title: { type: "string", description: "Optional static title override." },
+    description: { type: "string", description: "Optional static summary override." },
+  }}
+/>
+
+### `BilibiliVideo` & `YouTubeVideo`
+
+<PropsTable
+  type={{
+    "BilibiliVideo.bvid": { type: "string", required: true, description: "Bilibili BV video identifier." },
+    "YouTubeVideo.id": { type: "string", required: true, description: "YouTube 11-character video ID." },
+    title: { type: "string", required: true, description: "Accessible iframe and facade title." },
+    page: { type: "number", default: "1", description: "Optional multi-part page index for Bilibili." },
+  }}
+/>
+
+## Accessibility Notes
+
+- Both `BilibiliVideo` and `YouTubeVideo` render an interactive `<button>` facade with an explicit accessible name (`title`) before swapping in the `<iframe>`, keeping keyboard focus clear and avoiding autoplay surprises.
+- YouTube facades always embed via `youtube-nocookie.com` to minimize third-party cookies.
+- Print styles keep every card intact (`break-inside: avoid`) so cards never split across page boundaries.
+
+## Common Pitfalls
+
+- **Wrapping `layout="half"` cards inside extra `<div>` elements**: `rehypeCardGrid` groups sibling half cards; if you need custom wrappers, place `layout="full"` cards directly inside an explicit `<CardGrid>` instead.
+- **Omitting `title` on video facades**: screen readers rely on `title` to label both the play button and the lazily injected `<iframe>`.
+- **Expecting third-party iframes on initial page load**: facades intentionally delay iframe creation until user interaction for optimal Lighthouse performance.

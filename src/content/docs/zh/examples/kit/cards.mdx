@@ -1,0 +1,134 @@
+---
+title: 内容卡片与内联元素
+description: LinkCard、CardGrid、Badge、Icon、Kbd 与 Preview 组件指南，覆盖语义徽标、快捷键与双列卡片网格。
+tags: [组件, kit, 卡片, 徽标, 图标]
+printable: true
+---
+
+import { Badge, CardGrid, Icon, Kbd, LinkCard, Preview, PropsTable } from "starlight-theme-folio/kit";
+
+## 概览
+
+本族组件涵盖行内语义提示（`Badge`、`Icon`、`Kbd`）、实时预览容器（`Preview`）以及结构化导航与内容卡片（`LinkCard`、`CardGrid`）。所有卡片共享 `.folio-card-surface` 视觉基元，与首页核心能力卡片保持同一圆角、描边与留白体系。
+
+## 最小示例
+
+### 徽标、图标与预览框
+
+<Preview title="状态徽标与内联图标">
+  <Badge text="默认" />{" "}
+  <Badge text="说明" variant="note" />{" "}
+  <Badge text="提示" variant="tip" />{" "}
+  <Badge text="注意" variant="caution" />{" "}
+  <Badge text="警告" variant="danger" />{" "}
+  <Badge text="成功" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+
+<Preview
+  label="HTML 字符串预览容器"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">通过 <code>html</code> 属性渲染的预览内容。</div>'
+/>
+
+```mdx
+import { Badge, Icon, Preview } from "starlight-theme-folio/kit";
+
+<Preview title="状态徽标">
+  <Badge text="提示" variant="tip" />
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+```
+
+### 键盘快捷键（`Kbd`）
+
+按 <Kbd keys="Ctrl+K" /> 跳转搜索，macOS 上按 <Kbd keys="Cmd+Shift+P" platform="mac" />，或使用数组形式 <Kbd keys={["Ctrl", "Shift", "K"]} />。
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+按 <Kbd keys="Ctrl+K" /> 或 <Kbd keys={["Cmd", "Shift", "P"]} platform="mac" />。
+```
+
+### 链接卡片与显式 `CardGrid`
+
+<CardGrid>
+  <LinkCard
+    title="Starlight 官方文档"
+    href="https://starlight.astro.build/"
+    description="了解 Astro Starlight 的路由、国际化与组件覆写机制。"
+  />
+  <LinkCard
+    title="Folio 选项参考"
+    href="/zh/docs/reference/options/"
+    description="查阅最小配置、全量配置以及各子系统可直接粘贴的 astro.config.mjs 片段。"
+  />
+</CardGrid>
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard title="文档" href="/zh/docs/user/" description="从安装指南开始。" />
+  <LinkCard title="选项" href="/zh/docs/reference/options/" description="查看完整选项表。" />
+</CardGrid>
+```
+
+## 属性参考
+
+### `LinkCard` 与 `CardGrid`
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    title: { type: "string", required: true, description: "卡片标题。" },
+    href: { type: "string", required: true, description: "目标链接（站内路径或外链）。" },
+    description: { type: "string", description: "标题下方的补充说明文字。" },
+    "CardGrid.columns": {
+      type: "2 | 3",
+      default: "2",
+      description: "显式 CardGrid 容器在桌面端的列数。",
+    },
+  }}
+/>
+
+### `Badge`、`Icon`、`Kbd`、`Preview`
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    "Badge.text": { type: "string", required: true, description: "简短徽标文案。" },
+    "Badge.variant": {
+      type: '"default" | "note" | "tip" | "caution" | "danger" | "success"',
+      default: '"default"',
+      description: "映射到 Starlight 色阶令牌的语义风格。",
+    },
+    "Icon.name": { type: "string", required: true, description: "内置图标或 Seti 文件图标名。" },
+    "Icon.size": { type: "string", default: '"1em"', description: "图标尺寸（CSS 长度值）。" },
+    "Kbd.keys": {
+      type: "string | string[]",
+      required: true,
+      description: '组合键字符串（如 "Ctrl+K"）或键帽数组。',
+    },
+    "Kbd.platform": {
+      type: '"auto" | "mac" | "win"',
+      default: '"auto"',
+      description: "修饰键符号的平台显示提示。",
+    },
+    "Preview.title": { type: "string", description: "可选预览框标题（别名：label）。" },
+    "Preview.html": { type: "string", description: "可选的原始 HTML 演示片段。" },
+  }}
+/>
+
+## 可访问性说明
+
+- `LinkCard` 在标题内采用伸展锚点覆盖整卡区域，屏幕阅读器仅朗读一次清晰标题，键盘聚焦时整卡边框高亮可见。
+- 装饰性 `Icon` 默认带 `aria-hidden="true"`；独立图标按钮需在父元素上补充 `aria-label`。
+- `Kbd` 输出语义 `<kbd>` 元素并固定绑定 `--folio-font-mono`（打印页走 `--folio-print-font-mono`），避免与正文混淆。
+- 卡片悬停禁止位移上浮，仅变化描边与前景色，防止指针与键盘焦点抖动。
+
+## 常见错误
+
+- **行内 `<Badge />` 紧贴无空隙**：MDX 相邻 JSX 标签换行会被折叠为空，行内并排时请显式添加 `{" "}`。
+- **在 `CardGrid` 中混入普通段落**：`CardGrid` 应直接包裹卡片组件，避免再套多余 `<div>` 破坏等高对齐。
+- **将不可信输入传入 `Preview html`**：`html` 直接注入静态演示标记，仅用于文档作者可控的示例片段。

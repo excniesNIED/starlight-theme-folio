@@ -1,163 +1,53 @@
 ---
 title: Kit Components
-description: Interactive showcase of all 20 zero-framework MDX components shipped in starlight-theme-folio/kit.
+description: Categorized guides for all 21 zero-framework MDX components shipped in starlight-theme-folio/kit.
 tags: [components, kit]
 printable: true
 ---
 
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+## Component Families
+
+All 21 Folio Kit components are imported from `starlight-theme-folio/kit` and organized into five focused guides—each with minimal runnable examples, a complete `PropsTable`, accessibility notes, and common pitfalls:
+
+<CardGrid>
+  <LinkCard
+    title="Cards & Inline Elements"
+    href="/examples/kit/cards/"
+    description="LinkCard, CardGrid, Badge, Icon, Kbd, and Preview for inline status cues and structured grids."
+  />
+  <LinkCard
+    title="Interactive Containers & Gates"
+    href="/examples/kit/containers/"
+    description="Tabs, TabItem, Accordion, AccordionItem, Steps, EncryptedContent, and McpExample."
+  />
+  <LinkCard
+    title="Media & Repository Cards"
+    href="/examples/kit/media/"
+    description="GitHubCard, BilibiliCard, BilibiliVideo, and YouTubeVideo with half-width CSS Grid pairing."
+  />
+  <LinkCard
+    title="Code, File Trees & API Tables"
+    href="/examples/kit/code-and-files/"
+    description="CodeBlock (single, multi-tab, compact), FileTree, and PropsTable for technical docs."
+  />
+  <LinkCard
+    title="Timeline"
+    href="/examples/kit/timeline/"
+    description="Horizontal and vertical milestones with fit toggle, fullscreen inspection, and print parity."
+  />
+</CardGrid>
+
+## Quick Import
+
+```mdx
 import {
-  Accordion,
-  AccordionItem,
-  Badge,
-  BilibiliCard,
-  BilibiliVideo,
+  CardGrid,
   CodeBlock,
-  EncryptedContent,
-  FileTree,
-  GitHubCard,
-  Icon,
-  Kbd,
   LinkCard,
-  McpExample,
-  Preview,
-  PropsTable,
-  Steps,
-  TabItem,
   Tabs,
+  TabItem,
   Timeline,
-  YouTubeVideo,
 } from "starlight-theme-folio/kit";
-
-## Badges, Icons, and Preview
-
-`Preview` supports both inline `<slot />` content and builder `html` strings:
-
-<Preview title="Status badges & inline icons">
-  <Badge text="Default" />{" "}
-  <Badge text="Note" variant="note" />{" "}
-  <Badge text="Tip" variant="tip" />{" "}
-  <Badge text="Caution" variant="caution" />{" "}
-  <Badge text="Danger" variant="danger" />{" "}
-  <Badge text="Success" variant="success" />{" "}
-  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
-  <Icon name="rocket" size="1.15em" />
-</Preview>
-
-<Preview
-  label="Raw HTML builder preview"
-  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendered via <code>html</code> prop inside <code>Preview</code>.</div>'
-/>
-
-## Keyboard shortcuts (`Kbd`)
-
-Press <Kbd keys="Ctrl+K" /> to jump to search, <Kbd keys="Cmd+Shift+P" platform="mac" /> on macOS, or <Kbd keys={["Ctrl", "Shift", "K"]} /> to inspect shortcuts.
-
-## Synced Tabs (`Tabs` / `TabItem`)
-
-<Tabs syncKey="demo-pkg">
-  <TabItem label="Bun">Run `bun install` and `bun run dev`.</TabItem>
-  <TabItem label="pnpm" icon="approve-check">Run `pnpm install` and `pnpm dev`.</TabItem>
-</Tabs>
-
-## Steps & LinkCard
-
-<Steps>
-1. Install `starlight-theme-folio`.
-2. Set `scopedStyleStrategy: "where"` in `astro.config.mjs`.
-3. Extend `docsSchema` with `folioSchema` in `src/content.config.ts`.
-</Steps>
-
-<LinkCard
-  title="Starlight Documentation"
-  href="https://starlight.astro.build/"
-  description="Official Astro Starlight documentation for routing, i18n, and component overrides."
-/>
-
-## FileTree
-
-<FileTree>
-- astro.config.mjs
-- src/
-  - content.config.ts
-  - content/
-    - docs/
-      - index.mdx
-</FileTree>
-
-## Accordion (`Accordion` / `AccordionItem`)
-
-<Accordion>
-  <AccordionItem title="Does Kit require React or Vue?">
-    No. All 20 components compile to static Astro HTML with lightweight vanilla scripts.
-  </AccordionItem>
-  <AccordionItem title="Do components work in print export?" open>
-    Yes. Print styles force visible layouts and protect cards from splitting mid-page.
-  </AccordionItem>
-</Accordion>
-
-## Timeline
-
-<Timeline
-  label="Folio milestones"
-  items={[
-    { year: "Step 1", title: "Palette & Fonts", description: "Four schemes plus independent CJK/Latin stacks." },
-    { year: "Step 2", title: "Chrome & TOC", description: "Zero-reflow BlockToc and mobile header pill." },
-    { year: "Step 3", title: "SEO & GEO", description: "JSON-LD, raw Markdown, llms.txt, and MCP guide." },
-    { year: "Step 4", title: "Print & Build", description: "Standalone print shell and prose perf patch." },
-  ]}
-/>
-
-## Framed CodeBlock
-
-<CodeBlock
-  filename="astro.config.mjs"
-  lang="ts"
-  code={`export default defineConfig({\n  scopedStyleStrategy: "where",\n});`}
-/>
-
-<CodeBlock
-  tabs={[
-    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
-    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
-  ]}
-/>
-
-## Media & Repository Cards (`GitHubCard`, `BilibiliCard`, `BilibiliVideo`, `YouTubeVideo`)
-
-Side-by-side (`layout="half"`):
-
-<GitHubCard owner="withastro" repo="starlight" layout="half" />
-<GitHubCard owner="withastro" repo="astro" layout="half" />
-
-Full-width (`layout="full"`) and default centered (`layout="center"`):
-
-<BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
-<GitHubCard owner="vercel" repo="ai" />
-
-Zero-request video facades (iframe loads only on click):
-
-<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade player demo" />
-<YouTubeVideo id="dsTXcSeAZq8" title="YouTube nocookie facade player demo" />
-
-## PropsTable
-
-<PropsTable
-  type={{
-    accents: { type: "FolioAccent[]", default: '["gray","green","cream","dark"]', description: "Enabled color schemes." },
-    answers: { type: "boolean", default: "false", description: "Enable collapsible answer toolbar and appendix." },
-    print: { type: "boolean", default: "false", description: "Inject the standalone /print/[...slug] shell." },
-    "geo.rawMarkdown": { type: "boolean", default: "false", description: "Emit /raw/[...id].md and enable PageTitle Ask AI split button." },
-  }}
-/>
-
-## EncryptedContent
-
-Try unlocking the demo block below with password `folio`:
-
-<EncryptedContent password="folio" scope="demo-components">
-  <p>Unlocked cleanly in the browser using Web Crypto AES-256-GCM and PBKDF2-SHA-256.</p>
-</EncryptedContent>
-
-## McpExample
-
-<McpExample />
+```

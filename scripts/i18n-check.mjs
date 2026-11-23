@@ -110,12 +110,48 @@ function renderYaml(zhName, enName, zhSecs, enSecs) {
   return out.join("\n") + "\n";
 }
 
+/** 收集需要配对校验的演示站双语 MDX（src/content/docs/zh/examples/kit/*.mdx 及组件索引）。 */
+function collectDemoMdxPairs() {
+  const pairs = [];
+  const kitZhDir = join(ROOT, "src/content/docs/zh/examples/kit");
+  if (existsSync(kitZhDir)) {
+    for (const name of readdirSync(kitZhDir).sort()) {
+      if (!name.endsWith(".mdx")) continue;
+      pairs.push({
+        zhFile: join(kitZhDir, name),
+        enFile: join(ROOT, "src/content/docs/examples/kit", name),
+        yamlFile: join(kitZhDir, name.replace(/\.mdx$/, ".i18n.yaml")),
+        requireSwitchLinks: false,
+      });
+    }
+  }
+  const indexZh = join(ROOT, "src/content/docs/zh/examples/components.mdx");
+  if (existsSync(indexZh)) {
+    pairs.push({
+      zhFile: indexZh,
+      enFile: join(ROOT, "src/content/docs/examples/components.mdx"),
+      yamlFile: indexZh.replace(/\.mdx$/, ".i18n.yaml"),
+      requireSwitchLinks: false,
+    });
+  }
+  return pairs;
+}
+
+/** 剥离 YAML front matter，避免标题与字段顺序干扰分节对比。 */
+function stripFrontMatter(md) {
+  const normalized = md.replace(/\r\n/g, "\n");
+  if (!normalized.startsWith("---\n")) return normalized;
+  const end = normalized.indexOf("\n---\n", 4);
+  return end === -1 ? normalized : normalized.slice(end + 5);
+}
+
 function main() {
   const write = process.argv.includes("--write");
   const files = collect().sort();
   const problems = [];
   let pairs = 0;
 
+  const entries = [];
   for (const zhFile of files) {
     const rel = relative(ROOT, zhFile);
     if (
@@ -125,24 +161,37 @@ function main() {
       rel === "THIRD-PARTY-LICENSES.md"
     )
       continue; // 单语规则或法务文件
-    if (rel.startsWith("src/")) continue; // 演示站内容不在文档配对范围
+    if (rel.startsWith("src/")) continue; // 演示站普通页面由下方规则单独收集
     if (rel.startsWith(".github/") || rel.startsWith(".changeset/")) continue; // 模板与变更集不参与配对
     if (rel.startsWith("packages/")) continue; // npm 包内英文自述不参与配对
-    const enFile = zhFile.replace(/\.md$/, ".en.md");
+    entries.push({
+      zhFile,
+      enFile: zhFile.replace(/\.md$/, ".en.md"),
+      yamlFile: zhFile.replace(/\.md$/, ".i18n.yaml"),
+      requireSwitchLinks: true,
+    });
+  }
+
+  entries.push(...collectDemoMdxPairs());
+
+  for (const { zhFile, enFile, yamlFile, requireSwitchLinks } of entries) {
+    const rel = relative(ROOT, zhFile);
     if (!existsSync(enFile)) {
       problems.push(`${rel}: 缺少 ${relative(ROOT, enFile)}`);
       continue;
     }
     pairs++;
-    const zh = readFileSync(zhFile, "utf8");
-    const en = readFileSync(enFile, "utf8");
+    const zh = stripFrontMatter(readFileSync(zhFile, "utf8"));
+    const en = stripFrontMatter(readFileSync(enFile, "utf8"));
     const zhSecs = sections(zh);
     const enSecs = sections(en);
 
-    if (!zh.includes(`](${relative(join(zhFile, ".."), enFile).replaceAll("\\", "/")})`))
-      problems.push(`${rel}: 缺少指向英文版的切换链接`);
-    if (!en.includes(`](${relative(join(enFile, ".."), zhFile).replaceAll("\\", "/")})`))
-      problems.push(`${relative(ROOT, enFile)}: 缺少指回中文版的切换链接`);
+    if (requireSwitchLinks) {
+      if (!zh.includes(`](${relative(join(zhFile, ".."), enFile).replaceAll("\\", "/")})`))
+        problems.push(`${rel}: 缺少指向英文版的切换链接`);
+      if (!en.includes(`](${relative(join(enFile, ".."), zhFile).replaceAll("\\", "/")})`))
+        problems.push(`${relative(ROOT, enFile)}: 缺少指回中文版的切换链接`);
+    }
     if (zhSecs.length !== enSecs.length)
       problems.push(`${rel}: 分节数 ${zhSecs.length} ≠ 英文 ${enSecs.length}`);
     if (fenceCount(zh) !== fenceCount(en))
@@ -152,7 +201,6 @@ function main() {
         problems.push(`${rel}: 第 ${i} 节标题层级 ${zhSecs[i].level} ≠ ${enSecs[i].level}`);
     }
 
-    const yamlFile = zhFile.replace(/\.md$/, ".i18n.yaml");
     const expected = renderYaml(relative(ROOT, zhFile), relative(ROOT, enFile), zhSecs, enSecs);
     if (write) {
       writeFileSync(yamlFile, expected);

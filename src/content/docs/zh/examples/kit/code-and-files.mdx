@@ -1,0 +1,174 @@
+---
+title: 代码块、文件树与属性表
+description: CodeBlock（单行、Shell、多标签与 Hero 紧凑形态）、FileTree 与 PropsTable 技术文档组件指南。
+tags: [组件, kit, 代码块, 文件树, 属性表]
+printable: true
+---
+
+import { CodeBlock, FileTree, PropsTable } from "starlight-theme-folio/kit";
+
+## 概览
+
+`CodeBlock` 采用结构化空白模型，避免模板缩进渗入 `<pre>` 产生多余空行，保证多行复制的换行符与展示逐字一致，并提供适用于 Hero 与安装区的 `compact` 紧凑形态；`FileTree` 结合 Seti 图标展示目录树；`PropsTable` 呈现统一风格的 API 属性表。
+
+## 最小示例
+
+### 单行、多行与多标签 `CodeBlock`
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+Hero / 安装区紧凑形态（`compact={true}`）：
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+```
+
+### 文件树（`FileTree`）
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+</FileTree>
+```
+
+### 属性表（`PropsTable`）
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    accents: {
+      type: "FolioAccent[]",
+      default: '["gray","green","cream","dark"]',
+      description: "启用的纸墨配色方案列表。",
+    },
+    answers: {
+      type: "boolean",
+      default: "false",
+      description: "启用折叠答案顶栏开关与文末汇总。",
+    },
+    print: {
+      type: "boolean",
+      default: "false",
+      description: "注入独立 /print/[...slug] 打印壳路由。",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    print: { type: "boolean", default: "false", description: "启用打印路由。" },
+  }}
+/>
+```
+
+## 属性参考
+
+### `CodeBlock`
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    code: { type: "string", description: "源代码字符串（使用 `tabs` 时可省略）。" },
+    lang: {
+      type: "string",
+      description: "语言标识；追加 `-root` 可切换 root 提示符（如 `bash-root`）。",
+    },
+    filename: { type: "string", description: "头部文件名及对应的 Seti 图标。" },
+    tabs: {
+      type: "{ label: string; code: string; lang?: string }[]",
+      description: "多标签代码列表，共享滑动指示器与当前标签复制逻辑。",
+    },
+    lineNumbers: {
+      type: "boolean",
+      description: "多行非 Shell 块自动开启；传入 `false` 可强制关闭。",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "随内容收缩的紧凑形态，适配 Hero 与安装命令区。",
+    },
+  }}
+/>
+
+### `FileTree` 与 `PropsTable`
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    "FileTree（插槽）": {
+      type: "Markdown 列表",
+      required: true,
+      description: "用嵌套无序列表描述目录（以 `/` 结尾）与文件。",
+    },
+    "PropsTable.type": {
+      type: "Record<string, PropSpec>",
+      required: true,
+      description: "参数名到 `{ type, default?, required?, description? }` 的映射。",
+    },
+    "PropsTable.labels": {
+      type: "{ prop?: string; type?: string; default?: string }",
+      description: "可选本地化表头文案。",
+    },
+  }}
+/>
+
+## 可访问性说明
+
+- `CodeBlock` 标签栏提供完整 `role="tablist"`、`role="tab"` 与 `aria-selected` 状态，复制按钮原地切换图标且不引起尺寸抖动。
+- Shell 提示符（`$` / `#`）通过 CSS 伪元素绘制，屏幕阅读器与剪贴板复制绝不会混入提示符字符。
+- `PropsTable` 输出语义化表头 `<th scope="col">`，并在窄屏下包裹横向滚动容器防止表格撑破版面。
+
+## 常见错误
+
+- **模板字符串首尾空行**：`CodeBlock` 会自动修剪首尾多余空行，同时完整保留代码内部的空行占位（且 Shell 空行不会误画 `$`）。
+- **`FileTree` 目录忘记加尾部 `/`** ：文件夹条目必须以 `/` 结尾才会渲染目录图标与缩进引导线。
+- **同时传入 `code` 与 `tabs`**：当 `tabs` 非空时优先渲染标签页模式，忽略 `code` 与 `filename`。

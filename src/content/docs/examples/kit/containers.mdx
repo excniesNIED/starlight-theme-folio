@@ -1,0 +1,181 @@
+---
+title: Interactive Containers & Gates
+description: Tabs, Accordion, Steps, EncryptedContent, and McpExample components with synced preferences, keyboard navigation, and client decryption.
+tags: [components, kit, tabs, accordion, mcp]
+printable: true
+---
+
+import {
+  Accordion,
+  AccordionItem,
+  EncryptedContent,
+  McpExample,
+  PropsTable,
+  Steps,
+  TabItem,
+  Tabs,
+} from "starlight-theme-folio/kit";
+
+## Overview
+
+Interactive containers organize dense documentation without adding client framework overhead. `Tabs` synchronize across pages via `syncKey`, `Accordion` groups disclosure panels, `Steps` renders numbered workflows, `EncryptedContent` protects static passages with Web Crypto AES-256-GCM, and `McpExample` demonstrates AI agent prompts with height-locked vertical rotation.
+
+## Minimal Examples
+
+### Synced Tabs (`Tabs` / `TabItem`)
+
+<Tabs syncKey="kit-demo-pkg">
+  <TabItem label="Bun">Run `bun install` and `bun run dev`.</TabItem>
+  <TabItem label="pnpm" icon="approve-check">Run `pnpm install` and `pnpm dev`.</TabItem>
+  <TabItem label="npm">Run `npm install` and `npm run dev`.</TabItem>
+</Tabs>
+
+```mdx
+import { Tabs, TabItem } from "starlight-theme-folio/kit";
+
+<Tabs syncKey="pkg">
+  <TabItem label="Bun">Run `bun install`.</TabItem>
+  <TabItem label="pnpm">Run `pnpm install`.</TabItem>
+</Tabs>
+```
+
+### Accordion (`Accordion` / `AccordionItem`)
+
+<Accordion>
+  <AccordionItem title="Does Kit require React or Vue?">
+    No. Every component compiles to static Astro HTML with lightweight vanilla scripts.
+  </AccordionItem>
+  <AccordionItem title="Do containers remain readable in print export?" open>
+    Yes. Print styles preserve borders and keep panels from breaking awkwardly across pages.
+  </AccordionItem>
+</Accordion>
+
+```mdx
+import { Accordion, AccordionItem } from "starlight-theme-folio/kit";
+
+<Accordion>
+  <AccordionItem title="Question" open>
+    Answer content inside an accessible native disclosure.
+  </AccordionItem>
+</Accordion>
+```
+
+### Steps
+
+<Steps>
+1. Install `starlight-theme-folio`.
+2. Set `scopedStyleStrategy: "where"` in `astro.config.mjs`.
+3. Extend `docsSchema` with `folioSchema` in `src/content.config.ts`.
+</Steps>
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. Install the package.
+2. Register `folio()` in `astro.config.mjs`.
+</Steps>
+```
+
+### EncryptedContent
+
+Try unlocking the protected block below with password `folio`:
+
+<EncryptedContent password="folio" scope="kit-containers-demo">
+  <p>Unlocked cleanly in the browser using Web Crypto AES-256-GCM and PBKDF2-SHA-256.</p>
+</EncryptedContent>
+
+```mdx
+import { EncryptedContent } from "starlight-theme-folio/kit";
+
+<EncryptedContent password="folio" scope="chapter-1">
+  Protected notes decrypted only after the visitor enters the password.
+</EncryptedContent>
+```
+
+### McpExample
+
+<McpExample />
+
+```mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample
+  brand="My Docs"
+  intro="Connect /raw/use-mcp.md to answer questions about My Docs"
+  prompts={[
+    "How do I configure multi-level categories?",
+    "Show the minimal astro.config.mjs setup.",
+  ]}
+/>
+```
+
+## Props Reference
+
+### `Tabs`, `Accordion`, `EncryptedContent`
+
+<PropsTable
+  type={{
+    "Tabs.syncKey": {
+      type: "string",
+      description: "Optional localStorage key that synchronizes active tabs across the page.",
+    },
+    "TabItem.label": { type: "string", required: true, description: "Tab button label." },
+    "TabItem.icon": { type: "string", description: "Optional leading icon name." },
+    "AccordionItem.title": { type: "string", required: true, description: "Summary heading text." },
+    "AccordionItem.open": { type: "boolean", default: "false", description: "Expand panel initially." },
+    "EncryptedContent.password": {
+      type: "string",
+      description: "Inline passphrase (or omit to inherit front matter `contentPassword`).",
+    },
+    "EncryptedContent.scope": {
+      type: "string",
+      description: "Session persistence scope so visitors do not re-enter the same password.",
+    },
+  }}
+/>
+
+### `McpExample`
+
+<PropsTable
+  type={{
+    badge: { type: "string", default: '"Example"', description: "Top-left label above the card." },
+    title: {
+      type: "string",
+      default: '"What should we explore in"',
+      description: "Lead-in headline before `brand`.",
+    },
+    brand: { type: "string", default: '"Starlight Folio"', description: "Highlighted brand name." },
+    intro: {
+      type: "string",
+      description: "First-line monospace project or MCP documentation context.",
+    },
+    prompts: {
+      type: "string[]",
+      description: "Rotating specific questions shown on the second line.",
+    },
+    modelLabel: {
+      type: "string",
+      default: '"DeepSeek-V4.1-Flash"',
+      description: "Displayed model identifier in the composer toolbar.",
+    },
+    modelTier: { type: "string", default: '"Max"', description: "Model tier badge next to the label." },
+    copyText: {
+      type: "string",
+      description: "Optional explicit clipboard text; defaults to live context + active prompt.",
+    },
+  }}
+/>
+
+## Accessibility Notes
+
+- `Tabs` implements the WAI-ARIA `tablist` / `tab` / `tabpanel` pattern with `ArrowLeft`, `ArrowRight`, `Home`, and `End` keyboard navigation plus `.tab-glider` sliding feedback.
+- `AccordionItem` builds on native `<details>` / `<summary>` so disclosure works even before JavaScript executes.
+- `EncryptedContent` keeps form labels, password visibility toggle, and error status accessible via `role="alert"`.
+- `McpExample` freezes rotation statically on the first prompt when `prefers-reduced-motion: reduce` is active and locks prompt viewport height via CSS Grid `1 / 1` so the toolbar never jumps.
+
+## Common Pitfalls
+
+- **Forgetting `encrypted: true` in `astro.config.mjs`**: without `encrypted: true`, Folio omits the client decryption runtime so `EncryptedContent` forms cannot unlock.
+- **Using bare `<details>` for regular prose accordions**: Folio's `check:answers` gate reserves bare `<details>` for `<details data-answer>`; use `<Accordion>` / `<AccordionItem>` for general FAQ disclosures.
+- **Using unordered lists inside `<Steps>`**: `<Steps>` expects a single top-level ordered list (`1. ... 2. ...`) to render numbered step badges.

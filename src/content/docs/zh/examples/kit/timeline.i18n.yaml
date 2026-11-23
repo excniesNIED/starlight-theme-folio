@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: src/content/docs/examples/kit/timeline.mdx
+sections:
+  s0:
+    zh: "70cce9399b024f55"
+    en: "70cce9399b024f55"
+  s1:
+    zh: "60e215e2ee94f97b"
+    en: "2f036b751d2cb171"
+  s2:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s3:
+    zh: "1e7372e66167f180"
+    en: "bb0870cb9df37c73"
+  s4:
+    zh: "b5ae17455d179744"
+    en: "27839ed2ed8dbc77"
+  s5:
+    zh: "c92064b3e5447348"
+    en: "904d0505a75cd563"
+  s6:
+    zh: "ca7b54d3a982aff7"
+    en: "b7ddffa836787a4c"
+  s7:
+    zh: "9ffc54f6707e1621"
+    en: "512dff4709942338"

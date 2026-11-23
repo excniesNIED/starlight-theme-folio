@@ -1,0 +1,132 @@
+---
+title: Cards & Inline Elements
+description: LinkCard, CardGrid, Badge, Icon, Kbd, and Preview components for structured highlights, inline UI cues, and two-column card grids.
+tags: [components, kit, cards, badges, icons]
+printable: true
+---
+
+import { Badge, CardGrid, Icon, Kbd, LinkCard, Preview, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+This family covers inline status cues (`Badge`, `Icon`, `Kbd`), live preview frames (`Preview`), and structured navigation or editorial cards (`LinkCard`, `CardGrid`). Every card shares the `.folio-card-surface` visual primitive across Kit and landing pages.
+
+## Minimal Examples
+
+### Badges, Icons, and Preview
+
+<Preview title="Status badges & inline icons">
+  <Badge text="Default" />{" "}
+  <Badge text="Note" variant="note" />{" "}
+  <Badge text="Tip" variant="tip" />{" "}
+  <Badge text="Caution" variant="caution" />{" "}
+  <Badge text="Danger" variant="danger" />{" "}
+  <Badge text="Success" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+
+<Preview
+  label="Raw HTML builder preview"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendered via <code>html</code> prop inside <code>Preview</code>.</div>'
+/>
+
+```mdx
+import { Badge, Icon, Preview } from "starlight-theme-folio/kit";
+
+<Preview title="Status badges">
+  <Badge text="Tip" variant="tip" />
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+```
+
+### Keyboard Shortcuts (`Kbd`)
+
+Press <Kbd keys="Ctrl+K" /> to jump to search, <Kbd keys="Cmd+Shift+P" platform="mac" /> on macOS, or <Kbd keys={["Ctrl", "Shift", "K"]} /> to inspect shortcuts.
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Press <Kbd keys="Ctrl+K" /> or <Kbd keys={["Cmd", "Shift", "P"]} platform="mac" />.
+```
+
+### LinkCard & Explicit `CardGrid`
+
+<CardGrid>
+  <LinkCard
+    title="Starlight Documentation"
+    href="https://starlight.astro.build/"
+    description="Official Astro Starlight documentation for routing, i18n, and component overrides."
+  />
+  <LinkCard
+    title="Folio Options Reference"
+    href="/docs/reference/options/"
+    description="Runnable minimal and full astro.config.mjs snippets for every Folio subsystem."
+  />
+</CardGrid>
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard title="Docs" href="/docs/user/" description="Start with installation." />
+  <LinkCard title="Options" href="/docs/reference/options/" description="Full option reference." />
+</CardGrid>
+```
+
+## Props Reference
+
+### `LinkCard` & `CardGrid`
+
+<PropsTable
+  type={{
+    title: { type: "string", required: true, description: "Visible card heading." },
+    href: { type: "string", required: true, description: "Target URL (internal or external)." },
+    description: { type: "string", description: "Optional supporting copy below the heading." },
+    "CardGrid.columns": {
+      type: "2 | 3",
+      default: "2",
+      description: "Desktop column count for explicit CardGrid containers.",
+    },
+  }}
+/>
+
+### `Badge`, `Icon`, `Kbd`, `Preview`
+
+<PropsTable
+  type={{
+    "Badge.text": { type: "string", required: true, description: "Short badge label." },
+    "Badge.variant": {
+      type: '"default" | "note" | "tip" | "caution" | "danger" | "success"',
+      default: '"default"',
+      description: "Semantic tone mapped to Starlight palette tokens.",
+    },
+    "Icon.name": { type: "string", required: true, description: "Built-in icon or seti icon identifier." },
+    "Icon.size": { type: "string", default: '"1em"', description: "CSS width/height size." },
+    "Kbd.keys": {
+      type: "string | string[]",
+      required: true,
+      description: 'Key chord string ("Ctrl+K") or explicit array of key labels.',
+    },
+    "Kbd.platform": {
+      type: '"auto" | "mac" | "win"',
+      default: '"auto"',
+      description: "Optional modifier glyph rendering hint.",
+    },
+    "Preview.title": { type: "string", description: "Optional frame header label (alias: label)." },
+    "Preview.html": { type: "string", description: "Optional raw HTML snippet rendered inside the frame." },
+  }}
+/>
+
+## Accessibility Notes
+
+- `LinkCard` uses a stretched anchor inside the heading so screen readers announce one concise link instead of reading duplicated text, and `:focus-within` highlights the full card border.
+- `Icon` sets `aria-hidden="true"` by default when decorative; pair standalone icons with visible text or `aria-label` on their interactive parent.
+- `Kbd` renders semantic `<kbd>` elements locked to `--folio-font-mono` (and `--folio-print-font-mono` in print) so shortcuts stay distinct from body prose.
+- Cards avoid hover vertical translation (`translateY`) so pointer and keyboard users never experience target jitter.
+
+## Common Pitfalls
+
+- **Missing spacing between inline `<Badge />` elements**: in MDX, adjacent JSX tags on separate lines can collapse whitespace; add `{" "}` when placing inline badges side by side.
+- **Placing prose paragraphs inside `CardGrid`**: `CardGrid` expects card children directly; wrapping cards inside extra block `<div>` containers can break equal-height alignment.
+- **Passing unescaped untrusted strings to `Preview html`**: `html` renders raw markup for static documentation demos—never pass user-controlled input.
