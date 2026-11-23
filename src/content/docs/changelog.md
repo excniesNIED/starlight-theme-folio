@@ -1,7 +1,6 @@
 ---
 title: Changelog
 description: Notable releases and breaking changes for starlight-theme-folio.
-pagefind: false
 ---
 
 ## 0.1.0 (Unreleased)

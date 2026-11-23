@@ -132,6 +132,7 @@ export default defineConfig({
           langPref: true,
           categories: {
             tree: demoCategories,
+            onUncategorized: "error",
           },
           nav: [
             { href: "/docs/user/", label: "Docs", translations: { "zh-CN": "文档" } },

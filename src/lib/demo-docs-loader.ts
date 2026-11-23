@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { docsLoader } from "@astrojs/starlight/loaders";
 import type { Loader, LoaderContext } from "astro/loaders";
 
-const SKIP_BASENAMES = new Set(["DEMO-ROADMAP.md", "DEMO-ROADMAP.en.md"]);
+const SKIP_BASENAMES = new Set(["DEMO-ROADMAP.md", "DEMO-ROADMAP.en.md", "AGENTS.md"]);
 
 async function walkMarkdownFiles(dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -141,7 +141,6 @@ export function folioDemoDocsLoader(): Loader {
           data: {
             title,
             ...(description ? { description } : {}),
-            pagefind: false,
           },
           filePath,
         });

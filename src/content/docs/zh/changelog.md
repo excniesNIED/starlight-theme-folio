@@ -1,7 +1,6 @@
 ---
 title: 变更记录
 description: starlight-theme-folio 的版本里程碑与破坏性变更记录。
-pagefind: false
 ---
 
 ## 0.1.0（未发布）
