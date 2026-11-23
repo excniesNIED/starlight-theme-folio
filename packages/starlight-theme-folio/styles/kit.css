@@ -1668,6 +1668,34 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   text-align: start;
 }
 
+/* Lock width and height across tabs in compact mode so switching tabs never jumps */
+.folio-code--compact.folio-code-tabbed {
+  display: inline-grid;
+  grid-template-columns: minmax(0, max-content);
+}
+
+.folio-code--compact.folio-code-tabbed .folio-code-header {
+  grid-area: 1 / 1;
+}
+
+.folio-code--compact.folio-code-tabbed .folio-code-panel {
+  grid-area: 2 / 1;
+  min-inline-size: 0;
+}
+
+.folio-code--compact.folio-code-tabbed .folio-code-panel[data-active="false"] {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.folio-code--compact.folio-code-tabbed .folio-code-panel[data-active="true"] {
+  display: block;
+  visibility: visible;
+  pointer-events: auto;
+}
+
 .folio-code--compact .folio-code-header {
   min-block-size: 2.125rem;
   padding-inline: 0.5rem;
