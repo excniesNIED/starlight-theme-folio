@@ -172,6 +172,9 @@ function openLightbox(sourceImg: HTMLImageElement): void {
   const lb = ensureLightbox();
   const seq = ++loadSeq;
 
+  if (!sourceImg.hasAttribute("tabindex")) {
+    sourceImg.setAttribute("tabindex", "0");
+  }
   lastTrigger = sourceImg;
   lb.errorBox.hidden = true;
   lb.img.hidden = false;
