@@ -901,6 +901,15 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       initImageZoom();
     }
 
+    if (
+      document.querySelector(
+        ".sl-markdown-content abbr[title], .sl-markdown-content abbr[data-folio-abbr]"
+      )
+    ) {
+      const { initAbbrPopover } = await import("../lib/abbr-popover.js");
+      initAbbrPopover();
+    }
+
     if (el.dataset.folioAnswers === "1") {
       const [{ initQuestionFolds }, { initAnswersAppendix }] = await Promise.all([
         import("../lib/question-fold.js"),
