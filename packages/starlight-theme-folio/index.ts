@@ -23,7 +23,9 @@ import {
   optimizeDistSvg,
 } from "./build/index.js";
 import { folioTranslations } from "./i18n/index.js";
+import { resolveCategoryFromId } from "./lib/categories.js";
 import { buildFontsCss } from "./lib/fonts.js";
+import { resolveLocaleFromDocId } from "./lib/locale.js";
 import { createFolioMarkdownPlugins } from "./markdown/index.js";
 import {
   resolveFolioOptions,
@@ -301,8 +303,61 @@ function createFolioAstroIntegration(
         siteOrigin = (config.site ?? "https://example.com").replace(/\/+$/, "");
       },
 
-      "astro:build:done": async ({ dir, logger }) => {
+      "astro:build:done": async ({ dir, pages, logger }) => {
         const finalDist = fileURLToPath(dir) || distDir;
+
+        if (options.categories && options.categories.onUncategorized !== "off") {
+          const catBase = (options.categories.basePath || "/categories").replace(/^\/+|\/+$/g, "");
+          const skip = new Set(options.categories.skipTopLevel);
+          const uncategorized: string[] = [];
+
+          for (const page of pages) {
+            const cleanPath = page.pathname.replace(/^\/+|\/+$/g, "");
+            if (!cleanPath || cleanPath === "404") continue;
+
+            const { strippedId } = resolveLocaleFromDocId(cleanPath, options.site);
+            if (!strippedId) continue;
+
+            const firstSeg = strippedId.split("/")[0] ?? "";
+            if (
+              firstSeg === "404" ||
+              firstSeg === "search" ||
+              firstSeg === "print" ||
+              firstSeg === "raw" ||
+              firstSeg === "og" ||
+              firstSeg === catBase ||
+              skip.has(firstSeg)
+            ) {
+              continue;
+            }
+            if (
+              options.categories.contentPrefix &&
+              !strippedId.startsWith(`${options.categories.contentPrefix}/`) &&
+              strippedId !== options.categories.contentPrefix
+            ) {
+              continue;
+            }
+
+            const resolved = resolveCategoryFromId(
+              options.categories.tree,
+              cleanPath,
+              options.categories.contentPrefix,
+              undefined,
+              options.site
+            );
+            if (!resolved.matched) {
+              uncategorized.push(`/${cleanPath}/`);
+            }
+          }
+
+          if (uncategorized.length > 0) {
+            const msg = `[starlight-theme-folio] ${uncategorized.length} route(s) do not match any node in \`categories.tree\`: ${uncategorized.join(", ")}`;
+            if (options.categories.onUncategorized === "error") {
+              throw new Error(msg);
+            }
+            logger.warn(msg);
+          }
+        }
 
         if (options.build.optimizeSvg) {
           await optimizeDistSvg(finalDist, logger);

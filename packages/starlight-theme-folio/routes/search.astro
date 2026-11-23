@@ -2,18 +2,26 @@
 /**
  * Dedicated `/search` route powered directly by Pagefind 1.6 (`noWorker: true`).
  *
- * Contract: docs/subsystems/search.md
+ * - Locale-aware via `lib/locale.ts` (`lang`, `dir`, locale-keyed `transition:persist`).
+ * - Renders a hierarchical, localized category filter tree backed by canonical
+ *   Pagefind `category` path keys (`docs`, `docs/user`, `examples/kit`, ...).
+ * - Uses Pagefind `{ any: [...] }` OR semantics for multi-select filters.
+ * - Renders `sub_results` section hits below each result card.
  */
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref } from "../assets/icons/index.js";
 import { getFolioLabels } from "../i18n/index.js";
+import { serializeCategoryTreeForSearch } from "../lib/categories.js";
 import { normalizeBaseUrl, resolveLocaleFromAstro } from "../lib/locale.js";
 
 const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
 const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
 const labels = getFolioLabels(localeCtx.lang);
 const bundlePath = `${baseUrl}/pagefind/`;
+const categoryTree = folioConfig.categories
+  ? serializeCategoryTreeForSearch(folioConfig.categories.tree, localeCtx.lang)
+  : [];
 ---
 
 <StarlightPage
@@ -30,10 +38,14 @@ const bundlePath = `${baseUrl}/pagefind/`;
     class="not-content folio-search-page"
     id="folio-search-root"
     data-bundle-path={bundlePath}
+    data-lang={localeCtx.lang}
+    data-category-label={labels["folio.categories.title"]}
+    data-category-tree={JSON.stringify(categoryTree)}
     data-dev-warning={labels["folio.search.devHint"]}
     data-unavailable={labels["folio.search.unavailable"]}
     data-searching={labels["folio.search.searching"]}
     data-result-tpl={labels["folio.search.resultCount"]}
+    data-caret-href={iconHref("caret-right")}
     data-pagefind-ignore
     transition:persist={`folio-search-${localeCtx.code}`}
   >
@@ -99,16 +111,24 @@ const bundlePath = `${baseUrl}/pagefind/`;
   type SearchResponse = { results: SearchResult[] };
   type PagefindInstance = {
     init: () => Promise<void>;
-    search: (term: string, options?: Record<string, unknown>) => Promise<SearchResponse>;
+    destroy?: () => Promise<void>;
+    search: (term: string | null, options?: Record<string, unknown>) => Promise<SearchResponse>;
     filters: () => Promise<Record<string, Record<string, number>>>;
+  };
+  type CategoryTreeNode = {
+    path: string;
+    name: string;
+    children: CategoryTreeNode[];
   };
 
   const PAGE_SIZE = 10;
+  const MAX_SUB_RESULTS = 3;
   const DEBOUNCE_MS = 220;
   const SEARCH_BACK_KEY = "folio-search-back";
 
   const state = {
     inst: null as PagefindInstance | null,
+    instLang: "",
     results: [] as SearchResult[],
     shown: 0,
     token: 0,
@@ -125,8 +145,28 @@ const bundlePath = `${baseUrl}/pagefind/`;
       .replace(/"/g, "&quot;");
   }
 
+  function normalizeResultUrl(url: string): string {
+    return url.replace(/\/+$/, "") || "/";
+  }
+
   async function getInstance(root: HTMLElement): Promise<PagefindInstance> {
-    if (state.inst) return state.inst;
+    const lang = root.dataset.lang || document.documentElement.lang || "en";
+    if (state.inst && state.instLang === lang) return state.inst;
+
+    if (state.inst) {
+      try {
+        await state.inst.destroy?.();
+      } catch {
+        // Ignore cleanup errors on older Pagefind builds.
+      }
+      state.inst = null;
+    }
+
+    // Ensure document.documentElement.lang matches the search route's locale before Pagefind.init()
+    if (document.documentElement.lang !== lang) {
+      document.documentElement.lang = lang;
+    }
+
     const bundlePath = root.dataset.bundlePath || "/pagefind/";
     const mod = (await import(/* @vite-ignore */ `${bundlePath}pagefind.js`)) as {
       createInstance?: (opts: Record<string, unknown>) => PagefindInstance;
@@ -140,6 +180,7 @@ const bundlePath = `${baseUrl}/pagefind/`;
         : (mod as unknown as PagefindInstance);
     await inst.init();
     state.inst = inst;
+    state.instLang = lang;
     return inst;
   }
 
@@ -155,12 +196,16 @@ const bundlePath = `${baseUrl}/pagefind/`;
     }
   }
 
-  function activeFilterObject(): Record<string, string[]> | undefined {
-    const out: Record<string, string[]> = {};
+  /**
+   * Builds a Pagefind filter query using `{ any: values }` so selecting multiple
+   * categories within a group performs an OR union instead of an empty AND intersection.
+   */
+  function activeFilterObject(): Record<string, { any: string[] }> | undefined {
+    const out: Record<string, { any: string[] }> = {};
     let hasAny = false;
     for (const [group, values] of Object.entries(state.filters)) {
       if (values.length > 0) {
-        out[group] = values;
+        out[group] = { any: [...values] };
         hasAny = true;
       }
     }
@@ -181,12 +226,37 @@ const bundlePath = `${baseUrl}/pagefind/`;
       const li = document.createElement("li");
       li.className = "folio-search-result";
       const title = escapeHtml(item.meta?.title || item.url);
+      const baseUrlNorm = normalizeResultUrl(item.url);
+
+      const subHits = (item.sub_results ?? [])
+        .filter(sub => sub.url && normalizeResultUrl(sub.url) !== baseUrlNorm)
+        .slice(0, MAX_SUB_RESULTS);
+
+      const subHtml =
+        subHits.length > 0
+          ? `<ul class="folio-search-subresults">` +
+            subHits
+              .map(
+                sub =>
+                  `<li class="folio-search-subresult">` +
+                  `<a class="folio-search-subresult-link" href="${escapeHtml(sub.url)}">` +
+                  `<span class="folio-search-subresult-title">${escapeHtml(sub.title)}</span>` +
+                  `<p class="folio-search-subresult-excerpt">${sub.excerpt}</p>` +
+                  `</a></li>`
+              )
+              .join("") +
+            `</ul>`
+          : "";
+
       // Pagefind returns pre-escaped excerpts with <mark> highlights.
       li.innerHTML =
+        `<div class="folio-search-result-card">` +
         `<a class="folio-search-result-link" href="${escapeHtml(item.url)}">` +
         `<span class="folio-search-result-title">${title}</span>` +
         `<p class="folio-search-result-excerpt">${item.excerpt}</p>` +
-        `</a>`;
+        `</a>` +
+        subHtml +
+        `</div>`;
       frag.appendChild(li);
     }
 
@@ -225,10 +295,7 @@ const bundlePath = `${baseUrl}/pagefind/`;
       const inst = await getInstance(root);
       if (token !== state.token) return;
       const started = performance.now();
-      const res = await inst.search(
-        trimmed || (null as unknown as string),
-        filters ? { filters } : {}
-      );
+      const res = await inst.search(trimmed || null, filters ? { filters } : {});
       if (token !== state.token) return;
 
       state.cost = Math.max(1, Math.round(performance.now() - started));
@@ -260,6 +327,159 @@ const bundlePath = `${baseUrl}/pagefind/`;
     }
   }
 
+  function toggleFilterValue(
+    root: HTMLElement,
+    group: string,
+    value: string,
+    btn: HTMLButtonElement
+  ): void {
+    const list = state.filters[group] ?? [];
+    const idx = list.indexOf(value);
+    if (idx >= 0) list.splice(idx, 1);
+    else list.push(value);
+    state.filters[group] = list;
+    btn.setAttribute("aria-pressed", idx < 0 ? "true" : "false");
+    void runSearch(root, state.term);
+  }
+
+  function createChipButton(
+    root: HTMLElement,
+    group: string,
+    value: string,
+    label: string,
+    count: number,
+    isChild = false
+  ): HTMLButtonElement {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = isChild ? "folio-search-chip folio-search-chip--child" : "folio-search-chip";
+    btn.dataset.filterGroup = group;
+    btn.dataset.filterValue = value;
+    btn.setAttribute(
+      "aria-pressed",
+      (state.filters[group] ?? []).includes(value) ? "true" : "false"
+    );
+    btn.innerHTML =
+      `<span class="folio-search-chip-label">${escapeHtml(label)}</span>` +
+      `<span class="folio-search-chip-n">${count}</span>`;
+    btn.addEventListener("click", () => toggleFilterValue(root, group, value, btn));
+    return btn;
+  }
+
+  function parseCategoryTree(root: HTMLElement): CategoryTreeNode[] {
+    try {
+      const parsed = JSON.parse(root.dataset.categoryTree || "[]");
+      return Array.isArray(parsed) ? (parsed as CategoryTreeNode[]) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function renderCategoryFilterGroup(
+    root: HTMLElement,
+    values: Record<string, number>
+  ): HTMLElement | null {
+    const tree = parseCategoryTree(root);
+    const caretHref = root.dataset.caretHref || "";
+    const groupLabel = root.dataset.categoryLabel || "Categories";
+
+    const sec = document.createElement("div");
+    sec.className = "folio-search-filter-group";
+
+    const heading = document.createElement("div");
+    heading.className = "folio-search-filter-group-title";
+    heading.textContent = groupLabel;
+    sec.appendChild(heading);
+
+    const list = document.createElement("div");
+    list.className = "folio-search-cat-tree";
+
+    const consumed = new Set<string>();
+
+    for (const node of tree) {
+      const topCount = values[node.path] ?? 0;
+      const visibleChildren = (node.children ?? []).filter(ch => (values[ch.path] ?? 0) > 0);
+      if (topCount <= 0 && visibleChildren.length === 0) continue;
+
+      consumed.add(node.path);
+      const branch = document.createElement("div");
+      branch.className = "folio-search-cat-branch";
+
+      const row = document.createElement("div");
+      row.className = "folio-search-cat-row";
+
+      if (visibleChildren.length > 0) {
+        const expBtn = document.createElement("button");
+        expBtn.type = "button";
+        expBtn.className = "folio-search-cat-toggle";
+        expBtn.setAttribute("aria-expanded", "false");
+        expBtn.setAttribute("aria-label", node.name);
+        expBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><use href="${escapeHtml(caretHref)}"></use></svg>`;
+
+        const subWrap = document.createElement("div");
+        subWrap.className = "folio-search-cat-children";
+        subWrap.hidden = true;
+
+        for (const child of visibleChildren) {
+          consumed.add(child.path);
+          subWrap.appendChild(
+            createChipButton(
+              root,
+              "category",
+              child.path,
+              child.name,
+              values[child.path] ?? 0,
+              true
+            )
+          );
+        }
+
+        expBtn.addEventListener("click", () => {
+          const open = expBtn.getAttribute("aria-expanded") === "true";
+          expBtn.setAttribute("aria-expanded", open ? "false" : "true");
+          subWrap.hidden = open;
+        });
+
+        row.appendChild(expBtn);
+        row.appendChild(
+          createChipButton(
+            root,
+            "category",
+            node.path,
+            node.name,
+            topCount || visibleChildren.length
+          )
+        );
+        branch.appendChild(row);
+        branch.appendChild(subWrap);
+      } else {
+        const spacer = document.createElement("span");
+        spacer.className = "folio-search-cat-spacer";
+        spacer.setAttribute("aria-hidden", "true");
+        row.appendChild(spacer);
+        row.appendChild(createChipButton(root, "category", node.path, node.name, topCount));
+        branch.appendChild(row);
+      }
+
+      list.appendChild(branch);
+    }
+
+    // Fallback for any category keys present in the index that were not in the configured tree.
+    const extras = Object.entries(values).filter(([key, count]) => !consumed.has(key) && count > 0);
+    if (extras.length > 0) {
+      const extraWrap = document.createElement("div");
+      extraWrap.className = "folio-search-filter-chips";
+      for (const [val, count] of extras) {
+        extraWrap.appendChild(createChipButton(root, "category", val, val, count));
+      }
+      list.appendChild(extraWrap);
+    }
+
+    if (list.childElementCount === 0) return null;
+    sec.appendChild(list);
+    return sec;
+  }
+
   async function initFilters(root: HTMLElement): Promise<void> {
     const panel = root.querySelector<HTMLElement>("#folio-search-filter-panel");
     const host = root.querySelector<HTMLElement>("#folio-search-filters");
@@ -281,6 +501,11 @@ const bundlePath = `${baseUrl}/pagefind/`;
 
       host.innerHTML = "";
       for (const [group, values] of entries) {
+        if (group === "category") {
+          const catEl = renderCategoryFilterGroup(root, values);
+          if (catEl) host.appendChild(catEl);
+          continue;
+        }
         const sec = document.createElement("div");
         sec.className = "folio-search-filter-group";
         const heading = document.createElement("div");
@@ -291,26 +516,15 @@ const bundlePath = `${baseUrl}/pagefind/`;
         const chips = document.createElement("div");
         chips.className = "folio-search-filter-chips";
         for (const [value, count] of Object.entries(values)) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "folio-search-chip";
-          btn.setAttribute("aria-pressed", "false");
-          btn.innerHTML = `<span>${escapeHtml(value)}</span><span class="folio-search-chip-n">${count}</span>`;
-          btn.addEventListener("click", () => {
-            const list = state.filters[group] ?? [];
-            const idx = list.indexOf(value);
-            if (idx >= 0) list.splice(idx, 1);
-            else list.push(value);
-            state.filters[group] = list;
-            btn.setAttribute("aria-pressed", idx < 0 ? "true" : "false");
-            void runSearch(root, state.term);
-          });
-          chips.appendChild(btn);
+          if (count <= 0) continue;
+          chips.appendChild(createChipButton(root, group, value, value, count));
         }
-        sec.appendChild(chips);
-        host.appendChild(sec);
+        if (chips.childElementCount > 0) {
+          sec.appendChild(chips);
+          host.appendChild(sec);
+        }
       }
-      panel.hidden = false;
+      panel.hidden = host.childElementCount === 0;
     } catch {
       panel.hidden = true;
     }
@@ -318,11 +532,31 @@ const bundlePath = `${baseUrl}/pagefind/`;
 
   function initSearchPage(): void {
     const root = document.getElementById("folio-search-root");
-    if (!root || root.dataset.folioSearchInit === "1") return;
+    if (!root) return;
+
+    const input = root.querySelector<HTMLInputElement>("#folio-search-input");
+    const urlQ = new URLSearchParams(window.location.search).get("q") ?? "";
+
+    // If persisted across navigations, sync new ?q= query and ensure locale matches.
+    if (root.dataset.folioSearchInit === "1") {
+      const pageLang = root.dataset.lang || document.documentElement.lang || "en";
+      if (state.instLang && state.instLang !== pageLang) {
+        state.filters = {};
+        void initFilters(root);
+      }
+      if (input && urlQ && urlQ !== state.term) {
+        input.value = urlQ;
+        void runSearch(root, urlQ);
+      }
+      return;
+    }
     root.dataset.folioSearchInit = "1";
 
+    // Reset filter selections cleanly for a freshly mounted locale search page.
+    state.filters = {};
+    state.term = "";
+
     const form = root.querySelector<HTMLFormElement>("#folio-search-form");
-    const input = root.querySelector<HTMLInputElement>("#folio-search-input");
     const clear = root.querySelector<HTMLButtonElement>("#folio-search-clear");
     const more = root.querySelector<HTMLButtonElement>("#folio-search-more");
     if (!form || !input || !clear || !more) return;
@@ -363,10 +597,9 @@ const bundlePath = `${baseUrl}/pagefind/`;
 
     void initFilters(root);
 
-    const initialQ = new URLSearchParams(window.location.search).get("q") ?? "";
-    if (initialQ) {
-      input.value = initialQ;
-      void runSearch(root, initialQ);
+    if (urlQ) {
+      input.value = urlQ;
+      void runSearch(root, urlQ);
     }
   }
 
@@ -391,7 +624,7 @@ const bundlePath = `${baseUrl}/pagefind/`;
     inline-size: 100%;
     padding: 0.7rem 4.5rem 0.7rem 0.95rem;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-sm);
+    border-radius: var(--folio-radius-control, 8px);
     background: var(--sl-color-bg);
     color: var(--sl-color-fg);
     font: inherit;
@@ -410,7 +643,7 @@ const bundlePath = `${baseUrl}/pagefind/`;
     margin: 0 !important;
     padding: 0.3rem 0.6rem;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-xs);
+    border-radius: var(--folio-radius-menu-item, 6px);
     background: var(--sl-color-gray-6);
     color: var(--sl-color-gray-2);
     font: inherit;
@@ -427,7 +660,7 @@ const bundlePath = `${baseUrl}/pagefind/`;
 
   @media (min-width: 50rem) {
     .folio-search-layout:has(.folio-search-filter-panel:not([hidden])) {
-      grid-template-columns: 14rem minmax(0, 1fr);
+      grid-template-columns: 15.5rem minmax(0, 1fr);
     }
 
     .folio-search-filter-panel {
@@ -438,7 +671,7 @@ const bundlePath = `${baseUrl}/pagefind/`;
 
   .folio-search-filter-details {
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-md);
+    border-radius: var(--folio-radius-menu, 8px);
     background: var(--sl-color-bg);
     padding: 0.65rem 0.8rem;
   }
@@ -480,9 +713,76 @@ const bundlePath = `${baseUrl}/pagefind/`;
   }
 
   .folio-search-filter-group-title {
-    margin-block-end: 0.35rem;
+    margin-block-end: 0.4rem;
     font-size: 0.76rem;
     color: var(--sl-color-gray-3);
+  }
+
+  .folio-search-cat-tree {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .folio-search-cat-branch {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .folio-search-cat-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .folio-search-cat-toggle {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+    flex-shrink: 0;
+    margin: 0 !important;
+    padding: 0;
+    border: 0;
+    border-radius: var(--folio-radius-xs, 4px);
+    background: transparent;
+    color: var(--sl-color-gray-3);
+    cursor: pointer;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .folio-search-cat-toggle:hover,
+  .folio-search-cat-toggle:focus-visible {
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-fg);
+  }
+
+  .folio-search-cat-toggle svg {
+    transition: transform 0.15s ease;
+  }
+
+  .folio-search-cat-toggle[aria-expanded="true"] svg {
+    transform: rotate(90deg);
+  }
+
+  .folio-search-cat-spacer {
+    display: inline-block;
+    inline-size: 1.35rem;
+    flex-shrink: 0;
+  }
+
+  .folio-search-cat-children {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    padding-inline-start: 1.55rem;
+  }
+
+  .folio-search-cat-children[hidden] {
+    display: none;
   }
 
   .folio-search-filter-chips {
@@ -498,12 +798,28 @@ const bundlePath = `${baseUrl}/pagefind/`;
     margin: 0 !important;
     padding: 0.22rem 0.55rem;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-full);
+    border-radius: var(--folio-radius-menu-item, 6px);
     background: transparent;
     color: var(--sl-color-gray-2);
     font: inherit;
     font-size: 0.78rem;
+    line-height: 1.35;
     cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .folio-search-chip--child {
+    font-size: 0.74rem;
+    padding: 0.18rem 0.48rem;
+  }
+
+  .folio-search-chip:hover,
+  .folio-search-chip:focus-visible {
+    border-color: var(--sl-color-gray-3);
+    color: var(--sl-color-fg);
   }
 
   .folio-search-chip[aria-pressed="true"] {
@@ -515,6 +831,7 @@ const bundlePath = `${baseUrl}/pagefind/`;
   .folio-search-chip-n {
     font-size: 0.72rem;
     color: var(--sl-color-gray-3);
+    font-variant-numeric: tabular-nums;
   }
 
   .folio-search-status {
@@ -536,21 +853,25 @@ const bundlePath = `${baseUrl}/pagefind/`;
     margin: 0 !important;
   }
 
+  .folio-search-result-card {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-md);
+    background: var(--sl-color-bg);
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+  }
+
+  .folio-search-result-card:hover {
+    border-color: var(--sl-color-accent);
+  }
+
   .folio-search-result-link {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
     padding: 0.85rem 1rem;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-md);
-    background: var(--sl-color-bg);
     text-decoration: none !important;
     color: var(--sl-color-gray-2);
-    transition: border-color 0.15s ease;
-  }
-
-  .folio-search-result-link:hover {
-    border-color: var(--sl-color-accent);
   }
 
   .folio-search-result-title {
@@ -559,18 +880,59 @@ const bundlePath = `${baseUrl}/pagefind/`;
     color: var(--sl-color-white);
   }
 
-  .folio-search-result-excerpt {
+  .folio-search-result-excerpt,
+  .folio-search-subresult-excerpt {
     margin: 0 !important;
     font-size: 0.875rem;
     line-height: 1.55;
     color: var(--sl-color-gray-3);
   }
 
-  .folio-search-result-excerpt mark {
+  .folio-search-result-excerpt mark,
+  .folio-search-subresult-excerpt mark {
     background: var(--sl-color-orange-low);
     color: var(--sl-color-fg);
     border-radius: 2px;
     padding: 0 0.15em;
+  }
+
+  .folio-search-subresults {
+    margin: 0 !important;
+    padding: 0 1rem 0.7rem 1.25rem;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    border-top: 1px solid var(--sl-color-hairline-light);
+    padding-top: 0.65rem;
+  }
+
+  .folio-search-subresult {
+    margin: 0 !important;
+    padding-inline-start: 0.75rem;
+    border-inline-start: 2px solid var(--sl-color-gray-5);
+  }
+
+  .folio-search-subresult-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    text-decoration: none !important;
+    color: var(--sl-color-gray-2);
+  }
+
+  .folio-search-subresult-link:hover .folio-search-subresult-title {
+    color: var(--sl-color-text-accent);
+  }
+
+  .folio-search-subresult-title {
+    font-size: 0.86rem;
+    font-weight: 500;
+    color: var(--sl-color-fg);
+  }
+
+  .folio-search-subresult-excerpt {
+    font-size: 0.8125rem;
   }
 
   .folio-search-empty {
@@ -582,7 +944,7 @@ const bundlePath = `${baseUrl}/pagefind/`;
     margin: 1rem 0 0 !important;
     padding: 0.5rem 1rem;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-sm);
+    border-radius: var(--folio-radius-control, 8px);
     background: var(--sl-color-bg);
     color: var(--sl-color-fg);
     font: inherit;

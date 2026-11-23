@@ -58,6 +58,13 @@ export interface FolioCategoriesOptions {
   basePath?: string;
   contentPrefix?: string;
   skipTopLevel?: string[];
+  /**
+   * Build-time check for content pages that do not match any node in `tree`.
+   * - `"warn"` (default): logs uncategorized routes during `astro build`.
+   * - `"error"`: fails the build if any eligible content page is uncategorized.
+   * - `"off"`: disables the check.
+   */
+  onUncategorized?: "off" | "warn" | "error";
 }
 
 export interface FolioMarkdownOptions {
@@ -311,6 +318,7 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
         basePath: (user.categories.basePath ?? "/categories").replace(/\/+$/, ""),
         contentPrefix: (user.categories.contentPrefix ?? "").replace(/^\/+|\/+$/g, ""),
         skipTopLevel: user.categories.skipTopLevel ?? [],
+        onUncategorized: user.categories.onUncategorized ?? ("warn" as const),
       }
     : false;
 

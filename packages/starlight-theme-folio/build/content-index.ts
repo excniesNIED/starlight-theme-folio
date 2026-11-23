@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { buildCategoryIndex, resolveCategoryFromId } from "../lib/categories.js";
+import { resolveLocaleFromDocId } from "../lib/locale.js";
 import type { FolioGeoContentSource, ResolvedFolioOptions } from "../options.js";
 
 const SCHEDULED_MARGIN_MS = 15 * 60 * 1000;
@@ -197,11 +198,14 @@ function scanSourceDir(
         const resolved = resolveCategoryFromId(
           options.categories.tree,
           docId,
-          options.categories.contentPrefix
+          options.categories.contentPrefix,
+          undefined,
+          options.site
         );
-        cata = resolved?.path ?? "others";
+        cata = resolved.path;
       } else {
-        const segs = docId.split("/");
+        const { strippedId } = resolveLocaleFromDocId(docId, options.site);
+        const segs = strippedId.split("/").filter(Boolean);
         cata = segs.length > 1 ? segs[0] : "others";
       }
 

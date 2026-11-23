@@ -25,11 +25,7 @@ import "virtual:starlight-theme-folio/fonts.css";
 import katexCssUrl from "katex/dist/katex.min.css?url";
 import mapleRegularUrl from "../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL-Regular.ttf.woff2?url";
 import { folioT } from "../i18n/index.js";
-import {
-  buildCategoryIndex,
-  resolveCategoryFromId,
-  resolveCategoryName,
-} from "../lib/categories.js";
+import { resolveCategoryChainFromId, resolveCategoryName } from "../lib/categories.js";
 import { getNonRootLocaleCodes, normalizeBaseUrl, resolveLocaleFromAstro } from "../lib/locale.js";
 import { needsKatexStylesheet } from "../lib/needs-katex.js";
 
@@ -135,19 +131,13 @@ const ogImageType = OG_MIME[ogBasename.split(".").pop()?.toLowerCase() ?? ""];
 // Build category breadcrumb chain for JSON-LD BreadcrumbList on doc pages
 const breadcrumbItems = (() => {
   if (!isDoc || !folioConfig.categories || !entry?.id) return undefined;
-  const resolved = resolveCategoryFromId(
+  const chain = resolveCategoryChainFromId(
     folioConfig.categories.tree,
     entry.id,
-    folioConfig.categories.contentPrefix
+    folioConfig.categories.contentPrefix,
+    folioConfig.site
   );
-  if (!resolved || resolved.path === "others") return undefined;
-  const catIndex = buildCategoryIndex(folioConfig.categories.tree);
-  const chain: { name: string; path: string }[] = [];
-  let cursor = catIndex.get(resolved.path);
-  while (cursor) {
-    chain.unshift({ name: resolveCategoryName(cursor.node, lang), path: cursor.path });
-    cursor = cursor.parentPath ? catIndex.get(cursor.parentPath) : undefined;
-  }
+  if (chain.length === 0) return undefined;
   const basePath = folioConfig.categories.basePath || "/categories";
   const homeUrl = new URL(localePrefix ? `${localePrefix}/` : "/", site).href;
   const crumbs: { name: string; href: string }[] = [
@@ -155,7 +145,7 @@ const breadcrumbItems = (() => {
   ];
   for (const item of chain) {
     crumbs.push({
-      name: item.name,
+      name: resolveCategoryName(item.node, lang),
       href: new URL(`${localePrefix}${basePath}/${item.path}/`, site).href,
     });
   }

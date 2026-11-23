@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { StarlightUserConfig } from "@astrojs/starlight/types";
-import type { FolioCategoryNode } from "../options.js";
+import type { FolioCategoryNode, FolioSiteRuntime } from "../options.js";
+import { resolveLocaleFromDocId } from "./locale.js";
 
 export type CategoryNode = FolioCategoryNode;
 
@@ -13,6 +14,14 @@ export interface ResolvedCategory {
   parentPath: string | undefined;
   children: CategoryNode[];
   node: CategoryNode;
+  /** `true` when matched against a configured node in `tree`; `false` for fallback. */
+  matched: boolean;
+}
+
+export interface SearchCategoryTreeItem {
+  path: string;
+  name: string;
+  children: SearchCategoryTreeItem[];
 }
 
 export function slugifySegment(input: string): string {
@@ -49,8 +58,13 @@ export function resolveCategoryName(
   if (lang && node.translations) {
     if (node.translations[lang]) return node.translations[lang];
     const lower = lang.toLowerCase();
+    const baseLang = lower.split("-")[0];
     for (const [k, v] of Object.entries(node.translations)) {
-      if (k.toLowerCase() === lower || lower.startsWith(k.toLowerCase().split("-")[0])) {
+      if (k.toLowerCase() === lower) return v;
+    }
+    for (const [k, v] of Object.entries(node.translations)) {
+      const kLower = k.toLowerCase();
+      if (kLower === baseLang || kLower.startsWith(`${baseLang}-`)) {
         return v;
       }
     }
@@ -58,7 +72,12 @@ export function resolveCategoryName(
   return node.name?.trim() || node.path;
 }
 
+const indexCache = new WeakMap<CategoryNode[], Map<string, ResolvedCategory>>();
+
 export function buildCategoryIndex(tree: CategoryNode[]): Map<string, ResolvedCategory> {
+  const cached = indexCache.get(tree);
+  if (cached) return cached;
+
   const index = new Map<string, ResolvedCategory>();
   const walk = (nodes: CategoryNode[], level: number, parentPath: string | undefined) => {
     for (const node of nodes) {
@@ -72,11 +91,13 @@ export function buildCategoryIndex(tree: CategoryNode[]): Map<string, ResolvedCa
         parentPath,
         children: node.children ?? [],
         node,
+        matched: true,
       });
       if (node.children?.length) walk(node.children, level + 1, fullPath);
     }
   };
   walk(tree, 1, undefined);
+  indexCache.set(tree, index);
   return index;
 }
 
@@ -103,60 +124,112 @@ export function isAncestorOrSelf(ancestorPath: string, descendantPath: string): 
   return descendantPath.startsWith(`${ancestorPath}/`);
 }
 
-function getDirSegments(id: string | undefined, contentPrefix = ""): string[] {
+function normalizeCandidateSegments(
+  id: string | undefined,
+  contentPrefix = "",
+  site?: FolioSiteRuntime
+): string[] {
   if (!id) return [];
-  let normalized = id.replace(/^\/+|\/+$/g, "");
+  let normalized = site
+    ? resolveLocaleFromDocId(id, site).strippedId
+    : id.replace(/^\/+|\/+$/g, "").replace(/\.(mdx?|markdown)$/i, "");
   if (contentPrefix) {
-    const prefix = contentPrefix.replace(/^\/+|\/+$/g, "") + "/";
-    if (normalized.startsWith(prefix)) normalized = normalized.slice(prefix.length);
+    const cleanPrefix = contentPrefix.replace(/^\/+|\/+$/g, "");
+    if (normalized === cleanPrefix) {
+      normalized = "";
+    } else if (normalized.startsWith(`${cleanPrefix}/`)) {
+      normalized = normalized.slice(cleanPrefix.length + 1);
+    }
   }
-  return normalized
-    .split("/")
-    .filter(p => p !== "" && !p.startsWith("_"))
-    .slice(0, -1);
+  const parts = normalized.split("/").filter(p => p !== "" && !p.startsWith("_"));
+  if (parts.length > 0 && parts[parts.length - 1] === "index") {
+    parts.pop();
+  }
+  return parts;
 }
 
-/** Longest-prefix match from document id directory segments against the category tree. */
+/**
+ * Two-stage document-to-category resolver:
+ * 1. Strips the configured locale prefix (when `site` is passed) and `contentPrefix`.
+ * 2. Performs longest-prefix matching across the full normalized segment list
+ *    (supporting both nested directories like `docs/user/installation` -> `docs/user`
+ *    and single-segment root sections like `use-mcp` -> `use-mcp` or `changelog` -> `changelog`).
+ *
+ * Unmatched paths return `fallback` with `matched: false` rather than inventing
+ * bogus categories from raw path/locale segments.
+ */
 export function resolveCategoryFromId(
   tree: CategoryNode[],
   id: string | undefined,
   contentPrefix = "",
-  fallback = { path: "others", name: "Others" }
+  fallback = { path: "others", name: "Others" },
+  site?: FolioSiteRuntime
 ): ResolvedCategory {
   const index = buildCategoryIndex(tree);
-  const segments = getDirSegments(id, contentPrefix);
-  if (segments.length === 0) {
-    return {
-      path: fallback.path,
-      name: fallback.name,
-      level: 1,
-      parentPath: undefined,
-      children: [],
-      node: { path: fallback.path, name: fallback.name },
-    };
-  }
+  const segments = normalizeCandidateSegments(id, contentPrefix, site);
 
   let best: ResolvedCategory | undefined;
   let current = "";
   for (const seg of segments) {
     const slug = slugifySegment(seg);
+    if (!slug) continue;
     current = current ? `${current}/${slug}` : slug;
     const hit = index.get(current);
     if (hit) best = hit;
   }
   if (best) return best;
 
-  const first = slugifySegment(segments[0]);
-  return (
-    index.get(first) ?? {
-      path: first || fallback.path,
-      name: segments[0] || fallback.name,
-      level: 1,
-      parentPath: undefined,
-      children: [],
-      node: { path: first || fallback.path, name: segments[0] || fallback.name },
-    }
-  );
+  return {
+    path: fallback.path,
+    name: fallback.name,
+    level: 1,
+    parentPath: undefined,
+    children: [],
+    node: { path: fallback.path, name: fallback.name },
+    matched: false,
+  };
+}
+
+/**
+ * Returns the full ordered ancestor chain `[topLevel, ..., deepest]` for a
+ * document id, or `[]` if the document does not match any node in `tree`.
+ */
+export function resolveCategoryChainFromId(
+  tree: CategoryNode[],
+  id: string | undefined,
+  contentPrefix = "",
+  site?: FolioSiteRuntime
+): ResolvedCategory[] {
+  const resolved = resolveCategoryFromId(tree, id, contentPrefix, undefined, site);
+  if (!resolved.matched) return [];
+
+  const index = buildCategoryIndex(tree);
+  const chain: ResolvedCategory[] = [];
+  let cursor: ResolvedCategory | undefined = resolved;
+  while (cursor) {
+    chain.unshift(cursor);
+    cursor = cursor.parentPath ? index.get(cursor.parentPath) : undefined;
+  }
+  return chain;
+}
+
+/** Serializes the category tree with localized labels for the `/search` filter UI. */
+export function serializeCategoryTreeForSearch(
+  tree: CategoryNode[],
+  lang?: string,
+  parentPath?: string
+): SearchCategoryTreeItem[] {
+  return tree.map(node => {
+    const seg = slugifySegment(node.path);
+    const fullPath = parentPath ? `${parentPath}/${seg}` : seg;
+    return {
+      path: fullPath,
+      name: resolveCategoryName(node, lang),
+      children: node.children?.length
+        ? serializeCategoryTreeForSearch(node.children, lang, fullPath)
+        : [],
+    };
+  });
 }
 
 export interface BuildSidebarOptions {

@@ -19,7 +19,7 @@
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref, type FolioIconName } from "../assets/icons/index.js";
 import { folioT } from "../i18n/index.js";
-import { resolveCategoryFromId, resolveCategoryName, toTransitionName } from "../lib/categories.js";
+import { resolveCategoryChainFromId, toTransitionName } from "../lib/categories.js";
 import { isPrintableEntry, printHrefForDocId } from "../print/index.js";
 
 const route = Astro.locals.starlightRoute as {
@@ -168,17 +168,15 @@ const mcpDocHref =
 
 const aiHref = (pattern: string) => pattern.replace("{P}", encodeURIComponent(aiPrompt));
 
-let categoryName: string | undefined;
-if (folioConfig.categories && docId) {
-  const resolved = resolveCategoryFromId(
-    folioConfig.categories.tree,
-    docId,
-    folioConfig.categories.contentPrefix
-  );
-  if (resolved && resolved.path !== "others") {
-    categoryName = resolveCategoryName(resolved.node, lang);
-  }
-}
+const categoryFilterPaths =
+  folioConfig.categories && docId
+    ? resolveCategoryChainFromId(
+        folioConfig.categories.tree,
+        docId,
+        folioConfig.categories.contentPrefix,
+        folioConfig.site
+      ).map(node => node.path)
+    : [];
 
 const printLabel = folioT(Astro.locals, "folio.page.print");
 const copyMdLabel = folioT(Astro.locals, "folio.page.copyMarkdown");
@@ -191,7 +189,6 @@ const aiTabWebLabel = folioT(Astro.locals, "folio.page.aiTabWeb");
 const aiTabAgentLabel = folioT(Astro.locals, "folio.page.aiTabAgent");
 const useMcpLabel = folioT(Astro.locals, "folio.page.useMcp");
 const updatedLabel = folioT(Astro.locals, "folio.page.updated");
-const categoryFilterKey = folioT(Astro.locals, "folio.categories.title");
 
 const effectiveCopyable = isDocPage ? copyable : true;
 const copyGuardScript = `(() => {
@@ -514,11 +511,11 @@ const copyGuardScript = `(() => {
         </div>
       )}
 
-      {categoryName && (
-        <span class="sr-only" data-pagefind-filter={categoryFilterKey}>
-          {categoryName}
+      {categoryFilterPaths.map(catPath => (
+        <span class="sr-only" data-pagefind-filter="category">
+          {catPath}
         </span>
-      )}
+      ))}
     </>
   )
 }
