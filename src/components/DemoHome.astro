@@ -1,4 +1,5 @@
 ---
+import { CodeBlock } from "starlight-theme-folio/kit";
 import HeroSheets from "./art/HeroSheets.astro";
 import FeatureTheme from "./art/FeatureTheme.astro";
 import FeatureReading from "./art/FeatureReading.astro";
@@ -13,11 +14,16 @@ const { locale } = Astro.props;
 const isZh = locale === "zh";
 const prefix = isZh ? "/zh" : "";
 
+const installTabs = [
+  { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+  { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+  { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+];
+
 const copy = isZh
   ? {
-      badge: "Starlight 阅读主题",
       title: "纸与墨的长文阅读体验",
-      lead: "四档纸墨配色与跟随系统、独立阅读设置面板、按需中文字体切换、可折叠答案、独立打印导出与 20 个零框架 MDX 组件。",
+      lead: "四档纸墨配色与跟随系统、独立阅读设置面板、按需中文字体切换、可折叠答案、独立打印导出与 21 个零框架 MDX 组件。",
       primaryCta: "浏览交互示例",
       secondaryCta: "阅读文档",
       installTitle: "快速安装",
@@ -50,9 +56,8 @@ const copy = isZh
       ],
     }
   : {
-      badge: "Starlight Reading Theme",
       title: "Paper-and-ink clarity for long-form docs",
-      lead: "Four warm & charcoal accent schemes, a dedicated reader-settings panel, independent CJK/Latin font switching, collapsible answers, print export, and 20 zero-framework MDX components.",
+      lead: "Four warm & charcoal accent schemes, a dedicated reader-settings panel, independent CJK/Latin font switching, collapsible answers, print export, and 21 zero-framework MDX components.",
       primaryCta: "Explore live examples",
       secondaryCta: "Read the docs",
       installTitle: "Quick install",
@@ -89,15 +94,14 @@ const copy = isZh
 <div class="demo-home not-content">
   <section class="demo-hero">
     <div class="demo-hero-copy">
-      <p class="demo-badge">{copy.badge}</p>
       <h1 class="demo-title">{copy.title}</h1>
       <p class="demo-lead">{copy.lead}</p>
       <div class="demo-actions">
         <a class="demo-btn demo-btn-primary" href={`${prefix}/examples/`}>{copy.primaryCta}</a>
         <a class="demo-btn demo-btn-secondary" href={`${prefix}/docs/user/`}>{copy.secondaryCta}</a>
       </div>
-      <div class="demo-install" aria-label={copy.installTitle}>
-        <code>bun add starlight-theme-folio</code>
+      <div class="demo-install-wrap" aria-label={copy.installTitle}>
+        <CodeBlock compact tabs={installTabs} class="demo-install-code" />
       </div>
     </div>
     <div class="demo-hero-art">
@@ -140,30 +144,27 @@ const copy = isZh
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
-    align-items: center;
+    align-items: start;
   }
 
   @media (min-width: 56rem) {
     .demo-hero {
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
       gap: 3rem;
+      align-items: center;
     }
   }
 
-  .demo-badge {
-    display: inline-flex;
-    margin: 0 0 0.85rem;
-    padding: 0.25rem 0.7rem;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-full, 9999px);
-    background: var(--sl-color-bg-nav, var(--sl-color-bg));
-    color: var(--sl-color-text-accent);
-    font-size: 0.8125rem;
-    font-weight: 600;
+  .demo-hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+    min-width: 0;
   }
 
   .demo-title {
-    margin: 0 0 1rem;
+    margin: 0;
     font-size: clamp(2rem, 4vw, 3rem);
     line-height: 1.15;
     letter-spacing: -0.02em;
@@ -171,7 +172,7 @@ const copy = isZh
   }
 
   .demo-lead {
-    margin: 0 0 1.5rem;
+    margin: 0;
     font-size: 1.0625rem;
     line-height: 1.7;
     color: var(--sl-color-gray-2);
@@ -181,7 +182,7 @@ const copy = isZh
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
-    margin-bottom: 1.25rem;
+    margin: 0;
   }
 
   .demo-btn {
@@ -220,26 +221,16 @@ const copy = isZh
     color: var(--sl-color-text-accent);
   }
 
-  .demo-install {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.5rem 0.9rem;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-md, 8px);
-    background: var(--sl-color-bg-nav, var(--sl-color-bg));
-    font-family: var(--folio-font-mono, monospace);
-    font-size: 0.875rem;
-    color: var(--sl-color-fg);
-  }
-
-  .demo-install code {
-    background: transparent;
-    padding: 0;
+  .demo-install-wrap {
+    max-width: 100%;
+    min-width: 0;
   }
 
   .demo-hero-art {
     display: flex;
+    align-items: center;
     justify-content: center;
+    min-width: 0;
   }
 
   .demo-hero-svg {
