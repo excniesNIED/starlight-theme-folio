@@ -20,10 +20,10 @@
 
 ## 3. 站点结构
 
-- `/`：Hero + 四张 feature 插画 + 安装命令。
-- `/docs`：loader 直接读仓库 `docs/`，路由一一对应。
-- `/examples`：九个活示例页，不写长文。
-- `/changelog`：版本与破坏性变更。
+- `/`：Hero + 六张核心能力插画卡 + 多标签安装命令。
+- `/docs`：loader 直接读仓库 `docs/`，路由一一对应并参与站内检索。
+- `/examples`：交互示例与按组件族拆分的五篇 Kit 指南。
+- `/use-mcp` 与 `/changelog`：MCP 接入指南与版本变更记录。
 - `/zh/**`：中文镜像。
 
 ## 4. 与 main 的关系
@@ -46,7 +46,7 @@
 
 - 每次改动跑 `bunx astro build` 与 `bun run check:docs`。
 - 截图前逐张检查：不得出现私有文章、真题、站点 Logo。
-- 演示站页面除 `/examples` 外一律 `pagefind: false`。
+- 页脚版权、社交链接与延迟 Umami 统计统一通过 `astro.config.mjs` 的 `footer` 选项配置，不覆写 Footer 组件。
 
 ## 7. 提交
 

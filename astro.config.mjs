@@ -22,9 +22,6 @@ export default defineConfig({
         root: { label: "English", lang: "en" },
         zh: { label: "简体中文", lang: "zh-CN" },
       },
-      components: {
-        Footer: "./src/components/DemoFooter.astro",
-      },
       sidebar: [
         {
           label: "Documentation",
@@ -143,7 +140,7 @@ export default defineConfig({
             { href: "/changelog/", label: "Changelog", translations: { "zh-CN": "变更" } },
           ],
           footer: {
-            brand: { label: "Starlight Folio", href: "/" },
+            copyright: "Copyright © 2026 Churnie HXCN All rights reserved.",
             links: [
               {
                 href: "/docs/user/",
@@ -170,9 +167,44 @@ export default defineConfig({
                 icon: "list",
               },
             ],
-            relatedPosts: true,
+            socials: [
+              {
+                href: "https://github.com/excniesNIED/starlight-theme-folio",
+                label: "GitHub",
+                icon: "github",
+                external: true,
+              },
+              {
+                href: "https://qm.qq.com/cgi-bin/qm/qr?k=L_5nTaWr9hCupgFlntG9dJvVOYryFvv_&jump_from=webapi&authKey=dMK7Hy64j/qHufvU/SiTkzq1BCI2rAFXvNqNV57WFiQ/9nQUF5OP/ZSNQlSQuura",
+                label: "QQ",
+                icon: "qq",
+                external: true,
+              },
+              {
+                href: "https://space.bilibili.com/3494377156511978",
+                label: "Bilibili",
+                icon: "bilibili",
+                external: true,
+              },
+              {
+                href: "mailto:hxcn@cnies.org",
+                label: "Email",
+                translations: { "zh-CN": "邮箱" },
+                icon: "mail",
+                external: false,
+              },
+            ],
+            relatedPosts: { limit: 6 },
             rss: true,
             sitemap: true,
+            analytics: {
+              websiteId: "fc1878a2-6a44-411b-ba46-0dcafa7e58d8",
+              shareUrl: "https://analytics.hxcn.dev/share/KrsPyYvePwFgkGok",
+              scripts: [
+                "https://analytics.hxcn.dev/recorder.js",
+                "https://analytics.hxcn.dev/script.js",
+              ],
+            },
           },
           seo: {
             homeTitle: "Starlight Folio — Paper-and-Ink Reading Theme for Starlight",

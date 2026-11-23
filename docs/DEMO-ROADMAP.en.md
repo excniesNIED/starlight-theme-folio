@@ -20,10 +20,10 @@ English | [中文](DEMO-ROADMAP.md)
 
 ## 3. Site structure
 
-- `/`: hero, four feature illustrations, install command.
-- `/docs`: a loader reads the repository `docs/` one to one.
-- `/examples`: nine live example pages, no long prose.
-- `/changelog`: versions and breaking changes.
+- `/`: hero, six core capability cards with illustrations, and tabbed install command.
+- `/docs`: a loader reads the repository `docs/` one to one and indexes them for search.
+- `/examples`: live interactive showcases plus five categorized Kit component guides.
+- `/use-mcp` and `/changelog`: visitor MCP guide and release changelog.
 - `/zh/**`: Chinese mirror.
 
 ## 4. Relationship with main
@@ -46,7 +46,7 @@ English | [中文](DEMO-ROADMAP.md)
 
 - Run `bunx astro build` and `bun run check:docs` for every change.
 - Check every screenshot: no private articles, exam papers, or site logos.
-- Every demo page except `/examples` sets `pagefind: false`.
+- Footer copyright, social links, and deferred Umami analytics are configured purely via `footer` in `astro.config.mjs` without overriding the theme Footer component.
 
 ## 7. Commits
 
