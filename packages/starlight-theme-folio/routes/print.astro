@@ -1,14 +1,16 @@
 ---
 import { type CollectionEntry, getCollection, render } from "astro:content";
 import folioConfig from "virtual:starlight-theme-folio/config";
+import "../styles/fonts.css";
 import "virtual:starlight-theme-folio/fonts.css";
 import "../styles/print.css";
-import "../styles/fonts.css";
 import "../styles/kit-base.css";
 import katexCssUrl from "katex/dist/katex.min.css?url";
 import kitCssUrl from "../styles/kit.css?url";
+import mapleRegularUrl from "../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL-Regular.ttf.woff2?url";
 import { iconHref } from "../assets/icons/index.js";
 import { getFolioLabels } from "../i18n/index.js";
+import { buildFontRuntimeManifest } from "../lib/fonts.js";
 import { isZhLang, normalizeBaseUrl, resolveLocaleFromDocId } from "../lib/locale.js";
 import { needsKatexStylesheet } from "../lib/needs-katex.js";
 import {
@@ -75,6 +77,14 @@ const pageTitle = `${labels["folio.print.title"]} · ${title}`;
 const showAnswersControls = Boolean(folioConfig.answers);
 const defaultCjk = folioConfig.fonts.default.cjk;
 const defaultLatin = folioConfig.fonts.default.latin;
+const validCjkIds = folioConfig.fonts.cjk.map(f => f.id);
+const validLatinIds = folioConfig.fonts.latin.map(f => f.id);
+const fontStylesheets = Object.fromEntries(
+  [...folioConfig.fonts.cjk, ...folioConfig.fonts.latin]
+    .filter(f => Boolean(f.stylesheet))
+    .map(f => [f.id, f.stylesheet as string])
+);
+const fontManifestJson = JSON.stringify(buildFontRuntimeManifest(folioConfig.fonts));
 
 const ui = isZh
   ? {
@@ -102,6 +112,22 @@ const bootstrapScript = `(function () {
   var d = document.documentElement;
   var defaultCjk = ${JSON.stringify(defaultCjk)};
   var defaultLatin = ${JSON.stringify(defaultLatin)};
+  var validCjk = ${JSON.stringify(validCjkIds)};
+  var validLatin = ${JSON.stringify(validLatinIds)};
+  var fontCssMap = ${JSON.stringify(fontStylesheets)};
+  function injectFontCss(id) {
+    var href = fontCssMap[id];
+    if (!href || document.head.querySelector('link[data-folio-font-css="' + id + '"]')) return;
+    var link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    link.crossOrigin = "anonymous";
+    link.media = "print";
+    link.dataset.folioFontCss = id;
+    link.onload = function () { link.media = "all"; link.dataset.folioFontLoaded = "1"; };
+    link.onerror = function () { link.dataset.folioFontLoaded = "0"; };
+    document.head.appendChild(link);
+  }
   function resolveTheme(raw) {
     if (raw === "gray" || raw === "green" || raw === "cream" || raw === "dark") return raw;
     if (raw === "light") return "cream";
@@ -121,10 +147,16 @@ const bootstrapScript = `(function () {
       latin = localStorage.getItem("folio-font-latin");
     } catch (e) {}
     var resolved = resolveTheme(t);
+    var activeCjk = cjk && validCjk.indexOf(cjk) !== -1 ? cjk : defaultCjk;
+    var activeLatin = latin && validLatin.indexOf(latin) !== -1 ? latin : defaultLatin;
     d.setAttribute("data-theme", resolved);
     d.setAttribute("data-mode", resolved === "dark" ? "dark" : "light");
-    d.setAttribute("data-folio-font-cjk", cjk || defaultCjk);
-    d.setAttribute("data-folio-font-latin", latin || defaultLatin);
+    d.setAttribute("data-folio-valid-cjk", validCjk.join(","));
+    d.setAttribute("data-folio-valid-latin", validLatin.join(","));
+    d.setAttribute("data-folio-font-cjk", activeCjk);
+    d.setAttribute("data-folio-font-latin", activeLatin);
+    injectFontCss(activeCjk);
+    injectFontCss(activeLatin);
   }
   sync();
   window.addEventListener("storage", function (e) {
@@ -150,6 +182,7 @@ const bootstrapScript = `(function () {
     {description && <meta name="description" content={description} />}
     <meta name="robots" content="noindex, nofollow" />
     <link rel="canonical" href={canonicalHref} />
+    <link rel="preload" as="font" type="font/woff2" href={mapleRegularUrl} crossorigin="" />
     {printNeedsKit && <link rel="stylesheet" href={kitCssUrl} />}
     {printNeedsKatex && <link rel="stylesheet" href={katexCssUrl} />}
   </head>
@@ -157,6 +190,7 @@ const bootstrapScript = `(function () {
     <div
       id="print-root"
       class="print-page"
+      data-font-manifest={fontManifestJson}
       data-font-presets={FONT_PRESETS.join(",")}
       data-gap-presets={GAP_PRESETS.join(",")}
       data-answers-enabled={showAnswersControls ? "1" : "0"}
@@ -2207,4 +2241,28 @@ const bootstrapScript = `(function () {
       });
     }
   })();
+</script>
+
+<script>
+  import { ensureActiveFontsLoaded } from "../lib/font-loader.js";
+  import type { FontRuntimeManifest } from "../lib/fonts.js";
+
+  function syncPrintFonts(): void {
+    const root = document.getElementById("print-root");
+    const raw = root?.dataset.fontManifest;
+    if (!raw) return;
+    try {
+      const manifest = JSON.parse(raw) as FontRuntimeManifest;
+      ensureActiveFontsLoaded(manifest);
+    } catch {
+      // Ignore invalid font manifest payload.
+    }
+  }
+
+  syncPrintFonts();
+  window.addEventListener("storage", e => {
+    if (e.key === null || e.key === "folio-font-cjk" || e.key === "folio-font-latin") {
+      syncPrintFonts();
+    }
+  });
 </script>

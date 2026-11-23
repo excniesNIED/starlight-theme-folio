@@ -5,7 +5,8 @@
    ============================================================ */
 
 /* 裸 <kbd>（.md 内联 HTML 按键） */
-.sl-markdown-content :not(pre) > kbd:not(.kit-kbd-key) {
+.sl-markdown-content :not(pre) > kbd:not(.kit-kbd-key),
+.print-doc-body :not(pre) > kbd:not(.kit-kbd-key) {
   display: inline-flex;
   align-items: center;
   justify-content: center;

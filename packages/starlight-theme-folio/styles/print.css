@@ -46,13 +46,37 @@
   --sl-color-hairline-light: #d9d9d9;
   --sl-shadow-sm: 0 1px 2px hsla(0, 0%, 4%, 0.08);
 
-  /* Self-contained monospace stack and fallback body stack */
-  --sl-font:
-    var(--folio-font-latin, "Maple Mono"), var(--folio-font-cjk, "PingFang SC"), -apple-system,
-    BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans GB", "Microsoft YaHei",
-    "Noto Sans CJK SC", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  --sl-font-mono:
-    "Maple Mono Normal NL", "Maple Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Dedicated print typography roles derived from the single Folio font config.
+   * Deliberately separate from screen Kit tokens so prose, headings, UI controls,
+   * Kit components, and code blocks remain visually consistent in preview & PDF. */
+  --folio-print-font-body:
+    var(--folio-font-latin, "Folio Latin Serif"),
+    var(--folio-font-cjk, "Songti SC", "SimSun", "Noto Serif CJK SC", serif), "Apple Color Emoji",
+    "Segoe UI Emoji", "Noto Color Emoji";
+  --folio-print-font-heading: var(--folio-print-font-body);
+  --folio-print-font-ui:
+    "Folio Latin Sans", var(--folio-font-cjk, "PingFang SC", "Microsoft YaHei", sans-serif),
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --folio-print-font-mono: var(
+    --folio-font-mono,
+    "Folio Maple Mono",
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace
+  );
+
+  /* Bridge Starlight, Expressive Code, and Kit tokens cleanly into the print shell */
+  --sl-font: var(--folio-print-font-body);
+  --sl-font-system: var(--folio-print-font-ui);
+  --sl-font-mono: var(--folio-print-font-mono);
+  --sl-font-system-mono: var(--folio-print-font-mono);
+  --__sl-font: var(--folio-print-font-body);
+  --__sl-font-mono: var(--folio-print-font-mono);
+  --sl-text-code: 0.88em;
+  --ec-codeFontFml: var(--folio-print-font-mono);
+  --ec-uiFontFml: var(--folio-print-font-ui);
 
   /* Radius and motion scale */
   --folio-radius-xs: 4px;
@@ -88,7 +112,7 @@
   --accent-foreground: #ffffff;
 }
 
-/* Lock paper surface tokens to neutral white/black regardless of preview chrome theme */
+/* Lock paper surface & Kit typography tokens regardless of preview chrome theme */
 .print-sheet {
   --border: #d9d9d9;
   --foreground: #1a1a1a;
@@ -99,18 +123,39 @@
   --accent-foreground: #ffffff;
   --pp-muted-fg: #5f5f5f;
   --pp-fg: #1a1a1a;
+  --folio-kit-font-sans: var(--folio-print-font-body);
+  --folio-kit-font-mono: var(--folio-print-font-mono);
+  font-family: var(--folio-print-font-body);
 }
 
 body:has(#print-root) {
   margin: 0;
   background: var(--pp-bg);
   color: var(--pp-fg);
-  font-family: var(--sl-font);
+  font-family: var(--folio-print-font-body);
+}
+
+/* Uniform UI typography across topbar, settings drawer, links, and form controls */
+#print-root .print-topbar,
+#print-root .print-settings-drawer,
+#print-root .print-settings-panel,
+#print-root button,
+#print-root input,
+#print-root select,
+#print-root textarea,
+#print-root .print-btn {
+  font-family: var(--folio-print-font-ui);
 }
 
 .print-doc-title,
-.print-appendix-title {
-  font-family: var(--sl-font);
+.print-appendix-title,
+.print-doc-body h1,
+.print-doc-body h2,
+.print-doc-body h3,
+.print-doc-body h4,
+.print-doc-body h5,
+.print-doc-body h6 {
+  font-family: var(--folio-print-font-heading);
 }
 
 .print-settings-title {
@@ -209,7 +254,7 @@ body:has(#print-root) {
 }
 
 .print-doc-body :not(pre) > code {
-  font-family: var(--sl-font-mono);
+  font-family: var(--folio-print-font-mono);
   font-size: 0.88em;
   background: var(--muted);
   border-radius: 0.25rem;
@@ -218,9 +263,11 @@ body:has(#print-root) {
 
 .print-doc-body pre,
 .print-doc-body code,
+.print-doc-body kbd,
+.print-doc-body samp,
 .print-doc-body .folio-code-code,
 .print-doc-body .folio-code-line {
-  font-family: var(--sl-font-mono) !important;
+  font-family: var(--folio-print-font-mono) !important;
 }
 
 .print-doc-body pre {
