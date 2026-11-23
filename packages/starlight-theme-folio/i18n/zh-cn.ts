@@ -150,4 +150,10 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.kit.encryptedShow": "显示密码",
   "folio.kit.encryptedHide": "隐藏密码",
   "folio.kit.encryptedError": "密码错误，请重试。",
+
+  // Image zoom lightbox
+  "folio.zoom.label": "图片预览",
+  "folio.zoom.close": "关闭图片预览",
+  "folio.zoom.open": "放大查看图片",
+  "folio.zoom.error": "图片加载失败，无法预览。",
 };

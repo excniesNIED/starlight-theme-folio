@@ -199,29 +199,174 @@
   object-fit: contain;
 }
 
-dialog.folio-zoom-dialog {
-  max-width: min(94vw, 1400px);
-  max-height: 92vh;
-  margin: auto;
-  padding: 0;
-  border: 1px solid var(--sl-color-gray-5);
-  border-radius: var(--folio-radius-lg);
-  background: var(--sl-color-bg);
+.sl-markdown-content img[data-folio-zoom]:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 3px;
+  border-radius: var(--folio-radius-xs, 4px);
+}
+
+html.folio-zoom-open {
   overflow: hidden;
-  box-shadow: var(--sl-shadow-lg);
+}
+
+dialog.folio-zoom-dialog {
+  display: none;
+}
+
+dialog.folio-zoom-dialog[open] {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  inline-size: 100vw;
+  block-size: 100dvh;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 dialog.folio-zoom-dialog::backdrop {
-  background: var(--sl-color-backdrop-overlay);
+  background: color-mix(in srgb, #0e1013 78%, transparent);
+  backdrop-filter: blur(4px);
 }
 
-dialog.folio-zoom-dialog img {
+.folio-zoom-close {
+  position: fixed;
+  inset-block-start: clamp(0.75rem, 2vw, 1.25rem);
+  inset-inline-end: clamp(0.75rem, 2vw, 1.25rem);
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, #ffffff 24%, transparent);
+  border-radius: var(--folio-radius-control, 8px);
+  background: color-mix(in srgb, #14161a 78%, transparent);
+  color: #f4f5f6;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.folio-zoom-close:hover,
+.folio-zoom-close:focus-visible {
+  background: color-mix(in srgb, #14161a 96%, transparent);
+  border-color: color-mix(in srgb, #ffffff 48%, transparent);
+}
+
+.folio-zoom-close:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.folio-zoom-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  max-inline-size: min(92vw, 1360px);
+  max-block-size: calc(100dvh - 5rem);
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.folio-zoom-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-inline-size: 100%;
+  max-block-size: calc(100dvh - 7.5rem);
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.folio-zoom-img {
   display: block;
-  max-width: min(94vw, 1400px);
-  max-height: 92vh;
-  width: auto;
-  height: auto;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: min(92vw, 1360px);
+  max-block-size: calc(100dvh - 7.5rem);
+  object-fit: contain;
+  border-radius: var(--folio-radius-md, 8px);
+  background: var(--sl-color-bg);
+  box-shadow: var(--sl-shadow-lg);
   cursor: zoom-out;
+}
+
+.folio-zoom-img[hidden] {
+  display: none;
+}
+
+/* Vector SVGs without explicit px intrinsic sizing get a clean constrained stage box */
+.folio-zoom-img[data-folio-zoom-svg="1"] {
+  inline-size: min(86vw, 960px);
+  block-size: auto;
+  aspect-ratio: var(--folio-zoom-ar, 16 / 10);
+  max-block-size: calc(100dvh - 7.5rem);
+  padding: 0.75rem;
+  box-sizing: border-box;
+}
+
+.folio-zoom-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-inline-size: min(18rem, 84vw);
+  max-inline-size: min(28rem, 88vw);
+  padding: 1.75rem 2rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: var(--folio-radius-lg, 12px);
+  background: var(--sl-color-bg);
+  color: var(--sl-color-fg);
+  text-align: center;
+  box-shadow: var(--sl-shadow-lg);
+}
+
+.folio-zoom-error[hidden] {
+  display: none;
+}
+
+.folio-zoom-error-icon {
+  color: var(--sl-color-orange);
+}
+
+.folio-zoom-error-text {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.folio-zoom-error-alt {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--sl-color-gray-3);
+  overflow-wrap: anywhere;
+}
+
+.folio-zoom-caption {
+  margin: 0;
+  max-inline-size: min(64ch, 90vw);
+  color: #e6e8eb;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.folio-zoom-caption[hidden] {
+  display: none;
 }
 
 /* Figure math foreignObject helper */

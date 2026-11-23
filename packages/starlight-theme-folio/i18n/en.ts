@@ -149,6 +149,12 @@ export const en = {
   "folio.kit.encryptedShow": "Show password",
   "folio.kit.encryptedHide": "Hide password",
   "folio.kit.encryptedError": "Incorrect password. Please try again.",
+
+  // Image zoom lightbox
+  "folio.zoom.label": "Image preview",
+  "folio.zoom.close": "Close image preview",
+  "folio.zoom.open": "Zoom image",
+  "folio.zoom.error": "Image failed to load.",
 } as const;
 
 export type FolioTranslationKey = keyof typeof en;
