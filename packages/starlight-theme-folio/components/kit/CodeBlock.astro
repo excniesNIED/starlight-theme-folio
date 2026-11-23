@@ -1,25 +1,52 @@
 ---
-// CodeBlock — 带框架代码块（移植 Starlight Folio codeBlock builder 为 MDX 组件）：
-// 文件名/语言头 + 幽灵复制按钮 + 多文件 Snippet（tab 切换，复制激活面板）。
-// 复制/切 tab 由本组件 <script> 委托接线（data-folio-copy / data-folio-code-tab）。
-import Icon from "./Icon.astro";
+/**
+ * CodeBlock — framed code block & multi-tab snippet component.
+ *
+ * Structural whitespace guarantee:
+ *   `<pre><code>...</code></pre>` markup is assembled as a single HTML string
+ *   via `renderPreHtml()` and emitted through `<Fragment set:html={...} />`,
+ *   so Astro / Prettier formatting can NEVER inject leading/trailing newlines
+ *   or indentation inside `<pre>`.
+ *
+ * Copy fidelity:
+ *   Normalized raw source (exact line breaks preserved, no template whitespace)
+ *   is stored in `data-folio-copy-text` on each `<pre>` panel so copying
+ *   single-line and multi-line blocks always matches the displayed code verbatim.
+ *
+ * Supports `compact` variant for Hero / inline install areas with identical
+ * tab-switching and copy logic.
+ */
+import folioConfig from "virtual:starlight-theme-folio/config";
+import { isZhLang, resolveLocaleFromAstro } from "../../lib/locale.js";
 import { Icon as KitIcon } from "../../lib/kit/icons";
+import Icon from "./Icon.astro";
 
 interface Props {
-  /** 代码内容（tabs 模式下可省略） */
+  /** Code text (omitted when using `tabs`). */
   code?: string;
-  /** 语言；shell 类可加 -root 后缀（如 bash-root：root 徽标 + # 提示符） */
+  /** Language identifier; append `-root` for root shell prompt (e.g. `bash-root`). */
   lang?: string;
-  /** 文件名（显示在头部；不传则显示语言标签） */
+  /** Optional filename shown in the header instead of the language label. */
   filename?: string;
-  /** 多文件 snippet：传入后忽略 code/filename，按 tab 渲染 */
+  /** Multi-tab snippet mode (overrides `code` and `filename`). */
   tabs?: { label: string; code: string; lang?: string }[];
-  /** 行号：缺省自动（非 shell 且多行开启）；显式 false 强制关闭 */
+  /** Line numbers: automatic for multi-line non-shell blocks; `false` forces off. */
   lineNumbers?: boolean;
+  /** Compact inline-width variant suited for Hero / install command bars. */
+  compact?: boolean;
+  class?: string;
 }
-const { code = "", lang, filename, tabs, lineNumbers } = Astro.props;
 
-/** 语言 → seti 文件图标（Icon 组件键名） */
+const {
+  code = "",
+  lang,
+  filename,
+  tabs,
+  lineNumbers,
+  compact = false,
+  class: className,
+} = Astro.props;
+
 const LANG_SETI: Record<string, string> = {
   ts: "seti:typescript",
   tsx: "seti:react",
@@ -61,45 +88,11 @@ const LANG_SETI: Record<string, string> = {
 
 const SHELL_LANGS = new Set(["sh", "bash", "zsh", "fish", "nu", "console", "shell-session"]);
 
-const escapeHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-/** 代码 → 逐行 span（供行号计数与 shell 提示符装饰；空行占位保高度） */
-const toLines = (raw: string): string =>
-  raw
-    .replace(/\n$/, "")
-    .split("\n")
-    .map(line => `<span class="folio-code-line">${escapeHtml(line) || " "}</span>`)
-    .join("");
-
-type CodeBlockSpec = { code: string; lang?: string };
-
-/** 单块与 tabs 统一为 spec 数组，派生 shell/root/行号 */
-const specs: (CodeBlockSpec & {
-  isShell: boolean;
-  isRoot: boolean;
-  baseLang: string;
-  showLines: boolean;
-})[] = (
-  tabs && tabs.length > 0
-    ? tabs.map(tb => ({ code: tb.code, lang: tb.lang ?? lang }))
-    : [{ code, lang }]
-).map(spec => {
-  const rawLang = (spec.lang ?? "").toLowerCase();
-  const isRoot = rawLang.endsWith("-root");
-  const baseLang = rawLang.replace(/-root$/, "");
-  const isShell = SHELL_LANGS.has(baseLang);
-  const lineTotal = spec.code.replace(/\n$/, "").split("\n").length;
-  const showLines = lineNumbers ?? (!isShell && lineTotal > 1);
-  return { ...spec, isShell, isRoot, baseLang, showLines };
-});
-
-const headIcon = (spec: (typeof specs)[number]): string =>
-  spec.lang ? (LANG_SETI[spec.baseLang] ?? "seti:default") : "seti:default";
 const LANG_LABELS: Record<string, string> = {
   ts: "TypeScript",
   tsx: "TypeScript JSX",
   js: "JavaScript",
+  jsx: "JavaScript JSX",
   py: "Python",
   bash: "Bash",
   sh: "Shell",
@@ -111,30 +104,103 @@ const LANG_LABELS: Record<string, string> = {
   cpp: "C++",
   c: "C",
 };
-const isZh = (Astro.currentLocale ?? "").toLowerCase().startsWith("zh");
+
+const escapeHtml = (s: string): string =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const escapeAttr = (s: string): string =>
+  escapeHtml(s).replace(/"/g, "&quot;").replace(/\n/g, "&#10;");
+
+/** Normalizes CRLF to LF and trims a single trailing newline for clean rendering & copying. */
+const normalizeCode = (raw: string): string => raw.replace(/\r\n?/g, "\n").replace(/\n$/, "");
+
+const toLinesHtml = (normalized: string): string =>
+  normalized
+    .split("\n")
+    .map(line =>
+      line.length > 0
+        ? `<span class="folio-code-line">${escapeHtml(line)}</span>`
+        : `<span class="folio-code-line folio-code-line--empty"></span>`
+    )
+    .join("");
+
+interface ResolvedSpec {
+  code: string;
+  lang?: string;
+  isShell: boolean;
+  isRoot: boolean;
+  baseLang: string;
+  showLines: boolean;
+}
+
+const isTabbed = Boolean(tabs && tabs.length > 0);
+const specs: ResolvedSpec[] = (
+  isTabbed ? tabs!.map(tb => ({ code: tb.code, lang: tb.lang ?? lang })) : [{ code, lang }]
+).map(spec => {
+  const normalized = normalizeCode(spec.code);
+  const rawLang = (spec.lang ?? "").toLowerCase();
+  const isRoot = rawLang.endsWith("-root");
+  const baseLang = rawLang.replace(/-root$/, "");
+  const isShell = SHELL_LANGS.has(baseLang);
+  const lineTotal = normalized.split("\n").length;
+  const showLines = compact ? false : (lineNumbers ?? (!isShell && lineTotal > 1));
+  return { code: normalized, lang: spec.lang, isShell, isRoot, baseLang, showLines };
+});
+
+function renderPreHtml(spec: ResolvedSpec, index: number, tabbed: boolean): string {
+  const preClasses = tabbed ? "folio-code-pre folio-code-panel" : "folio-code-pre";
+  const attrs = [
+    `class="${preClasses}"`,
+    tabbed
+      ? `data-folio-code-panel="" data-value="${index}" data-active="${index === 0 ? "true" : "false"}"`
+      : `data-folio-code-pre=""`,
+    `data-folio-copy-text="${escapeAttr(spec.code)}"`,
+  ];
+  if (spec.isShell) {
+    attrs.push(`data-folio-shell="${spec.isRoot ? "root" : "user"}"`);
+  }
+  const codeClass = spec.lang
+    ? `folio-code-code language-${escapeAttr(spec.baseLang)}`
+    : "folio-code-code";
+  return `<pre ${attrs.join(" ")}><code class="${codeClass}">${toLinesHtml(spec.code)}</code></pre>`;
+}
+
+const headIcon = (spec: ResolvedSpec): string =>
+  spec.lang ? (LANG_SETI[spec.baseLang] ?? "seti:default") : "seti:default";
+
+const localeCtx = resolveLocaleFromAstro(
+  Astro.locals,
+  Astro.url,
+  folioConfig.site,
+  import.meta.env.BASE_URL
+);
+const isZh = isZhLang(localeCtx.lang);
 const lineNumbersLabel = isZh ? "行号显示/隐藏" : "Toggle line numbers";
 const copyLabel = isZh ? "复制代码" : "Copy code";
+const anyLineNumbers = specs.some(s => s.showLines);
 ---
 
-{
-  tabs && tabs.length > 0 ? (
-    <figure
-      class:list={[
-        "folio-code",
-        "not-content",
-        "folio-code-tabbed",
-        { "folio-code-linenumbers": specs.some(s => s.showLines) },
-      ]}
-      data-folio-code=""
-    >
-      <figcaption class="folio-code-header">
+<figure
+  class:list={[
+    "folio-code",
+    "not-content",
+    isTabbed && "folio-code-tabbed",
+    compact && "folio-code--compact",
+    anyLineNumbers && "folio-code-linenumbers",
+    className,
+  ]}
+  data-folio-code=""
+>
+  <figcaption class="folio-code-header">
+    {
+      isTabbed ? (
         <div
           class="folio-code-tabs"
           role="tablist"
           data-sliding-tabs
           data-glider-active='[data-active="true"]'
         >
-          {tabs.map((tab, i) => (
+          {tabs!.map((tab, i) => (
             <button
               class="folio-code-tab"
               role="tab"
@@ -148,91 +214,56 @@ const copyLabel = isZh ? "复制代码" : "Copy code";
             </button>
           ))}
         </div>
-        {specs.some(spec => spec.showLines) && (
-          <button
-            class="folio-code-toolbtn"
-            type="button"
-            data-folio-code-ln=""
-            title={lineNumbersLabel}
-            aria-label={lineNumbersLabel}
-          >
-            <Fragment set:html={KitIcon.listOrdered({ class: "folio-code-toolbtn-icon" })} />
-          </button>
-        )}
-        <button class="folio-code-toolbtn" type="button" data-folio-copy="" aria-label={copyLabel}>
-          <Fragment set:html={KitIcon.copy({ class: "folio-code-toolbtn-icon" })} />
-        </button>
-      </figcaption>
-      {specs.map((spec, i) => (
-        <pre
-          class="folio-code-pre folio-code-panel"
-          data-folio-code-panel=""
-          data-value={String(i)}
-          data-active={i === 0 ? "true" : "false"}
-          data-folio-shell={spec.isShell ? (spec.isRoot ? "root" : "user") : undefined}
-        >
-          <code
-            class={`folio-code-code${spec.lang ? ` language-${spec.baseLang}` : ""}`}
-            set:html={toLines(spec.code)}
+      ) : filename ? (
+        <span class="folio-code-filename">
+          <Icon
+            name={specs[0].lang ? headIcon(specs[0]) : "seti:default"}
+            class="folio-code-filename-icon"
           />
-        </pre>
-      ))}
-    </figure>
-  ) : (
-    <figure
-      class:list={["folio-code", "not-content", { "folio-code-linenumbers": specs[0].showLines }]}
-      data-folio-code=""
-    >
-      <figcaption class="folio-code-header">
-        {filename ? (
-          <span class="folio-code-filename">
-            <Icon
-              name={specs[0].lang ? headIcon(specs[0]) : "seti:default"}
-              class="folio-code-filename-icon"
-            />
-            {filename}
-          </span>
-        ) : (
-          <span class="folio-code-lang">
-            <Icon name={headIcon(specs[0])} class="folio-code-filename-icon" />
-            {specs[0].lang
-              ? (LANG_LABELS[specs[0].baseLang] ?? specs[0].baseLang.toUpperCase())
-              : "Code"}
-            {specs[0].isShell && specs[0].isRoot && <span class="folio-code-root-badge">root</span>}
-          </span>
-        )}
-        {specs[0].showLines && (
-          <button
-            class="folio-code-toolbtn"
-            type="button"
-            data-folio-code-ln=""
-            title={lineNumbersLabel}
-            aria-label={lineNumbersLabel}
-          >
-            <Fragment set:html={KitIcon.listOrdered({ class: "folio-code-toolbtn-icon" })} />
-          </button>
-        )}
-        <button class="folio-code-toolbtn" type="button" data-folio-copy="" aria-label={copyLabel}>
-          <Fragment set:html={KitIcon.copy({ class: "folio-code-toolbtn-icon" })} />
+          {filename}
+        </span>
+      ) : (
+        <span class="folio-code-lang">
+          <Icon name={headIcon(specs[0])} class="folio-code-filename-icon" />
+          {specs[0].lang
+            ? (LANG_LABELS[specs[0].baseLang] ?? specs[0].baseLang.toUpperCase())
+            : "Code"}
+          {specs[0].isShell && specs[0].isRoot && <span class="folio-code-root-badge">root</span>}
+        </span>
+      )
+    }
+    {
+      anyLineNumbers && (
+        <button
+          class="folio-code-toolbtn"
+          type="button"
+          data-folio-code-ln=""
+          title={lineNumbersLabel}
+          aria-label={lineNumbersLabel}
+        >
+          <Fragment set:html={KitIcon.listOrdered({ class: "folio-code-toolbtn-icon" })} />
         </button>
-      </figcaption>
-      <pre
-        class="folio-code-pre"
-        data-folio-code-pre=""
-        data-folio-shell={specs[0].isShell ? (specs[0].isRoot ? "root" : "user") : undefined}
-      >
-        <code
-          class={`folio-code-code${specs[0].lang ? ` language-${specs[0].baseLang}` : ""}`}
-          set:html={toLines(specs[0].code)}
-        />
-      </pre>
-    </figure>
-  )
-}
+      )
+    }
+    <button
+      class="folio-code-toolbtn"
+      type="button"
+      data-folio-copy=""
+      title={copyLabel}
+      aria-label={copyLabel}
+    >
+      <span class="folio-code-icon-copy" aria-hidden="true">
+        <Fragment set:html={KitIcon.copy({ class: "folio-code-toolbtn-icon" })} />
+      </span>
+      <span class="folio-code-icon-check" aria-hidden="true">
+        <Fragment set:html={KitIcon.check({ class: "folio-code-toolbtn-icon" })} />
+      </span>
+    </button>
+  </figcaption>
+  {specs.map((spec, i) => <Fragment set:html={renderPreHtml(spec, i, isTabbed)} />)}
+</figure>
 
 <script>
-  import { Icon as KitIcon } from "../../lib/kit/icons";
-  // 复制：clipboard API 优先，被拒时 textarea + execCommand 降级（与 mermaid.ts copyText 同构）
   async function copyText(text: string): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(text);
@@ -254,17 +285,29 @@ const copyLabel = isZh ? "复制代码" : "Copy code";
     }
   }
 
-  // 复制：单代码块复制整体；多 tab 复制当前激活面板
-  function flashCopy(btn: HTMLElement) {
-    const prev = btn.innerHTML;
-    btn.innerHTML = KitIcon.check({ class: "folio-code-toolbtn-icon" });
+  const copyTimers = new WeakMap<HTMLElement, number>();
+  function flashCopy(btn: HTMLElement): void {
+    const prevTimer = copyTimers.get(btn);
+    if (prevTimer) window.clearTimeout(prevTimer);
     btn.classList.add("is-copied");
-    setTimeout(() => {
-      btn.innerHTML = prev;
+    const timer = window.setTimeout(() => {
       btn.classList.remove("is-copied");
+      copyTimers.delete(btn);
     }, 1200);
+    copyTimers.set(btn, timer);
   }
-  function setupCodeBlocks() {
+
+  function extractCopyText(pre: HTMLElement): string {
+    const raw = pre.getAttribute("data-folio-copy-text");
+    if (raw !== null) return raw;
+    const lines = pre.querySelectorAll<HTMLElement>(".folio-code-line");
+    if (lines.length > 0) {
+      return Array.from(lines, el => el.textContent ?? "").join("\n");
+    }
+    return pre.textContent ?? "";
+  }
+
+  function setupCodeBlocks(): void {
     document
       .querySelectorAll<HTMLElement>("[data-folio-code]:not([data-code-init])")
       .forEach(fig => {
@@ -296,7 +339,7 @@ const copyLabel = isZh ? "复制代码" : "Copy code";
               fig.querySelector<HTMLElement>("[data-folio-code-pre]") ??
               fig.querySelector<HTMLElement>('[data-folio-code-panel][data-active="true"]');
             if (pre) {
-              void copyText(pre.textContent ?? "").then(ok => {
+              void copyText(extractCopyText(pre)).then(ok => {
                 if (ok) flashCopy(copy);
               });
             }
@@ -304,6 +347,7 @@ const copyLabel = isZh ? "复制代码" : "Copy code";
         });
       });
   }
+
   setupCodeBlocks();
   document.addEventListener("astro:page-load", setupCodeBlocks);
 </script>

@@ -1628,8 +1628,65 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
 }
 
 /* 逐行块（行号计数与提示符装饰的载体） */
+.folio-code-code {
+  display: block;
+}
+
 .folio-code-code .folio-code-line {
   display: block;
+}
+
+.folio-code-code .folio-code-line--empty {
+  min-block-size: 1.7em;
+}
+
+.folio-code-icon-copy,
+.folio-code-icon-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.folio-code-icon-check {
+  display: none;
+}
+
+.folio-code-toolbtn.is-copied .folio-code-icon-copy {
+  display: none;
+}
+
+.folio-code-toolbtn.is-copied .folio-code-icon-check {
+  display: inline-flex;
+}
+
+/* Compact inline-width variant for Hero / install bars */
+.folio-code--compact {
+  display: inline-block;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: 0 !important;
+  text-align: start;
+}
+
+.folio-code--compact .folio-code-header {
+  min-block-size: 2.125rem;
+  padding-inline: 0.5rem;
+  gap: 0.5rem;
+}
+
+.folio-code--compact .folio-code-tab {
+  padding: 0 0.6rem !important;
+  font-size: 0.78rem;
+}
+
+.folio-code--compact .folio-code-pre {
+  padding: 0.6rem 0.9rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.folio-code--compact .folio-code-code .folio-code-line--empty {
+  min-block-size: 1.5em;
 }
 
 /* 行号：计数器 + 右缘列；装饰不参与选择/复制 */
@@ -1649,19 +1706,19 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   user-select: none;
 }
 
-/* shell 提示符：$ / bash-root 的 #；装饰不进剪贴板 */
-.folio-code-pre[data-folio-shell] .folio-code-line:not(:empty)::before {
+/* shell 提示符：$ / bash-root 的 #；空行不输出提示符；装饰不进剪贴板 */
+.folio-code-pre[data-folio-shell] .folio-code-line:not(.folio-code-line--empty)::before {
   margin-inline-end: 0.75ch;
   font-weight: 700;
   color: var(--sl-color-text-accent);
   user-select: none;
 }
 
-.folio-code-pre[data-folio-shell="user"] .folio-code-line:not(:empty)::before {
+.folio-code-pre[data-folio-shell="user"] .folio-code-line:not(.folio-code-line--empty)::before {
   content: "$";
 }
 
-.folio-code-pre[data-folio-shell="root"] .folio-code-line:not(:empty)::before {
+.folio-code-pre[data-folio-shell="root"] .folio-code-line:not(.folio-code-line--empty)::before {
   content: "#";
   color: var(--sl-color-red);
 }
