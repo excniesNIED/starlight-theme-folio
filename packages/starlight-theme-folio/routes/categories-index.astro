@@ -5,6 +5,12 @@ import folioConfig from "virtual:starlight-theme-folio/config";
 import CategoryCard from "../components/CategoryCard.astro";
 import { getFolioLabels } from "../i18n/index.js";
 import {
+  localizePath,
+  normalizeBaseUrl,
+  resolveLocaleFromAstro,
+  resolveLocaleFromDocId,
+} from "../lib/locale.js";
+import {
   getTopLevelCategories,
   isAncestorOrSelf,
   resolveCategoryFromId,
@@ -13,10 +19,16 @@ import {
 } from "../lib/categories.js";
 
 const catConfig = folioConfig.categories;
-const lang = Astro.currentLocale || "en";
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
+const lang = localeCtx.lang;
 const labels = getFolioLabels(lang);
 
-const basePath = catConfig ? catConfig.basePath : "/categories";
+const rawBasePath = catConfig ? catConfig.basePath : "/categories";
+const basePath = localizePath(rawBasePath, localeCtx, folioConfig.site, baseUrl).replace(
+  /\/+$/,
+  ""
+);
 const contentPrefix = catConfig ? catConfig.contentPrefix : "";
 const skip = new Set(catConfig ? catConfig.skipTopLevel : []);
 const tree = catConfig ? catConfig.tree : [];
@@ -33,23 +45,30 @@ type CategoryDoc = {
 const allDocs = ((await getCollection("docs")) as CategoryDoc[]).filter(entry => {
   const data = entry.data;
   if (data.draft === true || data.unlisted === true) return false;
-  if (contentPrefix && !entry.id.startsWith(`${contentPrefix}/`)) return false;
-  const first = entry.id.split("/")[0] ?? "";
+  const { locale, strippedId } = resolveLocaleFromDocId(entry.id, folioConfig.site);
+  if (locale.code !== localeCtx.code) return false;
+  if (contentPrefix && !strippedId.startsWith(`${contentPrefix}/`)) return false;
+  const first = strippedId.split("/")[0] ?? "";
   if (skip.has(first)) return false;
   return true;
 });
 
 const topCats = getTopLevelCategories(tree);
 const cards = topCats.map(cat => {
-  const matching = allDocs.filter(doc =>
-    isAncestorOrSelf(cat.path, resolveCategoryFromId(tree, doc.id, contentPrefix).path)
-  );
+  const matching = allDocs.filter(doc => {
+    const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
+    return isAncestorOrSelf(cat.path, resolveCategoryFromId(tree, strippedId, contentPrefix).path);
+  });
   const subcats = cat.children
     .map(child => {
       const subPath = `${cat.path}/${slugifySegment(child.path)}`;
-      const count = allDocs.filter(doc =>
-        isAncestorOrSelf(subPath, resolveCategoryFromId(tree, doc.id, contentPrefix).path)
-      ).length;
+      const count = allDocs.filter(doc => {
+        const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
+        return isAncestorOrSelf(
+          subPath,
+          resolveCategoryFromId(tree, strippedId, contentPrefix).path
+        );
+      }).length;
       return {
         name: resolveCategoryName(child, lang),
         href: `${basePath}/${subPath}`,
@@ -69,7 +88,7 @@ const cards = topCats.map(cat => {
     totalCount: matching.length,
     subcats,
     posts: matching.map(doc => ({
-      href: `/${doc.id.replace(/\/index$/, "")}`,
+      href: `${baseUrl}/${doc.id.replace(/\/index$/, "")}`,
       title: doc.data.title,
     })),
     countLabel: countText,
@@ -78,6 +97,8 @@ const cards = topCats.map(cat => {
 ---
 
 <StarlightPage
+  lang={localeCtx.lang}
+  dir={localeCtx.dir}
   frontmatter={{
     template: "splash",
     title: labels["folio.categories.title"],

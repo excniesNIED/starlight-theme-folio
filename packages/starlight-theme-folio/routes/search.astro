@@ -5,15 +5,20 @@
  * Contract: docs/subsystems/search.md
  */
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref } from "../assets/icons/index.js";
 import { getFolioLabels } from "../i18n/index.js";
+import { normalizeBaseUrl, resolveLocaleFromAstro } from "../lib/locale.js";
 
-const lang = Astro.currentLocale || "en";
-const labels = getFolioLabels(lang);
-const bundlePath = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/pagefind/`;
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
+const labels = getFolioLabels(localeCtx.lang);
+const bundlePath = `${baseUrl}/pagefind/`;
 ---
 
 <StarlightPage
+  lang={localeCtx.lang}
+  dir={localeCtx.dir}
   frontmatter={{
     template: "splash",
     title: labels["folio.search.title"],
@@ -30,7 +35,7 @@ const bundlePath = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/pagefind/`;
     data-searching={labels["folio.search.searching"]}
     data-result-tpl={labels["folio.search.resultCount"]}
     data-pagefind-ignore
-    transition:persist="folio-search"
+    transition:persist={`folio-search-${localeCtx.code}`}
   >
     <form class="folio-search-form" id="folio-search-form" role="search">
       <label class="sr-only" for="folio-search-input">{labels["folio.search.inputLabel"]}</label>

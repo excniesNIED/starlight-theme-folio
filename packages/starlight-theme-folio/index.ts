@@ -34,6 +34,23 @@ import { assertNoRouteConflict } from "./print/index.js";
 import { folioSchema } from "./schema.js";
 
 export { folioSchema, resolveFolioOptions, createFolioMarkdownPlugins };
+export {
+  buildLocaleSwitchHref,
+  getDefaultLocaleContext,
+  getLocaleContextByCode,
+  getNonRootLocaleCodes,
+  isNotFoundPath,
+  isZhLang,
+  localizePath,
+  normalizeBaseUrl,
+  pickLocalizedText,
+  resolveLocaleFromAstro,
+  resolveLocaleFromDocId,
+  resolveLocaleFromPath,
+  stripBasePath,
+  type FolioLocaleContext,
+} from "./lib/locale.js";
+export { getFolioLabels, folioT } from "./i18n/index.js";
 export type {
   FolioAccent,
   FolioBuildOptions,

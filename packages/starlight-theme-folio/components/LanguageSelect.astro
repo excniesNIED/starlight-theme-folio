@@ -11,61 +11,27 @@
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref } from "../assets/icons/index.js";
 import { folioT } from "../i18n/index.js";
+import {
+  buildLocaleSwitchHref,
+  isNotFoundPath,
+  normalizeBaseUrl,
+  resolveLocaleFromAstro,
+} from "../lib/locale.js";
 
 const locales = folioConfig.site.locales;
 const localeEntries = Object.entries(locales);
 const isMultilingual = localeEntries.length > 1;
-
-function localizedPathname(targetCode: string): string {
-  const url = new URL(Astro.url);
-  const targetPrefix = targetCode === "root" ? "" : targetCode;
-  const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
-  const hasBase = Boolean(base) && url.pathname.startsWith(base);
-  let pathname = hasBase ? url.pathname.slice(base.length) || "/" : url.pathname;
-
-  const [, firstSeg = ""] = pathname.split("/");
-  const isRootHtml = firstSeg.endsWith(".html");
-  const baseSlug = isRootHtml ? firstSeg.slice(0, -5) : firstSeg;
-
-  if (baseSlug && baseSlug !== "root" && Object.hasOwn(locales, baseSlug)) {
-    if (targetPrefix) {
-      pathname = pathname.replace(baseSlug, targetPrefix);
-    } else if (isRootHtml) {
-      pathname = "/index.html";
-    } else {
-      pathname = pathname.replace(`/${baseSlug}`, "") || "/";
-    }
-  } else if (targetPrefix) {
-    if (firstSeg === "index.html") {
-      pathname = `/${targetPrefix}.html`;
-    } else {
-      pathname = `/${targetPrefix}${pathname.startsWith("/") ? pathname : `/${pathname}`}`;
-    }
-  }
-
-  let result = hasBase ? `${base}${pathname}` : pathname;
-  if (folioConfig.site.trailingSlash === "never" && result.length > 1) {
-    result = result.replace(/\/+$/, "");
-  }
-  return result || "/";
-}
-
-let currentCode: string | undefined;
-try {
-  currentCode = Astro.locals.starlightRoute?.locale || undefined;
-} catch {
-  currentCode = undefined;
-}
-if (!currentCode) {
-  currentCode = Object.hasOwn(locales, "root") ? "root" : folioConfig.site.defaultLocale;
-}
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+const is404 = isNotFoundPath(Astro.url.pathname, Astro.locals.starlightRoute?.id, baseUrl);
+const currentLocale = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
+const currentCode = currentLocale.code;
 
 const label = folioT(Astro.locals, "folio.lang.label");
 const items = localeEntries.map(([code, meta]) => ({
   code,
   prefix: code === "root" ? "" : code,
   label: meta.label,
-  href: localizedPathname(code),
+  href: buildLocaleSwitchHref(Astro.url.pathname, code, folioConfig.site, baseUrl, { is404 }),
   selected: code === currentCode,
 }));
 ---
@@ -76,6 +42,8 @@ const items = localeEntries.map(([code, meta]) => ({
       class="folio-lang-select not-content"
       data-folio-lang-select
       data-folio-lang-pref={folioConfig.langPref ? "1" : "0"}
+      data-folio-is-404={is404 ? "1" : "0"}
+      data-folio-base-url={baseUrl}
     >
       <button
         type="button"
@@ -168,6 +136,25 @@ const items = localeEntries.map(([code, meta]) => ({
         root.querySelectorAll<HTMLAnchorElement>("[data-folio-lang-option]")
       );
       if (!trigger || !menu || items.length === 0) continue;
+
+      // On static 404.html served under any localized path (e.g. /zh/missing),
+      // sync active checkmark from window.location.pathname without mutating folio-lang.
+      if (root.dataset.folioIs404 === "1") {
+        const baseUrl = root.dataset.folioBaseUrl || "";
+        let path = window.location.pathname || "/";
+        if (baseUrl && (path === baseUrl || path.startsWith(`${baseUrl}/`))) {
+          path = path.slice(baseUrl.length) || "/";
+        }
+        const firstSeg = path.split("/").filter(Boolean)[0] || "";
+        const matched =
+          items.find(i => i.dataset.folioLangPrefix && i.dataset.folioLangPrefix === firstSeg) ??
+          items.find(i => !i.dataset.folioLangPrefix);
+        if (matched) {
+          for (const it of items) {
+            it.setAttribute("aria-checked", it === matched ? "true" : "false");
+          }
+        }
+      }
 
       const openMenu = (focusSelected: boolean) => {
         closeAllLangMenus(root);

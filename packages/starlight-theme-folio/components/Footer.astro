@@ -11,6 +11,12 @@ import Pagination from "@astrojs/starlight/components/Pagination.astro";
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref } from "../assets/icons/index.js";
 import { folioT } from "../i18n/index.js";
+import {
+  localizePath,
+  normalizeBaseUrl,
+  pickLocalizedText,
+  resolveLocaleFromAstro,
+} from "../lib/locale.js";
 import RelatedPosts from "./RelatedPosts.astro";
 
 const route = Astro.locals.starlightRoute as {
@@ -20,30 +26,27 @@ const route = Astro.locals.starlightRoute as {
   entry?: { data?: { template?: string } };
 };
 
-const lang = route?.lang ?? "en";
-const locale = route?.locale;
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
 const isSplash = route?.entry?.data?.template === "splash";
 const hasPagination = !isSplash && Boolean(route?.pagination?.prev || route?.pagination?.next);
 
 const footerCfg = folioConfig.footer;
 const year = new Date().getFullYear();
 
-function localizeHref(href: string, external?: boolean): string {
-  if (external || !locale || !href.startsWith("/") || href.startsWith(`/${locale}/`)) {
-    return href;
-  }
-  return `/${locale}${href === "/" ? "/" : href}`;
-}
+const brandHref = footerCfg.brand?.href
+  ? localizePath(footerCfg.brand.href, localeCtx, folioConfig.site, baseUrl)
+  : undefined;
 
 const links = footerCfg.links.map(link => ({
   ...link,
-  href: localizeHref(link.href, link.external),
-  label: link.translations?.[lang] ?? link.translations?.[locale ?? ""] ?? link.label,
+  href: localizePath(link.href, localeCtx, folioConfig.site, baseUrl, link.external),
+  label: pickLocalizedText(link.label, link.translations, localeCtx),
 }));
 
 const socials = footerCfg.socials.map(link => ({
   ...link,
-  label: link.translations?.[lang] ?? link.translations?.[locale ?? ""] ?? link.label,
+  label: pickLocalizedText(link.label, link.translations, localeCtx),
 }));
 
 const siteBase = Astro.site ?? new URL(Astro.url.origin);
@@ -74,9 +77,9 @@ const hasFooterContent =
             ) : (
               <>
                 <span>&copy; {year}</span>
-                {footerCfg.brand?.href ? (
-                  <a class="folio-footer-brand" href={footerCfg.brand.href}>
-                    {footerCfg.brand.label}
+                {brandHref ? (
+                  <a class="folio-footer-brand" href={brandHref}>
+                    {footerCfg.brand?.label}
                   </a>
                 ) : (
                   <span class="folio-footer-brand">{footerCfg.brand?.label}</span>

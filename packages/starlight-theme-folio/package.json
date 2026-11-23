@@ -42,6 +42,8 @@
     "./print": "./print/index.ts",
     "./print.css": "./styles/print.css",
     "./categories": "./lib/categories.ts",
+    "./locale": "./lib/locale.ts",
+    "./i18n": "./i18n/index.ts",
     "./build": "./build/index.ts",
     "./components/*": "./components/*",
     "./routes/*": "./routes/*",

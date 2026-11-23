@@ -30,6 +30,7 @@ import {
   resolveCategoryFromId,
   resolveCategoryName,
 } from "../lib/categories.js";
+import { getNonRootLocaleCodes, normalizeBaseUrl, resolveLocaleFromAstro } from "../lib/locale.js";
 import { needsKatexStylesheet } from "../lib/needs-katex.js";
 
 type HeadEntry = {
@@ -66,8 +67,11 @@ const route = Astro.locals.starlightRoute as {
 };
 
 const { head, entry } = route;
-const lang = route.lang ?? "en";
-const locale = route.locale ?? "";
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
+const lang = localeCtx.lang;
+const locale = localeCtx.prefix;
+const allowedLocalePrefixes = getNonRootLocaleCodes(folioConfig.site);
 const site = Astro.site ?? new URL(Astro.url.origin);
 const siteRootUrl = new URL("/", site).href;
 
@@ -378,12 +382,13 @@ const bootstrapScript = `(() => {
   }
 
   if (${JSON.stringify(enableLangPref)}) {
+    const allowedLocales = ${JSON.stringify(allowedLocalePrefixes)};
+    const basePrefix = ${JSON.stringify(baseUrl)};
     const savedPrefix = get('folio-lang');
-    if (savedPrefix && (location.pathname === '/' || location.pathname === '/index.html')) {
-      const clean = savedPrefix.replace(/^\\/+|\\/+$/g, '');
-      if (clean && !location.pathname.startsWith('/' + clean + '/')) {
-        location.replace('/' + clean + '/' + location.search + location.hash);
-      }
+    const clean = savedPrefix ? savedPrefix.replace(/^\\/+|\\/+$/g, '') : '';
+    const atRoot = location.pathname === (basePrefix || '/') || location.pathname === basePrefix + '/' || location.pathname === basePrefix + '/index.html';
+    if (clean && allowedLocales.includes(clean) && atRoot) {
+      location.replace(basePrefix + '/' + clean + '/' + location.search + location.hash);
     }
   }
 })();`;

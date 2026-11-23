@@ -17,6 +17,12 @@ import ThemeSelect from "virtual:starlight/components/ThemeSelect";
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref } from "../assets/icons/index.js";
 import { folioT } from "../i18n/index.js";
+import {
+  localizePath,
+  normalizeBaseUrl,
+  pickLocalizedText,
+  resolveLocaleFromAstro,
+} from "../lib/locale.js";
 import { buildTocEntries, type TocNode } from "../lib/toc.js";
 import ReaderPrefs from "./ReaderPrefs.astro";
 
@@ -27,20 +33,13 @@ const route = Astro.locals.starlightRoute as {
   entry?: { data?: { tocCompact?: unknown } };
 };
 
-const lang = route?.lang ?? "en";
-const locale = route?.locale;
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
 const pathname = Astro.url.pathname;
 
-function localizeNavHref(href: string): string {
-  if (!locale || !href.startsWith("/") || href.startsWith(`/${locale}/`) || href === `/${locale}`) {
-    return href;
-  }
-  return `/${locale}${href === "/" ? "/" : href}`;
-}
-
 const navItems = folioConfig.nav.map(item => ({
-  href: localizeNavHref(item.href),
-  label: item.translations?.[lang] ?? item.translations?.[locale ?? ""] ?? item.label,
+  href: localizePath(item.href, localeCtx, folioConfig.site, baseUrl),
+  label: pickLocalizedText(item.label, item.translations, localeCtx),
 }));
 
 const isCurrent = (href: string): boolean => {

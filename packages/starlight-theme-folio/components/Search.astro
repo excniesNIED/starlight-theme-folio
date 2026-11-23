@@ -1,9 +1,21 @@
 ---
+import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref } from "../assets/icons/index.js";
+import {
+  getNonRootLocaleCodes,
+  isNotFoundPath,
+  localizePath,
+  normalizeBaseUrl,
+  resolveLocaleFromAstro,
+} from "../lib/locale.js";
 
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
+const is404 = isNotFoundPath(Astro.url.pathname, Astro.locals.starlightRoute?.id, baseUrl);
 const label = Astro.locals.t("search.label");
 const ctrlKey = Astro.locals.t("search.ctrlKey");
-const searchHref = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/search`;
+const searchHref = localizePath("/search", localeCtx, folioConfig.site, baseUrl);
+const nonRootLocales = getNonRootLocaleCodes(folioConfig.site);
 ---
 
 <site-search class={Astro.props.class}>
@@ -11,6 +23,9 @@ const searchHref = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/search`;
     class="folio-search-link"
     href={searchHref}
     data-folio-search-base={searchHref}
+    data-folio-base-url={baseUrl}
+    data-folio-is-404={is404 ? "1" : "0"}
+    data-folio-locales={nonRootLocales.join(",")}
     aria-label={label}
     aria-keyshortcuts="Control+K"
   >
@@ -53,11 +68,27 @@ const searchHref = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/search`;
   function syncSearchHref(): void {
     const link = document.querySelector<HTMLAnchorElement>("site-search a.folio-search-link");
     if (!link) return;
-    const base = link.dataset.folioSearchBase || "/search";
+    let base = link.dataset.folioSearchBase || "/search";
+    if (link.dataset.folioIs404 === "1") {
+      const baseUrl = link.dataset.folioBaseUrl || "";
+      const locales = (link.dataset.folioLocales || "").split(",").filter(Boolean);
+      let path = window.location.pathname || "/";
+      if (baseUrl && (path === baseUrl || path.startsWith(`${baseUrl}/`))) {
+        path = path.slice(baseUrl.length) || "/";
+      }
+      const seg = path.split("/").filter(Boolean)[0] || "";
+      base = locales.includes(seg) ? `${baseUrl}/${seg}/search` : `${baseUrl}/search`;
+      link.dataset.folioSearchBase = base;
+    }
     let href = base;
     try {
       const saved = sessionStorage.getItem(SEARCH_BACK_KEY);
-      if (saved && saved.startsWith(base)) href = saved;
+      if (
+        saved &&
+        (saved === base || saved.startsWith(`${base}/`) || saved.startsWith(`${base}?`))
+      ) {
+        href = saved;
+      }
     } catch {
       // Ignore private-mode storage restrictions.
     }

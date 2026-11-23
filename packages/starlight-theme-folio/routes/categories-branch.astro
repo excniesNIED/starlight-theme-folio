@@ -5,6 +5,12 @@ import folioConfig from "virtual:starlight-theme-folio/config";
 import CategorySubTree, { type CategoryTreeBranch } from "../components/CategorySubTree.astro";
 import { getFolioLabels } from "../i18n/index.js";
 import {
+  localizePath,
+  normalizeBaseUrl,
+  resolveLocaleFromAstro,
+  resolveLocaleFromDocId,
+} from "../lib/locale.js";
+import {
   findCategoryByPath,
   getAllCategoryPaths,
   isAncestorOrSelf,
@@ -29,10 +35,16 @@ interface Props {
 
 const { cata } = Astro.props;
 const catConfig = folioConfig.categories;
-const lang = Astro.currentLocale || "en";
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
+const lang = localeCtx.lang;
 const labels = getFolioLabels(lang);
 
-const basePath = catConfig ? catConfig.basePath : "/categories";
+const rawBasePath = catConfig ? catConfig.basePath : "/categories";
+const basePath = localizePath(rawBasePath, localeCtx, folioConfig.site, baseUrl).replace(
+  /\/+$/,
+  ""
+);
 const contentPrefix = catConfig ? catConfig.contentPrefix : "";
 const skip = new Set(catConfig ? catConfig.skipTopLevel : []);
 const tree = catConfig ? catConfig.tree : [];
@@ -54,8 +66,10 @@ type CategoryDoc = {
 const allDocs = ((await getCollection("docs")) as CategoryDoc[]).filter(entry => {
   const data = entry.data;
   if (data.draft === true || data.unlisted === true) return false;
-  if (contentPrefix && !entry.id.startsWith(`${contentPrefix}/`)) return false;
-  const first = entry.id.split("/")[0] ?? "";
+  const { locale, strippedId } = resolveLocaleFromDocId(entry.id, folioConfig.site);
+  if (locale.code !== localeCtx.code) return false;
+  if (contentPrefix && !strippedId.startsWith(`${contentPrefix}/`)) return false;
+  const first = strippedId.split("/")[0] ?? "";
   if (skip.has(first)) return false;
   return true;
 });
@@ -72,9 +86,12 @@ function buildBranch(node: CategoryNode, fullPath: string): CategoryTreeBranch {
     .map(child => buildBranch(child, `${fullPath}/${slugifySegment(child.path)}`))
     .filter(b => b.totalCount > 0);
   const directPosts = allDocs
-    .filter(doc => resolveCategoryFromId(tree, doc.id, contentPrefix).path === fullPath)
+    .filter(doc => {
+      const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
+      return resolveCategoryFromId(tree, strippedId, contentPrefix).path === fullPath;
+    })
     .map(doc => ({
-      href: `/${doc.id.replace(/\/index$/, "")}`,
+      href: `${baseUrl}/${doc.id.replace(/\/index$/, "")}`,
       title: doc.data.title,
       date: formatDate(doc),
     }));
@@ -103,12 +120,15 @@ for (let i = 0; i < segs.length; i += 1) {
 }
 
 const branch = current ? buildBranch(current.node, current.path) : null;
-const leafDocs = allDocs.filter(doc =>
-  isAncestorOrSelf(cata, resolveCategoryFromId(tree, doc.id, contentPrefix).path)
-);
+const leafDocs = allDocs.filter(doc => {
+  const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
+  return isAncestorOrSelf(cata, resolveCategoryFromId(tree, strippedId, contentPrefix).path);
+});
 ---
 
 <StarlightPage
+  lang={localeCtx.lang}
+  dir={localeCtx.dir}
   frontmatter={{
     template: "splash",
     title: pageTitle,
