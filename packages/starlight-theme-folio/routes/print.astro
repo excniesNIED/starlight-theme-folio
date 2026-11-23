@@ -299,14 +299,15 @@ const bootstrapScript = `(function () {
                         </span>
                       </label>
                       <div class="print-strip-warn" id="print-auto-mcq-hint" role="status">
-                        <img
-                          src={iconHref("alert-triangle")}
-                          alt=""
+                        <svg
                           width="18"
                           height="18"
+                          viewBox="0 0 24 24"
                           class="print-strip-warn-icon"
                           aria-hidden="true"
-                        />
+                        >
+                          <use href={iconHref("alert-triangle")} />
+                        </svg>
                         <span class="print-strip-warn-text">
                           {labels["folio.answers.autoMcqHint"]}
                         </span>

@@ -39,6 +39,9 @@ jobs:
       - name: Documentation gates
         run: bun run check:docs
 
+      - name: Icon integrity gate
+        run: bun run check:icons
+
       - name: Verify npm tarball manifest
         working-directory: packages/starlight-theme-folio
         run: npm pack --dry-run

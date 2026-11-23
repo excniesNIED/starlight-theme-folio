@@ -15,6 +15,7 @@
     "check:i18n": "node scripts/i18n-check.mjs --check",
     "check:cjk": "node scripts/check-cjk.mjs",
     "check:answers": "node scripts/check-answers.mjs",
+    "check:icons": "node scripts/check-icons.mjs",
     "check:docs": "node scripts/i18n-check.mjs --check && node scripts/check-cjk.mjs && node scripts/check-answers.mjs",
     "format:check": "prettier --check .",
     "format": "prettier --write .",

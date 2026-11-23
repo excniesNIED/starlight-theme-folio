@@ -16,6 +16,7 @@ import answerMinus from "./answer-minus.svg?url";
 import answerPlus from "./answer-plus.svg?url";
 import arrowRight from "./arrow-right.svg?url";
 import arrowUp from "./arrow-up.svg?url";
+import bilibili from "./bilibili.svg?url";
 import caretRight from "./caret-right.svg?url";
 import caret from "./caret.svg?url";
 import categories from "./categories.svg?url";
@@ -45,6 +46,7 @@ import monitor from "./monitor.svg?url";
 import palette from "./palette.svg?url";
 import paperclip from "./paperclip.svg?url";
 import printer from "./printer.svg?url";
+import qq from "./qq.svg?url";
 import rss from "./rss.svg?url";
 import search from "./search.svg?url";
 import sendArrow from "./send-arrow.svg?url";
@@ -75,6 +77,7 @@ export const folioIcons = {
   "answer-plus": answerPlus,
   "arrow-right": arrowRight,
   "arrow-up": arrowUp,
+  bilibili,
   caret,
   "caret-right": caretRight,
   categories,
@@ -104,6 +107,7 @@ export const folioIcons = {
   palette,
   paperclip,
   printer,
+  qq,
   rss,
   search,
   "send-arrow": sendArrow,
