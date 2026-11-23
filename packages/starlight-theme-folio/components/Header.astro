@@ -910,6 +910,12 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       initAbbrPopover();
     }
 
+    if (document.querySelector("[data-folio-code]")) {
+      const { initCodeBlocks } = await import("../lib/kit/code-block.js");
+      initCodeBlocks();
+      initSlidingIndicators();
+    }
+
     if (el.dataset.folioAnswers === "1") {
       const [{ initQuestionFolds }, { initAnswersAppendix }] = await Promise.all([
         import("../lib/question-fold.js"),
