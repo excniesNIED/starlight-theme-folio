@@ -1,21 +1,21 @@
 # 字体切换
 
-> 状态：计划。本文定契约；实现落在 `fonts.css`、`ThemeSelect` 旁的两组下拉，以及打印壳。
+> 状态：已定。实现落在 `lib/fonts.ts`、`lib/font-loader.ts`、`styles/fonts.css`、`ReaderPrefs` 的字体分组，以及打印壳专用字体层。
 
 [English](fonts.en.md) | 中文
 
 ## 职责
 
-- 提供中文与西文两组独立选择，组合成正文栈；控件在调色板面板的「字体」分组。
-- 只接受 woff2；系统字体栈零字节，随包字体按需加载。
-- 打印壳与屏幕使用同一组偏好。
+- 提供中文与西文两组独立选择，通过严格 `unicode-range` 码位隔离组合成正文栈；控件在阅读设置面板的「字体」分组。
+- 支持本地 `.woff2` 与按需切片 WebFont `stylesheet`（`cn-font-split`）；默认系统字体栈零字节、零外部请求。
+- 打印壳与屏幕使用同一组偏好，并派生 `--folio-print-font-{body,heading,ui,mono}` 四类打印角色。
 
 ## 选项
 
 - `fonts.default`：`{ cjk, latin }`，决定首访。
-- `fonts.cjk` / `fonts.latin`：`{ id, label, stack, woff2?, unicodeRange? }` 数组。
-- `woff2` 必须以 `.woff2` 结尾，否则启动报错；省略表示只用系统栈。
-- `label` 走 `t()` 或直接由配置提供，不写死在组件里。
+- `fonts.cjk` / `fonts.latin`：`{ id, label, stack, family?, woff2?, stylesheet?, fallbackStack?, unicodeRange? }` 数组。
+- 声明自定义 WebFont `family` 时必须提供合法 `.woff2` 路径或 `stylesheet` URL，否则启动期立即报错；纯系统栈可省略两者。
+- `label` 走 `translations` 或直接由配置提供，不写死在组件里。
 
 ## 组合规则
 

@@ -51,7 +51,7 @@
     ├── content.config.ts   # docsSchema({ extend: folioSchema }) + repo docs loader
     ├── config/             # demo category tree
     ├── components/
-    │   ├── DemoFooter.astro # wraps Folio Footer + deferred demo analytics
+    │   ├── DemoHome.astro  # bilingual splash hero and feature showcase
     │   └── art/            # Anthropic-style SVG illustrations
     ├── content/docs/       # landing, examples, changelog (en + zh)
     └── pages/              # 404 and custom demo routes

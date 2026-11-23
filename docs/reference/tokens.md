@@ -27,7 +27,10 @@
 | `--folio-radius-md` | `8px` | 卡片、下拉面板、表格 |
 | `--folio-radius-lg` | `12px` | 大卡片、答案块 |
 | `--folio-radius-xl` | `16px` | 弹层容器与大图框 |
-| `--folio-radius-full` | `9999px` | 胶囊、图标钮 |
+| `--folio-radius-full` | `9999px` | 胶囊标签与圆形发送钮 |
+| `--folio-radius-control` | `8px` | 顶栏控件统一圆角（阅读设置、配色、语言、搜索、抽屉） |
+| `--folio-radius-menu` | `8px` | 下拉菜单容器圆角 |
+| `--folio-radius-menu-item` | `6px` | 下拉菜单内嵌选项圆角（与 8px 外框协调） |
 | `--folio-ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | 展开与滑块过渡 |
 | `--folio-ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | 双向切换动效 |
 | `--folio-ctrl-h` | `2.25rem`（手机 `1.875rem`） | 顶栏控件统一高度 |
@@ -47,9 +50,13 @@
 | 变量 | 用途 |
 | --- | --- |
 | `--folio-font-cjk` | 当前中文字体栈 |
-| `--folio-font-latin` | 当前西文字体栈 |
+| `--folio-font-latin` | 当前西文字体栈（严格拉丁 `unicode-range` 隔离，不含通用回退） |
 | `--folio-font-mono` | 等宽栈，代码与 kbd 固定使用 |
 | `--sl-font` | 组合结果：`var(--folio-font-latin), var(--folio-font-cjk), 通用回退` |
+| `--folio-print-font-body` | 打印页正文字体角色（派生自当前中西文偏好） |
+| `--folio-print-font-heading` | 打印页标题字体角色 |
+| `--folio-print-font-ui` | 打印页设置面板与元信息 UI 字体角色 |
+| `--folio-print-font-mono` | 打印页代码块与 `<kbd>` 等宽角色 |
 
 ## 状态属性
 
@@ -87,5 +94,6 @@
 | `folio-toc-folded` | `0` / `1` | 右栏 TOC 折叠状态 |
 | `folio-search-back` | URL（sessionStorage） | 顶栏搜索回到上次结果 |
 | `folio-lang` | locale 码（如 `en` / `zh`） | 语言偏好（仅显式选择时写） |
+| `umami.disabled` | `"1"` | 禁用页脚 Umami 脚本注入与访问量接口请求 |
 
 键名一经发布视为公开契约；改名需提供迁移说明。

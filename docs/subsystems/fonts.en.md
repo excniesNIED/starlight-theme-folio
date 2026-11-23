@@ -1,21 +1,21 @@
 # Font switching
 
-> Status: planned. This page fixes the contract; implementation lands in `fonts.css`, the two dropdowns next to ThemeSelect, and the print shell.
+> Status: finalized. Implementation lives in `lib/fonts.ts`, `lib/font-loader.ts`, `styles/fonts.css`, the `ReaderPrefs` font controls, and the dedicated print typography layer.
 
 English | [中文](fonts.md)
 
 ## Responsibility
 
-- Offer independent Chinese and Western choices that combine into the body stack; the controls live in the "Fonts" group of the palette panel.
-- Accept woff2 only; system stacks cost zero bytes and bundled faces load on demand.
-- The print shell uses the same preferences as the screen.
+- Offer independent Chinese and Western choices isolated by strict `unicode-range` descriptors; the controls live in the "Fonts" group of the reader settings panel.
+- Support both local `.woff2` faces and on-demand sliced WebFont `stylesheet` URLs (`cn-font-split`); default system stacks cost zero bytes and trigger zero external requests.
+- The print shell consumes the same preferences and derives four dedicated print roles (`--folio-print-font-{body,heading,ui,mono}`).
 
 ## Options
 
 - `fonts.default`: `{ cjk, latin }`, the first-visit choice.
-- `fonts.cjk` / `fonts.latin`: arrays of `{ id, label, stack, woff2?, unicodeRange? }`.
-- `woff2` must end in `.woff2` or startup fails; omitting it means the system stack only.
-- `label` comes from `t()` or the config, never hardcoded in a component.
+- `fonts.cjk` / `fonts.latin`: arrays of `{ id, label, stack, family?, woff2?, stylesheet?, fallbackStack?, unicodeRange? }`.
+- Every custom WebFont `family` must supply valid `.woff2` files or a `stylesheet` URL, or startup fails immediately; system-only stacks may omit both.
+- `label` comes from `translations` or the config, never hardcoded in a component.
 
 ## Stack rule
 

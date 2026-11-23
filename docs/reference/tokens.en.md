@@ -27,7 +27,10 @@ The four accent schemes switch through `html[data-theme]` and map onto `--sl-col
 | `--folio-radius-md` | `8px` | Cards, dropdown panels, tables |
 | `--folio-radius-lg` | `12px` | Large cards, answer blocks |
 | `--folio-radius-xl` | `16px` | Popover panels and large frames |
-| `--folio-radius-full` | `9999px` | Pills, icon buttons |
+| `--folio-radius-full` | `9999px` | Pill badges and circular send buttons |
+| `--folio-radius-control` | `8px` | Shared header control radius (ReaderPrefs, ThemeSelect, LanguageSelect, Search, Drawer) |
+| `--folio-radius-menu` | `8px` | Dropdown menu surface radius |
+| `--folio-radius-menu-item` | `6px` | Nested dropdown item radius paired with 8px menus |
 | `--folio-ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Open and glider transitions |
 | `--folio-ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Symmetric toggle transitions |
 | `--folio-ctrl-h` | `2.25rem` (`1.875rem` on mobile) | Shared header control height |
@@ -47,9 +50,13 @@ The four accent schemes switch through `html[data-theme]` and map onto `--sl-col
 | Variable | Purpose |
 | --- | --- |
 | `--folio-font-cjk` | Active Chinese stack |
-| `--folio-font-latin` | Active Western stack |
+| `--folio-font-latin` | Active Western stack (strict Latin `unicode-range` isolation, no generic family keyword) |
 | `--folio-font-mono` | Monospace stack, fixed for code and kbd |
 | `--sl-font` | Combined result: `var(--folio-font-latin), var(--folio-font-cjk), generic fallback` |
+| `--folio-print-font-body` | Print shell body typography role (derived from active font preferences) |
+| `--folio-print-font-heading` | Print shell heading typography role |
+| `--folio-print-font-ui` | Print shell toolbar, controls, and metadata UI font role |
+| `--folio-print-font-mono` | Print shell code block and `<kbd>` monospace role |
 
 ## State attributes
 
@@ -87,5 +94,6 @@ The four accent schemes switch through `html[data-theme]` and map onto `--sl-col
 | `folio-toc-folded` | `0` / `1` | Right-column TOC folded preference |
 | `folio-search-back` | URL (`sessionStorage`) | Header search returns to the last result |
 | `folio-lang` | locale code (e.g. `en` / `zh`) | Language preference (written only on explicit choice) |
+| `umami.disabled` | `"1"` | Opts out of both footer Umami tracking scripts and share-API requests |
 
 Key names are a public contract once released; renaming requires a migration note.

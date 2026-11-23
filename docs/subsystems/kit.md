@@ -1,19 +1,19 @@
 # 组件库（Kit）
 
-> 状态：已定。全量导出 20 个 MDX 组件，统一从 `starlight-theme-folio/kit` 引入。
+> 状态：已定。全量导出 21 个 MDX 组件，统一从 `starlight-theme-folio/kit` 引入。
 
 [English](kit.en.md) | 中文
 
 ## 职责
 
-提供面向技术文档、课程笔记与交互演示的 20 个 Astro / MDX 组件，统一纸墨视觉语言、无障碍键盘交互与打印兼容。
+提供面向技术文档、课程笔记与交互演示的 21 个 Astro / MDX 组件，统一纸墨视觉语言、共享 `.folio-card-surface` 卡片基元、无障碍键盘交互与打印兼容。
 
-## 组件清单（20 个）
+## 组件清单（21 个）
 
 | 分组 | 组件 | 说明 |
 | --- | --- | --- |
-| 布局与导航 | `Tabs`、`TabItem`、`Steps`、`Accordion`、`AccordionItem`、`Timeline` | 共享 `.tab-glider` 滑动指示器与键盘导航 |
-| 代码与文件 | `CodeBlock`、`FileTree`、`Preview`、`PropsTable` | 多文件切换、目录树图标、代码预览与属性表 |
+| 布局与导航 | `Tabs`、`TabItem`、`Steps`、`Accordion`、`AccordionItem`、`Timeline`、`CardGrid` | 共享 `.tab-glider` 滑动指示器、显式双列卡片网格与键盘导航 |
+| 代码与文件 | `CodeBlock`、`FileTree`、`Preview`、`PropsTable` | 多文件切换（含 `compact` 紧凑形态）、目录树图标、代码预览与属性表 |
 | 内联与链接 | `Badge`、`Kbd`、`Icon`、`LinkCard` | 语义徽章、快捷键、内置图标与伸展链接卡 |
 | 媒体与外部卡片 | `GitHubCard`、`BilibiliCard`、`BilibiliVideo`、`YouTubeVideo` | 轻量卡片与点击激活视频占位 |
 | 高级与按需 | `EncryptedContent`、`McpExample` | AES-256-GCM 静态加密门（`encrypted` 选项门控）与可定制交互示例 |
