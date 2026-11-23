@@ -316,6 +316,7 @@ body:has(#print-root) {
 }
 
 /* Cards break safety (timelines break per-item instead of whole-container clipping) */
+.print-doc-body .kit-card-layout,
 .print-doc-body .sl-link-card,
 .print-doc-body .folio-bili-card,
 .print-doc-body .folio-github-card,
@@ -324,6 +325,20 @@ body:has(#print-root) {
 .print-doc-body .folio-code {
   break-inside: avoid;
   page-break-inside: avoid;
+}
+
+.print-doc-body .folio-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: start;
+  margin-block: 0.75em;
+}
+
+.print-doc-body .folio-card-grid > .kit-card-layout {
+  margin: 0;
+  inline-size: 100%;
+  max-width: 100%;
 }
 
 .print-doc-body .folio-timeline {

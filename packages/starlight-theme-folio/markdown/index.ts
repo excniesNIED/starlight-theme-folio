@@ -8,6 +8,7 @@ import { remarkMermaid } from "./remark-mermaid.js";
 import { rehypeImageZoom } from "./rehype-image-zoom.js";
 import { rehypeImageAttrs } from "./rehype-image-attrs.js";
 import { rehypeFigureMath } from "./rehype-figure-math.js";
+import { rehypeCardGrid } from "./rehype-card-grid.js";
 
 export {
   remarkIncludes,
@@ -17,6 +18,7 @@ export {
   rehypeImageZoom,
   rehypeImageAttrs,
   rehypeFigureMath,
+  rehypeCardGrid,
 };
 
 export interface FolioMarkdownPluginSet {
@@ -46,6 +48,7 @@ export function createFolioMarkdownPlugins(
   rehypePlugins.push([rehypeKatex, { strict: false, output: options.perf.katexOutput }]);
   if (options.perf.imageAttrs) rehypePlugins.push(rehypeImageAttrs);
   if (options.markdown.imageZoom) rehypePlugins.push(rehypeImageZoom);
+  rehypePlugins.push(rehypeCardGrid);
 
   return { remarkPlugins, rehypePlugins };
 }

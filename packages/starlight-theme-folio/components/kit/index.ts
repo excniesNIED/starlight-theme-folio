@@ -18,6 +18,7 @@ export { default as Kbd } from "./Kbd.astro";
 
 export { default as BilibiliCard } from "./BilibiliCard.astro";
 export { default as BilibiliVideo } from "./BilibiliVideo.astro";
+export { default as CardGrid } from "./CardGrid.astro";
 export { default as GitHubCard } from "./GitHubCard.astro";
 export { default as Preview } from "./Preview.astro";
 export { default as PropsTable } from "./PropsTable.astro";

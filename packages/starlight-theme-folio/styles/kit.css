@@ -1741,10 +1741,28 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   margin-inline-end: 0.25rem;
 }
 
-/* ===== 卡片三布局：full 铺满 / center 居中（默认）/ half 一行两列 ===== */
+/* Shared card surface primitive (reused across Kit cards and landing feature cards) */
+.folio-card-surface {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: var(--folio-radius-md, 8px);
+  background: var(--sl-color-bg);
+  color: var(--sl-color-fg);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.folio-card-surface:hover,
+.folio-card-surface:focus-within {
+  border-color: var(--sl-color-gray-3);
+}
+
+/* ===== 卡片三布局：full 铺满 / center 居中（默认）/ half 显式 CSS Grid 双列 ===== */
 .kit-card-layout {
   max-width: 100%;
   margin-block: 0.75rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .kit-card-layout.full {
@@ -1769,30 +1787,71 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   max-width: min(480px, 100%) !important;
 }
 
+/* Explicit CSS Grid container for adjacent layout="half" cards and <CardGrid> */
+.folio-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: start;
+  margin-block: 1rem;
+}
+
+.folio-card-grid--cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.folio-card-grid > .kit-card-layout,
+.folio-card-grid > * {
+  margin: 0 !important;
+  inline-size: 100% !important;
+  max-width: 100% !important;
+  min-width: 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.folio-card-grid > .kit-card-layout > *,
+.folio-card-grid > .kit-card-layout a.folio-github-card,
+.folio-card-grid > .kit-card-layout a.folio-bili-card,
+.folio-card-grid > .kit-card-layout .sl-link-card {
+  inline-size: 100%;
+  max-width: 100% !important;
+  margin: 0 !important;
+}
+
+/* Standalone single layout="half" card (not paired in a grid) */
 .kit-card-layout.half {
-  display: inline-block;
-  vertical-align: top;
-  inline-size: calc(50% - 0.5rem);
-  max-width: calc(50% - 0.5rem);
-  margin-inline-end: 0.5rem;
-  margin-block: 0 0.75rem;
+  display: block;
+  inline-size: calc(50% - 0.375rem);
+  max-width: calc(50% - 0.375rem);
+  margin-block: 0.75rem;
   box-sizing: border-box;
 }
 
 .kit-card-layout.half > *,
 .kit-card-layout.half a.folio-github-card,
-.kit-card-layout.half a.folio-bili-card {
+.kit-card-layout.half a.folio-bili-card,
+.kit-card-layout.half .sl-link-card {
   inline-size: 100%;
   max-width: 100% !important;
   margin-inline: 0;
 }
 
+@media (max-width: 56rem) {
+  .folio-card-grid--cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 42rem) {
+  .folio-card-grid,
+  .folio-card-grid--cols-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .kit-card-layout.half {
-    display: block;
     inline-size: 100%;
     max-width: 100%;
-    margin-inline-end: 0;
   }
 }
 
