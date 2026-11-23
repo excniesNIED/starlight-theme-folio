@@ -24,7 +24,7 @@ const nonRootLocales = getNonRootLocaleCodes(folioConfig.site);
     href={searchHref}
     data-folio-search-base={searchHref}
     data-folio-base-url={baseUrl}
-    data-folio-is-404={is404 ? "1" : "0"}
+    data-folio-not-found={is404 ? "1" : "0"}
     data-folio-locales={nonRootLocales.join(",")}
     aria-label={label}
     aria-keyshortcuts="Control+K"
@@ -69,7 +69,7 @@ const nonRootLocales = getNonRootLocaleCodes(folioConfig.site);
     const link = document.querySelector<HTMLAnchorElement>("site-search a.folio-search-link");
     if (!link) return;
     let base = link.dataset.folioSearchBase || "/search";
-    if (link.dataset.folioIs404 === "1") {
+    if (link.dataset.folioNotFound === "1") {
       const baseUrl = link.dataset.folioBaseUrl || "";
       const locales = (link.dataset.folioLocales || "").split(",").filter(Boolean);
       let path = window.location.pathname || "/";

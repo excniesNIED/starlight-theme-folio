@@ -42,7 +42,7 @@ const items = localeEntries.map(([code, meta]) => ({
       class="folio-lang-select not-content"
       data-folio-lang-select
       data-folio-lang-pref={folioConfig.langPref ? "1" : "0"}
-      data-folio-is-404={is404 ? "1" : "0"}
+      data-folio-not-found={is404 ? "1" : "0"}
       data-folio-base-url={baseUrl}
     >
       <button
@@ -125,36 +125,39 @@ const items = localeEntries.map(([code, meta]) => ({
     }
   }
 
+  function syncNotFoundActiveOption(root: HTMLElement, items: HTMLAnchorElement[]): void {
+    if (root.dataset.folioNotFound !== "1") return;
+    const baseUrl = root.dataset.folioBaseUrl || "";
+    let path = window.location.pathname || "/";
+    if (baseUrl && (path === baseUrl || path.startsWith(`${baseUrl}/`))) {
+      path = path.slice(baseUrl.length) || "/";
+    }
+    const firstSeg = path.split("/").filter(Boolean)[0] || "";
+    const matched =
+      items.find(i => i.dataset.folioLangPrefix && i.dataset.folioLangPrefix === firstSeg) ??
+      items.find(i => !i.dataset.folioLangPrefix);
+    if (matched) {
+      for (const it of items) {
+        it.setAttribute("aria-checked", it === matched ? "true" : "false");
+      }
+    }
+  }
+
   function initLanguageSelect(): void {
     for (const root of document.querySelectorAll<HTMLElement>("[data-folio-lang-select]")) {
+      const items = Array.from(
+        root.querySelectorAll<HTMLAnchorElement>("[data-folio-lang-option]")
+      );
+      // On static 404.html served under any localized path (e.g. /zh/missing),
+      // always sync active checkmark from window.location.pathname without mutating folio-lang.
+      syncNotFoundActiveOption(root, items);
+
       if (root.dataset.folioLangInit === "1") continue;
       root.dataset.folioLangInit = "1";
 
       const trigger = root.querySelector<HTMLButtonElement>("[data-folio-lang-trigger]");
       const menu = root.querySelector<HTMLElement>("[data-folio-lang-menu]");
-      const items = Array.from(
-        root.querySelectorAll<HTMLAnchorElement>("[data-folio-lang-option]")
-      );
       if (!trigger || !menu || items.length === 0) continue;
-
-      // On static 404.html served under any localized path (e.g. /zh/missing),
-      // sync active checkmark from window.location.pathname without mutating folio-lang.
-      if (root.dataset.folioIs404 === "1") {
-        const baseUrl = root.dataset.folioBaseUrl || "";
-        let path = window.location.pathname || "/";
-        if (baseUrl && (path === baseUrl || path.startsWith(`${baseUrl}/`))) {
-          path = path.slice(baseUrl.length) || "/";
-        }
-        const firstSeg = path.split("/").filter(Boolean)[0] || "";
-        const matched =
-          items.find(i => i.dataset.folioLangPrefix && i.dataset.folioLangPrefix === firstSeg) ??
-          items.find(i => !i.dataset.folioLangPrefix);
-        if (matched) {
-          for (const it of items) {
-            it.setAttribute("aria-checked", it === matched ? "true" : "false");
-          }
-        }
-      }
 
       const openMenu = (focusSelected: boolean) => {
         closeAllLangMenus(root);
