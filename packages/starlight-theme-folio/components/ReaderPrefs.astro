@@ -523,39 +523,41 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
             </label>
             <p class="folio-prefs-hint">{folioT(Astro.locals, "folio.answers.autoMcqHint")}</p>
 
-            <div class="folio-prefs-row-head">
-              <label class="folio-prefs-label" for="folio-pairs-range">
-                {folioT(Astro.locals, "folio.answers.tablePairs")}
-              </label>
-              <span class="folio-prefs-val" data-print-pairs-val>
-                {DEFAULT_PRINT_PAIRS}
-              </span>
+            <div class="folio-prefs-subblock" data-print-pairs-wrap hidden>
+              <div class="folio-prefs-row-head">
+                <label class="folio-prefs-label" for="folio-pairs-range">
+                  {folioT(Astro.locals, "folio.answers.tablePairs")}
+                </label>
+                <span class="folio-prefs-val" data-print-pairs-val>
+                  {DEFAULT_PRINT_PAIRS}
+                </span>
+              </div>
+              <input
+                id="folio-pairs-range"
+                class="folio-prefs-slider"
+                type="range"
+                min="1"
+                max="5"
+                step="1"
+                value={DEFAULT_PRINT_PAIRS}
+                aria-valuetext={String(DEFAULT_PRINT_PAIRS)}
+                data-print-pairs-range
+              />
+              <div class="folio-prefs-ticks" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map(v => (
+                  <button
+                    type="button"
+                    class="folio-prefs-tick"
+                    tabindex="-1"
+                    title={String(v)}
+                    data-print-pairs-tick={v}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+              <p class="folio-prefs-hint">{folioT(Astro.locals, "folio.answers.tablePairsHint")}</p>
             </div>
-            <input
-              id="folio-pairs-range"
-              class="folio-prefs-slider"
-              type="range"
-              min="1"
-              max="5"
-              step="1"
-              value={DEFAULT_PRINT_PAIRS}
-              aria-valuetext={String(DEFAULT_PRINT_PAIRS)}
-              data-print-pairs-range
-            />
-            <div class="folio-prefs-ticks" aria-hidden="true">
-              {[1, 2, 3, 4, 5].map(v => (
-                <button
-                  type="button"
-                  class="folio-prefs-tick"
-                  tabindex="-1"
-                  title={String(v)}
-                  data-print-pairs-tick={v}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
-            <p class="folio-prefs-hint">{folioT(Astro.locals, "folio.answers.tablePairsHint")}</p>
           </div>
         </>
       )
@@ -639,10 +641,15 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     if (gapVal) gapVal.textContent = GAP_PRESETS[gapIdx];
 
     const endSec = root.querySelector<HTMLElement>("[data-print-end-section]");
-    if (endSec) endSec.hidden = values.answers !== "end";
+    const isEndMode = values.answers === "end";
+    if (endSec) endSec.hidden = !isEndMode;
 
+    const autoMcqChecked = readPrintAutoMcq();
     const autoMcq = root.querySelector<HTMLInputElement>("[data-print-auto-mcq]");
-    if (autoMcq) autoMcq.checked = readPrintAutoMcq();
+    if (autoMcq) autoMcq.checked = autoMcqChecked;
+
+    const pairsWrap = root.querySelector<HTMLElement>("[data-print-pairs-wrap]");
+    if (pairsWrap) pairsWrap.hidden = !isEndMode || !autoMcqChecked;
 
     const pairs = readPrintPairs();
     const pairsRange = root.querySelector<HTMLInputElement>("[data-print-pairs-range]");
@@ -843,6 +850,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
         ?.addEventListener("change", e => {
           const target = e.currentTarget as HTMLInputElement;
           setPref("printAutoMcq", target.checked ? "1" : "0");
+          syncPrefsPanel(root);
         });
 
       root
@@ -986,10 +994,15 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     border-color: var(--sl-color-gray-3);
   }
 
-  .folio-prefs-section {
+  .folio-prefs-section,
+  .folio-prefs-subblock {
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
+  }
+
+  .folio-prefs-subblock[hidden] {
+    display: none;
   }
 
   .folio-prefs-section[data-width-section] {

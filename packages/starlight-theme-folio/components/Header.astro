@@ -873,7 +873,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       !detail ||
       detail.kind === "fontCjk" ||
       detail.kind === "fontLatin" ||
-      detail.kind === "layout"
+      detail.kind === "reset"
     ) {
       syncActiveFonts();
     }
@@ -1119,6 +1119,9 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
         if (detail?.kind === "answers") {
           const value = detail.value as AnswerMode;
           applyMode(value === "end" ? "hidden" : value);
+        } else if (detail?.kind === "reset") {
+          const next = readAnswers();
+          applyMode(next === "end" ? "hidden" : next);
         }
       });
     }

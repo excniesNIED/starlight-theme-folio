@@ -1,11 +1,16 @@
 /**
- * Dynamic end-of-page reference answers appendix (active when `folio-answers-default === "end"`).
+ * Unified reference answers appendix builder for both screen reading (`end` mode)
+ * and the standalone `/print/[...slug]` shell.
  *
- * Reads bilingual labels from the document locale, collects `details[data-answer]` items,
- * and mounts an idempotent `.not-content` section at the bottom of `.sl-markdown-content`.
+ * Single source of truth for:
+ * - Collecting `details[data-answer]` blocks and classifying Single / Multi / Judge / Essay items
+ * - Computing A4-safe column pair caps from font size
+ * - Rendering grouped multi-column objective tables and free-response lists
+ * - Guaranteeing zero empty appendix output when a page has no answer blocks
  */
 
 import { getFolioLabels } from "../i18n/index.js";
+import { ANSWER_BLOCK_SELECTOR } from "./answers-detect.js";
 import {
   PREFS_EVENT,
   readAnswers,
@@ -16,7 +21,9 @@ import {
 
 const APPENDIX_ID = "folio-answers-appendix";
 const CONTENT_SELECTOR = ".sl-markdown-content";
-const PAIRS_MAX = 5;
+export const PAIRS_MAX = 5;
+const A4_USABLE_PT = 516;
+const PAIR_MIN_EM = 7;
 
 export type AnswerItem = {
   num: string;
@@ -26,12 +33,33 @@ export type AnswerItem = {
   type: "single" | "multi" | "judge" | "essay";
 };
 
+export interface AppendixRenderOptions {
+  autoMcq: boolean;
+  pairs: number;
+  classPrefix?: "folio" | "print";
+  labels: {
+    colQuestion: string;
+    colAnswer: string;
+    groupSingle: string;
+    groupMulti: string;
+    groupJudge: string;
+    groupEssay: string;
+  };
+}
+
 function escapeHtml(str: string): string {
   return String(str)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+/** Maximum side-by-side Q/A column pairs that fit cleanly on A4 at the given font size (in pt). */
+export function maxTablePairsForFontPt(fontPt: number): number {
+  const safePt = Number.isFinite(fontPt) && fontPt > 0 ? fontPt : 12;
+  const maxCols = Math.floor(A4_USABLE_PT / (PAIR_MIN_EM * safePt));
+  return Math.max(1, Math.min(PAIRS_MAX, maxCols));
 }
 
 function findQuestionLabel(details: HTMLElement, index: number): string {
@@ -149,8 +177,9 @@ function classifyItem(label: string, answer: string, isZh: boolean): AnswerItem[
   return "essay";
 }
 
-function collectItems(content: HTMLElement, isZh: boolean): AnswerItem[] {
-  const nodes = Array.from(content.querySelectorAll<HTMLElement>("details[data-answer]"));
+/** Collects and classifies all `details[data-answer]` items inside `container`. */
+export function collectAnswerItems(container: ParentNode, isZh: boolean): AnswerItem[] {
+  const nodes = Array.from(container.querySelectorAll<HTMLElement>(ANSWER_BLOCK_SELECTOR));
   return nodes.map((details, i) => {
     const label = findQuestionLabel(details, i + 1);
     const answer = getAnswerText(details);
@@ -161,30 +190,45 @@ function collectItems(content: HTMLElement, isZh: boolean): AnswerItem[] {
   });
 }
 
-function buildListHtml(items: AnswerItem[]): string {
+function buildListHtml(items: AnswerItem[], prefix: "folio" | "print"): string {
+  const itemCls = prefix === "print" ? "print-appendix-item" : "folio-appendix-item";
+  const qCls = prefix === "print" ? "print-appendix-q" : "folio-appendix-q";
+  const aCls = prefix === "print" ? "print-appendix-a" : "folio-appendix-a";
   return items
     .map(
       it =>
-        `<p class="folio-appendix-item"><span class="folio-appendix-q">${escapeHtml(it.label)}.</span> ` +
-        `<span class="folio-appendix-a">${escapeHtml(it.answer)}</span></p>`
+        `<p class="${itemCls}"><span class="${qCls}">${escapeHtml(it.label)}.</span> ` +
+        `<span class="${aCls}">${escapeHtml(it.answer)}</span></p>`
     )
     .join("");
 }
 
-function buildTableHtml(items: AnswerItem[], pairs: number, colQ: string, colA: string): string {
+function buildTableHtml(
+  items: AnswerItem[],
+  pairs: number,
+  colQ: string,
+  colA: string,
+  prefix: "folio" | "print"
+): string {
   const n = items.length;
   if (!n) return "";
   const pairCount = Math.max(1, Math.min(PAIRS_MAX, Math.min(pairs, n)));
   const rows = Math.ceil(n / pairCount);
   const qPct = ((100 / (pairCount * 2)) * 0.62).toFixed(2);
   const aPct = ((100 / (pairCount * 2)) * 1.38).toFixed(2);
+
+  const wrapCls = prefix === "print" ? "print-answers-table-wrap" : "folio-appendix-table-wrap";
+  const tableCls = prefix === "print" ? "print-answers-table" : "folio-appendix-table";
+  const qCls = prefix === "print" ? "print-at-q" : "folio-at-q";
+  const aCls = prefix === "print" ? "print-at-a" : "folio-at-a";
+
   let colgroup = "<colgroup>";
   let thead = "<thead><tr>";
   for (let p = 0; p < pairCount; p += 1) {
     colgroup += `<col style="width:${qPct}%"><col style="width:${aPct}%">`;
     thead +=
-      `<th class="folio-at-q" scope="col">${escapeHtml(colQ)}</th>` +
-      `<th class="folio-at-a" scope="col">${escapeHtml(colA)}</th>`;
+      `<th class="${qCls}" scope="col">${escapeHtml(colQ)}</th>` +
+      `<th class="${aCls}" scope="col">${escapeHtml(colA)}</th>`;
   }
   colgroup += "</colgroup>";
   thead += "</tr></thead>";
@@ -196,16 +240,16 @@ function buildTableHtml(items: AnswerItem[], pairs: number, colQ: string, colA: 
       if (idx < n) {
         const it = items[idx];
         body +=
-          `<td class="folio-at-q">${escapeHtml(it.num)}</td>` +
-          `<td class="folio-at-a">${escapeHtml(it.key)}</td>`;
+          `<td class="${qCls}">${escapeHtml(it.num)}</td>` +
+          `<td class="${aCls}">${escapeHtml(it.key)}</td>`;
       } else {
-        body += '<td class="folio-at-q is-empty"></td><td class="folio-at-a is-empty"></td>';
+        body += `<td class="${qCls} is-empty"></td><td class="${aCls} is-empty"></td>`;
       }
     }
     body += "</tr>";
   }
   body += "</tbody>";
-  return `<div class="folio-appendix-table-wrap"><table class="folio-appendix-table">${colgroup}${thead}${body}</table></div>`;
+  return `<div class="${wrapCls}"><table class="${tableCls}">${colgroup}${thead}${body}</table></div>`;
 }
 
 function sectionTable(
@@ -213,14 +257,73 @@ function sectionTable(
   items: AnswerItem[],
   pairs: number,
   colQ: string,
-  colA: string
+  colA: string,
+  prefix: "folio" | "print"
 ): string {
   if (!items.length) return "";
+  const secCls = prefix === "print" ? "print-table-section" : "folio-appendix-section";
+  const titleCls =
+    prefix === "print" ? "print-table-section-title" : "folio-appendix-section-title";
   return (
-    `<section class="folio-appendix-section"><h3 class="folio-appendix-section-title">${escapeHtml(title)}</h3>` +
-    buildTableHtml(items, pairs, colQ, colA) +
+    `<section class="${secCls}"><h3 class="${titleCls}">${escapeHtml(title)}</h3>` +
+    buildTableHtml(items, pairs, colQ, colA, prefix) +
     "</section>"
   );
+}
+
+/**
+ * Renders the inner appendix HTML from collected `AnswerItem[]`.
+ * Returns `""` when `items.length === 0`.
+ */
+export function renderAppendixHtml(items: AnswerItem[], options: AppendixRenderOptions): string {
+  if (items.length === 0) return "";
+  const prefix = options.classPrefix ?? "folio";
+  const { labels } = options;
+
+  if (!options.autoMcq) {
+    return buildListHtml(items, prefix);
+  }
+
+  const single = items.filter(it => it.type === "single");
+  const multi = items.filter(it => it.type === "multi");
+  const judge = items.filter(it => it.type === "judge");
+  const essays = items.filter(it => it.type === "essay");
+
+  let html = "";
+  html += sectionTable(
+    labels.groupSingle,
+    single,
+    options.pairs,
+    labels.colQuestion,
+    labels.colAnswer,
+    prefix
+  );
+  html += sectionTable(
+    labels.groupMulti,
+    multi,
+    options.pairs,
+    labels.colQuestion,
+    labels.colAnswer,
+    prefix
+  );
+  html += sectionTable(
+    labels.groupJudge,
+    judge,
+    options.pairs,
+    labels.colQuestion,
+    labels.colAnswer,
+    prefix
+  );
+  if (essays.length) {
+    const essayCls = prefix === "print" ? "print-appendix-essay" : "folio-appendix-essay";
+    const titleCls =
+      prefix === "print" ? "print-table-section-title" : "folio-appendix-section-title";
+    html +=
+      `<div class="${essayCls}"><h3 class="${titleCls}">${escapeHtml(labels.groupEssay)}</h3>` +
+      buildListHtml(essays, prefix) +
+      "</div>";
+  }
+  return html;
 }
 
 export function syncAnswersAppendix(): void {
@@ -240,7 +343,7 @@ export function syncAnswersAppendix(): void {
   const isZh = lang.toLowerCase().startsWith("zh");
   const labels = getFolioLabels(lang);
 
-  const items = collectItems(content, isZh);
+  const items = collectAnswerItems(content, isZh);
   const autoMcq = readPrintAutoMcq();
   const pairs = readPrintPairs();
   if (!items.length) {
@@ -259,26 +362,19 @@ export function syncAnswersAppendix(): void {
   }
   if (host.getAttribute("data-sig") === sig) return;
 
-  let html = "";
-  if (autoMcq) {
-    const single = items.filter(it => it.type === "single");
-    const multi = items.filter(it => it.type === "multi");
-    const judge = items.filter(it => it.type === "judge");
-    const essays = items.filter(it => it.type === "essay");
-    const colQ = labels["folio.answers.colQuestion"];
-    const colA = labels["folio.answers.colAnswer"];
-    html += sectionTable(labels["folio.answers.groupSingle"], single, pairs, colQ, colA);
-    html += sectionTable(labels["folio.answers.groupMulti"], multi, pairs, colQ, colA);
-    html += sectionTable(labels["folio.answers.groupJudge"], judge, pairs, colQ, colA);
-    if (essays.length) {
-      html +=
-        `<div class="folio-appendix-essay"><h3 class="folio-appendix-section-title">${escapeHtml(labels["folio.answers.groupEssay"])}</h3>` +
-        buildListHtml(essays) +
-        "</div>";
-    }
-  } else {
-    html = buildListHtml(items);
-  }
+  const html = renderAppendixHtml(items, {
+    autoMcq,
+    pairs,
+    classPrefix: "folio",
+    labels: {
+      colQuestion: labels["folio.answers.colQuestion"],
+      colAnswer: labels["folio.answers.colAnswer"],
+      groupSingle: labels["folio.answers.groupSingle"],
+      groupMulti: labels["folio.answers.groupMulti"],
+      groupJudge: labels["folio.answers.groupJudge"],
+      groupEssay: labels["folio.answers.groupEssay"],
+    },
+  });
 
   host.setAttribute("data-sig", sig);
   host.innerHTML =
@@ -319,7 +415,8 @@ export function initAnswersAppendix(): void {
       !detail ||
       detail.kind === "answers" ||
       detail.kind === "printAutoMcq" ||
-      detail.kind === "printPairs"
+      detail.kind === "printPairs" ||
+      detail.kind === "reset"
     ) {
       schedule();
     }

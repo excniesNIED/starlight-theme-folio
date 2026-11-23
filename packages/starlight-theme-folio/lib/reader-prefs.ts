@@ -79,7 +79,8 @@ export type PrefKind =
   | "fontLatin"
   | "answers"
   | "printAutoMcq"
-  | "printPairs";
+  | "printPairs"
+  | "reset";
 
 export type PrefsChangeDetail = { kind: PrefKind; value: string };
 
@@ -362,7 +363,7 @@ export function applyViewport(doc: Document, innerWidth: number, remPx = 16): vo
   doc.documentElement.style.setProperty("--folio-w-full", `${full}px`);
 }
 
-const KEY_BY_KIND: Record<Exclude<PrefKind, "font" | "gap">, string> = {
+const KEY_BY_KIND: Record<Exclude<PrefKind, "font" | "gap" | "reset">, string> = {
   theme: THEME_KEY,
   layout: LAYOUT_KEY,
   header: HEADER_KEY,
@@ -375,6 +376,10 @@ const KEY_BY_KIND: Record<Exclude<PrefKind, "font" | "gap">, string> = {
 };
 
 export function setPref(kind: PrefKind, value: string, innerWidth = window.innerWidth): void {
+  if (kind === "reset") {
+    resetAll(innerWidth);
+    return;
+  }
   if (kind === "font")
     put(FONT_IDX_KEY, String(clamp(Number(value), FONT_PRESETS.length, DEFAULT_FONT_IDX)));
   else if (kind === "gap")
@@ -411,6 +416,6 @@ export function resetAll(innerWidth = window.innerWidth): void {
   }
   applyAll(document, innerWidth);
   document.dispatchEvent(
-    new CustomEvent<PrefsChangeDetail>(PREFS_EVENT, { detail: { kind: "layout", value: "all" } })
+    new CustomEvent<PrefsChangeDetail>(PREFS_EVENT, { detail: { kind: "reset", value: "all" } })
   );
 }
