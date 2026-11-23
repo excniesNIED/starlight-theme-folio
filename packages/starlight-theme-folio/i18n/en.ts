@@ -101,6 +101,8 @@ export const en = {
   "folio.related.title": "Related pages",
   "folio.footer.rss": "RSS",
   "folio.footer.sitemap": "Sitemap",
+  "folio.footer.views": "Views",
+  "folio.footer.online": "Online",
 
   // Search
   "folio.search.title": "Search",

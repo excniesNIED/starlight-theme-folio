@@ -38,6 +38,32 @@ export interface FolioRelatedPostsOptions {
   limit?: number;
 }
 
+export interface FolioFooterAnalyticsOptions {
+  /** Umami public share URL (e.g. `https://analytics.example.com/share/<slug>`). */
+  shareUrl?: string;
+  /** Umami website UUID (optional for share-only stats; used as `data-website-id` on scripts). */
+  websiteId?: string;
+  /** Umami tracking script URLs injected after `window.load` during idle time. */
+  scripts?: string[];
+  /** Display total pageviews in the footer (default `true`). */
+  showViews?: boolean;
+  /** Display recent/online visitors in the footer (default `true`). */
+  showOnline?: boolean;
+  /** Client-side stats cache TTL in milliseconds (default `60000`; `0` disables caching). */
+  cacheTtlMs?: number;
+}
+
+export interface ResolvedFolioFooterAnalytics {
+  shareUrl?: string;
+  analyticsOrigin?: string;
+  shareSlug?: string;
+  websiteId?: string;
+  scripts: string[];
+  showViews: boolean;
+  showOnline: boolean;
+  cacheTtlMs: number;
+}
+
 export interface FolioFooterOptions {
   copyright?: string;
   brand?: {
@@ -49,6 +75,7 @@ export interface FolioFooterOptions {
   relatedPosts?: boolean | FolioRelatedPostsOptions;
   rss?: boolean;
   sitemap?: boolean;
+  analytics?: false | FolioFooterAnalyticsOptions;
 }
 
 export interface FolioCategoryNode {
@@ -270,10 +297,13 @@ export interface ResolvedFolioOptions {
   search: "page" | "native";
   categories: false | Required<FolioCategoriesOptions>;
   nav: FolioNavItem[];
-  footer: Required<Omit<FolioFooterOptions, "brand" | "copyright" | "relatedPosts">> & {
+  footer: Required<
+    Omit<FolioFooterOptions, "brand" | "copyright" | "relatedPosts" | "analytics">
+  > & {
     copyright?: string;
     brand?: { label: string; href?: string };
     relatedPosts: false | { limit: number };
+    analytics: false | ResolvedFolioFooterAnalytics;
   };
   langPref: boolean;
   fonts: ResolvedFontsConfig;
@@ -304,6 +334,86 @@ const DEFAULT_SITE_RUNTIME: FolioSiteRuntime = {
   locales: {},
   trailingSlash: "ignore",
 };
+
+function parseUmamiShareUrl(raw: string): { origin: string; slug: string } {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error(
+      `[starlight-theme-folio] footer.analytics.shareUrl "${raw}" is not a valid URL.`
+    );
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(
+      `[starlight-theme-folio] footer.analytics.shareUrl must use http:// or https:// (got "${parsed.protocol}").`
+    );
+  }
+  const match = parsed.pathname.match(/^(.*)\/share\/([^/?#]+)\/?$/);
+  if (!match || !match[2]) {
+    throw new Error(
+      `[starlight-theme-folio] footer.analytics.shareUrl "${raw}" must contain "/share/<slug>".`
+    );
+  }
+  const basePath = match[1].replace(/\/+$/, "");
+  return {
+    origin: `${parsed.origin}${basePath}`,
+    slug: decodeURIComponent(match[2]),
+  };
+}
+
+function resolveFooterAnalytics(
+  raw: FolioFooterOptions["analytics"]
+): false | ResolvedFolioFooterAnalytics {
+  if (!raw) return false;
+
+  const shareUrl = raw.shareUrl?.trim() || undefined;
+  let analyticsOrigin: string | undefined;
+  let shareSlug: string | undefined;
+  if (shareUrl) {
+    const parsed = parseUmamiShareUrl(shareUrl);
+    analyticsOrigin = parsed.origin;
+    shareSlug = parsed.slug;
+  }
+
+  const scripts: string[] = [];
+  for (const entry of raw.scripts ?? []) {
+    const clean = entry?.trim();
+    if (!clean) continue;
+    let parsed: URL;
+    try {
+      parsed = new URL(clean);
+    } catch {
+      throw new Error(
+        `[starlight-theme-folio] footer.analytics.scripts entry "${clean}" is not a valid URL.`
+      );
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error(
+        `[starlight-theme-folio] footer.analytics.scripts entry "${clean}" must use http:// or https://.`
+      );
+    }
+    if (!scripts.includes(parsed.href)) {
+      scripts.push(parsed.href);
+    }
+  }
+
+  const websiteId = raw.websiteId?.trim() || undefined;
+  const cacheTtlMs = Number.isFinite(raw.cacheTtlMs)
+    ? Math.max(0, Math.min(3_600_000, Math.round(raw.cacheTtlMs as number)))
+    : 60_000;
+
+  return {
+    shareUrl,
+    analyticsOrigin,
+    shareSlug,
+    websiteId,
+    scripts,
+    showViews: raw.showViews ?? true,
+    showOnline: raw.showOnline ?? true,
+    cacheTtlMs,
+  };
+}
 
 export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioOptions {
   const accents = (
@@ -462,6 +572,7 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
             },
       rss: user.footer?.rss ?? false,
       sitemap: user.footer?.sitemap ?? false,
+      analytics: resolveFooterAnalytics(user.footer?.analytics),
     },
     langPref: user.langPref ?? false,
     fonts,
