@@ -5,6 +5,8 @@ import FeatureTheme from "./art/FeatureTheme.astro";
 import FeatureReading from "./art/FeatureReading.astro";
 import FeatureAnswers from "./art/FeatureAnswers.astro";
 import FeatureKit from "./art/FeatureKit.astro";
+import FeatureSearch from "./art/FeatureSearch.astro";
+import FeatureGeo from "./art/FeatureGeo.astro";
 
 interface Props {
   locale: "en" | "zh";
@@ -49,9 +51,21 @@ const copy = isZh
         },
         {
           id: "kit",
-          title: "20 个 MDX 组件与扩展",
-          desc: "内置 Tabs、Steps、FileTree、Timeline、EncryptedContent 与 Mermaid、KaTeX、@include 语法。",
+          title: "21 个 MDX 组件与扩展",
+          desc: "内置 Tabs、CardGrid、CodeBlock、Timeline、EncryptedContent 与 Mermaid、KaTeX、缩写浮层。",
           href: `${prefix}/examples/components/`,
+        },
+        {
+          id: "search",
+          title: "多级分类与独立检索",
+          desc: "按语言隔离的 Pagefind 1.6 搜索页，支持多级分类树 OR 多选筛选、章节命中与构建期分类校验。",
+          href: `${prefix}/categories/`,
+        },
+        {
+          id: "geo",
+          title: "SEO、llms.txt 与 MCP 语料",
+          desc: "内置 JSON-LD、/raw/*.md、问问 AI 分裂菜单、llms.txt 导出与 12 平台 MCP 自建指南。",
+          href: `${prefix}/use-mcp/`,
         },
       ],
     }
@@ -72,7 +86,7 @@ const copy = isZh
         {
           id: "reading",
           title: "Reader settings & fonts",
-          desc: "Adjust layout columns, reading width, font size, paragraph spacing, and independent CJK/Latin WOFF2 fonts.",
+          desc: "Adjust layout columns, reading width, font size, paragraph spacing, and unicode-isolated CJK/Latin fonts.",
           href: `${prefix}/examples/fonts/`,
         },
         {
@@ -83,9 +97,21 @@ const copy = isZh
         },
         {
           id: "kit",
-          title: "20 MDX components & plugins",
-          desc: "Tabs, Steps, FileTree, Timeline, EncryptedContent, plus Mermaid, KaTeX, @include, highlights, and zoom.",
+          title: "21 MDX components & plugins",
+          desc: "Tabs, CardGrid, CodeBlock, Timeline, EncryptedContent, plus Mermaid, KaTeX, touch abbreviations, and zoom.",
           href: `${prefix}/examples/components/`,
+        },
+        {
+          id: "search",
+          title: "Multi-level search & categories",
+          desc: "Per-locale Pagefind 1.6 search with hierarchical OR category filters, section hits, and build-time tree checks.",
+          href: `${prefix}/categories/`,
+        },
+        {
+          id: "geo",
+          title: "SEO, llms.txt & MCP corpus",
+          desc: "JSON-LD breadcrumbs, /raw/*.md exports, Ask AI split actions, llms.txt generation, and 12-platform MCP docs.",
+          href: `${prefix}/use-mcp/`,
         },
       ],
     };
@@ -114,12 +140,14 @@ const copy = isZh
     <div class="demo-feature-grid">
       {
         copy.features.map(item => (
-          <a class="demo-feature-card" href={item.href}>
+          <a class="demo-feature-card folio-card-surface" href={item.href}>
             <div class="demo-feature-art">
               {item.id === "theme" && <FeatureTheme class="demo-feature-svg" />}
               {item.id === "reading" && <FeatureReading class="demo-feature-svg" />}
               {item.id === "answers" && <FeatureAnswers class="demo-feature-svg" />}
               {item.id === "kit" && <FeatureKit class="demo-feature-svg" />}
+              {item.id === "search" && <FeatureSearch class="demo-feature-svg" />}
+              {item.id === "geo" && <FeatureGeo class="demo-feature-svg" />}
             </div>
             <div class="demo-feature-body">
               <h3>{item.title}</h3>
@@ -249,28 +277,46 @@ const copy = isZh
 
   .demo-feature-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-    gap: 1.25rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .demo-feature-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .demo-feature-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
   .demo-feature-card {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    padding: 1.15rem;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-lg, 12px);
-    background: var(--sl-color-bg-nav, var(--sl-color-bg));
+    gap: 0.85rem;
+    padding: 1rem;
     text-decoration: none;
     color: inherit;
     transition:
       border-color 150ms ease,
-      transform 150ms ease;
+      color 150ms ease;
   }
 
   .demo-feature-card:hover {
     border-color: var(--sl-color-text-accent);
-    transform: translateY(-2px);
+  }
+
+  .demo-feature-card:hover .demo-feature-body h3 {
+    color: var(--sl-color-text-accent);
+  }
+
+  .demo-feature-card:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+    border-color: var(--sl-color-text-accent);
   }
 
   .demo-feature-art {
@@ -278,22 +324,25 @@ const copy = isZh
   }
 
   .demo-feature-svg {
-    width: 5.5rem;
-    height: 5.5rem;
+    width: 4.5rem;
+    height: 4.5rem;
     display: block;
     border-radius: var(--folio-radius-md, 8px);
   }
 
   .demo-feature-body h3 {
     margin: 0 0 0.4rem;
-    font-size: 1.0625rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.45;
     color: var(--sl-color-white);
+    transition: color 150ms ease;
   }
 
   .demo-feature-body p {
     margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.6;
-    color: var(--sl-color-gray-2);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: var(--sl-color-gray-3);
   }
 </style>

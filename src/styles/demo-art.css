@@ -10,6 +10,7 @@
   --art-heather: #cbcadb;
   --art-oat: #e3dacc;
   --art-sky: #6a9bcc;
+  --art-sage: #c9d3b8;
 }
 
 :root[data-mode="dark"] {
@@ -18,4 +19,5 @@
   --art-heather: #9a98b2;
   --art-oat: #b8ad9b;
   --art-sky: #517da8;
+  --art-sage: #96a384;
 }

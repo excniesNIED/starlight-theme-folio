@@ -1,0 +1,45 @@
+---
+import "../../styles/demo-art.css";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg
+  class:list={["folio-art", className]}
+  viewBox="0 0 160 160"
+  width="160"
+  height="160"
+  fill="none"
+  role="img"
+  aria-label="Structured document connected to AI agents and MCP endpoints"
+  data-svg-keep
+>
+  <rect width="160" height="160" rx="14" fill="var(--art-sage)"></rect>
+  <path
+    d="M24 26C58 18 108 20 136 28C142 62 140 108 134 134C102 142 52 140 24 132C18 98 20 56 24 26Z"
+    fill="var(--art-carrier)"></path>
+  <path
+    d="M40 46C58 44 76 44 92 46C93 66 93 88 92 108C76 110 58 110 40 108C39 88 39 66 40 46Z"
+    stroke="var(--art-ink)"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+  <path
+    d="M52 62H80M52 76H78M52 90H72"
+    stroke="var(--art-ink)"
+    stroke-width="2"
+    stroke-linecap="round"></path>
+  <path
+    d="M94 64C104 60 112 56 120 52M94 78H122M94 92C104 96 112 100 120 104"
+    stroke="var(--art-ink)"
+    stroke-width="2.4"
+    stroke-linecap="round"></path>
+  <circle cx="122" cy="51" r="4" fill="var(--art-ink)"></circle>
+  <circle cx="124" cy="78" r="4" fill="var(--art-ink)"></circle>
+  <circle cx="122" cy="105" r="4" fill="var(--art-ink)"></circle>
+  <circle cx="48" cy="120" r="2.4" fill="var(--art-ink)"></circle>
+</svg>
