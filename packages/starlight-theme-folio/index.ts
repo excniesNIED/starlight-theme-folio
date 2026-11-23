@@ -52,6 +52,12 @@ export {
   stripBasePath,
   type FolioLocaleContext,
 } from "./lib/locale.js";
+export {
+  buildNotFoundLocaleManifest,
+  syncNotFoundLocale,
+  type NotFoundLocaleBundle,
+  type NotFoundLocaleManifest,
+} from "./lib/not-found-locale.js";
 export { getFolioLabels, folioT } from "./i18n/index.js";
 export {
   DEFAULT_RELATED_LIMIT,

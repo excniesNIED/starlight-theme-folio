@@ -158,4 +158,11 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.zoom.close": "关闭图片预览",
   "folio.zoom.open": "放大查看图片",
   "folio.zoom.error": "图片加载失败，无法预览。",
+
+  // 404 Not Found
+  "folio.notFound.title": "页面未找到",
+  "folio.notFound.description":
+    "你访问的页面不存在，或已移动至新路径。可以返回首页或使用站内搜索。",
+  "folio.notFound.home": "返回首页",
+  "folio.notFound.search": "站内搜索",
 };

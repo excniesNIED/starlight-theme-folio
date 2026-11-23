@@ -157,6 +157,13 @@ export const en = {
   "folio.zoom.close": "Close image preview",
   "folio.zoom.open": "Zoom image",
   "folio.zoom.error": "Image failed to load.",
+
+  // 404 Not Found
+  "folio.notFound.title": "Page not found",
+  "folio.notFound.description":
+    "The page you requested does not exist or may have moved. Return home or search the site.",
+  "folio.notFound.home": "Back to home",
+  "folio.notFound.search": "Search site",
 } as const;
 
 export type FolioTranslationKey = keyof typeof en;
