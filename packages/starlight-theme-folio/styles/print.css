@@ -315,22 +315,27 @@ body:has(#print-root) {
   margin-block-end: 0.2em;
 }
 
-/* Cards & timelines break safety */
+/* Cards break safety (timelines break per-item instead of whole-container clipping) */
 .print-doc-body .sl-link-card,
 .print-doc-body .folio-bili-card,
 .print-doc-body .folio-github-card,
 .print-doc-body .folio-preview,
 .print-doc-body .folio-mermaid,
-.print-doc-body .folio-code,
-.print-doc-body .folio-timeline {
+.print-doc-body .folio-code {
   break-inside: avoid;
   page-break-inside: avoid;
 }
 
 .print-doc-body .folio-timeline {
+  --tl-v-axis-x: 5.9rem;
+  --tl-v-year-w: 4.4rem;
+  --tl-v-card-gap: 7.3rem;
+  --tl-dot-size: 7px;
   margin-block: 0.75em;
   border: 1px solid var(--sl-color-gray-5);
   border-radius: var(--folio-radius-md);
+  break-inside: auto;
+  page-break-inside: auto;
 }
 
 .print-doc-body .folio-timeline__toolbar {
@@ -338,7 +343,8 @@ body:has(#print-root) {
 }
 
 .print-doc-body .folio-timeline__scroll {
-  overflow: visible;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
 .print-doc-body .folio-timeline__track {
@@ -347,6 +353,7 @@ body:has(#print-root) {
   flex-direction: column;
   align-items: stretch;
   min-width: 0;
+  width: 100%;
   margin: 0;
   padding: 1.25rem 1rem 0.25rem 0;
   list-style: none;
@@ -355,10 +362,12 @@ body:has(#print-root) {
 .print-doc-body .folio-timeline__track::before {
   content: "";
   position: absolute;
-  left: 5.9rem;
+  left: var(--tl-v-axis-x);
+  right: auto;
   top: 1.5rem;
   bottom: 1.5rem;
   width: 1px;
+  height: auto;
   background: var(--sl-color-gray-4);
 }
 
@@ -368,13 +377,16 @@ body:has(#print-root) {
   display: block;
   min-width: 0;
   padding: 0 0 0.85rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .print-doc-body .folio-timeline__year {
   position: absolute;
   top: 50%;
   left: 0.4rem;
-  width: 4.4rem;
+  right: auto;
+  width: var(--tl-v-year-w);
   transform: translateY(-50%);
   font-size: 0.8em;
   font-variant-numeric: tabular-nums;
@@ -384,10 +396,10 @@ body:has(#print-root) {
 
 .print-doc-body .folio-timeline__dot {
   position: absolute;
-  top: calc(50% - 3.5px);
-  left: calc(5.9rem - 3.5px);
-  width: 7px;
-  height: 7px;
+  top: calc(50% - var(--tl-dot-size) / 2);
+  left: calc(var(--tl-v-axis-x) - var(--tl-dot-size) / 2);
+  width: var(--tl-dot-size);
+  height: var(--tl-dot-size);
   border-radius: 50%;
   background: var(--accent);
 }
@@ -395,19 +407,21 @@ body:has(#print-root) {
 .print-doc-body .folio-timeline__tick {
   position: absolute;
   top: 50%;
-  left: 5.9rem;
-  width: 1.4rem;
+  left: var(--tl-v-axis-x);
+  width: calc(var(--tl-v-card-gap) - var(--tl-v-axis-x));
   height: 1px;
+  transform: none;
   background: var(--border);
 }
 
 .print-doc-body .folio-timeline__card {
-  margin: 0 0 0 7.3rem;
+  margin: 0 0 0 var(--tl-v-card-gap);
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--border);
   border-radius: 0.375rem;
   font-size: 0.9em;
   line-height: 1.55;
+  text-align: start;
 }
 
 .print-doc-body .folio-timeline__card strong {

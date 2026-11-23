@@ -1,5 +1,7 @@
 ---
+import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref } from "../../assets/icons/index.js";
+import { isZhLang, resolveLocaleFromAstro } from "../../lib/locale.js";
 
 export type TimelineItem = {
   year: string;
@@ -14,13 +16,13 @@ interface Props {
   class?: string;
 }
 
-let lang = Astro.currentLocale ?? "en";
-try {
-  lang = Astro.locals.starlightRoute?.lang ?? lang;
-} catch {
-  // Rendered on a standalone route (such as /print/[...slug]) without starlightRoute
-}
-const isZh = lang.toLowerCase().startsWith("zh");
+const localeCtx = resolveLocaleFromAstro(
+  Astro.locals,
+  Astro.url,
+  folioConfig.site,
+  import.meta.env.BASE_URL
+);
+const isZh = isZhLang(localeCtx.lang);
 
 const {
   items,
@@ -32,7 +34,7 @@ const {
 const tToolbar = isZh ? "时间线工具" : "Timeline controls";
 const tOrientation = isZh ? "切换横向 / 纵向" : "Toggle orientation";
 const tHeight = isZh ? "切换固定高度 / 完整高度" : "Toggle fixed / full height";
-const tWidth = isZh ? "切换最大宽度 / 自适应宽度" : "Toggle max / fit width";
+const tWidth = isZh ? "切换自适应宽度 / 横向滚动" : "Toggle fit width / scrollable width";
 const tFull = isZh ? "全屏" : "Fullscreen";
 const tCopy = isZh ? "复制时间线" : "Copy timeline";
 ---
@@ -48,7 +50,6 @@ const tCopy = isZh ? "复制时间线" : "Copy timeline";
   role="group"
   aria-label={label}
   data-folio-timeline
-  data-check-href={iconHref("check")}
   data-label-height={tHeight}
   data-label-width={tWidth}
 >
@@ -96,8 +97,23 @@ const tCopy = isZh ? "复制时间线" : "Copy timeline";
       title={tCopy}
       aria-label={tCopy}
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <svg
+        class="folio-timeline__icon-copy"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
         <use href={iconHref("copy")}></use>
+      </svg>
+      <svg
+        class="folio-timeline__icon-check"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <use href={iconHref("check")}></use>
       </svg>
     </button>
   </div>
@@ -144,13 +160,40 @@ const tCopy = isZh ? "复制时间线" : "Copy timeline";
     }
   };
 
+  function syncFullscreenButtons(): void {
+    const activeEl = document.fullscreenElement;
+    for (const root of document.querySelectorAll<HTMLElement>("[data-folio-timeline]")) {
+      const fullBtn = root.querySelector<HTMLButtonElement>(
+        '[data-folio-timeline-action="fullscreen"]'
+      );
+      const isFull =
+        activeEl === root || root.classList.contains("folio-timeline--fullscreen-fallback");
+      fullBtn?.setAttribute("aria-pressed", isFull ? "true" : "false");
+    }
+  }
+
+  let globalTimelineListenersBound = false;
+  function bindGlobalTimelineListeners(): void {
+    if (globalTimelineListenersBound) return;
+    globalTimelineListenersBound = true;
+    document.addEventListener("fullscreenchange", syncFullscreenButtons);
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      for (const el of document.querySelectorAll<HTMLElement>(
+        ".folio-timeline--fullscreen-fallback"
+      )) {
+        el.classList.remove("folio-timeline--fullscreen-fallback");
+      }
+      syncFullscreenButtons();
+    });
+  }
+
   const initTimeline = (root: HTMLElement) => {
     if (root.dataset.timelineInit === "true") return;
     root.dataset.timelineInit = "true";
 
-    const checkHref = root.dataset.checkHref || "";
-    const heightLabel = root.dataset.labelHeight || "Toggle height";
-    const widthLabel = root.dataset.labelWidth || "Toggle width";
+    const heightLabel = root.dataset.labelHeight || "Toggle fixed / full height";
+    const widthLabel = root.dataset.labelWidth || "Toggle fit / scrollable width";
 
     const orientationBtn = root.querySelector<HTMLButtonElement>(
       '[data-folio-timeline-action="orientation"]'
@@ -160,6 +203,8 @@ const tCopy = isZh ? "复制时间线" : "Copy timeline";
       '[data-folio-timeline-action="fullscreen"]'
     );
     const copyBtn = root.querySelector<HTMLButtonElement>('[data-folio-timeline-action="copy"]');
+
+    let copyTimer = 0;
 
     const syncWidthBtn = () => {
       const vertical = root.classList.contains("folio-timeline--vertical");
@@ -177,8 +222,12 @@ const tCopy = isZh ? "复制时间线" : "Copy timeline";
     orientationBtn?.addEventListener("click", () => {
       const vertical = root.classList.toggle("folio-timeline--vertical");
       orientationBtn.setAttribute("aria-pressed", vertical ? "true" : "false");
-      if (vertical) root.classList.add("folio-timeline--fixed-height");
-      else root.classList.remove("folio-timeline--fixed-height");
+      if (vertical) {
+        root.classList.remove("folio-timeline--fit");
+        root.classList.add("folio-timeline--fixed-height");
+      } else {
+        root.classList.remove("folio-timeline--fixed-height");
+      }
       syncWidthBtn();
     });
 
@@ -191,17 +240,26 @@ const tCopy = isZh ? "复制时间线" : "Copy timeline";
       syncWidthBtn();
     });
 
-    fullBtn?.addEventListener("click", () => {
+    fullBtn?.addEventListener("click", async () => {
       if (document.fullscreenElement === root) {
-        void document.exitFullscreen?.();
-      } else {
-        void root.requestFullscreen?.().catch(() => {});
+        await document.exitFullscreen?.().catch(() => {});
+        return;
       }
-    });
-
-    document.addEventListener("fullscreenchange", () => {
-      const active = document.fullscreenElement === root;
-      fullBtn?.setAttribute("aria-pressed", active ? "true" : "false");
+      if (root.classList.contains("folio-timeline--fullscreen-fallback")) {
+        root.classList.remove("folio-timeline--fullscreen-fallback");
+        syncFullscreenButtons();
+        return;
+      }
+      if (typeof root.requestFullscreen === "function") {
+        try {
+          await root.requestFullscreen();
+          return;
+        } catch {
+          // Fall back to fixed viewport overlay when native Fullscreen API is blocked.
+        }
+      }
+      root.classList.add("folio-timeline--fullscreen-fallback");
+      syncFullscreenButtons();
     });
 
     copyBtn?.addEventListener("click", async () => {
@@ -217,20 +275,21 @@ const tCopy = isZh ? "复制时间线" : "Copy timeline";
       });
       const ok = await copyText(lines.join("\n"));
       if (!ok) return;
-      const original = copyBtn.innerHTML;
-      if (checkHref) {
-        copyBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="${checkHref}"/></svg>`;
-      }
+      if (copyTimer) window.clearTimeout(copyTimer);
       copyBtn.dataset.copied = "true";
-      window.setTimeout(() => {
-        copyBtn.innerHTML = original;
+      copyTimer = window.setTimeout(() => {
         delete copyBtn.dataset.copied;
+        copyTimer = 0;
       }, 1200);
     });
+
+    syncWidthBtn();
   };
 
   const bootTimeline = () => {
+    bindGlobalTimelineListeners();
     document.querySelectorAll<HTMLElement>("[data-folio-timeline]").forEach(initTimeline);
+    syncFullscreenButtons();
   };
 
   bootTimeline();
