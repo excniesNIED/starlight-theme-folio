@@ -626,6 +626,11 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   outline-offset: 1px;
 }
 
+.folio-encrypted-eye:not([aria-pressed="true"]) .folio-encrypted-icon-hide,
+.folio-encrypted-eye[aria-pressed="true"] .folio-encrypted-icon-show {
+  display: none;
+}
+
 .folio-encrypted-submit {
   display: inline-flex;
   align-items: center;
@@ -1647,18 +1652,6 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   justify-content: center;
 }
 
-.folio-code-icon-check {
-  display: none;
-}
-
-.folio-code-toolbtn.is-copied .folio-code-icon-copy {
-  display: none;
-}
-
-.folio-code-toolbtn.is-copied .folio-code-icon-check {
-  display: inline-flex;
-}
-
 /* Compact inline-width variant for Hero / install bars */
 .folio-code--compact {
   display: inline-block;
@@ -1815,27 +1808,33 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   max-width: min(480px, 100%) !important;
 }
 
-/* Explicit CSS Grid container for adjacent layout="half" cards and <CardGrid> */
+/* Column-adaptive multi-column card container for adjacent layout="half" cards and <CardGrid>
+ * Matches BrushUp's category waterfall so cards of unequal height keep equal vertical spacing. */
 .folio-card-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-  align-items: start;
-  margin-block: 1rem;
+  display: block;
+  column-count: 2;
+  column-gap: 0.75rem;
+  /* Extra 2px gutter prevents 2px :focus-visible rings from being clipped by column boxes. */
+  padding: 2px;
+  margin-inline: -2px;
+  margin-block: 1rem 0.25rem;
 }
 
 .folio-card-grid--cols-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-count: 3;
 }
 
 .folio-card-grid > .kit-card-layout,
 .folio-card-grid > * {
-  margin: 0 !important;
+  display: inline-block;
+  vertical-align: top;
+  margin: 0 0 0.75rem !important;
   inline-size: 100% !important;
   max-width: 100% !important;
   min-width: 0;
   break-inside: avoid;
   page-break-inside: avoid;
+  -webkit-column-break-inside: avoid;
 }
 
 .folio-card-grid > .kit-card-layout > *,
@@ -1867,14 +1866,14 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
 
 @media (max-width: 56rem) {
   .folio-card-grid--cols-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-count: 2;
   }
 }
 
 @media (max-width: 42rem) {
   .folio-card-grid,
   .folio-card-grid--cols-3 {
-    grid-template-columns: minmax(0, 1fr);
+    column-count: 1;
   }
 
   .kit-card-layout.half {
@@ -1969,9 +1968,14 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   text-decoration: none !important;
 }
 
-/* Steps 样式增强（无层级，保证在独立打印页与 Starlight 均生效） */
+/* Steps 样式（无层级单一事实源，屏幕与独立打印壳共用；连接线从圆点中心直达下一项顶部） */
 .sl-steps,
 .print-doc-body .sl-steps {
+  --step-bullet-size: 1.5rem;
+  --bullet-size: var(--step-bullet-size);
+  --step-gap-x: 1rem;
+  --step-gap-y: 1rem;
+  --step-guide-width: 1px;
   list-style: none !important;
   counter-reset: steps-counter var(--sl-steps-start, 0);
   padding-inline-start: 0 !important;
@@ -1983,10 +1987,26 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   list-style: none !important;
   counter-increment: steps-counter;
   position: relative;
-  padding-inline-start: 2.5rem !important;
-  padding-bottom: 1px;
-  min-height: 1.875rem;
-  margin-top: 0.5rem;
+  margin: 0 !important;
+  padding-inline-start: calc(var(--step-bullet-size) + var(--step-gap-x)) !important;
+  padding-bottom: var(--step-gap-y);
+  min-height: calc(var(--step-bullet-size) + var(--step-gap-y));
+}
+
+.sl-steps > li:last-child,
+.print-doc-body .sl-steps > li:last-child {
+  padding-bottom: 0;
+  min-height: var(--step-bullet-size);
+}
+
+.sl-steps > li > :first-child,
+.print-doc-body .sl-steps > li > :first-child {
+  margin-top: 0;
+}
+
+.sl-steps > li > :last-child,
+.print-doc-body .sl-steps > li > :last-child {
+  margin-bottom: 0;
 }
 
 .sl-steps > li::before,
@@ -1995,27 +2015,48 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   position: absolute;
   top: 0;
   inset-inline-start: 0;
-  width: 1.5rem;
-  height: 1.5rem;
-  line-height: 1.5rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--step-bullet-size);
+  height: var(--step-bullet-size);
+  box-sizing: border-box;
   font-size: 0.75rem;
   font-weight: 600;
-  text-align: center;
+  line-height: 1;
   color: var(--sl-color-fg, #1e1d1a);
   background-color: var(--sl-color-gray-6, #eeece7);
+  border: 1px solid var(--sl-color-gray-5, #dcd9d0);
   border-radius: 9999px;
-  box-shadow: inset 0 0 0 1px var(--sl-color-gray-5, #dcd9d0);
+  box-shadow: none;
 }
 
-.sl-steps > li::after,
-.print-doc-body .sl-steps > li::after {
+.sl-steps > li:not(:last-child)::after,
+.print-doc-body .sl-steps > li:not(:last-child)::after {
   content: "";
   position: absolute;
-  top: 1.875rem;
-  bottom: 0.375rem;
-  inset-inline-start: calc((1.5rem - 1px) / 2);
-  width: 1px;
-  background-color: var(--sl-color-hairline-light, var(--sl-color-gray-5, #dcd9d0));
+  top: calc(var(--step-bullet-size) / 2);
+  bottom: 0;
+  inset-inline-start: calc((var(--step-bullet-size) - var(--step-guide-width)) / 2);
+  z-index: 0;
+  width: 0;
+  background: transparent;
+  border-inline-start: var(--step-guide-width) solid
+    var(--sl-color-hairline-light, var(--sl-color-gray-5, #dcd9d0));
+}
+
+.sl-steps > li:last-child::after,
+.print-doc-body .sl-steps > li:last-child::after {
+  content: none;
+  display: none;
+}
+
+@media print {
+  /* Start at bullet bottom edge so the border-line prints cleanly even when Background Graphics is off. */
+  .sl-steps > li:not(:last-child)::after,
+  .print-doc-body .sl-steps > li:not(:last-child)::after {
+    top: var(--step-bullet-size);
+  }
 }
 
 /* Preview 组件样式 */
@@ -2043,18 +2084,6 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   padding: 1rem;
 }
 
-/* ===== Steps 打磨：参考项目的连接线与圆点比例 ===== */
-.sl-markdown-content .sl-steps {
-  --bullet-size: 1.5rem;
-  --bullet-margin: 0.5rem;
-  gap: 1rem;
-}
-
-.sl-markdown-content .sl-steps > li::before {
-  border: 1px solid var(--sl-color-gray-5);
-  background: var(--sl-color-gray-6);
-  font-weight: 600;
-}
 /* ===== CodeBlock 与原生代码块观感对齐：工具钮 / tab / 头部对齐 ===== */
 
 /* 头部：图标与文字垂直居中 */
@@ -2108,16 +2137,25 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   color: var(--sl-color-white);
 }
 
-.folio-code-toolbtn.is-copied {
+.folio-code-toolbtn:is(.is-copied, [data-copied="true"]),
+.folio-mermaid-toolbar .folio-mermaid-toolbar-btn:is(.is-copied, [data-copied="true"]) {
   color: var(--sl-color-green) !important;
   border-color: var(--sl-color-green) !important;
 }
 
-.folio-code-toolbtn svg,
-.folio-mermaid-toolbar .folio-mermaid-toolbar-btn svg {
-  display: block;
+/* Size SVGs at zero-class specificity without forcing `display: block`, so dual-icon toggles never collide. */
+:where(.folio-code-toolbtn, .folio-mermaid-toolbar-btn) svg {
   inline-size: 1em;
   block-size: 1em;
+  flex-shrink: 0;
+}
+
+/* Unified dual-icon visibility contract across CodeBlock, Timeline, and Mermaid copy buttons. */
+.folio-code-toolbtn:not(.is-copied):not([data-copied="true"])
+  :is(.folio-code-icon-check, .folio-timeline__icon-check, .folio-toolbtn-icon-active),
+.folio-code-toolbtn:is(.is-copied, [data-copied="true"])
+  :is(.folio-code-icon-copy, .folio-timeline__icon-copy, .folio-toolbtn-icon-idle) {
+  display: none;
 }
 
 .folio-code-header > .folio-code-toolbtn:first-of-type {
@@ -2422,22 +2460,6 @@ starlight-tabs .tab > [role="tab"][aria-selected="true"] {
   border-color: var(--sl-color-accent);
   background: color-mix(in srgb, var(--sl-color-accent) 12%, var(--sl-color-bg));
   color: var(--sl-color-text-accent);
-}
-
-.folio-timeline__toolbar .folio-code-toolbtn[data-copied="true"] {
-  color: var(--sl-color-green);
-}
-
-.folio-timeline__icon-check {
-  display: none;
-}
-
-.folio-timeline__toolbar [data-copied="true"] .folio-timeline__icon-copy {
-  display: none;
-}
-
-.folio-timeline__toolbar [data-copied="true"] .folio-timeline__icon-check {
-  display: block;
 }
 
 .folio-timeline__scroll {

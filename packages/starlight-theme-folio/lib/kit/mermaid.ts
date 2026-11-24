@@ -389,7 +389,11 @@ function buildToolbar(source: string, api: PanZoomApi, onFullscreen: () => void)
     button("fit", Icon.maximize({}), t("fit")),
     button("reset", Icon.rotateCcw({}), t("reset")),
     button("fullscreen", Icon.maximize2({}), t("fullscreenTitle")),
-    button("copy", Icon.copy({}), t("copy")),
+    button(
+      "copy",
+      `${Icon.copy({ class: "folio-toolbtn-icon-idle" })}${Icon.check({ class: "folio-toolbtn-icon-active" })}`,
+      t("copy")
+    ),
   ].join("");
 
   toolbar.addEventListener("click", e => {
@@ -416,14 +420,19 @@ function buildToolbar(source: string, api: PanZoomApi, onFullscreen: () => void)
   return toolbar;
 }
 
+const mermaidCopyTimers = new WeakMap<HTMLElement, number>();
+
 function flashCopied(item: HTMLElement, copiedLabel: string): void {
-  const prev = item.innerHTML;
+  const prevTimer = mermaidCopyTimers.get(item);
+  if (prevTimer) window.clearTimeout(prevTimer);
+  item.dataset.copied = "true";
   item.title = copiedLabel;
-  item.innerHTML = Icon.check({});
-  window.setTimeout(() => {
-    item.innerHTML = prev;
+  const timer = window.setTimeout(() => {
+    delete item.dataset.copied;
     item.title = t("copy");
+    mermaidCopyTimers.delete(item);
   }, 1200);
+  mermaidCopyTimers.set(item, timer);
 }
 
 /* ---------------- 全屏弹层（交互与 ImageZoom 一致） ---------------- */

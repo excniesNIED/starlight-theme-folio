@@ -125,8 +125,31 @@ const cards = topCats.map(cat => {
 
 <style>
   .folio-cats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
-    gap: 1rem;
+    column-count: 1;
+    column-gap: 1rem;
+    padding: 2px 2px 1rem;
+    margin-inline: -2px;
+  }
+
+  .folio-cats-grid > :global(*) {
+    display: inline-block;
+    vertical-align: top;
+    inline-size: 100%;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    margin-block-end: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .folio-cats-grid {
+      column-count: 2;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .folio-cats-grid {
+      column-count: 3;
+    }
   }
 </style>

@@ -335,17 +335,32 @@ body:has(#print-root) {
 }
 
 .print-doc-body .folio-card-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-  align-items: start;
-  margin-block: 0.75em;
+  display: block;
+  column-count: 2;
+  column-gap: 0.75rem;
+  margin-block: 0.75em 0;
 }
 
+.print-doc-body .folio-card-grid--cols-3 {
+  column-count: 3;
+}
+
+/* Avoid nested multi-column fragmentation when the print sheet itself is set to 2 or 3 columns. */
+#print-root[data-print-columns="2"] .print-doc-body .folio-card-grid,
+#print-root[data-print-columns="3"] .print-doc-body .folio-card-grid {
+  column-count: 1;
+}
+
+.print-doc-body .folio-card-grid > *,
 .print-doc-body .folio-card-grid > .kit-card-layout {
-  margin: 0;
+  display: inline-block;
+  vertical-align: top;
+  margin: 0 0 0.75rem;
   inline-size: 100%;
   max-width: 100%;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  -webkit-column-break-inside: avoid;
 }
 
 .print-doc-body .folio-timeline {

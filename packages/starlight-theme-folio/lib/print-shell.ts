@@ -344,6 +344,7 @@ export function initPrintShell(): void {
   function applyColumns(n: number): void {
     const cols = n === 2 || n === 3 ? n : 1;
     root.style.setProperty("--print-columns", String(cols));
+    root.setAttribute("data-print-columns", String(cols));
     for (const btn of document.querySelectorAll<HTMLElement>("#print-columns .print-col-btn")) {
       const on = Number(btn.dataset.cols) === cols;
       btn.setAttribute("data-active", on ? "true" : "false");

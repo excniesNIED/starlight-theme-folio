@@ -682,17 +682,13 @@ const copyGuardScript = `(() => {
     outline-offset: 2px;
   }
 
-  .folio-check-icon {
-    display: none;
-  }
-
+  [data-folio-doc-copy]:not([data-copied="1"]) .folio-check-icon,
   [data-folio-doc-copy][data-copied="1"] .folio-copy-icon {
     display: none;
   }
 
   [data-folio-doc-copy][data-copied="1"] .folio-check-icon {
-    display: inline-block;
-    color: var(--sl-color-text-accent);
+    color: var(--sl-color-green);
   }
 
   .folio-doc-menu {

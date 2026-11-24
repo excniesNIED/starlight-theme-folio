@@ -52,6 +52,7 @@ function bind(root: HTMLElement): void {
   toggle?.addEventListener("click", () => {
     const reveal = input.type === "password";
     input.type = reveal ? "text" : "password";
+    toggle.setAttribute("aria-pressed", reveal ? "true" : "false");
     toggle.setAttribute(
       "aria-label",
       (reveal ? toggle.dataset.folioEncryptedLabelHide : toggle.dataset.folioEncryptedLabelShow) ??

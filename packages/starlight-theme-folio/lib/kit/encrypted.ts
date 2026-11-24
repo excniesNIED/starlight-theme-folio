@@ -63,11 +63,12 @@ export function encryptedGate(options: EncryptedGateOptions): string {
           type: "button",
           class: "folio-encrypted-eye",
           "data-folio-encrypted-toggle": "",
+          "aria-pressed": "false",
           "aria-label": labels.showPassword,
           "data-folio-encrypted-label-show": labels.showPassword,
           "data-folio-encrypted-label-hide": labels.hidePassword,
         },
-        Icon.eye({ class: iconClass })
+        `${Icon.eye({ class: `${iconClass} folio-encrypted-icon-show` })}${Icon.eyeOff({ class: `${iconClass} folio-encrypted-icon-hide` })}`
       ),
     ]),
     el(
