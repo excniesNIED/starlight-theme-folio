@@ -1,6 +1,6 @@
 # Starlight Folio
 
-> A paper-and-ink reading theme for Starlight: four accent schemes, a reader-settings panel, answer folding, and print export.
+> Paper-and-ink long-form reading meets a high-performance Starlight docs framework: four palettes, unicode-isolated 6 CJK + 3 Latin fonts, Pagefind 1.6 search, white-paper print, SEO/GEO, and 21 zero-framework MDX components.
 
 English | [中文](README.md)
 
@@ -8,13 +8,14 @@ English | [中文](README.md)
 
 ## What it includes
 
-- **Four accent schemes + system**: gray, green, cream, dark. `ThemeSelect` is a project-styled dropdown menu, not a native `<select>`.
-- **Reader settings**: content width, visible columns, font size, paragraph spacing, persisted locally.
-- **Font switching**: five Chinese choices (Song / Neo ZhiSong / Hei / Maple CN / WenKai) and three Western choices (serif / sans / mono), all woff2 and loaded on demand.
-- **Answer folding**: the `<details data-answer>` contract, a three-state toolbar toggle, and an end-of-page summary.
-- **Print export**: a standalone print shell; the screen preview follows the theme, exported PDFs stay black on white.
-- **Component library**: 20 MDX components including Tabs, Steps, FileTree, cards, and a timeline.
-- **Bilingual**: the theme ships en / zh-CN copy; language switching reuses Starlight's built-in `LanguageSelect`.
+- **Four paper-and-ink schemes + system**: gray, green, cream, and dark low-glare palettes driven by a custom `ThemeSelect` dropdown with shared active indicators and View Transition sweeps.
+- **Reader settings & isolated font switching**: persisted width, column visibility, font size, and block gap; 6 CJK (`hei`, `song`, `wen-kai`, `zhi-song`, `xi-hei`, `maple-cn`) and 3 Latin (`mono`, `sans`, `serif`) choices isolated by strict `unicode-range`, defaulting to Heiti + Monospace with zero initial external font requests and on-demand sliced CJK WebFonts.
+- **Multi-level categories & Pagefind 1.6 search**: up to 3-level category trees with build-time uncategorized guards, paired with a dedicated locale-isolated `/search` page supporting hierarchical OR filters.
+- **Answer folding & white-paper print**: the `<details data-answer>` contract, header 3-state toggle, end-of-page summary tables, and a standalone `/print/...` shell that matches the theme on screen and prints black on white.
+- **Component kit & Markdown extensions**: 21 zero-framework MDX components (Tabs, Steps, FileTree, CardGrid, Timeline, McpExample, EncryptedContent, and more) alongside include, highlight, touch-accessible abbreviations, image zoom, figure math, and Mermaid plugins.
+- **Large-document engineering**: built-in `perf.*` switches (`prosePatch`, `contentVisibility`, HTML-only KaTeX, zero-reflow TOC) and opt-in `build.*` hooks (parallel OG cards, externalized `dataStore`, SVGO optimization).
+- **SEO, GEO, and MCP corpora**: default-on structured OG, JSON-LD, `/robots.txt`, and `/rss.xml`, plus opt-in `/raw/*.md`, Ask AI split menus, `llms.txt` suites, and MCP corpora backed by a 12-platform self-hosting guide.
+- **Bilingual chrome & configurable footer**: bundled `en` / `zh-CN` dictionaries, an icon-only custom `LanguageSelect` dropdown, unified 404 locale sync, and a 2×2 footer with deferred Umami analytics and 6-item related recommendations.
 
 ## Repository layout
 

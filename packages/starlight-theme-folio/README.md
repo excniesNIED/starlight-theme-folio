@@ -1,6 +1,6 @@
 # starlight-theme-folio
 
-A paper-and-ink reading theme for [Starlight](https://starlight.astro.build/): four accent schemes (`gray`, `green`, `cream`, `dark`) plus `system`, a reader-settings panel, independent CJK/Latin WOFF2 font switching, dedicated Pagefind `/search`, multi-level categories, optional `<details data-answer>` folding, standalone `/print/...` export, Markdown extensions, and 20 MDX Kit components.
+A paper-and-ink long-form reading theme and high-performance documentation framework for [Starlight](https://starlight.astro.build/). Built for Astro 7 and Starlight 0.43+, Folio pairs calm editorial typography with large-document engineering: four accent schemes (`gray`, `green`, `cream`, `dark`) plus `system`, a reader-settings panel with unicode-isolated CJK/Latin font switching (6 CJK + 3 Latin), locale-isolated Pagefind 1.6 `/search`, multi-level `/categories`, optional `<details data-answer>` folding, white-paper `/print/...` export, 21 zero-framework MDX Kit components, Markdown extensions, built-in SEO & GEO (`llms.txt`, `/raw/*.md`, MCP corpus), and opt-in build performance optimizations.
 
 ## Quick start
 
@@ -44,13 +44,15 @@ export const collections = {
 
 ## Subpaths
 
-- `starlight-theme-folio` — Starlight plugin default export
+- `starlight-theme-folio` — Starlight plugin default export and shared helpers
 - `starlight-theme-folio/schema` — `folioSchema` front matter extension
-- `starlight-theme-folio/kit` — all 20 MDX components
+- `starlight-theme-folio/kit` — all 21 zero-framework MDX components
 - `starlight-theme-folio/answers` & `starlight-theme-folio/answers.css` — collapsible answers and end-of-page appendix
-- `starlight-theme-folio/print` & `starlight-theme-folio/print.css` — standalone print shell
+- `starlight-theme-folio/print` & `starlight-theme-folio/print.css` — standalone white-paper print shell
 - `starlight-theme-folio/categories` — multi-level category tree and sidebar builder
-- `starlight-theme-folio/build` — prose selector patch, data-store externalizer, SVG optimizer, OG generator
+- `starlight-theme-folio/locale` — unified locale resolution and 404 chrome sync
+- `starlight-theme-folio/i18n` — built-in `en` / `zh-CN` dictionaries and helpers
+- `starlight-theme-folio/build` — prose selector patch, data-store externalizer, SVG optimizer, OG, `llms.txt`, and MCP corpus generators
 
 ## License
 

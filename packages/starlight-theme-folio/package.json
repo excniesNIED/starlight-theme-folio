@@ -1,7 +1,7 @@
 {
   "name": "starlight-theme-folio",
   "version": "0.1.0",
-  "description": "A paper-and-ink reading theme: warm light and charcoal dark schemes, a reader-settings panel, and optional answer folding.",
+  "description": "A paper-and-ink reading theme and high-performance docs framework for Astro Starlight: 4 palettes, CJK/Latin fonts, Pagefind 1.6 search, print, SEO/GEO, and 21 Kit components.",
   "type": "module",
   "license": "MIT",
   "keywords": [
