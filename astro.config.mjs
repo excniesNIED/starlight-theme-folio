@@ -18,7 +18,7 @@ export default defineConfig({
     starlight({
       title: "Starlight Folio",
       description:
-        "A paper-and-ink reading theme for Starlight: four accent schemes, reader settings, answer folding, and print export.",
+        "Paper-and-ink long-form reading theme and high-performance docs framework for Astro Starlight: four palettes, isolated 6 CJK + 3 Latin fonts, Pagefind 1.6 search, print export, SEO/GEO, and 21 Kit components.",
       favicon: "/favicon.svg",
       disable404Route: true,
       defaultLocale: "root",
@@ -242,7 +242,8 @@ export default defineConfig({
             },
           },
           seo: {
-            homeTitle: "Starlight Folio — Paper-and-Ink Reading Theme for Starlight",
+            homeTitle:
+              "Starlight Folio — Paper-and-Ink Reading & High-Performance Starlight Framework",
             jsonLd: {
               organizationName: "Starlight Folio",
               authorName: "Starlight Folio Contributors",
@@ -254,7 +255,7 @@ export default defineConfig({
             llms: {
               siteName: "Starlight Folio",
               summary:
-                "Starlight Folio is a warm paper-and-ink reading theme for Astro Starlight featuring four accent palettes, CJK/Latin font switching, collapsible answers, standalone print export, and 20 zero-framework MDX Kit components.",
+                "Starlight Folio is a paper-and-ink reading theme and high-performance documentation framework for Astro 7 and Starlight 0.43+, featuring four accent palettes, unicode-isolated 6 CJK + 3 Latin font switching, locale-isolated Pagefind 1.6 search, multi-level categories, collapsible answers, white-paper print export, 21 zero-framework MDX Kit components, large-document performance optimizations, and built-in SEO/GEO/MCP support.",
               whenToUse: [
                 "Installing and configuring starlight-theme-folio in an Astro Starlight project",
                 "Exploring Folio subsystems: chrome, ThemeSelect, ReaderPrefs, fonts, categories, search, answers, print, Markdown plugins, Kit components, and SEO/GEO",
