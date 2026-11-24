@@ -15,8 +15,8 @@ English | [中文](theme-select.md)
 
 ### ThemeSelect menu contract
 
-- Trigger: `button[aria-haspopup="menu"][aria-expanded]`, matching `--folio-ctrl-h` and pill radius.
-- Menu: `ul[role="menu"]` (8px radius, 1px border) with `button[role="menuitemradio"][aria-checked]` items, each showing a 14px color swatch on the left and a check mark on the right.
+- Trigger: `button[aria-haspopup="menu"][aria-expanded]`, matching `--folio-ctrl-h` and `--folio-radius-control` (8px radius).
+- Menu: `ul[role="menu"]` (8px radius, 1px border) with `button[role="menuitemradio"][aria-checked]` items showing a 14px color swatch on the left and sharing the `.folio-menu-option` active indicator (2.5px left accent rail + soft accent tint, no checkmarks) with the language and font dropdowns.
 - Keyboard: `ArrowUp` / `ArrowDown` / `Home` / `End` move focus, `Enter` / `Space` select, and `Escape` or outside click closes the menu.
 - State: `folio-theme` stores `system | gray | green | cream | dark`; `system` resolves via `prefers-color-scheme` to `gray` (light) or `dark` (dark) and listens for live changes; writes both `html[data-theme]` and `html[data-mode]` (`light | dark`).
 - Transition: uses a diagonal View Transition wipe when supported and switches immediately under `prefers-reduced-motion`.

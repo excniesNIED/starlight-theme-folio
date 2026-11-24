@@ -15,8 +15,8 @@
 
 ### ThemeSelect 菜单契约
 
-- 触发钮：`button[aria-haspopup="menu"][aria-expanded]`，沿用 `--folio-ctrl-h` 与胶囊圆角。
-- 菜单：`ul[role="menu"]`（8px 圆角、1px 边框），每项 `button[role="menuitemradio"][aria-checked]`，左侧 14px 配色色块，右侧勾选状态。
+- 触发钮：`button[aria-haspopup="menu"][aria-expanded]`，沿用 `--folio-ctrl-h` 与 `--folio-radius-control`（8px 圆角）。
+- 菜单：`ul[role="menu"]`（8px 圆角、1px 边框），每项 `button[role="menuitemradio"][aria-checked]`，左侧 14px 配色色块，与语言和字体下拉共用 `.folio-menu-option` 激活指示器（左侧 2.5px 主题色竖条导轨 + 柔和底色与前景强调，无右侧对勾）。
 - 键盘：支持 `ArrowUp` / `ArrowDown` / `Home` / `End` 移动焦点、`Enter` / `Space` 选中、`Escape` 与点击外部关闭。
 - 状态：`folio-theme` 可存 `system | gray | green | cream | dark`；`system` 按 `prefers-color-scheme` 解析为 `gray`（亮）或 `dark`（暗）并实时监听变化；同时写 `html[data-theme]` 与 `html[data-mode]`（`light | dark`）。
 - 切换动效：支持时使用 View Transition 对角擦除，命中 `prefers-reduced-motion` 时直接切换。

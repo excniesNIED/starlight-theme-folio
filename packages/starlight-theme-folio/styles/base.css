@@ -18,6 +18,21 @@
 
   --folio-ctrl-h: 2.25rem;
   --pagefind-ui-border-radius: var(--folio-radius-sm);
+
+  /* Shared dropdown menu option tokens (ThemeSelect, LanguageSelect, ReaderPrefs) */
+  --folio-menu-hover-bg: var(--sl-color-gray-6);
+  --folio-menu-active-bg: color-mix(
+    in srgb,
+    var(--sl-color-text-accent, var(--sl-color-accent)) 12%,
+    transparent
+  );
+  --folio-menu-active-bg-hover: color-mix(
+    in srgb,
+    var(--sl-color-text-accent, var(--sl-color-accent)) 17%,
+    transparent
+  );
+  --folio-menu-active-fg: var(--sl-color-text-accent, var(--sl-color-accent));
+  --folio-menu-active-rail: var(--sl-color-text-accent, var(--sl-color-accent));
 }
 
 .sr-only {
@@ -95,6 +110,108 @@ html.theme-transition::view-transition-old(root) {
 .tab-glider[hidden],
 [data-sliding-tabs][hidden] .tab-glider {
   opacity: 0;
+}
+
+/* Shared dropdown option with active indicator aligned to Tabs/Sidebar language */
+.folio-menu-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  inline-size: 100%;
+  margin: 0 !important;
+  padding: 0.42rem 0.6rem 0.42rem 0.72rem;
+  border: 0;
+  border-radius: var(--folio-radius-menu-item);
+  background: transparent;
+  color: var(--sl-color-gray-2);
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.folio-menu-option--compact {
+  gap: 0.4rem;
+  padding: 0.36rem 0.5rem 0.36rem 0.68rem;
+  font-size: 0.8rem;
+}
+
+.folio-menu-option::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.36rem;
+  inset-inline-start: 0.22rem;
+  inline-size: 2.5px;
+  border-radius: var(--folio-radius-full);
+  background: var(--folio-menu-active-rail);
+  opacity: 0;
+  transform: scaleY(0.45);
+  transition:
+    opacity 150ms ease,
+    transform 150ms var(--folio-ease-out);
+}
+
+.folio-menu-option--compact::before {
+  inset-block: 0.32rem;
+  inset-inline-start: 0.2rem;
+}
+
+.folio-menu-option:hover {
+  background: var(--folio-menu-hover-bg);
+  color: var(--sl-color-fg);
+}
+
+.folio-menu-option:focus-visible {
+  background: var(--folio-menu-hover-bg);
+  color: var(--sl-color-fg);
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: -2px;
+}
+
+.folio-menu-option:is([aria-checked="true"], [aria-selected="true"]) {
+  background: var(--folio-menu-active-bg);
+  color: var(--folio-menu-active-fg);
+  font-weight: 500;
+}
+
+.folio-menu-option:is([aria-checked="true"], [aria-selected="true"])::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.folio-menu-option:is([aria-checked="true"], [aria-selected="true"]):hover {
+  background: var(--folio-menu-active-bg-hover);
+  color: var(--folio-menu-active-fg);
+}
+
+.folio-menu-option:is([aria-checked="true"], [aria-selected="true"]):focus-visible {
+  background: var(--folio-menu-active-bg-hover);
+  color: var(--folio-menu-active-fg);
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-menu-option,
+  .folio-menu-option::before {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .folio-menu-option:is([aria-checked="true"], [aria-selected="true"])::before {
+    background: Highlight;
+  }
+
+  .folio-menu-option:focus-visible {
+    outline: 2px solid Highlight;
+  }
 }
 
 /* Global 4px thin scrollbars (component-level scrollbar-width: none stays intact via higher specificity) */

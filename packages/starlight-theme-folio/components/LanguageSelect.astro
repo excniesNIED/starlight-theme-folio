@@ -74,25 +74,13 @@ const items = localeEntries.map(([code, meta]) => ({
             <a
               href={item.href}
               role="menuitemradio"
-              class="folio-lang-item"
+              class="folio-lang-item folio-menu-option"
               data-folio-lang-option={item.code}
               data-folio-lang-prefix={item.prefix}
               aria-checked={item.selected ? "true" : "false"}
               tabindex="-1"
             >
               <span class="folio-lang-item-label">{item.label}</span>
-              <svg
-                class="folio-lang-check"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.4"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <use href={iconHref("check")} />
-              </svg>
             </a>
           </li>
         ))}
@@ -292,6 +280,9 @@ const items = localeEntries.map(([code, meta]) => ({
     inset-block-start: calc(100% + 0.4rem);
     inset-inline-end: 0;
     z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     min-inline-size: 9.5rem;
     margin: 0 !important;
     padding: 0.3rem;
@@ -316,50 +307,8 @@ const items = localeEntries.map(([code, meta]) => ({
     padding: 0;
   }
 
-  .folio-lang-item {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    inline-size: 100%;
-    margin: 0 !important;
-    padding: 0.42rem 0.55rem;
-    border: 0;
-    border-radius: var(--folio-radius-menu-item);
-    background: transparent;
-    color: var(--sl-color-gray-2);
-    font: inherit;
-    font-size: 0.85rem;
-    text-align: start;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .folio-lang-item:hover,
-  .folio-lang-item:focus-visible {
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-fg);
-    outline: none;
-  }
-
-  .folio-lang-item[aria-checked="true"] {
-    color: var(--sl-color-fg);
-    font-weight: 500;
-  }
-
   .folio-lang-item-label {
     flex: 1;
     white-space: nowrap;
-  }
-
-  .folio-lang-check {
-    inline-size: 14px;
-    block-size: 14px;
-    flex-shrink: 0;
-    color: var(--sl-color-accent);
-    opacity: 0;
-  }
-
-  .folio-lang-item[aria-checked="true"] .folio-lang-check {
-    opacity: 1;
   }
 </style>

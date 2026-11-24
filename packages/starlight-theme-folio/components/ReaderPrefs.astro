@@ -283,25 +283,13 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
                     <button
                       type="button"
                       role="option"
-                      class="folio-prefs-select-option"
+                      class="folio-prefs-select-option folio-menu-option folio-menu-option--compact"
                       data-folio-font-option={font.id}
                       data-folio-font-label={fontLabel}
                       aria-selected={font.id === folioConfig.fonts.default.cjk ? "true" : "false"}
                       tabindex="-1"
                     >
                       <span class="folio-prefs-select-option-label">{fontLabel}</span>
-                      <svg
-                        class="folio-prefs-select-check"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.4"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <use href={iconHref("check")} />
-                      </svg>
                     </button>
                   </li>
                 );
@@ -352,25 +340,13 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
                     <button
                       type="button"
                       role="option"
-                      class="folio-prefs-select-option"
+                      class="folio-prefs-select-option folio-menu-option folio-menu-option--compact"
                       data-folio-font-option={font.id}
                       data-folio-font-label={fontLabel}
                       aria-selected={font.id === folioConfig.fonts.default.latin ? "true" : "false"}
                       tabindex="-1"
                     >
                       <span class="folio-prefs-select-option-label">{fontLabel}</span>
-                      <svg
-                        class="folio-prefs-select-check"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.4"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <use href={iconHref("check")} />
-                      </svg>
                     </button>
                   </li>
                 );
@@ -1180,6 +1156,9 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     inset-block-start: calc(100% + 0.3rem);
     inset-inline: 0;
     z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     max-block-size: 12rem;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1201,53 +1180,12 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     padding: 0;
   }
 
-  .folio-prefs-select-option {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    inline-size: 100%;
-    margin: 0 !important;
-    padding: 0.38rem 0.5rem;
-    border: 0;
-    border-radius: var(--folio-radius-menu-item);
-    background: transparent;
-    color: var(--sl-color-gray-2);
-    font: inherit;
-    font-size: 0.8rem;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .folio-prefs-select-option:hover,
-  .folio-prefs-select-option:focus-visible {
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-fg);
-    outline: none;
-  }
-
-  .folio-prefs-select-option[aria-selected="true"] {
-    color: var(--sl-color-fg);
-    font-weight: 500;
-  }
-
   .folio-prefs-select-option-label {
     flex: 1;
     min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .folio-prefs-select-check {
-    inline-size: 13px;
-    block-size: 13px;
-    flex-shrink: 0;
-    color: var(--sl-color-accent);
-    opacity: 0;
-  }
-
-  .folio-prefs-select-option[aria-selected="true"] .folio-prefs-select-check {
-    opacity: 1;
   }
 
   .folio-prefs-slider {

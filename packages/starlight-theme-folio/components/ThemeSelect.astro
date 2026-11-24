@@ -72,7 +72,7 @@ const menuItems = [
           <button
             type="button"
             role="menuitemradio"
-            class="folio-theme-item"
+            class="folio-theme-item folio-menu-option"
             data-folio-theme-option={item.value}
             aria-checked="false"
             tabindex="-1"
@@ -98,18 +98,6 @@ const menuItems = [
               </svg>
             )}
             <span class="folio-theme-item-label">{item.label}</span>
-            <svg
-              class="folio-theme-check"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <use href={iconHref("check")} />
-            </svg>
           </button>
         </li>
       ))
@@ -377,6 +365,9 @@ const menuItems = [
     inset-inline-end: 0;
     z-index: 40;
     min-inline-size: 10.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     margin: 0 !important;
     padding: 0.3rem;
     list-style: none;
@@ -395,35 +386,6 @@ const menuItems = [
     padding: 0;
   }
 
-  .folio-theme-item {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    inline-size: 100%;
-    margin: 0 !important;
-    padding: 0.42rem 0.55rem;
-    border: 0;
-    border-radius: var(--folio-radius-menu-item);
-    background: transparent;
-    color: var(--sl-color-gray-2);
-    font: inherit;
-    font-size: 0.85rem;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .folio-theme-item:hover,
-  .folio-theme-item:focus-visible {
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-fg);
-    outline: none;
-  }
-
-  .folio-theme-item[aria-checked="true"] {
-    color: var(--sl-color-fg);
-    font-weight: 500;
-  }
-
   .folio-theme-swatch {
     display: inline-block;
     inline-size: 14px;
@@ -440,20 +402,12 @@ const menuItems = [
     color: var(--sl-color-gray-3);
   }
 
+  .folio-theme-item[aria-checked="true"] .folio-theme-system-icon {
+    color: currentColor;
+  }
+
   .folio-theme-item-label {
     flex: 1;
     white-space: nowrap;
-  }
-
-  .folio-theme-check {
-    inline-size: 14px;
-    block-size: 14px;
-    flex-shrink: 0;
-    color: var(--sl-color-accent);
-    opacity: 0;
-  }
-
-  .folio-theme-item[aria-checked="true"] .folio-theme-check {
-    opacity: 1;
   }
 </style>
