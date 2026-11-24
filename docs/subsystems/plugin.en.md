@@ -16,11 +16,13 @@ English | [中文](plugin.md)
 | --- | --- | --- |
 | `starlight-theme-folio` | Default `folio` plugin factory and option types | Main entry; enables skin, Chrome, ThemeSelect, and reader settings |
 | `starlight-theme-folio/schema` | `folioSchema` | Passed to `docsSchema({ extend: folioSchema })` to extend front matter |
-| `starlight-theme-folio/kit` | All 20 MDX components | Unified Kit barrel export |
+| `starlight-theme-folio/kit` | All 21 MDX components | Unified Kit barrel export |
 | `starlight-theme-folio/answers` | Answer folding and appendix helpers | Paired with `./answers.css` |
 | `starlight-theme-folio/print` | Print route and conflict-check helpers | Paired with `./print.css` |
 | `starlight-theme-folio/categories` | Category tree lookup, sidebar builder, and cards | Multi-level category utilities |
-| `starlight-theme-folio/build` | `patchStarlightProseCss`, data-store, SVG, and OG hooks | Build enhancements and large-document optimizations |
+| `starlight-theme-folio/build` | `patchStarlightProseCss`, data-store, SVG, OG, LLMs, and MCP hooks | Build enhancements, GEO corpora, and large-doc optimizations |
+| `starlight-theme-folio/locale` | Unified locale resolution, path localization, and 404 locale sync | Shared across injected routes and custom 404 pages |
+| `starlight-theme-folio/i18n` | `folioTranslations`, `getFolioLabels`, and `folioT` | Bundled `en` / `zh-CN` UI dictionaries and helpers |
 | `starlight-theme-folio/components/*` | Component override sources | Allows consumer wrapping (such as a custom demo `Footer`) |
 | `starlight-theme-folio/styles/*` | Theme stylesheet sources | Direct import or override |
 

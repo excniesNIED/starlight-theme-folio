@@ -4,7 +4,7 @@
 
 [English](README.en.md) | 中文
 
-**状态：主题包已完成提取（暂缓发布）。** `packages/starlight-theme-folio/` 已具备完整可发布结构；npm 发布、演示站部署与上游 PR 均处于暂缓状态。路线图见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
+**状态：主题包已完成提取（暂缓发布）。** `packages/starlight-theme-folio/` 已具备完整可发布结构；npm 发布、演示站部署与上游 PR 均处于暂缓状态（发布流程见 [`CONTRIBUTING.md`](CONTRIBUTING.md)）。能力契约见 [`docs/subsystems/index.md`](docs/subsystems/index.md)。
 
 ## 包含什么
 
@@ -26,8 +26,7 @@
 │   ├── user/                        # 安装、配置、主题用法
 │   ├── develop/                     # 仓库地图、构建与验证
 │   ├── reference/                   # 选项与 CSS token
-│   ├── subsystems/                  # 子系统索引
-│   └── ROADMAP.md                   # 设计与实施计划
+│   └── subsystems/                  # 子系统索引与契约
 ├── packages/starlight-theme-folio/  # 主题包源码与公开导出
 ├── scripts/                         # 文档与内容门禁脚本
 ├── THIRD-PARTY-LICENSES.md          # 第三方资产许可清单

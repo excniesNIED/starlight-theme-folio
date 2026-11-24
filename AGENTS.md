@@ -2,8 +2,8 @@
 
 > 本仓库面向 AI 智能体与人类贡献者共同维护。以下为**强制约定**，违反视为缺陷，提交前修复。
 >
-> 文档导航见 [`README.md`](README.md)；设计与实施计划见 [`docs/ROADMAP.md`](docs/ROADMAP.md)；
-> 文档协作规则见 [`docs/i18n/README.md`](docs/i18n/README.md)。
+> 文档导航见 [`README.md`](README.md)；目录职责见 [`docs/develop/repo-map.md`](docs/develop/repo-map.md)；
+> 子系统契约见 [`docs/subsystems/index.md`](docs/subsystems/index.md)；文档协作规则见 [`docs/i18n/README.md`](docs/i18n/README.md)。
 
 ## 1. 中文文档标点（强约束）
 

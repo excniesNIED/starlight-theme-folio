@@ -20,22 +20,21 @@ English | [中文](repo-map.md)
 │   ├── user/
 │   ├── develop/
 │   ├── reference/
-│   ├── subsystems/
-│   └── ROADMAP.md
+│   └── subsystems/
 ├── packages/starlight-theme-folio/
-│   ├── package.json        # exports: "." / "./schema" / "./kit" / "./answers" / "./print" / "./categories" / "./build"
+│   ├── package.json        # exports: "." / "./schema" / "./kit" / "./answers" / "./print" / "./categories" / "./build" / "./locale" / "./i18n"
 │   ├── index.ts            # plugin entry
 │   ├── options.ts          # option schema and validation
 │   ├── schema.ts           # front matter extensions
 │   ├── i18n/               # en and zh-CN UI dictionaries
 │   ├── assets/             # icons/*.svg and Maple Mono woff2
 │   ├── styles/             # palette / fonts / base / layout / chrome / doc-prose / kit / answers / print
-│   ├── lib/                # reader-prefs / fonts / toc / answers / categories / sliding-indicator / kit
+│   ├── lib/                # reader-prefs / fonts / toc / answers / categories / ai-prompts / locale / kit
 │   ├── markdown/           # remark / rehype plugins
-│   ├── build/              # prose-patch / data-store / optimize-svg / og
-│   ├── components/         # Starlight overrides and 20 Kit components
-│   └── routes/             # injected /search, /print, and /categories pages
-└── scripts/                # zero-dependency docs and content gates
+│   ├── build/              # prose-patch / data-store / optimize-svg / og / llms / mcp-index
+│   ├── components/         # Starlight overrides and 21 Kit components
+│   └── routes/             # injected /search, /print, /categories, /raw, /robots.txt, /rss.xml
+└── scripts/                # zero-dependency docs, icon, and content gates
 ```
 
 ## Demo branch (`demo`)
@@ -45,7 +44,6 @@ Layers the demo Astro application on top of `main` without duplicating or modify
 ```text
 .
 ├── astro.config.mjs        # bilingual demo config consuming starlight-theme-folio
-├── docs/DEMO-ROADMAP.md    # demo branch roadmap
 ├── public/                 # static favicon and demo assets
 └── src/
     ├── content.config.ts   # docsSchema({ extend: folioSchema }) + repo docs loader
@@ -53,7 +51,7 @@ Layers the demo Astro application on top of `main` without duplicating or modify
     ├── components/
     │   ├── DemoHome.astro  # bilingual splash hero and feature showcase
     │   └── art/            # Anthropic-style SVG illustrations
-    ├── content/docs/       # landing, examples, changelog (en + zh)
+    ├── content/docs/       # landing, examples, changelog, use-mcp (en + zh)
     └── pages/              # 404 and custom demo routes
 ```
 
@@ -64,8 +62,8 @@ Layers the demo Astro application on top of `main` without duplicating or modify
 | `packages/starlight-theme-folio/` | `main` | The publishable theme package | Demo content, site analytics, site config |
 | `docs/` | `main` | Framework documentation triplets | Private articles, exam papers, credentials |
 | `scripts/` | `main` | Documentation and content gates | Runtime logic |
-| `astro.config.mjs` / `src/` | `demo` | Demo config, examples, illustrations, and footer tracking | Theme source that belongs in the package |
+| `astro.config.mjs` / `src/` | `demo` | Demo config, examples, illustrations, and analytics config | Theme source that belongs in the package |
 
 ## Subsystems
 
-Contract specifications for all 11 subsystems are indexed in [`../subsystems/index.en.md`](../subsystems/index.en.md).
+Contract specifications for all 12 subsystems are indexed in [`../subsystems/index.en.md`](../subsystems/index.en.md).

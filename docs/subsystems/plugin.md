@@ -16,11 +16,13 @@
 | --- | --- | --- |
 | `starlight-theme-folio` | 默认导出 `folio` 插件工厂与选项类型 | 主包入口，默认启用皮肤、Chrome、ThemeSelect 与阅读设置 |
 | `starlight-theme-folio/schema` | `folioSchema` | 供 `docsSchema({ extend: folioSchema })` 扩展 front matter 字段 |
-| `starlight-theme-folio/kit` | 全部 20 个 MDX 组件 | 组件库统一导出 |
+| `starlight-theme-folio/kit` | 全部 21 个 MDX 组件 | 组件库统一导出 |
 | `starlight-theme-folio/answers` | 折叠答案与文末汇总辅助函数 | 与 `./answers.css` 配套使用 |
 | `starlight-theme-folio/print` | 打印路由与冲突检测工具 | 与 `./print.css` 配套使用 |
 | `starlight-theme-folio/categories` | 分类树解析、侧栏生成与卡片组件 | 多级分类工具 |
-| `starlight-theme-folio/build` | `patchStarlightProseCss`、data-store、SVG、OG 钩子 | 构建增强与超大文档优化 |
+| `starlight-theme-folio/build` | `patchStarlightProseCss`、data-store、SVG、OG、LLMs、MCP 钩子 | 构建增强、GEO 语料与超大文档优化 |
+| `starlight-theme-folio/locale` | 统一语言解析、路径本地化与 404 语言同步 | 独立注入路由与自定义 404 复用 |
+| `starlight-theme-folio/i18n` | `folioTranslations`、`getFolioLabels`、`folioT` | 中英文 UI 词条与辅助函数 |
 | `starlight-theme-folio/components/*` | 组件覆写源文件 | 允许消费方二次包装（如演示站包装 `Footer`） |
 | `starlight-theme-folio/styles/*` | 主题样式源文件 | 按需引用或覆盖 |
 

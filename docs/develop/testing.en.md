@@ -34,12 +34,14 @@ Any failure blocks delivery. For documentation-only changes, at least run `bun r
 | Switch | How to check | Pass criteria |
 | --- | --- | --- |
 | `perf.prosePatch` | Read build log and scroll benchmark | Applies on match; warns on miss without failing; ≤ 60 ms scroll frame on 58k nodes |
+| `perf.katexOutput` / transitions | Inspect math-heavy and `transition:name` page payloads | HTML-only KaTeX cuts math-page brotli size by ~28%; inline transition CSS stays ≤ 0.2 MB |
 | `build.og` | Compare one output against the design | 900×473, title within two lines, tags on one line |
 | `build.optimizeSvg` | Pixel-compare two large images before and after | Maximum channel difference at most 1; `aria-labelledby` and `<desc>` intact |
 | `print` | Export a long page to PDF and verify blocks | Screen tracks theme and fonts; PDF is black on white with no missing blocks |
 
 ## CI
 
-- Every PR: install, type check, lint, format, and `check:docs` gate.
+- Every PR: install, type check, lint, format, `check:docs`, and `check:icons` gates.
 - Weekly: a `starlight-latest` matrix building against the newest Starlight to catch internal coupling early.
+- Planned CI enhancement: post-build scan for leaked CJK characters on non-`/zh` HTML routes.
 - Releases are managed with Changesets (publishing currently on hold).

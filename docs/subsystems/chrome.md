@@ -17,10 +17,10 @@
 ## 对外契约
 
 - 所有组件 UI 文案统一走 `Astro.locals.t()`，严禁在组件内写死单语字面量。
-- 顶栏导航由 `nav` 选项注入，默认为空数组；多语言站自动在顶栏右侧显示 Starlight 内置 `LanguageSelect`。
+- 顶栏导航由 `nav` 选项注入，默认为空数组；多语言站自动在顶栏右侧显示 Folio 覆写的纯图标自定义下拉 `LanguageSelect`。
 - 图标统一通过 `assets/icons/*.svg?url` + `<use href>` 引用，组件内不写 `<path>`。
 - TOC 共用 `lib/toc.ts` 的 `buildTocEntries`：排除 `_top` 合成根，跳档时保留 5px 列留白，不画悬空引导线；滚动路径零 DOM 几何读取。
-- `Footer.astro` 不含任何站点统计、私有品牌或外部追踪脚本；消费方如需统计（如演示站），自行在站点侧包装 `Footer`。
+- `Footer.astro` 内置按需配置的 2×2 页脚结构与延迟 Umami 统计能力（`footer.analytics`），不在组件源码中硬编码任何站点 ID 或私有品牌。
 
 ## 依赖
 

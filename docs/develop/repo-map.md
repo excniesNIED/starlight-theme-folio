@@ -20,22 +20,21 @@
 │   ├── user/
 │   ├── develop/
 │   ├── reference/
-│   ├── subsystems/
-│   └── ROADMAP.md
+│   └── subsystems/
 ├── packages/starlight-theme-folio/
-│   ├── package.json        # exports: "." / "./schema" / "./kit" / "./answers" / "./print" / "./categories" / "./build"
+│   ├── package.json        # exports: "." / "./schema" / "./kit" / "./answers" / "./print" / "./categories" / "./build" / "./locale" / "./i18n"
 │   ├── index.ts            # plugin entry
 │   ├── options.ts          # option schema and validation
 │   ├── schema.ts           # front matter extensions
 │   ├── i18n/               # en and zh-CN UI dictionaries
 │   ├── assets/             # icons/*.svg and Maple Mono woff2
 │   ├── styles/             # palette / fonts / base / layout / chrome / doc-prose / kit / answers / print
-│   ├── lib/                # reader-prefs / fonts / toc / answers / categories / sliding-indicator / kit
+│   ├── lib/                # reader-prefs / fonts / toc / answers / categories / ai-prompts / locale / kit
 │   ├── markdown/           # remark / rehype plugins
-│   ├── build/              # prose-patch / data-store / optimize-svg / og
-│   ├── components/         # Starlight overrides and 20 Kit components
-│   └── routes/             # injected /search, /print, and /categories pages
-└── scripts/                # zero-dependency docs and content gates
+│   ├── build/              # prose-patch / data-store / optimize-svg / og / llms / mcp-index
+│   ├── components/         # Starlight overrides and 21 Kit components
+│   └── routes/             # injected /search, /print, /categories, /raw, /robots.txt, /rss.xml
+└── scripts/                # zero-dependency docs, icon, and content gates
 ```
 
 ## 演示分支（`demo`）
@@ -45,7 +44,6 @@
 ```text
 .
 ├── astro.config.mjs        # bilingual demo config consuming starlight-theme-folio
-├── docs/DEMO-ROADMAP.md    # demo branch roadmap
 ├── public/                 # static favicon and demo assets
 └── src/
     ├── content.config.ts   # docsSchema({ extend: folioSchema }) + repo docs loader
@@ -53,7 +51,7 @@
     ├── components/
     │   ├── DemoHome.astro  # bilingual splash hero and feature showcase
     │   └── art/            # Anthropic-style SVG illustrations
-    ├── content/docs/       # landing, examples, changelog (en + zh)
+    ├── content/docs/       # landing, examples, changelog, use-mcp (en + zh)
     └── pages/              # 404 and custom demo routes
 ```
 
@@ -64,8 +62,8 @@
 | `packages/starlight-theme-folio/` | `main` | 可发布的主题包 | 演示内容、站点统计、站点配置 |
 | `docs/` | `main` | 框架文档三件套 | 私有文章、真题、密钥 |
 | `scripts/` | `main` | 文档与内容门禁 | 运行时逻辑 |
-| `astro.config.mjs` / `src/` | `demo` | 演示站配置、示例、插画与页脚追踪 | 应进包的主题源码 |
+| `astro.config.mjs` / `src/` | `demo` | 演示站配置、示例、插画与站点统计配置 | 应进包的主题源码 |
 
 ## 子系统
 
-全部 11 个子系统的契约文档统一索引在 [`../subsystems/index.md`](../subsystems/index.md)。
+全部 12 个子系统的契约文档统一索引在 [`../subsystems/index.md`](../subsystems/index.md)。

@@ -1,5 +1,5 @@
 /**
- * Starlight Folio Kit — barrel export of all 20 MDX components.
+ * Starlight Folio Kit — barrel export of all 21 MDX components.
  */
 
 export { default as Tabs } from "./Tabs.astro";

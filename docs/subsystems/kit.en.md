@@ -12,7 +12,7 @@ Provide 21 Astro / MDX components tailored for technical docs, course notes, and
 
 | Group | Components | Purpose |
 | --- | --- | --- |
-| Layout & navigation | `Tabs`, `TabItem`, `Steps`, `Accordion`, `AccordionItem`, `Timeline`, `CardGrid` | Shared `.tab-glider` sliding indicator, explicit CSS Grid card layout, and keyboard navigation |
+| Layout & navigation | `Tabs`, `TabItem`, `Steps`, `Accordion`, `AccordionItem`, `Timeline`, `CardGrid` | Shared `.tab-glider` sliding indicator, column-adaptive multi-column card layout, and keyboard navigation |
 | Code & files | `CodeBlock`, `FileTree`, `Preview`, `PropsTable` | Multi-file code tabs (including `compact` Hero variant), seti file trees, live HTML preview, and API tables |
 | Inline & links | `Badge`, `Kbd`, `Icon`, `LinkCard` | Semantic badges, keycaps, bundled icons, and stretched link cards |
 | Media & external cards | `GitHubCard`, `BilibiliCard`, `BilibiliVideo`, `YouTubeVideo` | Lightweight repo/video cards and click-to-load video facades |

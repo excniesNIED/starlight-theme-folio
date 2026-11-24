@@ -1,6 +1,6 @@
 # Design tokens
 
-> Every colour, radius, easing curve, and control height is exposed as a CSS variable under the `--folio-` prefix. Override variables rather than selectors.
+> Built on a paper-and-ink visual baseline, every colour, radius, easing curve, and control height is exposed as a CSS variable under the `--folio-` prefix. Override variables rather than selectors.
 
 English | [中文](tokens.md)
 
@@ -41,9 +41,11 @@ The four accent schemes switch through `html[data-theme]` and map onto `--sl-col
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `--art-field` | card accent family | Full-bleed colour field, darkened one step in dark mode |
-| `--art-carrier` | `#faf9f5` | Ivory carrier shape |
+| `--art-field` | card accent family | Full-bleed colour field, darkened 8–12 lightness points in dark mode |
+| `--art-carrier` | `#faf9f5` | Ivory carrier shape (55–80% of canvas area) |
 | `--art-ink` | `#141413` | Near-black strokes and solid dots |
+
+Illustrations follow a three-layer geometric convention: a full-bleed `--art-field` backdrop, an ivory `--art-carrier` shape, and near-black `--art-ink` linework built strictly from `path`, `rect`, and `circle` primitives across three stroke weights, with all fills/strokes bound to `var(--art-*)` so dark mode adapts automatically.
 
 ## Fonts
 

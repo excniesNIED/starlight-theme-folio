@@ -4,7 +4,7 @@
 
 English | [中文](README.md)
 
-**Status: extracted and publish-ready (release on hold).** The standalone theme package lives under `packages/starlight-theme-folio/`; npm publishing, demo deployment, and the upstream Starlight PR remain on hold. Progress lives in [`docs/ROADMAP.en.md`](docs/ROADMAP.en.md).
+**Status: extracted and publish-ready (release on hold).** The standalone theme package lives under `packages/starlight-theme-folio/`; npm publishing, demo deployment, and the upstream Starlight PR remain on hold (see [`CONTRIBUTING.md`](CONTRIBUTING.md)). Subsystem contracts live in [`docs/subsystems/index.en.md`](docs/subsystems/index.en.md).
 
 ## What it includes
 
@@ -26,8 +26,7 @@ English | [中文](README.md)
 │   ├── user/                        # Install, configuration, usage
 │   ├── develop/                     # Repository map, build and verification
 │   ├── reference/                   # Options and CSS tokens
-│   ├── subsystems/                  # Subsystem index
-│   └── ROADMAP.md                   # Design and implementation plan
+│   └── subsystems/                  # Subsystem index and contracts
 ├── packages/starlight-theme-folio/  # Theme package source and public exports
 ├── scripts/                         # Documentation and content gates
 ├── THIRD-PARTY-LICENSES.md          # Third-party asset license inventory

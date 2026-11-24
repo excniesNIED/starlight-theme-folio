@@ -12,7 +12,7 @@
 
 | 分组 | 组件 | 说明 |
 | --- | --- | --- |
-| 布局与导航 | `Tabs`、`TabItem`、`Steps`、`Accordion`、`AccordionItem`、`Timeline`、`CardGrid` | 共享 `.tab-glider` 滑动指示器、显式双列卡片网格与键盘导航 |
+| 布局与导航 | `Tabs`、`TabItem`、`Steps`、`Accordion`、`AccordionItem`、`Timeline`、`CardGrid` | 共享 `.tab-glider` 滑动指示器、列式自适应卡片网格与键盘导航 |
 | 代码与文件 | `CodeBlock`、`FileTree`、`Preview`、`PropsTable` | 多文件切换（含 `compact` 紧凑形态）、目录树图标、代码预览与属性表 |
 | 内联与链接 | `Badge`、`Kbd`、`Icon`、`LinkCard` | 语义徽章、快捷键、内置图标与伸展链接卡 |
 | 媒体与外部卡片 | `GitHubCard`、`BilibiliCard`、`BilibiliVideo`、`YouTubeVideo` | 轻量卡片与点击激活视频占位 |

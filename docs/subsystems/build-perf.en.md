@@ -9,7 +9,7 @@ English | [中文](build-perf.md)
 - **Prose selector patch (`perf.prosePatch`)**: replace three near-`O(n²)` Starlight prose selectors with equivalent tag-based selectors while preserving `:not(:where(.not-content *))` isolation; defaults to `"warn"` and only rewrites CSS when set to `"apply"`.
 - **Off-screen rendering (`perf.contentVisibility`)**: apply `content-visibility: auto` to display math, tables, blockquotes, code blocks, answers, and top-level lists under `@media screen` only, explicitly disabled under `@media print`.
 - **DOM and asset trimming**: default `perf.headingLinks: false` avoids thousands of anchor SVGs; `perf.katexOutput: "html"` drops duplicate MathML per formula; `perf.imageAttrs: true` injects `decoding="async"` and `loading="lazy"` from the second image onward; all icons use external `?url` assets.
-- **Externalized data store (`build.dataStore`)**: bypass Vite re-bundling of huge chunked `.astro/data-store` artifacts during production builds to reduce peak RSS.
+- **Externalized data store (`build.dataStore`)**: bypass Vite re-bundling of huge chunked `.astro/data-store` artifacts during production builds to reduce peak RSS. When paired with a custom Content Loader, prefer enabling `deferRender` only during `astro dev` / `astro check` and keeping eager builds in production so `.astro/data-store` is reused cleanly.
 - **Inline SVG optimization (`build.optimizeSvg`)**: run SVGO block by block on prose `<svg>` elements in `astro:build:done`, keeping `cleanupIds: false` and `removeDesc: false`, and skipping `<script>`, `<style>`, KaTeX, and `data-svg-keep`.
 - **Parallel OG card rendering (`build.og`)**: render 900×473 progressive JPEG share cards via `worker_threads` during `astro:build:done`.
 

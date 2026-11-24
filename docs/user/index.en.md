@@ -6,11 +6,11 @@ English | [中文](index.md)
 
 ## What this is
 
-`starlight-theme-folio` is a reading-oriented Starlight theme: paper-and-ink palette, four accent schemes, reader settings, answer folding, print export, and a set of MDX components.
+`starlight-theme-folio` combines paper-and-ink long-form reading with a high-performance Starlight documentation framework: four accent schemes, reader controls with unicode-isolated 6 CJK + 3 Latin fonts, Pagefind 1.6 search, answer folding, white-paper print export, SEO/GEO/MCP, and 21 zero-framework MDX components.
 
 ## Current status
 
-The theme package source has been extracted into `packages/starlight-theme-folio/`, while npm publishing remains on hold; the live demo application resides on the `demo` branch. Capabilities, switches, and progress are in [`../ROADMAP.en.md`](../ROADMAP.en.md).
+The theme package source has been extracted into `packages/starlight-theme-folio/`, while npm publishing remains on hold (see [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md)); the live demo application resides on the `demo` branch. See [`../reference/options.en.md`](../reference/options.en.md) for configuration options and [`../subsystems/index.en.md`](../subsystems/index.en.md) for subsystem contracts.
 
 ## Reading order
 
@@ -22,5 +22,5 @@ The theme package source has been extracted into `packages/starlight-theme-folio
 
 ## Getting help
 
-- Before filing an issue, check [`../reference/options.en.md`](../reference/options.en.md) and the hard-problems list in [`../ROADMAP.en.md`](../ROADMAP.en.md).
+- Before filing an issue, check [`installation.en.md`](installation.en.md), [`../reference/options.en.md`](../reference/options.en.md), and the failure-modes sections under [`../subsystems/index.en.md`](../subsystems/index.en.md).
 - Report the Starlight version, the Astro version, the page that reproduces, and the console error.

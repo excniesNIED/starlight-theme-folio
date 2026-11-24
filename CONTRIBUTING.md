@@ -118,7 +118,7 @@ Releases are currently on hold. When they resume:
 2. Merge to `main`; CI builds the package and the demo.
 3. Publish with `npm publish`; `main` is the only source of the published package.
 4. Deploy the demo from the `demo` branch.
-5. Submit the theme to the Starlight themes list once screenshots are ready.
+5. Submit the theme to the Starlight themes list once showcase screenshots are ready (`1280×720` PNG pairs named `<name>-light.png` and `<name>-dark.png`).
 
 ## Code of conduct
 

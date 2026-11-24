@@ -1,6 +1,6 @@
 # Multi-level categories
 
-> Status: planned. The theme provides category pages and sidebar grouping; the category data belongs to the site.
+> Status: finalized. The theme provides category pages and sidebar grouping; the category data belongs to the site.
 
 English | [中文](categories.md)
 
