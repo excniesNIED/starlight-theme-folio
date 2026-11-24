@@ -110,8 +110,8 @@ function renderYaml(zhName, enName, zhSecs, enSecs) {
   return out.join("\n") + "\n";
 }
 
-/** 收集需要配对校验的演示站双语 MDX（src/content/docs/zh/examples/kit/*.mdx 及组件索引）。 */
-function collectDemoMdxPairs() {
+/** 收集需要配对校验的演示站双语页面（Kit 示例 MDX、组件索引与中英文变更记录）。 */
+function collectDemoContentPairs() {
   const pairs = [];
   const kitZhDir = join(ROOT, "src/content/docs/zh/examples/kit");
   if (existsSync(kitZhDir)) {
@@ -126,11 +126,22 @@ function collectDemoMdxPairs() {
     }
   }
   const indexZh = join(ROOT, "src/content/docs/zh/examples/components.mdx");
-  if (existsSync(indexZh)) {
+  const indexEn = join(ROOT, "src/content/docs/examples/components.mdx");
+  if (existsSync(indexZh) || existsSync(indexEn)) {
     pairs.push({
       zhFile: indexZh,
-      enFile: join(ROOT, "src/content/docs/examples/components.mdx"),
+      enFile: indexEn,
       yamlFile: indexZh.replace(/\.mdx$/, ".i18n.yaml"),
+      requireSwitchLinks: false,
+    });
+  }
+  const changelogZh = join(ROOT, "src/content/docs/zh/changelog.md");
+  const changelogEn = join(ROOT, "src/content/docs/changelog.md");
+  if (existsSync(changelogZh) || existsSync(changelogEn)) {
+    pairs.push({
+      zhFile: changelogZh,
+      enFile: changelogEn,
+      yamlFile: changelogZh.replace(/\.md$/, ".i18n.yaml"),
       requireSwitchLinks: false,
     });
   }
@@ -172,10 +183,14 @@ function main() {
     });
   }
 
-  entries.push(...collectDemoMdxPairs());
+  entries.push(...collectDemoContentPairs());
 
   for (const { zhFile, enFile, yamlFile, requireSwitchLinks } of entries) {
     const rel = relative(ROOT, zhFile);
+    if (!existsSync(zhFile)) {
+      problems.push(`${relative(ROOT, enFile)}: 缺少 ${rel}`);
+      continue;
+    }
     if (!existsSync(enFile)) {
       problems.push(`${rel}: 缺少 ${relative(ROOT, enFile)}`);
       continue;
@@ -213,8 +228,11 @@ function main() {
     }
     const want = renderYaml(relative(ROOT, zhFile), relative(ROOT, enFile), zhSecs, enSecs);
     const wantSections = readYamlText(want);
-    for (let i = 0; i < Math.max(zhSecs.length, enSecs.length); i++) {
-      const k = `s${i}`;
+    const sectionKeys = new Set([
+      ...Object.keys(actual.sections),
+      ...Object.keys(wantSections.sections),
+    ]);
+    for (const k of sectionKeys) {
       const a = actual.sections[k] ?? {};
       const b = wantSections.sections[k] ?? {};
       if (a.zh !== b.zh || a.en !== b.en)
