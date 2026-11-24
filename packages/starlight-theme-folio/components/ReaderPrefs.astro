@@ -495,6 +495,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
                 data-pref="answers"
                 data-value="end"
                 aria-checked="false"
+                aria-controls="folio-print-end-section"
               >
                 {folioT(Astro.locals, "folio.answers.end")}
               </button>
@@ -511,19 +512,30 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
             </div>
           </div>
 
-          <div class="folio-prefs-section" data-print-end-section hidden>
+          <div
+            id="folio-print-end-section"
+            class="folio-prefs-section"
+            data-print-end-section
+            hidden
+          >
             <label class="folio-prefs-check-row" for="folio-auto-mcq">
               <input
                 id="folio-auto-mcq"
                 type="checkbox"
                 class="folio-prefs-check"
+                aria-controls="folio-print-pairs-wrap"
                 data-print-auto-mcq
               />
               <span>{folioT(Astro.locals, "folio.answers.autoMcq")}</span>
             </label>
             <p class="folio-prefs-hint">{folioT(Astro.locals, "folio.answers.autoMcqHint")}</p>
 
-            <div class="folio-prefs-subblock" data-print-pairs-wrap hidden>
+            <div
+              id="folio-print-pairs-wrap"
+              class="folio-prefs-subblock"
+              data-print-pairs-wrap
+              hidden
+            >
               <div class="folio-prefs-row-head">
                 <label class="folio-prefs-label" for="folio-pairs-range">
                   {folioT(Astro.locals, "folio.answers.tablePairs")}
@@ -600,7 +612,9 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
       const kind = btn.dataset.pref;
       const val = btn.dataset.value;
       if (!kind || !val) continue;
-      btn.setAttribute("aria-checked", values[kind] === val ? "true" : "false");
+      const checked = values[kind] === val;
+      btn.setAttribute("aria-checked", checked ? "true" : "false");
+      btn.tabIndex = checked ? 0 : -1;
     }
 
     const syncFontDropdown = (kind: "fontCjk" | "fontLatin", currentValue: string) => {
@@ -714,14 +728,39 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
         }
       });
 
-      for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-pref]")) {
-        btn.addEventListener("click", () => {
-          const kind = btn.dataset.pref as PrefKind | undefined;
-          const val = btn.dataset.value;
-          if (!kind || !val) return;
-          setPref(kind, val);
-          syncPrefsPanel(root);
-        });
+      for (const group of root.querySelectorAll<HTMLElement>('[role="radiogroup"]')) {
+        const radios = Array.from(group.querySelectorAll<HTMLButtonElement>("[data-pref]"));
+        for (let idx = 0; idx < radios.length; idx += 1) {
+          const btn = radios[idx];
+          btn.addEventListener("click", () => {
+            const kind = btn.dataset.pref as PrefKind | undefined;
+            const val = btn.dataset.value;
+            if (!kind || !val) return;
+            setPref(kind, val);
+            syncPrefsPanel(root);
+          });
+          btn.addEventListener("keydown", e => {
+            let nextIdx = -1;
+            if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+              nextIdx = (idx + 1) % radios.length;
+            } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+              nextIdx = (idx - 1 + radios.length) % radios.length;
+            } else if (e.key === "Home") {
+              nextIdx = 0;
+            } else if (e.key === "End") {
+              nextIdx = radios.length - 1;
+            }
+            if (nextIdx < 0) return;
+            e.preventDefault();
+            const target = radios[nextIdx];
+            const kind = target.dataset.pref as PrefKind | undefined;
+            const val = target.dataset.value;
+            if (!kind || !val) return;
+            setPref(kind, val);
+            syncPrefsPanel(root);
+            target.focus();
+          });
+        }
       }
 
       for (const box of root.querySelectorAll<HTMLElement>("[data-folio-font-dropdown]")) {
@@ -1001,6 +1040,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     gap: 0.4rem;
   }
 
+  .folio-prefs-section[hidden],
   .folio-prefs-subblock[hidden] {
     display: none;
   }

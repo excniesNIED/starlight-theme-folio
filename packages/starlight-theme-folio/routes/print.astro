@@ -327,15 +327,20 @@ const bootstrapScript = `(function () {
                           data-answers="end"
                           data-active="false"
                           aria-selected="false"
+                          aria-controls="print-end-format"
                         >
                           {ui.answersEnd}
                         </button>
                       </div>
                     </div>
 
-                    <div id="print-end-format" class="print-end-format" data-visible="false" hidden>
+                    <div id="print-end-format" class="print-end-format" hidden>
                       <label class="print-check-row" for="print-auto-mcq">
-                        <input id="print-auto-mcq" type="checkbox" />
+                        <input
+                          id="print-auto-mcq"
+                          type="checkbox"
+                          aria-controls="print-table-pairs-wrap"
+                        />
                         <span class="print-check-text">
                           <span class="print-check-title">{labels["folio.answers.autoMcq"]}</span>
                         </span>
@@ -355,12 +360,7 @@ const bootstrapScript = `(function () {
                         </span>
                       </div>
 
-                      <div
-                        class="print-control"
-                        id="print-table-pairs-wrap"
-                        data-visible="false"
-                        hidden
-                      >
+                      <div class="print-control" id="print-table-pairs-wrap" hidden>
                         <div class="print-control-head">
                           <span class="print-control-label">
                             {labels["folio.answers.tablePairs"]}
@@ -815,6 +815,11 @@ const bootstrapScript = `(function () {
     gap: 0.4rem;
   }
 
+  .print-control[hidden],
+  .print-end-format[hidden] {
+    display: none !important;
+  }
+
   .print-control-head {
     display: flex;
     align-items: baseline;
@@ -1021,15 +1026,16 @@ const bootstrapScript = `(function () {
   }
 
   .print-answers-appendix {
-    display: none;
-    margin-top: 0;
-    padding-top: 0;
+    display: block;
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px dashed var(--sl-color-gray-5);
     clear: both;
     break-inside: auto;
   }
 
-  .print-answers-appendix.is-active {
-    display: block;
+  .print-answers-appendix[hidden] {
+    display: none !important;
   }
 
   .print-answers-list {
@@ -1080,19 +1086,9 @@ const bootstrapScript = `(function () {
   }
 
   .print-end-format {
-    display: none;
+    display: flex;
     flex-direction: column;
     gap: 1rem;
-  }
-
-  .print-end-format[data-visible="true"] {
-    display: flex;
-  }
-
-  #print-table-pairs-wrap[data-visible="true"] {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
   }
 
   .print-strip-warn {
@@ -1191,21 +1187,15 @@ const bootstrapScript = `(function () {
     word-break: break-word;
   }
 
-  .print-essay-block {
+  .print-appendix-essay {
     margin-top: 1.1em;
-  }
-
-  .print-essay-title {
-    font-size: calc(var(--print-font-size) * 1.15);
-    font-weight: 700;
-    margin: 0 0 0.65em;
   }
 
   .print-answers-list[data-format="table"] {
     column-count: 1 !important;
   }
 
-  .print-answer-item {
+  .print-appendix-item {
     display: block;
     margin: 0 0 0.55em;
     padding: 0;
@@ -1215,12 +1205,12 @@ const bootstrapScript = `(function () {
     widows: 2;
   }
 
-  .print-answer-label {
+  .print-appendix-q {
     font-weight: 700;
     margin-right: 0.35em;
   }
 
-  .print-answer-body {
+  .print-appendix-a {
     font-weight: 400;
     white-space: pre-wrap;
     word-break: break-word;
@@ -1303,12 +1293,13 @@ const bootstrapScript = `(function () {
       display: none !important;
     }
 
-    .print-answers-appendix.is-active {
+    .print-answers-appendix:not([hidden]) {
       display: block !important;
       break-before: page;
       page-break-before: always;
       margin-top: 0 !important;
       padding-top: 0 !important;
+      border-top: none !important;
     }
 
     .print-appendix-title {

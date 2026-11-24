@@ -197,13 +197,11 @@ export function initPrintShell(): void {
     const showEnd = answersEnabled && mode === "end";
     if (endFormat) {
       endFormat.hidden = !showEnd;
-      endFormat.setAttribute("data-visible", showEnd ? "true" : "false");
     }
     // `tablePairs` is only meaningful when both `mode === "end"` and `autoMcq === true`.
     const showPairs = showEnd && autoMcq;
     if (pairsWrap) {
       pairsWrap.hidden = !showPairs;
-      pairsWrap.setAttribute("data-visible", showPairs ? "true" : "false");
     }
   }
 
@@ -217,6 +215,7 @@ export function initPrintShell(): void {
 
   function hideAppendix(): void {
     if (appendix) appendix.hidden = true;
+    appendixList?.removeAttribute("data-format");
     article?.removeAttribute("data-print-answers");
   }
 
@@ -233,6 +232,8 @@ export function initPrintShell(): void {
     }
     const cap = maxTablePairsForFontPt(currentFontPt);
     const effectivePairs = Math.min(tablePairs, cap);
+    const usesTable = autoMcq && items.some(it => it.type !== "essay");
+    appendixList.setAttribute("data-format", usesTable ? "table" : "list");
     appendixList.innerHTML = renderAppendixHtml(items, {
       autoMcq,
       pairs: effectivePairs,
