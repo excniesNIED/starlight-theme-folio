@@ -19,6 +19,7 @@
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref, type FolioIconName } from "../assets/icons/index.js";
 import { folioT } from "../i18n/index.js";
+import { buildAskAiPromptTemplate, isAiPromptGuarded } from "../lib/ai-prompts.js";
 import { resolveCategoryChainFromId, toTransitionName } from "../lib/categories.js";
 import { isPrintableEntry, printHrefForDocId } from "../print/index.js";
 
@@ -98,7 +99,13 @@ const aiReadHref = entry?.data?.aiReadHref || rawHref;
 const filename = docId.split("/").pop() || "document";
 
 const rawAbsolute = new URL(aiReadHref, Astro.site ?? Astro.url.origin).href;
-const aiPromptTemplate = folioT(Astro.locals, "folio.page.aiPrompt");
+const aiGuarded = isAiPromptGuarded(entry?.data);
+const aiPromptTemplate = buildAskAiPromptTemplate({
+  lang,
+  guarded: aiGuarded,
+  baseTemplate: folioT(Astro.locals, "folio.page.aiPrompt"),
+  guardClause: folioT(Astro.locals, "folio.page.aiPromptGuard"),
+});
 const aiPrompt = aiPromptTemplate.replace("{url}", rawAbsolute);
 const openInTemplate = folioT(Astro.locals, "folio.page.openIn");
 const openInLabel = (name: string) => openInTemplate.replace("{name}", name);
@@ -791,7 +798,7 @@ const copyGuardScript = `(() => {
       for (const link of split.querySelectorAll<HTMLAnchorElement>(
         "a[data-ai-pattern][data-raw-href]"
       )) {
-        const url = `${window.location.origin}${link.dataset.rawHref}`;
+        const url = new URL(link.dataset.rawHref!, window.location.origin).href;
         const prompt = template.replace("{url}", url);
         const next = link.dataset.aiPattern!.replace("{P}", encodeURIComponent(prompt));
         if (link.href !== next) link.setAttribute("href", next);

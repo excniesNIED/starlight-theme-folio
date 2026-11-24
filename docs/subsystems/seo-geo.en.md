@@ -21,7 +21,9 @@ English | [中文](seo-geo.md)
 ## Public contract
 
 - **Zero secret or draft leaks**: `draft: true` and `contentPassword` pages are never emitted into `/rss.xml`, `/raw/[...id].md`, `llms*.txt`, or MCP corpora; protected pages never render the PageTitle split menu.
-- **Restricted content policy**: pages with `copyable: false` and `printable !== true` emit `<meta name="ai-content-policy" content="restricted: ...">`, enable the prose copy/selection guard (exempting code blocks), and return policy notices instead of body text across `/raw/`, `llms*.txt`, and `bodies.js`.
+- **Two-tier content protection policy**:
+  - **AI / MCP prompt guard (`copyable: false` or explicit `printable: false`)**: the shared `lib/ai-prompts.ts` generator appends the anti-copy / anti-verbatim-output clause to `PageTitle` "Ask AI" / Agent links and `McpExample` fixed 2-line copy payloads; ordinary pages that omit `printable` stay unguarded.
+  - **Body redaction (`copyable: false` and `printable !== true`)**: emits `<meta name="ai-content-policy" content="restricted: ...">`, enables the prose copy/selection guard (exempting code blocks), and returns policy notices instead of body text across `/raw/`, `llms*.txt`, and `bodies.js`.
 - **Split button visibility gate**: when `geo.rawMarkdown` is disabled and a page is not `printable: true`, `PageTitle` hides the action button completely; printable-only pages render a standalone Print button with no dropdown.
 - **No cloud lock-in**: runtime MCP servers are never coupled to a single host; developers deploy their chosen platform following [`../user/mcp-deployment.en.md`](../user/mcp-deployment.en.md).
 

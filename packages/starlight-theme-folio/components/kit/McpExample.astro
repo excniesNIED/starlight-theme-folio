@@ -11,25 +11,40 @@
  *   zero layout shift and no toolbar jumping during transitions.
  * - Vertical slide transition respects `prefers-reduced-motion: reduce`
  *   (renders statically on the first prompt with no timer).
- * - Copy button copies the explicit `copyText` override if provided, or the
- *   live context + currently active prompt; dual-span feedback prevents
- *   double-click label corruption and width jitter.
+ * - Copy payload is completely decoupled from the rotating showcase animation:
+ *   clicking copy always yields the fixed 2-line prompt containing the site's
+ *   absolute MCP guide URL (derived from Astro `site` config) and a replaceable
+ *   article placeholder, plus the content-protection guard on protected pages
+ *   (`copyable: false` or explicit `printable: false`).
+ * - Copy feedback swaps icons (`copy-alt` -> `check-alt`) and labels inside
+ *   fixed CSS Grid cells with zero button width/height shift.
  */
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { type FolioIconName, iconHref } from "../../assets/icons/index.js";
+import { folioT } from "../../i18n/index.js";
+import {
+  buildMcpCopyPayload,
+  buildMcpPromptLine1,
+  isAiPromptGuarded,
+  resolveMcpGuideUrl,
+} from "../../lib/ai-prompts.js";
 import { isZhLang, resolveLocaleFromAstro } from "../../lib/locale.js";
 
 interface Props {
   badge?: string;
   title?: string;
   brand?: string;
+  /** Optional explicit MCP guide URL override (defaults to absolute `<site>/raw/<docHref>.md`). */
+  docUrl?: string;
   /** First-line project or MCP documentation endpoint context. */
   intro?: string;
-  /** Rotating list of example questions shown on the second line. */
+  /** Rotating list of example questions shown on the second line (showcase only). */
   prompts?: string[];
   caption?: string;
-  /** Optional explicit text to copy; when omitted, copies live context + active prompt. */
+  /** Optional explicit clipboard text; when omitted, copies the fixed 2-line MCP template. */
   copyText?: string;
+  /** Optional override for appending the protected-content AI/MCP guard clause. */
+  protectedContent?: boolean;
   copyLabel?: string;
   copiedLabel?: string;
   modelLabel?: string;
@@ -47,13 +62,26 @@ const resolvedLocale = resolveLocaleFromAstro(
 );
 const isZh = isZhLang(resolvedLocale.lang);
 
+const starlightEntry = (
+  Astro.locals.starlightRoute as
+    | { entry?: { data?: { copyable?: boolean; printable?: boolean } } }
+    | undefined
+)?.entry;
+
+const defaultBrand =
+  (folioConfig.geo.mcp && folioConfig.geo.mcp.siteName) ||
+  (resolvedLocale.prefix && folioConfig.site.titleByLocale[resolvedLocale.prefix]) ||
+  folioConfig.site.titleByLocale[resolvedLocale.lang] ||
+  folioConfig.site.titleByLocale.root ||
+  folioConfig.site.title ||
+  "Starlight Folio";
+
 const {
   badge = isZh ? "示例" : "Example",
   title = isZh ? "在 Agent 中直接查询" : "What should we explore in",
-  brand = "Starlight Folio",
-  intro = isZh
-    ? "接入 /raw/use-mcp.md 回答 Starlight Folio 文档相关问题"
-    : "Connect /raw/use-mcp.md to answer questions about Starlight Folio",
+  brand = defaultBrand,
+  docUrl,
+  intro,
   prompts = isZh
     ? [
         "如何启用独立的中西文字体切换与按需切片加载？",
@@ -66,9 +94,10 @@ const {
         "Which CSS tokens control the four ink palettes and chrome radii?",
       ],
   caption = isZh
-    ? "先把第一行上下文发给 Agent，再发送当前问题提示词。"
-    : "Send the endpoint context first, then follow up with the current question.",
+    ? "先把第一行发给 Agent，再把第二行替换为你要提问的文章链接或标题发送。"
+    : "Send the first line to your Agent first, then replace the placeholder with the article URL or title you want to ask about.",
   copyText,
+  protectedContent,
   copyLabel = isZh ? "复制提示词" : "Copy prompt",
   copiedLabel = isZh ? "已复制" : "Copied",
   modelLabel = "DeepSeek-V4.1-Flash",
@@ -77,10 +106,37 @@ const {
   intervalMs = 3200,
 } = Astro.props;
 
+const mcpGuideUrl = resolveMcpGuideUrl({
+  site: Astro.site,
+  url: Astro.url,
+  baseUrl: import.meta.env.BASE_URL,
+  rawMarkdown: folioConfig.geo.rawMarkdown,
+  mcp: folioConfig.geo.mcp,
+  docUrlOverride: docUrl,
+});
+
+const aiGuarded = protectedContent ?? isAiPromptGuarded(starlightEntry?.data);
+const guardClause = folioT(Astro.locals, "folio.page.aiPromptGuard");
+const defaultIntro = buildMcpPromptLine1({
+  mcpGuideUrl,
+  brand,
+  lang: resolvedLocale.lang,
+});
+const resolvedCopyText =
+  copyText !== undefined
+    ? copyText
+    : buildMcpCopyPayload({
+        mcpGuideUrl,
+        brand,
+        lang: resolvedLocale.lang,
+        guarded: aiGuarded,
+        guardClause,
+      });
+
 const safePrompts = Array.isArray(prompts)
   ? prompts.map(item => String(item).trim()).filter(Boolean)
   : [];
-const cleanIntro = typeof intro === "string" ? intro.trim() : "";
+const cleanIntro = (typeof intro === "string" ? intro.trim() : "") || defaultIntro;
 const safeInterval = Number.isFinite(intervalMs) ? Math.max(1200, Math.round(intervalMs)) : 3200;
 const titleEndsWithPunct = /[?？!！。.:：]$/.test(`${title}${brand}`.trim());
 const titleSuffix = titleEndsWithPunct ? "" : isZh ? "？" : "?";
@@ -92,7 +148,7 @@ const isBrandDeepseek = modelIcon === "ai-deepseek";
   data-folio-mcp
   data-mcp-interval={String(safeInterval)}
   data-mcp-active-index="0"
-  data-mcp-explicit-copy={copyText !== undefined ? "1" : "0"}
+  data-mcp-guarded={aiGuarded ? "1" : "0"}
 >
   <div class="folio-mcp-example__bar">
     <span class="folio-mcp-example__badge">{badge}</span>
@@ -103,8 +159,18 @@ const isBrandDeepseek = modelIcon === "ai-deepseek";
       data-copied="false"
       aria-live="polite"
     >
-      <span class="folio-mcp-example__copy-idle">{copyLabel}</span>
-      <span class="folio-mcp-example__copy-done" aria-hidden="true">{copiedLabel}</span>
+      <span class="folio-mcp-example__copy-icons" aria-hidden="true">
+        <svg class="folio-mcp-example__icon-copy" width="14" height="14" viewBox="0 0 24 24">
+          <use href={iconHref("copy-alt")}></use>
+        </svg>
+        <svg class="folio-mcp-example__icon-check" width="14" height="14" viewBox="0 0 24 24">
+          <use href={iconHref("check-alt")}></use>
+        </svg>
+      </span>
+      <span class="folio-mcp-example__copy-labels">
+        <span class="folio-mcp-example__copy-idle">{copyLabel}</span>
+        <span class="folio-mcp-example__copy-done" aria-hidden="true">{copiedLabel}</span>
+      </span>
     </button>
   </div>
   <figure class="folio-mcp-chat">
@@ -174,13 +240,7 @@ const isBrandDeepseek = modelIcon === "ai-deepseek";
     </div>
     {caption && <figcaption>{caption}</figcaption>}
   </figure>
-  {
-    copyText !== undefined && (
-      <pre hidden data-mcp-copy-text>
-        {copyText}
-      </pre>
-    )
-  }
+  <pre hidden data-mcp-copy-text>{resolvedCopyText}</pre>
 </div>
 
 <script>
@@ -237,8 +297,7 @@ const isBrandDeepseek = modelIcon === "ai-deepseek";
       if (activeCleanups.has(root)) continue;
 
       const cleanups: Array<() => void> = [];
-      const contextEl = root.querySelector<HTMLElement>("[data-mcp-context]");
-      const explicitPre = root.querySelector<HTMLElement>("[data-mcp-copy-text]");
+      const copyPre = root.querySelector<HTMLElement>("[data-mcp-copy-text]");
       const copyBtn = root.querySelector<HTMLButtonElement>("[data-mcp-copy]");
       const copyDone = root.querySelector<HTMLElement>(".folio-mcp-example__copy-done");
       const items = Array.from(root.querySelectorAll<HTMLElement>("[data-mcp-prompt]"));
@@ -250,15 +309,8 @@ const isBrandDeepseek = modelIcon === "ai-deepseek";
       let leaveTimer: number | undefined;
       let rafId: number | undefined;
 
-      const getCopyPayload = (): string => {
-        if (root.dataset.mcpExplicitCopy === "1" && explicitPre) {
-          return explicitPre.textContent ?? "";
-        }
-        const ctx = contextEl?.textContent?.trim() ?? "";
-        const activePrompt = items[activeIdx]?.textContent?.trim() ?? "";
-        if (ctx && activePrompt) return `${ctx}\n${activePrompt}`;
-        return activePrompt || ctx;
-      };
+      // Always copy the fixed SSR template, completely decoupled from rotating demo prompts.
+      const getCopyPayload = (): string => copyPre?.textContent?.trim() ?? "";
 
       if (copyBtn) {
         const onCopy = async () => {
@@ -430,8 +482,9 @@ const isBrandDeepseek = modelIcon === "ai-deepseek";
   }
 
   .folio-mcp-example__copy {
-    display: inline-grid;
-    place-items: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     margin: 0 !important;
     padding: 0.22rem 0.6rem;
     border: 1px solid var(--sl-color-gray-5);
@@ -457,27 +510,44 @@ const isBrandDeepseek = modelIcon === "ai-deepseek";
     outline-offset: 2px;
   }
 
+  .folio-mcp-example__copy-icons,
+  .folio-mcp-example__copy-labels {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .folio-mcp-example__copy-icons {
+    inline-size: 14px;
+    block-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .folio-mcp-example__icon-copy,
+  .folio-mcp-example__icon-check,
   .folio-mcp-example__copy-idle,
   .folio-mcp-example__copy-done {
     grid-area: 1 / 1;
     transition: opacity 0.16s ease;
   }
 
+  .folio-mcp-example__icon-check,
   .folio-mcp-example__copy-done {
     opacity: 0;
     visibility: hidden;
   }
 
   .folio-mcp-example__copy[data-copied="true"] {
-    border-color: var(--sl-color-text-accent);
-    color: var(--sl-color-text-accent);
+    border-color: var(--sl-color-green);
+    color: var(--sl-color-green);
   }
 
+  .folio-mcp-example__copy[data-copied="true"] .folio-mcp-example__icon-copy,
   .folio-mcp-example__copy[data-copied="true"] .folio-mcp-example__copy-idle {
     opacity: 0;
     visibility: hidden;
   }
 
+  .folio-mcp-example__copy[data-copied="true"] .folio-mcp-example__icon-check,
   .folio-mcp-example__copy[data-copied="true"] .folio-mcp-example__copy-done {
     opacity: 1;
     visibility: visible;
@@ -745,8 +815,15 @@ const isBrandDeepseek = modelIcon === "ai-deepseek";
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .folio-mcp-example__icon-copy,
+    .folio-mcp-example__icon-check,
+    .folio-mcp-example__copy-idle,
+    .folio-mcp-example__copy-done,
     .folio-mcp-composer__prompt {
       transition: none !important;
+    }
+
+    .folio-mcp-composer__prompt {
       transform: none !important;
     }
 

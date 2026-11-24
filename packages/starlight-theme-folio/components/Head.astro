@@ -25,6 +25,7 @@ import "virtual:starlight-theme-folio/fonts.css";
 import katexCssUrl from "katex/dist/katex.min.css?url";
 import mapleRegularUrl from "../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL-Regular.ttf.woff2?url";
 import { folioT } from "../i18n/index.js";
+import { isBodyRestricted } from "../lib/ai-prompts.js";
 import { resolveCategoryChainFromId, resolveCategoryName } from "../lib/categories.js";
 import { getNonRootLocaleCodes, normalizeBaseUrl, resolveLocaleFromAstro } from "../lib/locale.js";
 import { needsKatexStylesheet } from "../lib/needs-katex.js";
@@ -89,7 +90,7 @@ const localePrefix = locale ? `/${locale}` : "";
 const isHomePage = pathname === "" || (Boolean(localePrefix) && pathname === localePrefix);
 const isDoc = entry !== undefined && data?.template !== "splash" && !isHomePage;
 const isProtected = Boolean(data?.contentPassword && data.contentPassword.trim());
-const isRestricted = Boolean(isDoc && data?.copyable === false && data?.printable !== true);
+const isRestricted = Boolean(isDoc && isBodyRestricted(data));
 const canonicalHref = new URL(Astro.url.pathname, site).href;
 
 const pageTitle = data?.title ?? localizedSiteTitle;

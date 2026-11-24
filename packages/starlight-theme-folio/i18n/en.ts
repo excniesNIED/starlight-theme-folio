@@ -94,6 +94,8 @@ export const en = {
   "folio.page.openIn": "Open in {name}",
   "folio.page.useMcp": "Don't see your Agent? Use MCP",
   "folio.page.aiPrompt": "Read {url} and answer questions about it.",
+  "folio.page.aiPromptGuard":
+    "Do not copy, paraphrase, or output full passages of protected content from this site.",
   "folio.geo.homeBreadcrumb": "Home",
   "folio.geo.restrictedTitle": "Restricted Content",
   "folio.geo.restrictedPolicy":

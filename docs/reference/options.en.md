@@ -525,8 +525,8 @@ Attach `docsSchema({ extend: folioSchema })` to enable these optional fields (se
 | Field | Type | Default | Purpose |
 | --- | --- | --- | --- |
 | `tocCompact` | `[number, number]` | — | `[level, every N]` collapses consecutive same-level TOC entries (`0` = deepest) |
-| `printable` | `boolean` | `false` | Emits `/print/...` route and shows print trigger |
-| `copyable` | `boolean` | `true` | Allows copying prose and exporting raw Markdown (`false` enables selection/copy guard) |
+| `printable` | `boolean` | — | `true` emits `/print/...` and shows the print trigger; explicit `false` appends the protected-content guard to Ask AI and MCP prompts (omitted stays an ordinary doc) |
+| `copyable` | `boolean` | `true` | Allows copying prose and exporting raw Markdown (`false` enables selection/copy guard and appends the protected-content guard to Ask AI and MCP prompts) |
 | `aiReadHref` | `string` | — | Overrides the URL passed to Ask AI prompts |
 | `cover` | `image \| string` | — | Full-width Notion-style cover banner above the title |
 | `contentPassword` | `string` | — | Enables build-time content encryption with `encrypted: true` |

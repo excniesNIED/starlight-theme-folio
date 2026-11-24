@@ -15,7 +15,7 @@ export function folioSchema({ image }: { image: () => z.ZodTypeAny }) {
     tags: z.array(z.string()).default([]),
     ogImage: image().or(z.string()).optional(),
     cover: image().or(z.string()).optional(),
-    printable: z.boolean().optional().default(false),
+    printable: z.boolean().optional(),
     copyable: z.boolean().optional().default(true).catch(true),
     aiReadHref: z.string().optional(),
     contentPassword: z.string().optional().catch(undefined),

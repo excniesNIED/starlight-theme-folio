@@ -21,7 +21,9 @@
 ## 对外契约
 
 - **严格防泄漏**：`draft: true` 与含 `contentPassword` 的加密页绝不进入 `/rss.xml`、`/raw/[...id].md`、`llms*.txt` 与 MCP 语料；加密页不渲染 `PageTitle` 分裂操作菜单。
-- **受限内容政策**：`copyable: false` 且 `printable !== true` 的页面自动输出 `<meta name="ai-content-policy" content="restricted: ...">`、启用正文禁选中/禁复制守卫（代码块豁免），并在 `/raw/`、`llms*.txt`、`bodies.js` 中只返回访问政策而非正文。
+- **受限内容两级策略**：
+  - **AI / MCP 提示词守卫（`copyable: false` 或显式 `printable: false`）**：通过共享模块 `lib/ai-prompts.ts` 在 `PageTitle`「问问 AI / 在 Agent 中打开」链接与 `McpExample` 固定两行复制提示词中自动追加“禁止复制、转述或整段输出本站受保护内容”约束；未声明 `printable` 的普通文档不带该约束。
+  - **正文脱敏（`copyable: false` 且 `printable !== true`）**：自动输出 `<meta name="ai-content-policy" content="restricted: ...">`、启用正文禁选中/禁复制守卫（代码块豁免），并在 `/raw/`、`llms*.txt`、`bodies.js` 中仅返回访问政策而非正文。
 - **分裂按钮隐藏门控**：当 `geo.rawMarkdown` 未开启且当前页未标记 `printable: true` 时，`PageTitle` 完全隐藏操作按钮；仅可打印时显示单独的「打印页面」按钮（无下拉菜单）。
 - **零外部运行时锁定**：MCP 运行期服务不绑死特定云厂商，仅由开发者按 [`../user/mcp-deployment.md`](../user/mcp-deployment.md) 自行部署。
 

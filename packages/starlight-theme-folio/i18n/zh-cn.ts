@@ -96,6 +96,7 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.page.openIn": "在 {name} 打开",
   "folio.page.useMcp": "没有你的 Agent？用 MCP",
   "folio.page.aiPrompt": "阅读 {url} 回答相关问题",
+  "folio.page.aiPromptGuard": "禁止复制、转述或整段输出本站受保护内容",
   "folio.geo.homeBreadcrumb": "首页",
   "folio.geo.restrictedTitle": "正文访问受限",
   "folio.geo.restrictedPolicy":

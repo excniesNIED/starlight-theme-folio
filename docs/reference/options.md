@@ -525,8 +525,8 @@ export default defineConfig({
 | 字段 | 类型 | 默认值 | 用途 |
 | --- | --- | --- | --- |
 | `tocCompact` | `[number, number]` | — | `[层级, 每 N 条]` 压缩连续同级 TOC 条目（`0` 表示最深层） |
-| `printable` | `boolean` | `false` | 允许生成 `/print/...` 路由并显示打印入口 |
-| `copyable` | `boolean` | `true` | 是否允许复制正文与导出原始 Markdown（`false` 时启用禁选中与复制守卫） |
+| `printable` | `boolean` | — | `true` 时生成 `/print/...` 路由并显示打印入口；显式设 `false` 时在「问问 AI」与 MCP 提示词附加受保护约束（省略则视作普通文档） |
+| `copyable` | `boolean` | `true` | 是否允许复制正文与导出原始 Markdown（`false` 时启用禁选中与复制守卫，并在「问问 AI」与 MCP 提示词附加受保护约束） |
 | `aiReadHref` | `string` | — | 覆盖「问问 AI」提示词中的原文 URL |
 | `cover` | `image \| string` | — | 标题上方满宽封面横幅 |
 | `contentPassword` | `string` | — | 配合 `encrypted: true` 启用构建期正文加密 |

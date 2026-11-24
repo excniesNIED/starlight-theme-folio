@@ -5,6 +5,7 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { getFolioLabels } from "../i18n/index.js";
+import { isBodyRestricted } from "../lib/ai-prompts.js";
 
 interface RawRouteProps {
   docId: string;
@@ -88,7 +89,7 @@ export async function getStaticPaths() {
         docId: cleanId,
         filePath: doc.filePath,
         body: doc.body,
-        restricted: doc.data.copyable === false && doc.data.printable !== true,
+        restricted: isBodyRestricted(doc.data),
         title: doc.data.title ?? cleanId,
         url: urlPath,
         lang: detectLang(cleanId),

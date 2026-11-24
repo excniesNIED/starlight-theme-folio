@@ -60,6 +60,21 @@ export {
 } from "./lib/not-found-locale.js";
 export { getFolioLabels, folioT } from "./i18n/index.js";
 export {
+  buildAskAiPrompt,
+  buildAskAiPromptTemplate,
+  buildMcpCopyPayload,
+  buildMcpPromptLine1,
+  isAiPromptGuarded,
+  isBodyRestricted,
+  resolveMcpGuideUrl,
+  type AiProtectionFlags,
+  type BuildAskAiPromptOptions,
+  type BuildAskAiPromptTemplateOptions,
+  type BuildMcpCopyPayloadOptions,
+  type BuildMcpPromptLine1Options,
+  type ResolveMcpGuideUrlOptions,
+} from "./lib/ai-prompts.js";
+export {
   DEFAULT_RELATED_LIMIT,
   indexRelatedDocs,
   rankRelatedDocs,
