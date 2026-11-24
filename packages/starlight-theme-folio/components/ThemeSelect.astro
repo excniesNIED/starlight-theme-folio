@@ -273,10 +273,27 @@ const menuItems = [
 
     document.addEventListener(PREFS_EVENT, syncThemeMenus);
 
-    // Preserve theme and reader prefs across Astro ClientRouter swaps (AGENTS §4)
+    // Preserve theme, font config attributes, and reader prefs across Astro ClientRouter swaps (AGENTS §4)
+    const copyFontMetaAttrs = (targetDoc: Document) => {
+      const src = document.documentElement;
+      const dst = targetDoc.documentElement;
+      for (const attr of [
+        "data-folio-default-cjk",
+        "data-folio-default-latin",
+        "data-folio-valid-cjk",
+        "data-folio-valid-latin",
+      ]) {
+        const val = src.getAttribute(attr);
+        if (val !== null && !dst.hasAttribute(attr)) {
+          dst.setAttribute(attr, val);
+        }
+      }
+    };
+
     document.addEventListener("astro:before-swap", rawEvent => {
       const event = rawEvent as Event & { newDocument?: Document; swap?: () => void };
       if (event.newDocument) {
+        copyFontMetaAttrs(event.newDocument);
         applyAll(event.newDocument, window.innerWidth);
       }
       if (typeof event.swap === "function") {

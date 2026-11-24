@@ -70,8 +70,8 @@ The four accent schemes switch through `html[data-theme]` and map onto `--sl-col
 | `html[data-folio-columns]` | `left right` / `left` / `right` / empty | Currently visible side columns |
 | `html[data-folio-ghost]` | `left right` / `left` / `right` / empty | Hidden columns reserving grid space |
 | `html[data-folio-drawer]` | `yes` | Enables native popover drawer when sidebar is hidden |
-| `html[data-folio-font-cjk]` | `song` / `zhi-song` / `hei` / `maple-cn` / `wen-kai` | Chinese font |
-| `html[data-folio-font-latin]` | `serif` / `sans` / `mono` | Western font |
+| `html[data-folio-font-cjk]` | `hei` / `song` / `wen-kai` / `zhi-song` / `xi-hei` / `maple-cn` | Chinese font (default `hei`) |
+| `html[data-folio-font-latin]` | `mono` / `sans` / `serif` | Western font (default `mono`) |
 | `html.answers-hidden` | boolean class | Hides answer bodies |
 | `html.folio-sidebar-collapsed` | boolean class | Desktop sidebar collapsed state |
 

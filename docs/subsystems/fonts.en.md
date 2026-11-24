@@ -38,12 +38,12 @@ English | [中文](fonts.md)
 
 ## Licensing
 
-- LXGW Neo ZhiSong: IPA Font License 1.0; subsetting counts as modification and must be noted in `THIRD-PARTY-LICENSES.md`.
+- LXGW Neo ZhiSong & LXGW Neo XiHei: IPA Font License 1.0; subsetting counts as modification and must be noted in `THIRD-PARTY-LICENSES.md`.
 - LXGW WenKai: SIL OFL 1.1 with reserved font names and a web-subsetting additional permission.
 - Maple Mono NL / CN: SIL OFL 1.1.
 
 ## Acceptance
 
-- Cycle all five Chinese and three Western choices; body, headings, code, and print stay consistent.
+- Cycle all six Chinese (Heiti, Songti, LXGW WenKai, LXGW Neo ZhiSong, LXGW Neo XiHei, Maple CN) and three Western (Monospace, Sans-serif, Serif) choices; defaults land on Heiti + Monospace without eagerly writing storage; body, headings, code, and print stay consistent.
 - Switching causes no visible CLS; a missing bundled face logs an explicit error.
 - With all bundled faces disabled, the build output contains no font requests.

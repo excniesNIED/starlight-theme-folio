@@ -50,9 +50,16 @@
    * Deliberately separate from screen Kit tokens so prose, headings, UI controls,
    * Kit components, and code blocks remain visually consistent in preview & PDF. */
   --folio-print-font-body:
-    var(--folio-font-latin, "Folio Latin Serif"),
-    var(--folio-font-cjk, "Songti SC", "SimSun", "Noto Serif CJK SC", serif), "Apple Color Emoji",
-    "Segoe UI Emoji", "Noto Color Emoji";
+    var(--folio-font-latin, "Folio Maple Mono"),
+    var(
+      --folio-font-cjk,
+      "PingFang SC",
+      "Hiragino Sans GB",
+      "Microsoft YaHei",
+      "Noto Sans CJK SC",
+      sans-serif
+    ),
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   --folio-print-font-heading: var(--folio-print-font-body);
   --folio-print-font-ui:
     "Folio Latin Sans", var(--folio-font-cjk, "PingFang SC", "Microsoft YaHei", sans-serif),

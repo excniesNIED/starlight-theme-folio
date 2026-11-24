@@ -11,9 +11,10 @@
  *   2. Switching CJK (even to WebFonts that also ship Latin slices) NEVER alters
  *      any Latin character because `--folio-font-latin` claims Latin codepoints first.
  * - Lighthouse-optimal on-demand WebFonts:
- *   Default CJK is a zero-byte system stack (`song`), so initial loads make ZERO
- *   external font requests. Remote CJK WebFonts (`zhi-song`, `maple-cn`, `wen-kai`)
- *   use `cn-font-split` unicode-range sliced stylesheets (`font-display: swap`)
+ *   Default CJK (`hei`) is a zero-byte system stack and default Latin (`mono`) uses
+ *   the bundled Latin-only WOFF2, so initial loads make ZERO external font requests.
+ *   Remote CJK WebFonts (`wen-kai`, `zhi-song`, `xi-hei`, `maple-cn`) use
+ *   `cn-font-split` unicode-range sliced stylesheets (`font-display: swap`)
  *   injected on demand only when selected.
  * - Startup resource validation:
  *   Every choice declaring a custom WebFont `family` (outside the 3 built-in Latin
@@ -81,7 +82,18 @@ export interface FontRuntimeManifest {
 export const FONT_CJK_KEY = "folio-font-cjk";
 export const FONT_LATIN_KEY = "folio-font-latin";
 
+/** Explicit built-in defaults (decoupled from candidate array index). */
+export const DEFAULT_FONT_CJK_ID = "hei";
+export const DEFAULT_FONT_LATIN_ID = "mono";
+
 export const DEFAULT_CJK_FONTS: readonly FontChoice[] = [
+  {
+    id: "hei",
+    label: "Heiti (System)",
+    translations: { "zh-CN": "黑体" },
+    stack:
+      '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif',
+  },
   {
     id: "song",
     label: "Songti (System)",
@@ -90,11 +102,13 @@ export const DEFAULT_CJK_FONTS: readonly FontChoice[] = [
       '"Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "AR PL UMing CN", serif',
   },
   {
-    id: "hei",
-    label: "Heiti (System)",
-    translations: { "zh-CN": "黑体" },
-    stack:
-      '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif',
+    id: "wen-kai",
+    label: "LXGW WenKai",
+    translations: { "zh-CN": "霞鹜文楷" },
+    family: "LXGW WenKai",
+    stylesheet: "https://fontsapi.zeoseven.com/292/main/result.css",
+    stack: '"LXGW WenKai", "Kaiti SC", "KaiTi", "STKaiti", "AR PL UKai CN", serif',
+    fallbackStack: '"Kaiti SC", "KaiTi", "STKaiti", "AR PL UKai CN", serif',
   },
   {
     id: "zhi-song",
@@ -107,6 +121,17 @@ export const DEFAULT_CJK_FONTS: readonly FontChoice[] = [
     fallbackStack: '"Songti SC", "SimSun", "Noto Serif CJK SC", "AR PL UMing CN", serif',
   },
   {
+    id: "xi-hei",
+    label: "LXGW Neo XiHei",
+    translations: { "zh-CN": "霞鹜新晰黑" },
+    family: "LXGW Neo XiHei",
+    stylesheet: "https://fontsapi.zeoseven.com/19/main/result.css",
+    stack:
+      '"LXGW Neo XiHei", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif',
+    fallbackStack:
+      '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif',
+  },
+  {
     id: "maple-cn",
     label: "Maple CN",
     translations: { "zh-CN": "Maple CN" },
@@ -116,24 +141,15 @@ export const DEFAULT_CJK_FONTS: readonly FontChoice[] = [
       '"Maple Mono NF CN", "Noto Sans Mono CJK SC", "PingFang SC", "Microsoft YaHei", monospace',
     fallbackStack: '"Noto Sans Mono CJK SC", "PingFang SC", "Microsoft YaHei", monospace',
   },
-  {
-    id: "wen-kai",
-    label: "LXGW WenKai",
-    translations: { "zh-CN": "霞鹜文楷" },
-    family: "LXGW WenKai",
-    stylesheet: "https://fontsapi.zeoseven.com/292/main/result.css",
-    stack: '"LXGW WenKai", "Kaiti SC", "KaiTi", "STKaiti", "AR PL UKai CN", serif',
-    fallbackStack: '"Kaiti SC", "KaiTi", "STKaiti", "AR PL UKai CN", serif',
-  },
 ];
 
 export const DEFAULT_LATIN_FONTS: readonly FontChoice[] = [
   {
-    id: "serif",
-    label: "Serif",
-    translations: { "zh-CN": "衬线" },
-    family: "Folio Latin Serif",
-    stack: '"Folio Latin Serif"',
+    id: "mono",
+    label: "Monospace",
+    translations: { "zh-CN": "等宽" },
+    family: "Folio Maple Mono",
+    stack: '"Folio Maple Mono"',
     unicodeRange: LATIN_UNICODE_RANGE,
   },
   {
@@ -145,11 +161,11 @@ export const DEFAULT_LATIN_FONTS: readonly FontChoice[] = [
     unicodeRange: LATIN_UNICODE_RANGE,
   },
   {
-    id: "mono",
-    label: "Monospace",
-    translations: { "zh-CN": "等宽" },
-    family: "Folio Maple Mono",
-    stack: '"Folio Maple Mono"',
+    id: "serif",
+    label: "Serif",
+    translations: { "zh-CN": "衬线" },
+    family: "Folio Latin Serif",
+    stack: '"Folio Latin Serif"',
     unicodeRange: LATIN_UNICODE_RANGE,
   },
 ];
@@ -204,11 +220,13 @@ export function resolveFontsConfig(user?: FontsUserConfig): ResolvedFontsConfig 
   const defaultCjk =
     user?.default?.cjk && cjk.some(f => f.id === user.default?.cjk)
       ? user.default.cjk
-      : (cjk[0]?.id ?? "song");
+      : (cjk.find(f => f.id === DEFAULT_FONT_CJK_ID)?.id ?? cjk[0]?.id ?? DEFAULT_FONT_CJK_ID);
   const defaultLatin =
     user?.default?.latin && latin.some(f => f.id === user.default?.latin)
       ? user.default.latin
-      : (latin[0]?.id ?? "serif");
+      : (latin.find(f => f.id === DEFAULT_FONT_LATIN_ID)?.id ??
+        latin[0]?.id ??
+        DEFAULT_FONT_LATIN_ID);
 
   return {
     default: { cjk: defaultCjk, latin: defaultLatin },
@@ -285,7 +303,7 @@ export function buildFontsCss(config: ResolvedFontsConfig): string {
   const defLatin = config.latin.find(f => f.id === config.default.latin) ?? config.latin[0];
   if (defCjk || defLatin) {
     lines.push(
-      `:root {\n  --folio-font-cjk: ${defCjk?.stack ?? '"Songti SC", "SimSun", "Noto Serif CJK SC", serif'};\n  --folio-font-latin: ${defLatin?.stack ?? '"Folio Latin Serif"'};\n}`
+      `:root {\n  --folio-font-cjk: ${defCjk?.stack ?? '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'};\n  --folio-font-latin: ${defLatin?.stack ?? '"Folio Maple Mono"'};\n}`
     );
   }
 

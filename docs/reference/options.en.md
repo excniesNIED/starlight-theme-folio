@@ -15,7 +15,7 @@ English | [中文](options.md)
 | `encrypted` | `boolean` | `false` | Enables client AES-256-GCM unlock runtime for `EncryptedContent`; [example](#full-configuration) |
 | `search` | `'page' \| 'native'` | `'page'` | Standalone `/search` page with category tree filters or native search; [example](#search) |
 | `categories` | `false \| FolioCategoriesOptions` | `false` | Multi-level category pages, sidebar grouping, and build validation; [example](#categories) |
-| `fonts` | `FontsUserConfig` | Song + Latin serif | Independent CJK/Latin registry (sliced CDN or local woff2); [example](#fonts) |
+| `fonts` | `FontsUserConfig` | Heiti + Latin mono | Independent CJK/Latin registry (sliced CDN or local woff2); [example](#fonts) |
 | `nav` | `FolioNavItem[]` | `[]` | Top-bar links with per-locale `translations`; [example](#navigation-and-footer) |
 | `footer` | `FolioFooterOptions` | see below | 2×2 footer (links, copyright, socials, deferred Umami stats, related posts); [example](#navigation-and-footer) |
 | `langPref` | `boolean` | `false` | Redirects only after an explicit user language selection; [example](#language-preference) |
@@ -300,18 +300,19 @@ export default defineConfig({
 
 ## Fonts
 
-CJK and Latin choices are isolated by strict `unicode-range` descriptors: switching Latin never alters CJK glyphs or CJK punctuation, and switching CJK never changes Latin characters. The default `{ cjk: "song", latin: "serif" }` makes zero external font requests; built-in CJK WebFonts (`zhi-song`, `maple-cn`, `wen-kai`) inject on-demand `cn-font-split` sliced CSS (`font-display: swap`) only when selected and log a visible console warning if loading fails.
+CJK and Latin choices are isolated by strict `unicode-range` descriptors: switching Latin never alters CJK glyphs or CJK punctuation, and switching CJK never changes Latin characters. The default `{ cjk: "hei", latin: "mono" }` is resolved via explicit default fields (never by array index) and makes zero external font requests; built-in CJK WebFonts (`wen-kai`, `zhi-song`, `xi-hei`, `maple-cn`) inject on-demand `cn-font-split` sliced CSS (`font-display: swap`) only when selected, falling back to each family's fallback stack and logging a console warning if loading fails.
 
-| Group | `id` | Default source |
+| Group | `id` | Default source (panel order) |
 | --- | --- | --- |
+| Chinese | `hei` | System Hei (`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`), default, zero requests |
 | Chinese | `song` | System Song (`Songti SC` / `SimSun` / `Noto Serif CJK SC`), zero requests |
-| Chinese | `zhi-song` | LXGW Neo ZhiSong sliced CDN + Song fallback |
-| Chinese | `hei` | System Hei (`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`), zero requests |
-| Chinese | `maple-cn` | Maple CN sliced CDN + Hei fallback |
 | Chinese | `wen-kai` | LXGW WenKai sliced CDN + Kai fallback |
-| Western | `serif` | `Folio Latin Serif` (strict Latin `unicode-range`) |
+| Chinese | `zhi-song` | LXGW Neo ZhiSong sliced CDN + Song fallback |
+| Chinese | `xi-hei` | LXGW Neo XiHei sliced CDN + Hei fallback |
+| Chinese | `maple-cn` | Maple CN sliced CDN + Mono/Hei fallback |
+| Western | `mono` | `Folio Maple Mono` (bundled woff2, strict Latin `unicode-range`), default |
 | Western | `sans` | `Folio Latin Sans` (strict Latin `unicode-range`) |
-| Western | `mono` | `Folio Maple Mono` (bundled woff2, strict Latin `unicode-range`) |
+| Western | `serif` | `Folio Latin Serif` (strict Latin `unicode-range`) |
 
 Register local `.woff2` files or remote sliced `stylesheet` URLs:
 
@@ -328,15 +329,15 @@ export default defineConfig({
       plugins: [
         folio({
           fonts: {
-            default: { cjk: "song", latin: "serif" },
+            default: { cjk: "hei", latin: "mono" },
             cjk: [
-              { id: "song", label: "宋体", stack: "'Songti SC', 'SimSun', 'Noto Serif CJK SC', serif" },
+              { id: "hei", label: "Heiti", stack: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" },
               {
-                id: "wen-kai",
-                label: "霞鹜文楷",
-                family: "LXGW WenKai",
-                stylesheet: "https://fontsapi.zeoseven.com/292/main/result.css",
-                stack: "'LXGW WenKai', 'Kaiti SC', 'STKaiti', serif",
+                id: "xi-hei",
+                label: "LXGW Neo XiHei",
+                family: "LXGW Neo XiHei",
+                stylesheet: "https://fontsapi.zeoseven.com/19/main/result.css",
+                stack: "'LXGW Neo XiHei', 'PingFang SC', 'Microsoft YaHei', sans-serif",
               },
             ],
           },

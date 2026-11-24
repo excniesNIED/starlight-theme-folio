@@ -15,7 +15,7 @@
 | `encrypted` | `boolean` | `false` | 启用 `EncryptedContent` 客户端 AES-256-GCM 解锁运行时；[查看示例](#全量配置) |
 | `search` | `'page' \| 'native'` | `'page'` | 独立多级分类筛选搜索页 `/search` 或 Starlight 原生搜索；[查看示例](#搜索) |
 | `categories` | `false \| FolioCategoriesOptions` | `false` | 多级分类页、侧栏分组与构建期未分类门禁；[查看示例](#分类) |
-| `fonts` | `FontsUserConfig` | 宋体 + 西文衬线 | 独立中/西文字体注册（按需切片 CDN 或本地 woff2）；[查看示例](#字体) |
+| `fonts` | `FontsUserConfig` | 黑体 + 西文等宽 | 独立中/西文字体注册（按需切片 CDN 或本地 woff2）；[查看示例](#字体) |
 | `nav` | `FolioNavItem[]` | `[]` | 顶栏主导航（支持多语言 `translations`）；[查看示例](#导航与页脚) |
 | `footer` | `FolioFooterOptions` | 见下 | 2×2 页脚（导航、版权、社交、延迟 Umami 统计与相关推荐）；[查看示例](#导航与页脚) |
 | `langPref` | `boolean` | `false` | 仅按用户显式语言选择持久化重定向；[查看示例](#语言偏好) |
@@ -300,18 +300,19 @@ export default defineConfig({
 
 ## 字体
 
-中文与西文通过严格 `unicode-range` 码位隔离实现完全独立切换：切换西文不会改变汉字与中文标点，切换中文也不会影响拉丁字符。默认 `{ cjk: "song", latin: "serif" }` 零外部字体请求；中文 WebFont（`zhi-song`、`maple-cn`、`wen-kai`）采用按需加载的 `cn-font-split` 切片样式表（`font-display: swap`），仅在用户选中时拉取并在加载失败时输出可读控制台告警。
+中文与西文通过严格 `unicode-range` 码位隔离实现完全独立切换：切换西文不会改变汉字与中文标点，切换中文也不会影响拉丁字符。默认 `{ cjk: "hei", latin: "mono" }` 由显式默认字段决定（不依赖数组下标），首屏零外部字体请求；中文 WebFont（`wen-kai`、`zhi-song`、`xi-hei`、`maple-cn`）采用按需加载的 `cn-font-split` 切片样式表（`font-display: swap`），仅在用户选中时拉取并在加载失败时落回各自的回退栈与输出控制台告警。
 
-| 组 | `id` | 默认来源 |
+| 组 | `id` | 默认来源（按面板顺序） |
 | --- | --- | --- |
+| 中文 | `hei` | 系统黑体（`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`），默认项、零请求 |
 | 中文 | `song` | 系统宋体（`Songti SC` / `SimSun` / `Noto Serif CJK SC`），零请求 |
-| 中文 | `zhi-song` | 霞鹜新致宋按需切片 CDN + 宋体回退 |
-| 中文 | `hei` | 系统黑体（`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`），零请求 |
-| 中文 | `maple-cn` | Maple CN 按需切片 CDN + 黑体回退 |
 | 中文 | `wen-kai` | 霞鹜文楷按需切片 CDN + 楷体回退 |
-| 西文 | `serif` | `Folio Latin Serif`（严格拉丁 `unicode-range`） |
+| 中文 | `zhi-song` | 霞鹜新致宋按需切片 CDN + 宋体回退 |
+| 中文 | `xi-hei` | 霞鹜新晰黑按需切片 CDN + 黑体回退 |
+| 中文 | `maple-cn` | Maple CN 按需切片 CDN + 等宽黑体回退 |
+| 西文 | `mono` | `Folio Maple Mono`（内置 woff2，严格拉丁 `unicode-range`），默认项 |
 | 西文 | `sans` | `Folio Latin Sans`（严格拉丁 `unicode-range`） |
-| 西文 | `mono` | `Folio Maple Mono`（内置 woff2，严格拉丁 `unicode-range`） |
+| 西文 | `serif` | `Folio Latin Serif`（严格拉丁 `unicode-range`） |
 
 支持本地 `woff2` 或远程切片 `stylesheet` 自定义注册：
 
@@ -328,15 +329,15 @@ export default defineConfig({
       plugins: [
         folio({
           fonts: {
-            default: { cjk: "song", latin: "serif" },
+            default: { cjk: "hei", latin: "mono" },
             cjk: [
-              { id: "song", label: "宋体", stack: "'Songti SC', 'SimSun', 'Noto Serif CJK SC', serif" },
+              { id: "hei", label: "黑体", stack: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" },
               {
-                id: "wen-kai",
-                label: "霞鹜文楷",
-                family: "LXGW WenKai",
-                stylesheet: "https://fontsapi.zeoseven.com/292/main/result.css",
-                stack: "'LXGW WenKai', 'Kaiti SC', 'STKaiti', serif",
+                id: "xi-hei",
+                label: "霞鹜新晰黑",
+                family: "LXGW Neo XiHei",
+                stylesheet: "https://fontsapi.zeoseven.com/19/main/result.css",
+                stack: "'LXGW Neo XiHei', 'PingFang SC', 'Microsoft YaHei', sans-serif",
               },
             ],
           },

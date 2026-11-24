@@ -587,8 +587,8 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
   import { initSlidingIndicators } from "../lib/sliding-indicator.js";
 
   function syncPrefsPanel(root: HTMLElement): void {
-    const defCjk = root.dataset.defaultCjk || "song";
-    const defLatin = root.dataset.defaultLatin || "serif";
+    const defCjk = root.dataset.defaultCjk || "hei";
+    const defLatin = root.dataset.defaultLatin || "mono";
     const values: Record<string, string> = {
       layout: readLayout(),
       width: readWidth(),

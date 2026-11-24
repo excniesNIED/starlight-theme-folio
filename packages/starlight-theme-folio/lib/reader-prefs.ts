@@ -97,8 +97,8 @@ export const DEFAULT_HEADER: HeaderMode = "show-all";
 export const DEFAULT_WIDTH: WidthMode = "default";
 export const DEFAULT_ANSWERS: AnswerMode = "collapsed";
 export const DEFAULT_PRINT_PAIRS = 3;
-export const DEFAULT_FONT_CJK = "song";
-export const DEFAULT_FONT_LATIN = "serif";
+export const DEFAULT_FONT_CJK = "hei";
+export const DEFAULT_FONT_LATIN = "mono";
 
 export const THEME_COLORS: Record<ResolvedTheme, string> = {
   gray: "#edf0f2",

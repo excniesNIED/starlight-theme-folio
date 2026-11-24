@@ -70,8 +70,8 @@
 | `html[data-folio-columns]` | `left right` / `left` / `right` / 空 | 当前可见栏位 |
 | `html[data-folio-ghost]` | `left right` / `left` / `right` / 空 | 隐藏但保留占位的栏位 |
 | `html[data-folio-drawer]` | `yes` | 左栏隐藏时启用原生 popover 抽屉 |
-| `html[data-folio-font-cjk]` | `song` / `zhi-song` / `hei` / `maple-cn` / `wen-kai` | 中文字体 |
-| `html[data-folio-font-latin]` | `serif` / `sans` / `mono` | 西文字体 |
+| `html[data-folio-font-cjk]` | `hei` / `song` / `wen-kai` / `zhi-song` / `xi-hei` / `maple-cn` | 中文字体（默认 `hei`） |
+| `html[data-folio-font-latin]` | `mono` / `sans` / `serif` | 西文字体（默认 `mono`） |
 | `html.answers-hidden` | 布尔类 | 隐藏正文答案详情 |
 | `html.folio-sidebar-collapsed` | 布尔类 | 桌面端左侧栏收起态 |
 
