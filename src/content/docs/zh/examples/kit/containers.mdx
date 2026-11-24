@@ -102,7 +102,6 @@ import { McpExample } from "starlight-theme-folio/kit";
 
 <McpExample
   brand="My Docs"
-  intro="接入 /raw/use-mcp.md 回答 My Docs 文档相关问题"
   prompts={[
     "如何配置多级分类树与构建校验？",
     "给出最小可用的 astro.config.mjs 配置。",
@@ -147,14 +146,22 @@ import { McpExample } from "starlight-theme-folio/kit";
       default: '"在 Agent 中直接查询"',
       description: "品牌名前的引导标题。",
     },
-    brand: { type: "string", default: '"Starlight Folio"', description: "高亮展示的项目名。" },
+    brand: {
+      type: "string",
+      default: "站点标题",
+      description: "高亮展示的项目名（默认取 `geo.mcp.siteName` 或站点标题）。",
+    },
+    docUrl: {
+      type: "string",
+      description: "可选显式覆盖 MCP 文档 URL（默认由 `site` 推导绝对地址 `https://<域名>/raw/use-mcp.md`）。",
+    },
     intro: {
       type: "string",
       description: "第一行等宽项目或 MCP 文档上下文。",
     },
     prompts: {
       type: "string[]",
-      description: "第二行轮播展示的具体问题列表。",
+      description: "第二行轮播展示的示例问题列表（仅作展示，不进入剪贴板）。",
     },
     modelLabel: {
       type: "string",
@@ -162,9 +169,13 @@ import { McpExample } from "starlight-theme-folio/kit";
       description: "工具条中展示的模型名称。",
     },
     modelTier: { type: "string", default: '"Max"', description: "模型名称右侧的型号徽标。" },
+    protectedContent: {
+      type: "boolean",
+      description: "是否在复制提示词附加受保护约束；省略时自动根据 `copyable: false` 或显式 `printable: false` 判定。",
+    },
     copyText: {
       type: "string",
-      description: "可选显式复制文本；省略时动态复制上下文与当前轮播问题。",
+      description: "可选显式复制文本；省略时始终复制固定两行（绝对站点域名 + 可替换占位符）。",
     },
   }}
 />

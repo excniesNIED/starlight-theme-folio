@@ -8,17 +8,11 @@ printable: true
 import { CodeBlock, McpExample } from "starlight-theme-folio/kit";
 
 <McpExample
-  badge="示例"
-  title="在 Agent 中直接查询"
-  brand="Starlight Folio"
-  intro="接入站点 MCP 端点后，Agent 可直接按关键词检索文档与读取干净 Markdown 原文。"
   prompts={[
-    "如何启用独立的中西文 WOFF2 字体切换？",
+    "如何启用独立的中西文字体切换与按需切片加载？",
     "怎样配置折叠答案开关与独立白纸打印页？",
     "在 Cloudflare、EdgeOne 或 Coolify 上如何自建 /mcp 端点？",
   ]}
-  copyLabel="复制提示词"
-  copiedLabel="已复制"
 />
 
 ## 预留的 `/use-mcp` 访客接入页

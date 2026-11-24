@@ -102,7 +102,6 @@ import { McpExample } from "starlight-theme-folio/kit";
 
 <McpExample
   brand="My Docs"
-  intro="Connect /raw/use-mcp.md to answer questions about My Docs"
   prompts={[
     "How do I configure multi-level categories?",
     "Show the minimal astro.config.mjs setup.",
@@ -145,14 +144,22 @@ import { McpExample } from "starlight-theme-folio/kit";
       default: '"What should we explore in"',
       description: "Lead-in headline before `brand`.",
     },
-    brand: { type: "string", default: '"Starlight Folio"', description: "Highlighted brand name." },
+    brand: {
+      type: "string",
+      default: "site title",
+      description: "Highlighted brand name (defaults to `geo.mcp.siteName` or Starlight site title).",
+    },
+    docUrl: {
+      type: "string",
+      description: "Optional explicit MCP guide URL override (defaults to absolute `<site>/raw/use-mcp.md`).",
+    },
     intro: {
       type: "string",
       description: "First-line monospace project or MCP documentation context.",
     },
     prompts: {
       type: "string[]",
-      description: "Rotating specific questions shown on the second line.",
+      description: "Rotating showcase questions shown on the second line (never copied into clipboard).",
     },
     modelLabel: {
       type: "string",
@@ -160,9 +167,15 @@ import { McpExample } from "starlight-theme-folio/kit";
       description: "Displayed model identifier in the composer toolbar.",
     },
     modelTier: { type: "string", default: '"Max"', description: "Model tier badge next to the label." },
+    protectedContent: {
+      type: "boolean",
+      description:
+        "Appends the protected-content AI/MCP guard clause; auto-detected from `copyable: false` or explicit `printable: false`.",
+    },
     copyText: {
       type: "string",
-      description: "Optional explicit clipboard text; defaults to live context + active prompt.",
+      description:
+        "Optional explicit clipboard override; when omitted, copies the fixed 2-line site-domain + placeholder template.",
     },
   }}
 />

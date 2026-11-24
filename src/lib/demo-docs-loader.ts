@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { docsLoader } from "@astrojs/starlight/loaders";
 import type { Loader, LoaderContext } from "astro/loaders";
 
-const SKIP_BASENAMES = new Set(["DEMO-ROADMAP.md", "DEMO-ROADMAP.en.md", "AGENTS.md"]);
+const SKIP_BASENAMES = new Set(["AGENTS.md"]);
 
 async function walkMarkdownFiles(dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -44,7 +44,7 @@ function rewriteDocLinks(body: string, currentRelDir: string, isEnglish: boolean
     const resolved = path.posix.normalize(path.posix.join(currentRelDir, rawTarget));
     if (resolved.startsWith("..")) {
       // Links pointing outside docs/ (e.g. ../AGENTS.md, ../CONTRIBUTING.md)
-      return `](https://github.com/starlight-theme-folio/starlight-theme-folio/blob/main/${resolved.replace(/^(\.\.\/)+/, "")}${hash})`;
+      return `](https://github.com/excniesNIED/starlight-theme-folio/blob/main/${resolved.replace(/^(\.\.\/)+/, "")}${hash})`;
     }
     const stripped = resolved.replace(/\.en\.md$/, "").replace(/\.md$/, "");
     const slug = toRouteSlug(stripped);

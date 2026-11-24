@@ -7,6 +7,10 @@ import { demoCategories } from "./src/config/categories";
 export default defineConfig({
   site: "https://folio.hxcn.dev",
   scopedStyleStrategy: "where",
+  redirects: {
+    "/docs/roadmap": "/changelog/",
+    "/zh/docs/roadmap": "/zh/changelog/",
+  },
   markdown: {
     processor: unified({}),
   },
@@ -63,7 +67,6 @@ export default defineConfig({
               translations: { "zh-CN": "开发者文档" },
               slug: "docs/develop",
             },
-            { label: "Roadmap", translations: { "zh-CN": "路线图" }, slug: "docs/roadmap" },
           ],
         },
         {
