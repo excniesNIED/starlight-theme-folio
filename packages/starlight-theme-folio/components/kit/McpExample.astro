@@ -62,11 +62,17 @@ const resolvedLocale = resolveLocaleFromAstro(
 );
 const isZh = isZhLang(resolvedLocale.lang);
 
-const starlightEntry = (
-  Astro.locals.starlightRoute as
-    | { entry?: { data?: { copyable?: boolean; printable?: boolean } } }
-    | undefined
-)?.entry;
+let starlightEntry: { data?: { copyable?: boolean; printable?: boolean } } | undefined;
+try {
+  starlightEntry = (
+    Astro.locals as {
+      starlightRoute?: { entry?: { data?: { copyable?: boolean; printable?: boolean } } };
+    }
+  ).starlightRoute?.entry;
+} catch {
+  // Standalone routes (e.g. /print/[...slug]) render MDX outside Starlight route middleware.
+  starlightEntry = undefined;
+}
 
 const defaultBrand =
   (folioConfig.geo.mcp && folioConfig.geo.mcp.siteName) ||
@@ -116,7 +122,7 @@ const mcpGuideUrl = resolveMcpGuideUrl({
 });
 
 const aiGuarded = protectedContent ?? isAiPromptGuarded(starlightEntry?.data);
-const guardClause = folioT(Astro.locals, "folio.page.aiPromptGuard");
+const guardClause = folioT(Astro.locals, "folio.page.aiPromptGuard", resolvedLocale.lang);
 const defaultIntro = buildMcpPromptLine1({
   mcpGuideUrl,
   brand,
