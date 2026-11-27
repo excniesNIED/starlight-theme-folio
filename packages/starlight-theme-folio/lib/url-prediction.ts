@@ -333,8 +333,17 @@ export function predict404Posts(
       if (base.length <= 1) continue;
       for (const cand of [norm.lowerDecoded, norm.canonicalRaw, norm.cleaned]) {
         if (cand.startsWith(base)) {
-          const nextChar = cand.slice(base.length, base.length + 1);
-          if (!nextChar || !/[a-z0-9_-]/i.test(nextChar)) {
+          const restAfterBase = cand.slice(base.length);
+          const nextChar = restAfterBase.slice(0, 1);
+          // Match exact path, glued trailing punctuation/CJK junk (e.g. `/slug）` or `/slug打不开`),
+          // or trailing slash + punctuation — never let a parent directory index (`/docs/user`)
+          // false-match a broken child path (`/docs/user/installtion`).
+          if (
+            !nextChar ||
+            (nextChar !== "/" && !/[a-z0-9_-]/i.test(nextChar)) ||
+            (nextChar === "/" &&
+              !/[a-z0-9\u00c0-\u024f\u4e00-\u9fff]/i.test(restAfterBase.slice(1)))
+          ) {
             boundaryPrefix = true;
             break outer;
           }
