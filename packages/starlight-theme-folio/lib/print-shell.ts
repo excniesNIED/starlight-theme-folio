@@ -32,8 +32,11 @@ import {
   GAP_IDX_KEY,
   GAP_PRESETS,
   PRINT_AUTO_MCQ_KEY,
+  PRINT_IMG_SIZE_KEY,
   PRINT_TABLE_PAIRS_KEY,
 } from "./reader-prefs.js";
+
+type PrintImgSize = "compact" | "auto" | "full";
 
 interface BodyLockState {
   position: string;
@@ -128,9 +131,10 @@ export function initPrintShell(): void {
   const gapRange = document.getElementById("print-gap-range") as HTMLInputElement | null;
   const gapValueEl = document.getElementById("print-gap-value");
   const colGroup = document.getElementById("print-columns");
+  const imgSizeGroup = document.getElementById("print-img-size");
   const drawer = document.getElementById("print-settings-drawer");
   const openBtn = document.getElementById("print-settings-open");
-  const printBtn = document.getElementById("print-now");
+  const printBtn = document.getElementById("print-now") as HTMLButtonElement | null;
 
   const fontPresets = (root.dataset.fontPresets || "").split(",").filter(Boolean);
   const gapPresets = (root.dataset.gapPresets || "").split(",").filter(Boolean);
@@ -150,11 +154,13 @@ export function initPrintShell(): void {
   let lastMode: PrintAnswerMode | null = null;
   let autoMcq = false;
   let tablePairs = DEFAULT_PRINT_PAIRS;
+  let imgSize: PrintImgSize = "auto";
   let currentFontPt = 12;
   let cachedItems: AnswerItem[] | null = null;
   let urlTimer = 0;
   let drawerScrollY = 0;
   let bodyLock: BodyLockState | null = null;
+  let isPrinting = false;
 
   const mqDesktop = window.matchMedia("(min-width: 1024px)");
   const isDesktop = () => mqDesktop.matches;
@@ -352,6 +358,148 @@ export function initPrintShell(): void {
     }
   }
 
+  function applyImgSize(size: string): void {
+    const s: PrintImgSize = size === "compact" || size === "full" ? size : "auto";
+    imgSize = s;
+    root.setAttribute("data-print-img-size", s);
+    root.style.setProperty("--print-img-scale", s === "compact" ? "0.82" : "1");
+    for (const btn of document.querySelectorAll<HTMLElement>("#print-img-size .print-col-btn")) {
+      const on = btn.dataset.imgSize === s;
+      btn.setAttribute("data-active", on ? "true" : "false");
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+
+  function classifyPrintImage(img: Element | null): void {
+    if (!(img instanceof HTMLImageElement) || !article) return;
+    if (img.closest(".folio-bili-card-cover, .folio-github-card, .not-content, td, th")) return;
+    const container = img.closest("p, li, blockquote, dd");
+    if (container && article.contains(container)) {
+      const hasText = (container.textContent || "").replace(/\s+/g, "").length > 0;
+      const imgCount = container.querySelectorAll("img").length;
+      if (hasText || imgCount > 1) {
+        img.setAttribute("data-print-img-kind", "inline");
+        return;
+      }
+      if (container.tagName === "P") {
+        container.setAttribute("data-print-img-block", "1");
+      }
+    }
+    if (!img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) return;
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const r = w / h;
+    let kind: string;
+    if (w <= 260 || h <= 160) kind = "small";
+    else if (r >= 1.35) kind = "wide";
+    else if (r >= 0.95) kind = "square";
+    else if (r >= 0.6) kind = "portrait";
+    else kind = "tall";
+    img.setAttribute("data-print-img-kind", kind);
+  }
+
+  function refreshPrintLayoutHints(): void {
+    if (!article) return;
+    for (const img of article.querySelectorAll("img")) {
+      classifyPrintImage(img);
+    }
+    for (const p of article.querySelectorAll<HTMLElement>("p:not([data-print-img-block])")) {
+      const next = p.nextElementSibling;
+      if (
+        next &&
+        next.matches(
+          '[data-print-img-block="1"], figure, .folio-figure, .folio-mermaid, .folio-table-wrap, table'
+        )
+      ) {
+        const txt = (p.textContent || "").replace(/\s+/g, " ").trim();
+        if (txt.length > 0 && txt.length <= 85 && /[:：]$/.test(txt)) {
+          p.setAttribute("data-print-leadin", "1");
+        }
+      }
+    }
+  }
+
+  function promotePrintImages(): HTMLImageElement[] {
+    if (!article) return [];
+    const imgs = Array.from(article.querySelectorAll<HTMLImageElement>("img"));
+    for (const img of imgs) {
+      if (!img.dataset.printHooked) {
+        img.dataset.printHooked = "1";
+        img.addEventListener("load", () => classifyPrintImage(img));
+      }
+      classifyPrintImage(img);
+      if (img.getAttribute("loading") === "lazy" || img.loading === "lazy") {
+        img.loading = "eager";
+        img.setAttribute("loading", "eager");
+      }
+      if (img.getAttribute("decoding") === "async" || img.decoding === "async") {
+        img.decoding = "sync";
+        img.setAttribute("decoding", "sync");
+      }
+      // Force image fetch evaluation if initially lazy and never loaded before print.
+      if (!img.complete && img.currentSrc === "") {
+        const srcset = img.getAttribute("srcset");
+        if (srcset) img.setAttribute("srcset", srcset);
+        const src = img.getAttribute("src");
+        if (src) img.setAttribute("src", src);
+      }
+    }
+    refreshPrintLayoutHints();
+    return imgs;
+  }
+
+  function waitForPrintImages(timeoutMs = 8000): Promise<void> {
+    const imgs = promotePrintImages();
+    const pending: Promise<void>[] = [];
+    for (const img of imgs) {
+      if (!img.getAttribute("src") && !img.getAttribute("srcset")) continue;
+      if (img.complete) {
+        if (img.naturalWidth > 0 && typeof img.decode === "function") {
+          pending.push(img.decode().catch(() => undefined));
+        }
+        continue;
+      }
+      pending.push(
+        new Promise<void>(resolve => {
+          const done = () => {
+            img.removeEventListener("load", onLoad);
+            img.removeEventListener("error", done);
+            resolve();
+          };
+          const onLoad = () => {
+            if (typeof img.decode === "function") {
+              img
+                .decode()
+                .catch(() => undefined)
+                .then(done);
+            } else {
+              done();
+            }
+          };
+          img.addEventListener("load", onLoad, { once: true });
+          img.addEventListener("error", done, { once: true });
+        })
+      );
+    }
+    if (pending.length === 0) {
+      refreshPrintLayoutHints();
+      return Promise.resolve();
+    }
+    return Promise.race([
+      Promise.all(pending).then(() => undefined),
+      new Promise<void>(resolve => window.setTimeout(resolve, timeoutMs)),
+    ]).then(() => {
+      refreshPrintLayoutHints();
+    });
+  }
+
+  // Promote lazy images immediately on page entry and right before native Ctrl+P.
+  promotePrintImages();
+  window.addEventListener("beforeprint", () => {
+    promotePrintImages();
+    refreshPrintLayoutHints();
+  });
+
   function lockBody(): void {
     if (bodyLock) return;
     drawerScrollY = window.scrollY || document.documentElement.scrollTop || 0;
@@ -443,6 +591,7 @@ export function initPrintShell(): void {
           "cols",
           String(root.style.getPropertyValue("--print-columns").trim() || "1")
         );
+        url.searchParams.set("img", imgSize);
         if (answersEnabled) {
           url.searchParams.set("apairs", String(tablePairs));
           url.searchParams.set("amcq", autoMcq ? "1" : "0");
@@ -458,23 +607,39 @@ export function initPrintShell(): void {
   }
 
   function triggerPrint(): void {
+    if (isPrinting) return;
+    isPrinting = true;
     const mode = getMode();
     prepareAnswers(mode);
     syncUrl(mode);
     closeDrawer();
-    const run = () => window.print();
-    requestAnimationFrame(() => {
+
+    const prevLabel = printBtn?.textContent ?? "";
+    const preparingLabel = root.dataset.labelPreparing || prevLabel;
+    if (printBtn) {
+      printBtn.disabled = true;
+      if (preparingLabel) printBtn.textContent = preparingLabel;
+    }
+
+    const fontsWait = document.fonts?.ready
+      ? Promise.race([
+          document.fonts.ready.then(() => undefined),
+          new Promise<void>(resolve => window.setTimeout(resolve, 2500)),
+        ])
+      : Promise.resolve();
+
+    const finish = () => {
+      if (printBtn) {
+        printBtn.disabled = false;
+        if (prevLabel) printBtn.textContent = prevLabel;
+      }
+      isPrinting = false;
       requestAnimationFrame(() => {
-        if (document.fonts?.ready) {
-          Promise.race([
-            document.fonts.ready,
-            new Promise(resolve => window.setTimeout(resolve, 2500)),
-          ]).then(run, run);
-        } else {
-          run();
-        }
+        requestAnimationFrame(() => window.print());
       });
-    });
+    };
+
+    Promise.all([waitForPrintImages(8000), fontsWait]).then(finish, finish);
   }
 
   // Hydrate initial typography & layout settings from query params / localStorage.
@@ -485,9 +650,11 @@ export function initPrintShell(): void {
     ? Number.parseInt(params.get("gap") || String(DEFAULT_GAP_IDX), 10)
     : readStoredIdx(GAP_IDX_KEY, DEFAULT_GAP_IDX);
   const cols = Number.parseInt(params.get("cols") || "1", 10);
+  const imgParam = params.get("img");
   applyFont(Number.isNaN(fs) ? DEFAULT_FONT_IDX : fs);
   applyGap(Number.isNaN(gap) ? DEFAULT_GAP_IDX : gap);
   applyColumns(Number.isNaN(cols) ? 1 : cols);
+  applyImgSize(imgParam ?? readPref(PRINT_IMG_SIZE_KEY) ?? "auto");
 
   if (answersEnabled) {
     const apairsRaw =
@@ -596,6 +763,16 @@ export function initPrintShell(): void {
     const btn = target.closest<HTMLElement>(".print-col-btn");
     if (!btn) return;
     applyColumns(Number.parseInt(btn.dataset.cols || "1", 10));
+    syncUrl(getMode());
+  });
+
+  imgSizeGroup?.addEventListener("click", e => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    const btn = target.closest<HTMLElement>(".print-col-btn");
+    if (!btn) return;
+    applyImgSize(btn.dataset.imgSize || "auto");
+    writePref(PRINT_IMG_SIZE_KEY, imgSize);
     syncUrl(getMode());
   });
 

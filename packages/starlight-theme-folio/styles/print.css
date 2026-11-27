@@ -234,9 +234,20 @@ body:has(#print-root) {
 
 .print-doc-body blockquote {
   margin-inline: 0;
+  margin-block: calc(var(--print-block-gap, 1.3em) * 0.85);
   padding-inline: 0.9em;
   border-inline-start: 3px solid var(--border);
   color: var(--muted-foreground);
+}
+
+.print-doc-body :is(p, li, blockquote) {
+  orphans: 3;
+  widows: 3;
+}
+
+.print-doc-body [data-print-leadin="1"] {
+  break-after: avoid;
+  page-break-after: avoid;
 }
 
 .print-doc-body hr {
@@ -384,6 +395,85 @@ body:has(#print-root) {
   height: auto;
 }
 
+.print-doc-body [data-print-img-block="1"] {
+  margin-block: calc(var(--print-block-gap, 1.3em) * 0.7);
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.print-doc-body [data-print-img-block="1"]:not(:has(img[data-print-img-kind="small"])) {
+  text-align: center;
+}
+
+/* Adaptive print image sizing tiers (classified at runtime by naturalWidth / naturalHeight) */
+.print-doc-body img[data-print-img-kind="small"] {
+  width: auto;
+  max-width: 100%;
+}
+
+.print-doc-body img[data-print-img-kind="wide"] {
+  width: auto;
+  max-width: min(100%, calc(100% * var(--print-img-scale, 1)));
+  max-height: calc(155mm * var(--print-img-scale, 1));
+}
+
+.print-doc-body img[data-print-img-kind="square"] {
+  width: auto;
+  max-width: min(100%, calc(76% * var(--print-img-scale, 1)));
+  max-height: calc(125mm * var(--print-img-scale, 1));
+}
+
+.print-doc-body img[data-print-img-kind="portrait"] {
+  width: auto;
+  max-width: min(100%, calc(82% * var(--print-img-scale, 1)));
+  max-height: calc(134mm * var(--print-img-scale, 1));
+}
+
+.print-doc-body img[data-print-img-kind="tall"] {
+  width: auto;
+  max-width: min(100%, calc(88% * var(--print-img-scale, 1)));
+  max-height: calc(228mm * var(--print-img-scale, 1));
+}
+
+/* Multi-column print: keep column width natural, cap height only */
+#print-root:is([data-print-columns="2"], [data-print-columns="3"])
+  .print-doc-body
+  img:is(
+    [data-print-img-kind="wide"],
+    [data-print-img-kind="square"],
+    [data-print-img-kind="portrait"],
+    [data-print-img-kind="tall"]
+  ) {
+  max-width: 100%;
+  max-height: calc(125mm * var(--print-img-scale, 1));
+}
+
+/* Full-width tier: fill column width up to A4 printable height */
+#print-root[data-print-img-size="full"]
+  .print-doc-body
+  img:is(
+    [data-print-img-kind="wide"],
+    [data-print-img-kind="square"],
+    [data-print-img-kind="portrait"],
+    [data-print-img-kind="tall"]
+  ) {
+  max-width: 100%;
+  max-height: 248mm;
+}
+
+.print-doc-body .folio-mermaid svg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: calc(148mm * var(--print-img-scale, 1));
+  height: auto;
+  margin-inline: auto;
+}
+
+#print-root[data-print-img-size="full"] .print-doc-body .folio-mermaid svg {
+  max-height: 240mm;
+}
+
 .print-doc-body a {
   color: inherit;
   text-decoration: underline;
@@ -489,7 +579,7 @@ body:has(#print-root) {
 
 .print-doc-body .folio-timeline {
   --tl-v-axis-x: 5.9rem;
-  --tl-v-year-w: 4.4rem;
+  --tl-v-year-w: 4.9rem;
   --tl-v-card-gap: 7.3rem;
   --tl-dot-size: 7px;
   margin-block: 0.75em;
@@ -545,7 +635,7 @@ body:has(#print-root) {
 .print-doc-body .folio-timeline__year {
   position: absolute;
   top: 50%;
-  left: 0.4rem;
+  left: 0.25rem;
   right: auto;
   width: var(--tl-v-year-w);
   transform: translateY(-50%);

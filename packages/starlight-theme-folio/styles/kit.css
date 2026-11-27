@@ -2434,7 +2434,7 @@ starlight-tabs .tab > [role="tab"][aria-selected="true"] {
   --tl-item-w: 12rem;
   --tl-dot-size: 7px;
   --tl-v-axis-x: 5.9rem;
-  --tl-v-year-w: 4.4rem;
+  --tl-v-year-w: 4.9rem;
   --tl-v-card-gap: 7.3rem;
 
   margin: 1.5rem 0 2rem;
@@ -2607,7 +2607,7 @@ starlight-tabs .tab > [role="tab"][aria-selected="true"] {
 
 .folio-timeline--vertical .folio-timeline__year {
   top: 50%;
-  left: 0.4rem;
+  left: 0.25rem;
   right: auto;
   width: var(--tl-v-year-w);
   transform: translateY(-50%);

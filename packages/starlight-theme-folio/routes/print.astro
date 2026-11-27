@@ -204,7 +204,10 @@ const bootstrapScript = `(function () {
       data-label-table-judge={labels["folio.answers.groupJudge"]}
       data-label-table-other={ui.otherObjective}
       data-label-pairs-hint={labels["folio.answers.tablePairsHint"]}
-      style={`--print-font-size: ${FONT_PRESETS[DEFAULT_FONT_IDX]}; --print-block-gap: ${GAP_PRESETS[DEFAULT_GAP_IDX]}; --print-columns: 1;`}
+      data-label-preparing={labels["folio.print.preparing"]}
+      data-print-columns="1"
+      data-print-img-size="auto"
+      style={`--print-font-size: ${FONT_PRESETS[DEFAULT_FONT_IDX]}; --print-block-gap: ${GAP_PRESETS[DEFAULT_GAP_IDX]}; --print-columns: 1; --print-img-scale: 1;`}
     >
       <header class="print-screen-only print-topbar">
         <div class="print-topbar-inner">
@@ -486,15 +489,76 @@ const bootstrapScript = `(function () {
 
                 <div class="print-control">
                   <span class="print-control-label">{labels["folio.print.columns"]}</span>
-                  <div class="print-col-seg" id="print-columns" role="group">
-                    <button type="button" class="print-col-btn" data-cols="1" data-active="true">
+                  <div
+                    class="print-col-seg"
+                    id="print-columns"
+                    role="group"
+                    aria-label={labels["folio.print.columns"]}
+                  >
+                    <button
+                      type="button"
+                      class="print-col-btn"
+                      data-cols="1"
+                      data-active="true"
+                      aria-pressed="true"
+                    >
                       {labels["folio.print.col1"]}
                     </button>
-                    <button type="button" class="print-col-btn" data-cols="2" data-active="false">
+                    <button
+                      type="button"
+                      class="print-col-btn"
+                      data-cols="2"
+                      data-active="false"
+                      aria-pressed="false"
+                    >
                       {labels["folio.print.col2"]}
                     </button>
-                    <button type="button" class="print-col-btn" data-cols="3" data-active="false">
+                    <button
+                      type="button"
+                      class="print-col-btn"
+                      data-cols="3"
+                      data-active="false"
+                      aria-pressed="false"
+                    >
                       {ui.col3}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="print-control">
+                  <span class="print-control-label">{labels["folio.print.imgSize"]}</span>
+                  <div
+                    class="print-col-seg"
+                    id="print-img-size"
+                    role="group"
+                    aria-label={labels["folio.print.imgSize"]}
+                  >
+                    <button
+                      type="button"
+                      class="print-col-btn"
+                      data-img-size="compact"
+                      data-active="false"
+                      aria-pressed="false"
+                    >
+                      {labels["folio.print.imgCompact"]}
+                    </button>
+                    <button
+                      type="button"
+                      class="print-col-btn"
+                      data-img-size="auto"
+                      data-active="true"
+                      aria-pressed="true"
+                    >
+                      {labels["folio.print.imgAuto"]}
+                    </button>
+                    <button
+                      type="button"
+                      class="print-col-btn"
+                      data-img-size="full"
+                      data-active="false"
+                      aria-pressed="false"
+                    >
+                      {labels["folio.print.imgFull"]}
                     </button>
                   </div>
                 </div>
@@ -997,6 +1061,10 @@ const bootstrapScript = `(function () {
     column-fill: auto;
   }
 
+  #print-root[data-print-columns="1"] .print-doc-body {
+    column-count: auto;
+  }
+
   .print-doc-body > * {
     margin-block: var(--print-block-gap);
   }
@@ -1009,19 +1077,38 @@ const bootstrapScript = `(function () {
   .print-doc-body h2,
   .print-doc-body h3,
   .print-doc-body h4,
+  .print-doc-body details[data-answer] > summary {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
   .print-doc-body details[data-answer],
+  .print-doc-body .folio-table-wrap,
+  .print-doc-body table {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  .print-doc-body table thead {
+    display: table-header-group;
+  }
+
+  .print-doc-body table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
   .print-doc-body pre,
-  .print-doc-body table,
   .print-doc-body figure,
   .print-doc-body img {
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
+  /* Never skip offscreen content in print view: otherwise un-scrolled lazy images stay blank in PDF */
   @media screen {
     .print-doc-body > * {
-      content-visibility: auto;
-      contain-intrinsic-size: auto 120px;
+      content-visibility: visible;
     }
   }
 
@@ -1045,6 +1132,10 @@ const bootstrapScript = `(function () {
     column-count: var(--print-columns);
     column-gap: 1.5rem;
     column-fill: auto;
+  }
+
+  #print-root[data-print-columns="1"] .print-answers-list {
+    column-count: auto;
   }
 
   .print-check-row {
@@ -1332,6 +1423,46 @@ const bootstrapScript = `(function () {
       overflow: visible !important;
       max-width: none !important;
       max-height: none !important;
+    }
+
+    .print-doc-body .folio-table-wrap {
+      box-sizing: border-box !important;
+      overflow: visible !important;
+      max-width: 100% !important;
+      width: 100% !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+    }
+
+    /* All print tables span full column width with collapsed cell borders to avoid clipped right borders */
+    .print-doc-body .folio-table-wrap > table,
+    .print-doc-body table:not(.print-answers-table) {
+      box-sizing: border-box !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      border-collapse: collapse !important;
+      border-spacing: 0 !important;
+    }
+
+    .print-doc-body .folio-table-wrap th,
+    .print-doc-body .folio-table-wrap td,
+    .print-doc-body table:not(.print-answers-table) th,
+    .print-doc-body table:not(.print-answers-table) td {
+      border: 1px solid var(--pp-border, #999999) !important;
+    }
+
+    .print-doc-body .folio-table-wrap [style*="nowrap"] {
+      white-space: normal !important;
+    }
+
+    .print-doc-body img {
+      display: inline-block;
+      max-width: 100%;
+      height: auto !important;
+      visibility: visible !important;
+      opacity: 1 !important;
     }
 
     .print-answers-table {

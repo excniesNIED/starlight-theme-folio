@@ -67,6 +67,7 @@ export const GAP_IDX_KEY = "folio-reader-gap";
 export const ANSWERS_DEFAULT_KEY = "folio-answers-default";
 export const PRINT_AUTO_MCQ_KEY = "folio-print-auto-mcq";
 export const PRINT_TABLE_PAIRS_KEY = "folio-print-table-pairs";
+export const PRINT_IMG_SIZE_KEY = "folio-print-img-size";
 export { FONT_CJK_KEY, FONT_LATIN_KEY };
 
 export const PREFS_EVENT = "folio:prefs-changed";
