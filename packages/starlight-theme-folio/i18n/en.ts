@@ -137,6 +137,9 @@ export const en = {
   "folio.categories.browseAll": "Browse all",
   "folio.categories.subcatsCount": "{count} subcategories",
   "folio.categories.pagesCount": "{count} pages",
+  "folio.categories.countUnit": "{count}",
+  "folio.postRows.latest": "Latest",
+  "folio.postRows.undated": "Undated",
 
   // Print shell
   "folio.print.title": "Print",

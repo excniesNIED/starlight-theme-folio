@@ -249,31 +249,6 @@ html[data-folio-table="scroll"]
   border-block-end: 1px solid var(--sl-color-gray-5);
 }
 
-/* Pagination link overflow guard */
-.pagination-links a[rel="prev"],
-.pagination-links a[rel="next"] {
-  min-width: 0;
-  overflow: hidden;
-}
-
-.pagination-links a[rel="prev"] > span,
-.pagination-links a[rel="next"] > span {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.pagination-links a[rel="prev"] .link-title,
-.pagination-links a[rel="next"] .link-title {
-  font-size: 1rem;
-  font-weight: 600;
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 /* Blockquotes */
 .sl-markdown-content blockquote:not(:where(.not-content *)) {
   border-inline-start: 3px solid color-mix(in srgb, var(--sl-color-fg) 35%, transparent);

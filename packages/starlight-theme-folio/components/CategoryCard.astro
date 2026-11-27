@@ -1,4 +1,8 @@
 ---
+/**
+ * CategoryCard — Mutually exclusive subcategory pills (<=8) or recent posts (<=4),
+ * aligned with BrushUp `18b81f9` visual contract.
+ */
 import { iconHref } from "../assets/icons/index.js";
 import { toTransitionName } from "../lib/categories.js";
 
@@ -19,13 +23,20 @@ interface Props {
   totalCount: number;
   subcats: CategoryCardSubcat[];
   posts: CategoryCardPost[];
-  countLabel: string;
+  subcatsCountLabel?: string;
+  pagesCountLabel?: string;
+  /** Legacy single-line count label fallback. */
+  countLabel?: string;
   browseLabel: string;
 }
 
-const { name, href, subcats, posts, countLabel, browseLabel } = Astro.props;
-const visibleSubcats = subcats.slice(0, 8);
-const visiblePosts = posts.slice(0, 4);
+const { name, href, subcats, posts, subcatsCountLabel, pagesCountLabel, countLabel, browseLabel } =
+  Astro.props;
+
+const isSub = subcats.length > 0;
+const entries = isSub
+  ? subcats.slice(0, 8).map(sub => ({ href: sub.href, label: sub.name }))
+  : posts.slice(0, 4).map(post => ({ href: post.href, label: post.title }));
 ---
 
 <article class="folio-cat-card not-content">
@@ -34,17 +45,32 @@ const visiblePosts = posts.slice(0, 4);
       <a href={href} transition:name={toTransitionName(href)} transition:animate="initial">{name}</a
       >
     </h2>
-    <span class="folio-cat-card__count">{countLabel}</span>
+    <div class="folio-cat-card__count">
+      {
+        subcatsCountLabel && pagesCountLabel ? (
+          <>
+            <span>{subcatsCountLabel}</span>
+            <span>{pagesCountLabel}</span>
+          </>
+        ) : (
+          countLabel && <span>{countLabel}</span>
+        )
+      }
+    </div>
   </header>
 
   {
-    visibleSubcats.length > 0 && (
-      <ul class="folio-cat-card__chips">
-        {visibleSubcats.map(sub => (
-          <li>
-            <a class="folio-cat-card__chip" href={sub.href}>
-              <span>{sub.name}</span>
-              <span class="folio-cat-card__chip-n">{sub.count}</span>
+    entries.length > 0 && (
+      <ul class:list={["folio-cat-card__entries", { chips: isSub }]}>
+        {entries.map(entry => (
+          <li class="folio-cat-card__entry">
+            <a
+              href={entry.href}
+              title={entry.label}
+              transition:name={toTransitionName(entry.href)}
+              transition:animate="initial"
+            >
+              {entry.label}
             </a>
           </li>
         ))}
@@ -52,65 +78,60 @@ const visiblePosts = posts.slice(0, 4);
     )
   }
 
-  {
-    visiblePosts.length > 0 && (
-      <ul class="folio-cat-card__posts">
-        {visiblePosts.map(post => (
-          <li>
-            <a href={post.href}>{post.title}</a>
-          </li>
-        ))}
-      </ul>
-    )
-  }
-
-  <footer class="folio-cat-card__foot">
-    <a class="folio-cat-card__more" href={href}>
-      <span>{browseLabel}</span>
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <use href={iconHref("arrow-right")}></use>
-      </svg>
-    </a>
-  </footer>
+  <a class="folio-cat-card__more" href={href}>
+    <span>{browseLabel}</span>
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <use href={iconHref("arrow-right")}></use>
+    </svg>
+  </a>
 </article>
 
 <style>
   .folio-cat-card {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    padding: 1rem 1.15rem;
+    gap: 0.625rem;
+    padding: 1.125rem 1.125rem 1rem;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-lg);
+    border-radius: var(--folio-radius-lg, 12px);
     background: var(--sl-color-bg);
+    color: inherit;
     break-inside: avoid;
   }
 
   .folio-cat-card__head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: 0.75rem;
+    padding-block-end: 0.75rem;
+    border-block-end: 1px solid var(--sl-color-hairline);
   }
 
   .folio-cat-card__title {
     margin: 0 !important;
-    font-size: 1.05rem;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 1.375rem;
     font-weight: 600;
+    line-height: 2rem;
+    color: var(--sl-color-white);
   }
 
   .folio-cat-card__title a {
-    color: var(--sl-color-white);
+    color: inherit;
     text-decoration: none !important;
   }
 
@@ -119,77 +140,109 @@ const visiblePosts = posts.slice(0, 4);
   }
 
   .folio-cat-card__count {
-    font-size: 0.78rem;
-    color: var(--sl-color-gray-3);
-    white-space: nowrap;
-  }
-
-  .folio-cat-card__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin: 0 !important;
-    padding: 0;
-    list-style: none;
-  }
-
-  .folio-cat-card__chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.22rem 0.6rem;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-full);
-    color: var(--sl-color-gray-2);
-    font-size: 0.78rem;
-    text-decoration: none !important;
-  }
-
-  .folio-cat-card__chip:hover {
-    border-color: var(--sl-color-accent);
-    color: var(--sl-color-text-accent);
-  }
-
-  .folio-cat-card__chip-n {
-    font-size: 0.72rem;
-    color: var(--sl-color-gray-3);
-  }
-
-  .folio-cat-card__posts {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
-    margin: 0 !important;
-    padding: 0;
-    list-style: none;
-  }
-
-  .folio-cat-card__posts a {
-    display: block;
-    font-size: 0.875rem;
-    color: var(--sl-color-gray-2);
-    text-decoration: none !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    align-items: flex-end;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--sl-color-gray-3);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  .folio-cat-card__posts a:hover {
-    color: var(--sl-color-text-accent);
+  .folio-cat-card__entries {
+    --cat-row: 1.75rem;
+    --cat-gap: 0.375rem;
+    margin: 0 !important;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--cat-gap);
   }
 
-  .folio-cat-card__foot {
-    margin-block-start: auto;
-    padding-block-start: 0.35rem;
+  .folio-cat-card__entries:not(.chips) .folio-cat-card__entry {
+    height: var(--cat-row);
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    margin: 0 !important;
+  }
+
+  .folio-cat-card__entries.chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+  }
+
+  .folio-cat-card__entries.chips .folio-cat-card__entry {
+    height: var(--cat-row);
+    max-width: 100%;
+    min-width: 0;
+    margin: 0 !important;
+  }
+
+  .folio-cat-card__entry a {
+    display: inline-flex;
+    align-items: center;
+    height: var(--cat-row);
+    max-width: 100%;
+    padding: 0 0.625rem;
+    border: 0;
+    background: var(--sl-color-gray-6);
+    border-radius: var(--folio-radius-full, 9999px);
+    color: var(--sl-color-gray-2);
+    font-size: 0.8125rem;
+    line-height: 1;
+    text-decoration: none !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .folio-cat-card__entries:not(.chips) .folio-cat-card__entry a {
+    gap: 0.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: 0;
+    color: var(--sl-color-gray-2);
+  }
+
+  .folio-cat-card__entries:not(.chips) .folio-cat-card__entry a::before {
+    content: "";
+    flex-shrink: 0;
+    width: 0.3125rem;
+    height: 0.3125rem;
+    border-radius: 50%;
+    background: var(--sl-color-gray-4);
+  }
+
+  .folio-cat-card__entry a:hover,
+  .folio-cat-card__entries:not(.chips) .folio-cat-card__entry a:hover {
+    color: var(--sl-color-text-accent);
   }
 
   .folio-cat-card__more {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.3rem;
-    font-size: 0.82rem;
-    font-weight: 500;
-    color: var(--sl-color-text-accent);
+    justify-content: space-between;
+    margin-block-start: auto;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--folio-radius-sm, 6px);
+    background: var(--sl-color-gray-6);
+    font-size: 0.8125rem;
+    color: var(--sl-color-gray-2);
     text-decoration: none !important;
+  }
+
+  .folio-cat-card__more:hover {
+    color: var(--sl-color-text-accent);
+  }
+
+  .folio-cat-card__more svg {
+    flex-shrink: 0;
   }
 </style>

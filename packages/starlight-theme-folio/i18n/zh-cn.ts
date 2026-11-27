@@ -136,8 +136,11 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.categories.otherPages": "其他文章",
   "folio.categories.allPages": "全部文章",
   "folio.categories.browseAll": "浏览所有",
-  "folio.categories.subcatsCount": "共 {count} 个子分类",
+  "folio.categories.subcatsCount": "共 {count} 个分类",
   "folio.categories.pagesCount": "共 {count} 篇文章",
+  "folio.categories.countUnit": "{count} 篇",
+  "folio.postRows.latest": "最新",
+  "folio.postRows.undated": "未标注",
 
   // Print shell
   "folio.print.title": "打印",

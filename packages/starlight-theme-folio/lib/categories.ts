@@ -213,6 +213,22 @@ export function resolveCategoryChainFromId(
   return chain;
 }
 
+/**
+ * Returns the localized name of the deepest configured category matching a document id,
+ * or `""` when the document does not match any category in `tree`.
+ */
+export function resolveDeepestCategoryName(
+  tree: CategoryNode[],
+  id: string | undefined,
+  lang?: string,
+  contentPrefix = "",
+  site?: FolioSiteRuntime
+): string {
+  const resolved = resolveCategoryFromId(tree, id, contentPrefix, undefined, site);
+  if (!resolved.matched) return "";
+  return resolveCategoryName(resolved.node, lang);
+}
+
 /** Serializes the category tree with localized labels for the `/search` filter UI. */
 export function serializeCategoryTreeForSearch(
   tree: CategoryNode[],

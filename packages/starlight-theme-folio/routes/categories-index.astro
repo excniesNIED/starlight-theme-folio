@@ -39,19 +39,28 @@ type CategoryDoc = {
     title: string;
     draft?: boolean;
     unlisted?: boolean;
+    pubDatetime?: Date | string;
   };
 };
 
-const allDocs = ((await getCollection("docs")) as CategoryDoc[]).filter(entry => {
-  const data = entry.data;
-  if (data.draft === true || data.unlisted === true) return false;
-  const { locale, strippedId } = resolveLocaleFromDocId(entry.id, folioConfig.site);
-  if (locale.code !== localeCtx.code) return false;
-  if (contentPrefix && !strippedId.startsWith(`${contentPrefix}/`)) return false;
-  const first = strippedId.split("/")[0] ?? "";
-  if (skip.has(first)) return false;
-  return true;
-});
+const pubTime = (raw?: Date | string): number => {
+  if (!raw) return 0;
+  const t = raw instanceof Date ? raw.getTime() : Date.parse(String(raw));
+  return Number.isFinite(t) ? t : 0;
+};
+
+const allDocs = ((await getCollection("docs")) as CategoryDoc[])
+  .filter(entry => {
+    const data = entry.data;
+    if (data.draft === true || data.unlisted === true) return false;
+    const { locale, strippedId } = resolveLocaleFromDocId(entry.id, folioConfig.site);
+    if (locale.code !== localeCtx.code) return false;
+    if (contentPrefix && !strippedId.startsWith(`${contentPrefix}/`)) return false;
+    const first = strippedId.split("/")[0] ?? "";
+    if (skip.has(first)) return false;
+    return true;
+  })
+  .sort((a, b) => pubTime(b.data.pubDatetime) - pubTime(a.data.pubDatetime));
 
 const topCats = getTopLevelCategories(tree);
 const cards = topCats.map(cat => {
@@ -77,11 +86,6 @@ const cards = topCats.map(cat => {
     })
     .filter(s => s.count > 0);
 
-  const countText =
-    subcats.length > 0
-      ? labels["folio.categories.subcatsCount"].replace("{count}", String(subcats.length))
-      : labels["folio.categories.pagesCount"].replace("{count}", String(matching.length));
-
   return {
     name: resolveCategoryName(cat, lang),
     href: `${basePath}/${cat.path}`,
@@ -91,7 +95,14 @@ const cards = topCats.map(cat => {
       href: `${baseUrl}/${doc.id.replace(/\/index$/, "")}`,
       title: doc.data.title,
     })),
-    countLabel: countText,
+    subcatsCountLabel: labels["folio.categories.subcatsCount"].replace(
+      "{count}",
+      String(subcats.length)
+    ),
+    pagesCountLabel: labels["folio.categories.pagesCount"].replace(
+      "{count}",
+      String(matching.length)
+    ),
   };
 });
 ---
@@ -106,24 +117,50 @@ const cards = topCats.map(cat => {
     pagefind: false,
   }}
 >
-  <div class="folio-cats-grid not-content" data-pagefind-ignore>
-    {
-      cards.map(card => (
-        <CategoryCard
-          name={card.name}
-          href={card.href}
-          totalCount={card.totalCount}
-          subcats={card.subcats}
-          posts={card.posts}
-          countLabel={card.countLabel}
-          browseLabel={labels["folio.categories.browseAll"]}
-        />
-      ))
-    }
+  <div class="folio-cats-shell not-content" data-pagefind-ignore>
+    <header class="folio-cats-header">
+      <h1 class="folio-cats-title">{labels["folio.categories.title"]}</h1>
+      <p class="folio-cats-desc">{labels["folio.categories.description"]}</p>
+    </header>
+
+    <div class="folio-cats-grid">
+      {
+        cards.map(card => (
+          <CategoryCard
+            name={card.name}
+            href={card.href}
+            totalCount={card.totalCount}
+            subcats={card.subcats}
+            posts={card.posts}
+            subcatsCountLabel={card.subcatsCountLabel}
+            pagesCountLabel={card.pagesCountLabel}
+            browseLabel={labels["folio.categories.browseAll"]}
+          />
+        ))
+      }
+    </div>
   </div>
 </StarlightPage>
 
 <style>
+  .folio-cats-header {
+    margin-block-end: 1.5rem;
+  }
+
+  .folio-cats-title {
+    margin: 0 0 0.35rem !important;
+    font-size: var(--sl-text-h1);
+    line-height: var(--sl-line-height-headings);
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+
+  .folio-cats-desc {
+    margin: 0 !important;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+
   .folio-cats-grid {
     column-count: 1;
     column-gap: 1rem;
