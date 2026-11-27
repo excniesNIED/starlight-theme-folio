@@ -13,9 +13,21 @@ import { Steps } from "starlight-theme-folio/kit";
 
 <Steps>
 1. 屏幕预览自动同步当前主题配色与已选的中西文字体。
-2. 右侧设置抽屉支持实时调节字号、段落间距、1 至 3 栏分栏，以及答案展示方式（正文展开、仅题面、或文末独立页含客观题分表）。
-3. 导出 PDF 时强制白纸黑字，关闭离屏 `content-visibility` 防止长文缺页，并自动隐藏交互工具栏。
+2. 右侧设置抽屉支持实时调节字号、段落间距、单/双栏分栏、三档图片尺寸（紧凑 / 适中 / 原宽），以及答案展示方式（正文展开、仅题面、或文末独立页含客观题分表）。
+3. 导出 PDF 前自动提升懒加载图片并等待解码，强制白纸黑字，关闭离屏 `content-visibility` 防止长文缺页，并自动隐藏交互工具栏。
 </Steps>
+
+:::tip[打印提示框与荧光高亮]
+CelestPlume 提示框与 <mark class="folio-mark folio-mark--yellow">纸面柔和</mark> <mark class="folio-mark folio-mark--purple">八色</mark> ==荧光标记== 在屏幕阅读与白纸 PDF 导出下保持完全一致的排版结构。
+:::
+
+| 打印选项 | 可选档位 | 持久化方式 |
+| --- | --- | --- |
+| 版面分栏 | 单栏（`column-count: auto`）/ 双栏 | URL `?cols=` |
+| 图片大小 | 紧凑 / 适中 / 原宽 | `folio-print-img-size` + `?img=` |
+| 答案模式 | 展开 / 折叠 / 汇总 / 隐藏 | `folio-answers-default` + `?answers=` |
+
+![Starlight Folio 图标](/favicon.svg)
 
 ### 打印示例题
 

@@ -13,9 +13,21 @@ This page has `printable: true` in frontmatter. Click the **Print page** button 
 
 <Steps>
 1. Screen preview syncs with your active Folio theme and CJK/Latin font choices.
-2. Adjust font size, paragraph spacing, 1–3 columns, and answer modes (inline expanded, questions only, or separate appendix page with optional MCQ tables).
-3. Exporting to PDF forces pure white paper and black ink, disables off-screen `content-visibility`, and hides interactive toolbars.
+2. Adjust font size, paragraph spacing, 1–2 columns, 3-tier print image sizing (`compact` / `auto` / `full`), and answer modes (inline expanded, questions only, or separate appendix page with optional MCQ tables).
+3. Exporting to PDF eagerly loads lazy images before `window.print()`, forces pure white paper and black ink, removes off-screen `content-visibility`, and hides interactive toolbars.
 </Steps>
+
+:::tip[Print callouts & highlights]
+CelestPlume callouts and <mark class="folio-mark folio-mark--yellow">paper-safe</mark> <mark class="folio-mark folio-mark--purple">8-color</mark> ==highlights== share identical visual structure between screen and white-paper PDF export.
+:::
+
+| Print Option | Modes | Persistence |
+| --- | --- | --- |
+| Columns | 1 col (`column-count: auto`) / 2 cols | URL `?cols=` |
+| Image size | Compact / Balanced / Full width | `folio-print-img-size` + `?img=` |
+| Answers | Open / Collapsed / Appendix / Hidden | `folio-answers-default` + `?answers=` |
+
+![Starlight Folio mark](/favicon.svg)
 
 ### Sample print question
 

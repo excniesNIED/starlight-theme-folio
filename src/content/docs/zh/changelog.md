@@ -23,7 +23,16 @@ description: starlight-theme-folio 的分版本演进记录、破坏性变更、
   - 支持围栏式多标签代码块（`<!-- folio-code-tabs -->` 经 `remarkCodeTabs` 转换并共用 `CodeBlock` 运行时），新增用于 Hero 安装区的 `compact` 紧凑形态。
   - 新增触屏与键盘均可达的缩写释义浮层（`remark-abbreviations`）。
   - 新增构建期未分类门禁 `categories.onUncategorized`（`"off" | "warn" | "error"`）与图标资产完整性检查脚本 `scripts/check-icons.mjs`（覆盖 59 枚外置 SVG，含 LobeHub MIT 协议 AI 品牌图标）。
-  - 演示站将 21 个 Kit 组件拆分为 `examples/kit/` 下的 5 篇分类双语参考文档。
+  - 演示站将 22 个 Kit 组件拆分为 `examples/kit/` 下的 5 篇分类双语参考文档。
+- **同步 BrushUp 11.24–11.27 全量 UI、公式、表格、打印与导航增强**：
+  - **第 22 个 Kit 组件（`SelectDropdown`）**：采用 `position: fixed` 视口防裁切与自动上翻、共享 `.tab-glider` 滑动高亮、完整键盘导航与编程控制 API（`lib/select-dropdown.ts`）；同步新增 `Badge variant="ink"` 墨色胶囊、`LinkCard` 图标属性与插槽、`PostRows` 紧凑文章行、`x` / `copyright` 页脚图标（61 枚外置 SVG 校验通过）、页脚动态年份同步与可选 `footer.poweredBy`。
+  - **八色荧光高亮与 CelestPlume 提示框**：将 `remark-marker` 扩展为深浅/打印三端校准的八色高亮（`yellow`、`orange`、`blue`、`cyan`、`green`、`purple`、`red`、`accent`）与语义别名（`note` 映射紫色、裸写法默认 `orange`），并通过共享 `styles/callout.css` 统一屏幕与打印端提示框风格。
+  - **智能表格排版（`markdown.tableLayout`）与三态表格显示**：新增 `rehype-table-layout`（`.folio-table-wrap`、紧凑/定宽/密集分档与 `<wbr>` 软断点），与阅读设置三态表格开关（自适应 / 拉伸铺满 / 左右滑动，`folio-table-mode`）联动。
+  - **默认零 CSS 开销 MathML 公式**：将 `perf.katexOutput` 默认值切换为 `"mathml"`，随包内嵌 `Latin Modern Math` WOFF2（附 GUST 许可）与轻量 `styles/mathml.css`，彻底省去 `katex.min.css` 开销并在 Pagefind 默认排除 `.katex-mathml` 与 `math annotation`。
+  - **打印 PDF 缺图修复与三档图幅**：打印前自动将懒加载图片提升为 `loading="eager"` 并等待解码（`waitForPrintImages`），新增紧凑 / 适中 / 原宽三档打印图片尺寸（`folio-print-img-size` 与 `?img=`）、单栏 `column-count: auto`、全宽 `border-collapse` 表格、拆分式标题/答案分页保护及加宽纵向时间线年份列。
+  - **移动抽屉、分类、分页与 404 强预测**：通过 `PageFrame` / `MobileMenuToggle` / `lib/mobile-nav.ts` 重写 `<50rem` 窄屏抽屉（`data-folio-mobile-nav="open"` 与 `.main-frame` 焦点陷阱，彻底绕开 iOS Safari Popover 冲突），抽取共享 `styles/scrollbar.css`；升级 `CategorySubTree`（L2/L3/L4+ 1/2/3 列分格卡）、互斥 `CategoryCard`、单外框圆角双列 `Pagination` 与 `RelatedPosts`（混合 IDF 打分 + 构建期确定性高度配对），新增 `lib/url-prediction.ts` 实现 404 URL 预测、「最可能」`ink` 徽标、`footer.relatedPosts.pathAliases` 与 1/2/3 列子分类网格。
+  - **深炭色暗黑模式与正文节奏**：将暗色画布调整为 `#161512`（`theme-color: #1d1c18`）、提升暗色 `::selection` 与 `.tab-glider` 对比度，正文行高统一为 `2.05`、默认段距档位为 `1.3em`，并将 `<meta name="theme-color">` 提前至 `Head` 预绘制脚本之前。
+  - **CDN 缓存头部署指南**：在 `docs/subsystems/build-perf` 补充 `/llms*`、`/raw/*`、`/rss.xml`、`/sitemap*`、`/categories/*`、`/print/*` 与 `/pagefind/*` 分层 `Cache-Control` 建议及 Cloudflare `_headers` 叠加避坑说明。
 
 ### 变更
 

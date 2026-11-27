@@ -11,6 +11,7 @@ import {
   EncryptedContent,
   McpExample,
   PropsTable,
+  SelectDropdown,
   Steps,
   TabItem,
   Tabs,
@@ -37,6 +38,33 @@ import { Tabs, TabItem } from "starlight-theme-folio/kit";
   <TabItem label="Bun">执行 `bun install`。</TabItem>
   <TabItem label="pnpm">执行 `pnpm install`。</TabItem>
 </Tabs>
+```
+
+### 自定义下拉框（`SelectDropdown`）
+
+<SelectDropdown
+  id="kit-demo-select-zh"
+  ariaLabel="表格显示预设"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "自适应折行" },
+    { value: "full", label: "拉伸铺满" },
+    { value: "scroll", label: "左右滑动" },
+  ]}
+/>
+
+```mdx
+import { SelectDropdown } from "starlight-theme-folio/kit";
+
+<SelectDropdown
+  ariaLabel="显示模式"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "自适应折行" },
+    { value: "full", label: "拉伸铺满" },
+    { value: "scroll", label: "左右滑动" },
+  ]}
+/>
 ```
 
 ### 折叠手风琴（`Accordion` / `AccordionItem`）
@@ -122,6 +150,21 @@ import { McpExample } from "starlight-theme-folio/kit";
     },
     "TabItem.label": { type: "string", required: true, description: "标签按钮文案。" },
     "TabItem.icon": { type: "string", description: "可选前置图标名称。" },
+    "SelectDropdown.options": {
+      type: "DropdownOption[]",
+      description: "由 `{ value, label, disabled?, hidden? }` 构成的菜单选项数组。",
+    },
+    "SelectDropdown.value": { type: "string", description: "初始选中项的 `value`。" },
+    "SelectDropdown.align": {
+      type: '"start" | "end"',
+      default: '"start"',
+      description: "固定视口弹出菜单的水平对齐方向。",
+    },
+    "SelectDropdown.compact": {
+      type: "boolean",
+      default: "false",
+      description: "用于紧凑工具栏的矮尺寸模式。",
+    },
     "AccordionItem.title": { type: "string", required: true, description: "折叠项标题。" },
     "AccordionItem.open": { type: "boolean", default: "false", description: "是否默认展开。" },
     "EncryptedContent.password": {

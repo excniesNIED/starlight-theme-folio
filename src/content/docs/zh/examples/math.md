@@ -5,9 +5,9 @@ tags: [公式, mermaid]
 printable: true
 ---
 
-## 行内与块级公式（KaTeX）
+## 行内与块级公式（原生 MathML + Latin Modern Math）
 
-KaTeX 样式仅在含公式的页面按需注入。行内公式如欧拉恒等式 $e^{i\pi} + 1 = 0$，块级高斯积分如下：
+默认模式（`perf.katexOutput: "mathml"`）下，Folio 将 LaTeX 公式编译为浏览器原生 MathML，并仅在含公式的页面按需加载轻量 `mathml.css` 与内置 `Latin Modern Math` WOFF2 字体，彻底省去 `katex.min.css` 与字体包开销。行内公式如欧拉恒等式 $e^{i\pi} + 1 = 0$，块级高斯积分如下：
 
 $$
 \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}

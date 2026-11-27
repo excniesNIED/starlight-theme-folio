@@ -22,6 +22,7 @@ import { Badge, CardGrid, Icon, Kbd, LinkCard, Preview, PropsTable } from "starl
   <Badge text="注意" variant="caution" />{" "}
   <Badge text="警告" variant="danger" />{" "}
   <Badge text="成功" variant="success" />{" "}
+  <Badge text="墨色" variant="ink" />{" "}
   <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
   <Icon name="rocket" size="1.15em" />
 </Preview>
@@ -56,11 +57,13 @@ import { Kbd } from "starlight-theme-folio/kit";
   <LinkCard
     title="Starlight 官方文档"
     href="https://starlight.astro.build/"
+    icon="home"
     description="了解 Astro Starlight 的路由、国际化与组件覆写机制。"
   />
   <LinkCard
     title="Folio 选项参考"
     href="/zh/docs/reference/options/"
+    icon="sliders"
     description="查阅最小配置、全量配置以及各子系统可直接粘贴的 astro.config.mjs 片段。"
   />
 </CardGrid>
@@ -83,6 +86,7 @@ import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
   type={{
     title: { type: "string", required: true, description: "卡片标题。" },
     href: { type: "string", required: true, description: "目标链接（站内路径或外链）。" },
+    icon: { type: "string", description: "可选内置 Folio / Starlight 图标名（亦支持 `<slot name=\"icon\" />`）。" },
     description: { type: "string", description: "标题下方的补充说明文字。" },
     "CardGrid.columns": {
       type: "2 | 3",
@@ -99,9 +103,9 @@ import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
   type={{
     "Badge.text": { type: "string", required: true, description: "简短徽标文案。" },
     "Badge.variant": {
-      type: '"default" | "note" | "tip" | "caution" | "danger" | "success"',
+      type: '"default" | "note" | "tip" | "caution" | "danger" | "success" | "ink"',
       default: '"default"',
-      description: "映射到 Starlight 色阶令牌的语义风格。",
+      description: "映射到 Starlight 色阶令牌的语义风格（`ink` 为高对比实心墨色胶囊）。",
     },
     "Icon.name": { type: "string", required: true, description: "内置图标或 Seti 文件图标名。" },
     "Icon.size": { type: "string", default: '"1em"', description: "图标尺寸（CSS 长度值）。" },

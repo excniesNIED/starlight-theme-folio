@@ -5,9 +5,9 @@ tags: [math, mermaid]
 printable: true
 ---
 
-## Inline and display math (KaTeX)
+## Inline and display math (0-JS MathML + Latin Modern Math)
 
-KaTeX CSS is injected only on pages that contain equations. For example, Euler's identity $e^{i\pi} + 1 = 0$ renders inline, and Gaussian integration renders as a display block:
+By default (`perf.katexOutput: "mathml"`), Folio compiles LaTeX equations into native browser MathML styled with the bundled `Latin Modern Math` WOFF2 font—loaded only on pages that contain equations, with zero `katex.min.css` overhead. For example, Euler's identity $e^{i\pi} + 1 = 0$ renders inline, and Gaussian integration renders as a display block:
 
 $$
 \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}

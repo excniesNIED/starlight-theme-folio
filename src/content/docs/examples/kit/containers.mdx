@@ -11,6 +11,7 @@ import {
   EncryptedContent,
   McpExample,
   PropsTable,
+  SelectDropdown,
   Steps,
   TabItem,
   Tabs,
@@ -37,6 +38,33 @@ import { Tabs, TabItem } from "starlight-theme-folio/kit";
   <TabItem label="Bun">Run `bun install`.</TabItem>
   <TabItem label="pnpm">Run `pnpm install`.</TabItem>
 </Tabs>
+```
+
+### Custom Dropdown (`SelectDropdown`)
+
+<SelectDropdown
+  id="kit-demo-select"
+  ariaLabel="Table display preset"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Fit & wrap" },
+    { value: "full", label: "Stretch full width" },
+    { value: "scroll", label: "Horizontal scroll" },
+  ]}
+/>
+
+```mdx
+import { SelectDropdown } from "starlight-theme-folio/kit";
+
+<SelectDropdown
+  ariaLabel="Display mode"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Fit & wrap" },
+    { value: "full", label: "Stretch full width" },
+    { value: "scroll", label: "Horizontal scroll" },
+  ]}
+/>
 ```
 
 ### Accordion (`Accordion` / `AccordionItem`)
@@ -121,6 +149,21 @@ import { McpExample } from "starlight-theme-folio/kit";
     },
     "TabItem.label": { type: "string", required: true, description: "Tab button label." },
     "TabItem.icon": { type: "string", description: "Optional leading icon name." },
+    "SelectDropdown.options": {
+      type: "DropdownOption[]",
+      description: "Array of `{ value, label, disabled?, hidden? }` menu choices.",
+    },
+    "SelectDropdown.value": { type: "string", description: "Initial selected option value." },
+    "SelectDropdown.align": {
+      type: '"start" | "end"',
+      default: '"start"',
+      description: "Horizontal alignment of the fixed-position popover menu.",
+    },
+    "SelectDropdown.compact": {
+      type: "boolean",
+      default: "false",
+      description: "Uses compact height for dense toolbars.",
+    },
     "AccordionItem.title": { type: "string", required: true, description: "Summary heading text." },
     "AccordionItem.open": { type: "boolean", default: "false", description: "Expand panel initially." },
     "EncryptedContent.password": {

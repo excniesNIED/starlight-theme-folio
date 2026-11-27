@@ -22,6 +22,7 @@ This family covers inline status cues (`Badge`, `Icon`, `Kbd`), live preview fra
   <Badge text="Caution" variant="caution" />{" "}
   <Badge text="Danger" variant="danger" />{" "}
   <Badge text="Success" variant="success" />{" "}
+  <Badge text="Ink" variant="ink" />{" "}
   <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
   <Icon name="rocket" size="1.15em" />
 </Preview>
@@ -56,11 +57,13 @@ Press <Kbd keys="Ctrl+K" /> or <Kbd keys={["Cmd", "Shift", "P"]} platform="mac" 
   <LinkCard
     title="Starlight Documentation"
     href="https://starlight.astro.build/"
+    icon="home"
     description="Official Astro Starlight documentation for routing, i18n, and component overrides."
   />
   <LinkCard
     title="Folio Options Reference"
     href="/docs/reference/options/"
+    icon="sliders"
     description="Runnable minimal and full astro.config.mjs snippets for every Folio subsystem."
   />
 </CardGrid>
@@ -82,6 +85,7 @@ import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
   type={{
     title: { type: "string", required: true, description: "Visible card heading." },
     href: { type: "string", required: true, description: "Target URL (internal or external)." },
+    icon: { type: "string", description: "Optional bundled Folio/Starlight icon name (or pass `<slot name=\"icon\" />`)." },
     description: { type: "string", description: "Optional supporting copy below the heading." },
     "CardGrid.columns": {
       type: "2 | 3",
@@ -97,9 +101,9 @@ import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
   type={{
     "Badge.text": { type: "string", required: true, description: "Short badge label." },
     "Badge.variant": {
-      type: '"default" | "note" | "tip" | "caution" | "danger" | "success"',
+      type: '"default" | "note" | "tip" | "caution" | "danger" | "success" | "ink"',
       default: '"default"',
-      description: "Semantic tone mapped to Starlight palette tokens.",
+      description: "Semantic tone mapped to Starlight palette tokens (`ink` renders a solid high-contrast ink pill).",
     },
     "Icon.name": { type: "string", required: true, description: "Built-in icon or seti icon identifier." },
     "Icon.size": { type: "string", default: '"1em"', description: "CSS width/height size." },
