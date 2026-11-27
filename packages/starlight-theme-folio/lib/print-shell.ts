@@ -332,7 +332,7 @@ export function initPrintShell(): void {
 
   function applyGap(idx: number): void {
     const i = Math.max(0, Math.min(activeGaps.length - 1, Math.round(idx)));
-    const val = activeGaps[i] || "0.85em";
+    const val = activeGaps[i] || "1.3em";
     root.style.setProperty("--print-block-gap", val);
     if (gapValueEl) gapValueEl.textContent = val;
     if (gapRange) {

@@ -391,10 +391,10 @@ const bootstrapScript = `(() => {
   root.style.setProperty('--folio-w-full', Math.round(full) + 'px');
 
   const fontPresets = ['8pt', '9pt', '10pt', '11pt', '12pt', '13pt', '14pt', '16pt', '18pt', '20pt'];
-  const gapPresets = ['0.25em', '0.35em', '0.45em', '0.65em', '0.85em', '1.1em', '1.4em', '1.75em', '2.1em', '2.5em'];
+  const gapPresets = ['0.25em', '0.35em', '0.45em', '0.65em', '0.85em', '1.3em', '1.4em', '1.75em', '2.1em', '2.5em'];
   const cl = (raw, len, fb) => { const n = parseInt(raw ?? '', 10); return Number.isNaN(n) ? fb : Math.max(0, Math.min(len - 1, n)); };
   const fi = cl(get('folio-reader-font'), fontPresets.length, 4);
-  const gi = cl(get('folio-reader-gap'), gapPresets.length, 4);
+  const gi = cl(get('folio-reader-gap'), gapPresets.length, 5);
   root.style.setProperty('--folio-doc-font-size', fontPresets[fi]);
   root.style.setProperty('--folio-doc-block-gap', gapPresets[gi]);
 

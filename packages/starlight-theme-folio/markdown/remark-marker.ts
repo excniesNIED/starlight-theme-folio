@@ -1,5 +1,6 @@
 /**
- * Remark plugin: inline highlight syntax `==text==` and `==text=={.info|.tip|.caution|.danger}`.
+ * Remark plugin: inline highlight syntax `==text==` and
+ * `==text=={.yellow|.orange|.blue|.cyan|.green|.purple|.red|.accent|.info|.tip|.note|.caution|.warn|.danger}`.
  * Skips code blocks, inline code, and math nodes.
  */
 
@@ -9,7 +10,22 @@ type MdastNode = {
   children?: MdastNode[];
 };
 
-const VALID_VARIANTS = new Set(["info", "tip", "caution", "danger"]);
+const VALID_VARIANTS = new Set([
+  "yellow",
+  "orange",
+  "blue",
+  "cyan",
+  "green",
+  "purple",
+  "red",
+  "accent",
+  "info",
+  "tip",
+  "note",
+  "caution",
+  "warn",
+  "danger",
+]);
 const SKIP_TYPES = new Set(["code", "inlineCode", "math", "inlineMath", "html"]);
 const MARK_RE = /==([^=\n]+?)==(?:\{\.([a-z-]+)\})?/g;
 

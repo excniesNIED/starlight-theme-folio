@@ -3,7 +3,7 @@
 .sl-markdown-content details[data-answer] {
   --answer-border: color-mix(in srgb, var(--sl-color-fg) 14%, transparent);
   --answer-fg: var(--sl-color-gray-1);
-  margin-block: var(--folio-doc-block-gap, 0.85em);
+  margin-block: var(--folio-doc-block-gap, 1.3em);
   overflow: hidden;
   border-radius: var(--folio-radius-lg);
   border: 1px solid var(--answer-border);

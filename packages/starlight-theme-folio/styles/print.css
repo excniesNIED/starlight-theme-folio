@@ -305,6 +305,61 @@ body:has(#print-root) {
   text-decoration: underline;
 }
 
+.print-doc-body
+  :is(.kit-accordion-item-body, .folio-encrypted-content, .sl-steps)
+  a:not(.folio-button):not(.folio-btn):not(.folio-card):not(.sl-link-card):not(
+    .folio-github-card
+  ):not(.folio-bili-card):not(.folio-dropdown-item):not(.folio-heading-anchor) {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 3px;
+}
+
+/* 8-color paper-safe highlighters in /print/ */
+.print-doc-body mark.folio-mark {
+  padding: 0.04em 0.28em;
+  border-radius: 3px;
+  background: #fed7aa;
+  color: var(--sl-color-fg, #1a1a1a);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.print-doc-body mark.folio-mark--yellow {
+  background: #fef08a;
+}
+
+.print-doc-body mark:is(.folio-mark--orange, .folio-mark--caution, .folio-mark--warn) {
+  background: #fed7aa;
+}
+
+.print-doc-body mark:is(.folio-mark--blue, .folio-mark--info) {
+  background: #bae6fd;
+}
+
+.print-doc-body mark.folio-mark--cyan {
+  background: #a5f3fc;
+}
+
+.print-doc-body mark:is(.folio-mark--green, .folio-mark--tip) {
+  background: #bbf7d0;
+}
+
+.print-doc-body mark:is(.folio-mark--purple, .folio-mark--note) {
+  background: #e9d5ff;
+}
+
+.print-doc-body mark:is(.folio-mark--red, .folio-mark--danger) {
+  background: #fecdd3;
+}
+
+.print-doc-body mark.folio-mark--accent {
+  background: #c7d2fe;
+}
+
 .print-doc-body aside.starlight-aside {
   margin-block: 0.75em;
   border: 1px solid var(--border);

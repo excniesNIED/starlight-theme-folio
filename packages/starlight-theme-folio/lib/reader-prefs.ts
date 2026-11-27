@@ -44,7 +44,7 @@ export const GAP_PRESETS = [
   "0.45em",
   "0.65em",
   "0.85em",
-  "1.1em",
+  "1.3em",
   "1.4em",
   "1.75em",
   "2.1em",
@@ -52,7 +52,7 @@ export const GAP_PRESETS = [
 ] as const;
 
 export const DEFAULT_FONT_IDX = 4; // 12pt
-export const DEFAULT_GAP_IDX = 4; // 0.85em
+export const DEFAULT_GAP_IDX = 5; // 1.3em
 
 export const presetTickLabel = (v: string): string => v.replace(/(pt|em)$/, "");
 

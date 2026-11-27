@@ -58,6 +58,16 @@
   --sl-color-hairline-shade: #161512;
   --sl-color-backdrop-overlay: hsla(40, 15%, 6%, 0.72);
 
+  /* 8-color highlighter fills (dark translucent tint, ink stays var(--sl-color-fg)) */
+  --folio-hl-yellow: hsla(48, 86%, 36%, 0.44);
+  --folio-hl-orange: hsla(28, 82%, 38%, 0.44);
+  --folio-hl-blue: hsla(202, 82%, 38%, 0.46);
+  --folio-hl-cyan: hsla(186, 78%, 34%, 0.44);
+  --folio-hl-green: hsla(142, 62%, 32%, 0.44);
+  --folio-hl-purple: hsla(272, 64%, 42%, 0.46);
+  --folio-hl-red: hsla(346, 74%, 40%, 0.46);
+  --folio-hl-accent: hsla(226, 70%, 44%, 0.46);
+
   /* Folio semantic tokens */
   --folio-canvas: var(--sl-color-black);
   --folio-surface: var(--sl-color-gray-6);
@@ -92,6 +102,14 @@
   --sl-color-bg-sidebar: var(--sl-color-bg);
   --sl-color-bg-inline-code: var(--sl-color-gray-6);
   --sl-color-bg-accent: var(--sl-color-accent);
+  --folio-hl-yellow: #fef08a;
+  --folio-hl-orange: #fed7aa;
+  --folio-hl-blue: #bae6fd;
+  --folio-hl-cyan: #a5f3fc;
+  --folio-hl-green: #bbf7d0;
+  --folio-hl-purple: #e9d5ff;
+  --folio-hl-red: #fecdd3;
+  --folio-hl-accent: #c7d2fe;
 }
 
 :root[data-mode="dark"] {

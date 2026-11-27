@@ -2,8 +2,8 @@
 
 .sl-markdown-content {
   font-size: var(--folio-doc-font-size, 12pt);
-  line-height: 1.65;
-  --sl-content-gap-y: var(--folio-doc-block-gap, 0.85em);
+  line-height: var(--folio-doc-line-height, 2.05);
+  --sl-content-gap-y: var(--folio-doc-block-gap, 1.3em);
 }
 
 .sl-markdown-content .not-content {
@@ -39,15 +39,27 @@
   margin-block: 0.25rem;
 }
 
-/* Prose links: dashed underline, accent on hover */
-.sl-markdown-content a:not(:where(.not-content *)) {
+/* Prose links: dashed underline, accent on hover/focus (restored inside .not-content prose containers) */
+.sl-markdown-content a:not(:where(.not-content *)),
+.sl-markdown-content
+  :is(.kit-accordion-item-body, .folio-encrypted-content, .sl-steps)
+  a:not(.folio-button):not(.folio-btn):not(.folio-card):not(.sl-link-card):not(
+    .folio-github-card
+  ):not(.folio-bili-card):not(.folio-dropdown-item):not(.folio-heading-anchor) {
   color: var(--sl-color-fg);
   text-decoration-line: underline;
   text-decoration-style: dashed;
   text-underline-offset: 4px;
 }
 
-.sl-markdown-content a:hover:not(:where(.not-content *)) {
+.sl-markdown-content a:is(:hover, :focus-visible):not(:where(.not-content *)),
+.sl-markdown-content
+  :is(.kit-accordion-item-body, .folio-encrypted-content, .sl-steps)
+  a:is(:hover, :focus-visible):not(.folio-button):not(.folio-btn):not(.folio-card):not(
+    .sl-link-card
+  ):not(.folio-github-card):not(.folio-bili-card):not(.folio-dropdown-item):not(
+    .folio-heading-anchor
+  ) {
   color: var(--sl-color-text-accent);
 }
 
@@ -162,28 +174,46 @@
   color: var(--sl-color-gray-3);
 }
 
-/* Markdown extensions: ==marker=={.variant}, *[abbr]:, image zoom */
+/* Markdown extensions: 8-color ==marker=={.variant}, *[abbr]:, image zoom */
 .sl-markdown-content mark.folio-mark {
-  padding: 0.08em 0.3em;
-  border-radius: var(--folio-radius-xs);
-  background: var(--sl-color-orange-low);
+  padding: 0.06em 0.32em;
+  border-radius: var(--folio-radius-xs, 4px);
+  background: var(--folio-hl-orange, #fed7aa);
   color: var(--sl-color-fg);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
-.sl-markdown-content mark.folio-mark--info {
-  background: var(--sl-color-blue-low);
+.sl-markdown-content mark.folio-mark--yellow {
+  background: var(--folio-hl-yellow, #fef08a);
 }
 
-.sl-markdown-content mark.folio-mark--tip {
-  background: var(--sl-color-green-low);
+.sl-markdown-content mark:is(.folio-mark--orange, .folio-mark--caution, .folio-mark--warn) {
+  background: var(--folio-hl-orange, #fed7aa);
 }
 
-.sl-markdown-content mark.folio-mark--caution {
-  background: var(--sl-color-orange-low);
+.sl-markdown-content mark:is(.folio-mark--blue, .folio-mark--info) {
+  background: var(--folio-hl-blue, #bae6fd);
 }
 
-.sl-markdown-content mark.folio-mark--danger {
-  background: var(--sl-color-red-low);
+.sl-markdown-content mark.folio-mark--cyan {
+  background: var(--folio-hl-cyan, #a5f3fc);
+}
+
+.sl-markdown-content mark:is(.folio-mark--green, .folio-mark--tip) {
+  background: var(--folio-hl-green, #bbf7d0);
+}
+
+.sl-markdown-content mark:is(.folio-mark--purple, .folio-mark--note) {
+  background: var(--folio-hl-purple, #e9d5ff);
+}
+
+.sl-markdown-content mark:is(.folio-mark--red, .folio-mark--danger) {
+  background: var(--folio-hl-red, #fecdd3);
+}
+
+.sl-markdown-content mark.folio-mark--accent {
+  background: var(--folio-hl-accent, #c7d2fe);
 }
 
 .sl-markdown-content abbr[title],
