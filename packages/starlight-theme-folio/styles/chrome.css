@@ -209,6 +209,34 @@ site-search dialog {
     inline-size: 1rem;
     block-size: 1rem;
   }
+
+  /* Mobile (<50rem) drawer is driven explicitly by data-folio-mobile-nav="open" without Popover API */
+  html:not([data-folio-mobile-nav="open"]) .sidebar-pane {
+    display: none;
+  }
+
+  html[data-folio-mobile-nav="open"] .sidebar-pane {
+    display: block;
+    z-index: 9;
+  }
+
+  html[data-folio-mobile-nav="open"] body {
+    overflow: hidden;
+  }
+
+  .sl-menu-button .close-menu {
+    display: none;
+  }
+
+  html[data-folio-mobile-nav="open"] .sl-menu-button .open-menu,
+  .sl-menu-button[aria-expanded="true"] .open-menu {
+    display: none;
+  }
+
+  html[data-folio-mobile-nav="open"] .sl-menu-button .close-menu,
+  .sl-menu-button[aria-expanded="true"] .close-menu {
+    display: block;
+  }
 }
 
 /* Related posts cards (container-responsive 1 / 2 / 3 columns for balanced 6-item layouts) */

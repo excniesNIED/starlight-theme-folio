@@ -28,11 +28,13 @@ import { buildTocEntries, type TocNode } from "../lib/toc.js";
 import ReaderPrefs from "./ReaderPrefs.astro";
 
 const route = Astro.locals.starlightRoute as {
+  hasSidebar?: boolean;
   lang?: string;
   locale?: string;
   toc?: { items?: TocNode[] } | false;
   entry?: { data?: { tocCompact?: unknown } };
 };
+const hasSidebar = Boolean(route?.hasSidebar);
 
 const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
 const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
@@ -354,36 +356,40 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
     <div class="sl-hidden md:sl-flex folio-lang-slot">
       <LanguageSelect />
     </div>
-    <button
-      type="button"
-      class="folio-drawer-toggle"
-      popovertarget="starlight__sidebar"
-      aria-label={folioT(Astro.locals, "folio.sidebar.openDrawer")}
-      title={folioT(Astro.locals, "folio.sidebar.openDrawer")}
-    >
-      <svg
-        class="folio-drawer-icon-open"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <use href={iconHref("menu")}></use>
-      </svg>
-      <svg
-        class="folio-drawer-icon-close"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <use href={iconHref("close")}></use>
-      </svg>
-    </button>
+    {
+      hasSidebar && (
+        <button
+          type="button"
+          class="folio-drawer-toggle"
+          popovertarget="starlight__sidebar"
+          aria-label={folioT(Astro.locals, "folio.sidebar.openDrawer")}
+          title={folioT(Astro.locals, "folio.sidebar.openDrawer")}
+        >
+          <svg
+            class="folio-drawer-icon-open"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <use href={iconHref("menu")} />
+          </svg>
+          <svg
+            class="folio-drawer-icon-close"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <use href={iconHref("close")} />
+          </svg>
+        </button>
+      )
+    }
   </div>
 </div>
 
@@ -522,7 +528,10 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       block-size: 1.05rem;
     }
 
-    .folio-drawer-toggle .folio-drawer-icon-close,
+    .folio-drawer-toggle .folio-drawer-icon-close {
+      display: none;
+    }
+
     html:has(#starlight__sidebar:popover-open) .folio-drawer-toggle .folio-drawer-icon-open {
       display: none;
     }
@@ -830,6 +839,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
 <script>
   import { ensureActiveFontsLoaded } from "../lib/font-loader.js";
   import type { FontRuntimeManifest } from "../lib/fonts.js";
+  import { DESKTOP_MEDIA, syncDesktopDrawerPopover } from "../lib/mobile-nav.js";
   import { initSlidingIndicators } from "../lib/sliding-indicator.js";
   import { initVideoFacades } from "../lib/kit/video.js";
   import {
@@ -1415,23 +1425,16 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
     };
   }
 
-  // Native popover drawer sync for desktop/tablet hidden-nav layouts
-  const drawerMq = matchMedia("(min-width: 50rem)");
-  function syncNativeDrawer(): void {
-    if (!drawerMq.matches) return;
-    const pane = document.getElementById("starlight__sidebar");
-    if (!pane) return;
-    const need = !!document.documentElement.getAttribute("data-folio-drawer");
-    if (need) pane.setAttribute("popover", "auto");
-    else pane.removeAttribute("popover");
-  }
+  // Native popover drawer sync for desktop/tablet hidden-nav layouts (>=50rem only)
+  const drawerMq = matchMedia(DESKTOP_MEDIA);
+  const syncDrawer = () => syncDesktopDrawerPopover();
 
   function bootAll(): void {
     setupAnswersToggle();
     bindLangPref();
     syncSidebar(true);
     setupHeaderToc();
-    syncNativeDrawer();
+    syncDrawer();
     void runOptionalRuntimes();
   }
 
@@ -1439,11 +1442,11 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
     htocMqBound = true;
     mobileHtocMq.addEventListener("change", setupHeaderToc);
   }
-  drawerMq.addEventListener("change", syncNativeDrawer);
-  document.addEventListener(PREFS_EVENT, syncNativeDrawer);
+  drawerMq.addEventListener("change", syncDrawer);
+  document.addEventListener(PREFS_EVENT, syncDrawer);
   document.addEventListener("astro:after-swap", () => {
     syncSidebar(false);
-    syncNativeDrawer();
+    syncDrawer();
   });
   document.addEventListener("astro:page-load", bootAll);
   document.addEventListener("folio:content-unlocked", () => {

@@ -63,6 +63,15 @@ const labelCloseDrawer = folioT(Astro.locals, "folio.sidebar.closeDrawer");
 </button>
 
 <script>
+  import {
+    DESKTOP_MEDIA,
+    MOBILE_NAV_EVENT,
+    isMobileNavOpen,
+    isPopoverOpen,
+    setMobileNavOpen,
+  } from "../lib/mobile-nav.js";
+  import { PREFS_EVENT } from "../lib/reader-prefs.js";
+
   const STORAGE_KEY = "folio-sidebar-collapsed";
   const readCollapsed = (): boolean => {
     try {
@@ -73,12 +82,14 @@ const labelCloseDrawer = folioT(Astro.locals, "folio.sidebar.closeDrawer");
   };
 
   let collapsed = readCollapsed();
+  const desktopMq = matchMedia(DESKTOP_MEDIA);
 
-  const drawerOpen = (): boolean =>
-    document.getElementById("starlight__sidebar")?.matches(":popover-open") ?? false;
+  const drawerOpen = (): boolean => isPopoverOpen(document.getElementById("starlight__sidebar"));
 
   function labelFor(btn: HTMLButtonElement): string {
-    if (drawerOpen()) return btn.dataset.labelCloseDrawer || "Close navigation";
+    if (!desktopMq.matches || drawerOpen()) {
+      return btn.dataset.labelCloseDrawer || "Close navigation";
+    }
     if (document.documentElement.getAttribute("data-folio-drawer")) {
       return btn.dataset.labelOpenDrawer || "Open navigation";
     }
@@ -89,10 +100,11 @@ const labelCloseDrawer = folioT(Astro.locals, "folio.sidebar.closeDrawer");
 
   function applySidebarState(): void {
     document.documentElement.classList.toggle("folio-sidebar-collapsed", collapsed);
+    const expanded = desktopMq.matches ? !collapsed && !drawerOpen() : isMobileNavOpen();
     for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-folio-sidebar-toggle]")) {
       const text = labelFor(btn);
       btn.setAttribute("aria-label", text);
-      btn.setAttribute("aria-expanded", String(!collapsed && !drawerOpen()));
+      btn.setAttribute("aria-expanded", String(expanded));
       const label = btn.querySelector<HTMLElement>("[data-folio-sidebar-label]");
       if (label) label.textContent = text;
     }
@@ -119,10 +131,16 @@ const labelCloseDrawer = folioT(Astro.locals, "folio.sidebar.closeDrawer");
       if (btn.dataset.folioSidebarInit) continue;
       btn.dataset.folioSidebarInit = "1";
       btn.addEventListener("click", () => {
+        if (!desktopMq.matches) {
+          setMobileNavOpen(false);
+          return;
+        }
         const drawerMode = !!document.documentElement.getAttribute("data-folio-drawer");
         if (drawerMode) {
-          if (drawerOpen()) pane?.hidePopover();
-          else pane?.showPopover();
+          if ("showPopover" in (pane ?? {})) {
+            if (drawerOpen()) pane?.hidePopover();
+            else pane?.showPopover();
+          }
         } else if (drawerOpen()) {
           pane?.hidePopover();
         } else {
@@ -133,11 +151,15 @@ const labelCloseDrawer = folioT(Astro.locals, "folio.sidebar.closeDrawer");
     applySidebarState();
   }
 
+  desktopMq.addEventListener("change", applySidebarState);
+  document.addEventListener(MOBILE_NAV_EVENT, applySidebarState);
+  document.addEventListener(PREFS_EVENT, applySidebarState);
   document.addEventListener("astro:before-swap", event => {
     const doc = (event as unknown as { newDocument?: Document }).newDocument;
     if (!doc) return;
     doc.documentElement.classList.toggle("folio-sidebar-collapsed", collapsed);
   });
+  document.addEventListener("astro:after-swap", applySidebarState);
   document.addEventListener("astro:page-load", setupSidebarToggle);
 
   setupSidebarToggle();

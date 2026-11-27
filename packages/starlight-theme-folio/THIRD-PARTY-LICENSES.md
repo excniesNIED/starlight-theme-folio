@@ -24,7 +24,7 @@
 
 ### 1. Astro & Starlight Derived Components (MIT)
 
-Derived components and processors (`SidebarSublist.astro`, `Badge.astro`, `FileTree.astro`, `LinkCard.astro`, `Steps.astro`, `Tabs.astro`, and their build-time processors) originate from `@astrojs/starlight` `0.43.x`.
+Derived components and processors (`PageFrame.astro`, `MobileMenuToggle.astro`, `SidebarSublist.astro`, `Badge.astro`, `FileTree.astro`, `LinkCard.astro`, `Steps.astro`, `Tabs.astro`, and their build-time processors) originate from `@astrojs/starlight` `0.43.x`.
 
 ```text
 MIT License

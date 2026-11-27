@@ -25,7 +25,7 @@ let globalListenersBound = false;
 let frameScheduled = false;
 
 function isVisible(el: Element): boolean {
-  return el.getClientRects().length > 0 && (el as HTMLElement).offsetParent !== null;
+  return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
 }
 
 function firstVisibleItem(container: HTMLElement, glider: HTMLElement): HTMLElement | null {
@@ -53,6 +53,7 @@ function recompute(entry: GliderEntry): void {
   if (!container.isConnected) return;
   if (!isVisible(container)) {
     glider.style.opacity = "0";
+    entry.placed = false;
     return;
   }
   const active = findActive(container, glider, selector);
@@ -65,8 +66,8 @@ function recompute(entry: GliderEntry): void {
   const activeRect = active.getBoundingClientRect();
   const originX = containerRect.left + container.clientLeft;
   const originY = containerRect.top + container.clientTop;
-  const x = activeRect.left - originX;
-  const y = activeRect.top - originY;
+  const x = activeRect.left - originX + container.scrollLeft;
+  const y = activeRect.top - originY + container.scrollTop;
 
   if (!entry.placed) glider.style.transition = "none";
   glider.style.transform = `translate(${x}px, ${y}px)`;
@@ -135,6 +136,7 @@ export function initSlidingIndicators(scope: ParentNode = document): void {
     entry.resizeObserver.observe(container);
     entry.mutationObserver.observe(container, {
       subtree: true,
+      childList: true,
       attributes: true,
       attributeFilter: WATCHED_ATTRS,
     });

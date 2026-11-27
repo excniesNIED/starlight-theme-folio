@@ -456,6 +456,8 @@ export function starlightThemeFolio(userOptions?: FolioUserOptions): StarlightPl
         const componentDefaults: Record<string, string> = {
           Head: "starlight-theme-folio/components/Head.astro",
           Header: "starlight-theme-folio/components/Header.astro",
+          PageFrame: "starlight-theme-folio/components/PageFrame.astro",
+          MobileMenuToggle: "starlight-theme-folio/components/MobileMenuToggle.astro",
           ThemeProvider: "starlight-theme-folio/components/ThemeProvider.astro",
           ThemeSelect: "starlight-theme-folio/components/ThemeSelect.astro",
           LanguageSelect: "starlight-theme-folio/components/LanguageSelect.astro",

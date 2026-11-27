@@ -324,7 +324,15 @@ export function applyAll(
   const { columns, ghost } = computeColumns(layout, usableWidth, kind);
   setAttr(doc, "data-folio-columns", columns);
   setAttr(doc, "data-folio-ghost", ghost);
-  setAttr(doc, "data-folio-drawer", kind !== "mobile" && !columns.includes("left") ? "yes" : "");
+  setAttr(
+    doc,
+    "data-folio-drawer",
+    doc.documentElement.hasAttribute("data-has-sidebar") &&
+      kind !== "mobile" &&
+      !columns.includes("left")
+      ? "yes"
+      : ""
+  );
   setAttr(doc, "data-folio-width-control", widthControlVisible(layout, kind) ? "show" : "");
 
   const { wide, full } = computeWidths(layout, usableWidth, kind, viewportWidth(innerWidth), remPx);
@@ -356,7 +364,15 @@ export function applyViewport(doc: Document, innerWidth: number, remPx = 16): vo
   const { columns, ghost } = computeColumns(layout, usableWidth, kind);
   setAttr(doc, "data-folio-columns", columns);
   setAttr(doc, "data-folio-ghost", ghost);
-  setAttr(doc, "data-folio-drawer", kind !== "mobile" && !columns.includes("left") ? "yes" : "");
+  setAttr(
+    doc,
+    "data-folio-drawer",
+    doc.documentElement.hasAttribute("data-has-sidebar") &&
+      kind !== "mobile" &&
+      !columns.includes("left")
+      ? "yes"
+      : ""
+  );
   setAttr(doc, "data-folio-width-control", widthControlVisible(layout, kind) ? "show" : "");
   const { wide, full } = computeWidths(layout, usableWidth, kind, viewportWidth(innerWidth), remPx);
   doc.documentElement.style.setProperty("--folio-w-wide", `${wide}px`);
@@ -417,5 +433,10 @@ export function resetAll(innerWidth = window.innerWidth): void {
   applyAll(document, innerWidth);
   document.dispatchEvent(
     new CustomEvent<PrefsChangeDetail>(PREFS_EVENT, { detail: { kind: "reset", value: "all" } })
+  );
+  document.dispatchEvent(
+    new CustomEvent<PrefsChangeDetail>(PREFS_EVENT, {
+      detail: { kind: "answers", value: readAnswers() },
+    })
   );
 }

@@ -129,7 +129,7 @@ html[data-folio-drawer] #starlight__sidebar:popover-open {
 }
 
 @media (min-width: 50rem) {
-  html[data-folio-drawer] .folio-drawer-toggle {
+  html[data-has-sidebar][data-folio-drawer] .folio-drawer-toggle {
     display: grid;
   }
 }

@@ -385,7 +385,7 @@ const bootstrapScript = `(() => {
   setAttr('data-folio-width', usable === 'default' ? '' : usable);
   setAttr('data-folio-columns', columns);
   setAttr('data-folio-ghost', ghost);
-  setAttr('data-folio-drawer', kind !== 'mobile' && !columns.includes('left') ? 'yes' : '');
+  setAttr('data-folio-drawer', root.hasAttribute('data-has-sidebar') && kind !== 'mobile' && !columns.includes('left') ? 'yes' : '');
   setAttr('data-folio-width-control', controlVisible ? 'show' : '');
   root.style.setProperty('--folio-w-wide', Math.round(wide) + 'px');
   root.style.setProperty('--folio-w-full', Math.round(full) + 'px');
