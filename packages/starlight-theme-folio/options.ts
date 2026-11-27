@@ -36,6 +36,12 @@ export interface FolioFooterLink {
 export interface FolioRelatedPostsOptions {
   /** Maximum number of recommendations shown (default `6`). */
   limit?: number;
+  /**
+   * Optional legacy-path / moved-category aliases for 404 URL prediction.
+   * Maps old path prefixes (e.g. `"/docs/old-guide"`) to current category paths
+   * (e.g. `"docs/user"`).
+   */
+  pathAliases?: Record<string, string>;
 }
 
 export interface FolioFooterAnalyticsOptions {
@@ -310,7 +316,7 @@ export interface ResolvedFolioOptions {
     copyright?: string;
     brand?: { label: string; href?: string };
     poweredBy: false | { label: string; href?: string };
-    relatedPosts: false | { limit: number };
+    relatedPosts: false | { limit: number; pathAliases: Record<string, string> };
     analytics: false | ResolvedFolioFooterAnalytics;
   };
   langPref: boolean;
@@ -583,6 +589,19 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
                     : 6
                 )
               ),
+              pathAliases:
+                typeof user.footer?.relatedPosts === "object" &&
+                user.footer.relatedPosts.pathAliases
+                  ? Object.fromEntries(
+                      Object.entries(user.footer.relatedPosts.pathAliases)
+                        .map(([rawKey, rawVal]) => {
+                          const key = `/${rawKey.trim().replace(/^\/+|\/+$/g, "")}`.toLowerCase();
+                          const val = rawVal.trim().replace(/^\/+|\/+$/g, "");
+                          return key.length > 1 && val ? ([key, val] as const) : null;
+                        })
+                        .filter((entry): entry is readonly [string, string] => entry !== null)
+                    )
+                  : {},
             },
       rss: user.footer?.rss ?? false,
       sitemap: user.footer?.sitemap ?? false,

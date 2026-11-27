@@ -180,4 +180,9 @@ export const zhCN: Record<FolioTranslationKey, string> = {
     "你访问的页面不存在，或已移动至新路径。可以返回首页或使用站内搜索。",
   "folio.notFound.home": "返回首页",
   "folio.notFound.search": "站内搜索",
+  "folio.notFound.bestMatch": "最可能",
+  "folio.notFound.moreInCategory": "这个分类里还有",
+  "folio.notFound.maybeLookingFor": "你可能想找",
+  "folio.notFound.viewAll": "查看全部 →",
+  "folio.notFound.totalCount": "共 {count} 篇",
 };

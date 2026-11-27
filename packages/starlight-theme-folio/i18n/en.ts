@@ -180,6 +180,11 @@ export const en = {
     "The page you requested does not exist or may have moved. Return home or search the site.",
   "folio.notFound.home": "Back to home",
   "folio.notFound.search": "Search site",
+  "folio.notFound.bestMatch": "Best match",
+  "folio.notFound.moreInCategory": "More in this category",
+  "folio.notFound.maybeLookingFor": "You might be looking for",
+  "folio.notFound.viewAll": "View all →",
+  "folio.notFound.totalCount": "{count} total",
 } as const;
 
 export type FolioTranslationKey = keyof typeof en;
