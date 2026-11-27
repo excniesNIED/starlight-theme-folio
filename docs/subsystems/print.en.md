@@ -7,14 +7,14 @@ English | [中文](print.md)
 ## Responsibilities
 
 - Generate standalone HTML print routes for documents with `printable: true` (excluding `draft` pages and pages declaring `contentPassword`).
-- Keep screen preview synchronized with the active theme scheme and CJK/Latin font preferences, with a print-settings drawer for font size, block gap, columns, answer modes, and table pair counts.
-- Enforce white paper and black ink under `@media print`, disable `content-visibility`, hide Mermaid toolbars, set `break-inside: avoid` on cards, and prevent duplicate counters on Steps.
+- Keep screen preview synchronized with the active theme scheme and CJK/Latin font preferences, with a print-settings drawer for font size, block gap, columns, 3-tier image sizing (`compact` / `auto` / `full`), answer modes, and table pair counts.
+- Enforce white paper and black ink under `@media print`, eagerly promote lazy images (`loading="eager"` / `decoding="sync"`) and await decoding (`waitForPrintImages`, 8s timeout + re-entrancy guard) before calling `window.print()` so PDFs never drop off-screen images; remove `content-visibility`, use `column-count: auto` in 1-col mode, render full-width `border-collapse` tables, split `break-after: avoid` and `break-inside: auto` pagination on headings/answers, share `callout.css` / `mathml.css`, hide Mermaid toolbars, and prevent duplicate counters on Steps.
 
 ## Public contract
 
 - **Route and trigger**: enabling `print: true` injects `/print/[...slug]` and displays a print trigger in `PageTitle`; non-print pages never hijack `Ctrl+P`.
 - **Route conflict check**: during setup, inspects `src/pages/print*` and throws immediately if a colliding route exists instead of shadowing silently.
-- **Shared storage keys**: despite bypassing the Starlight page frame, the print shell reads the same `localStorage` keys: `folio-theme`, `folio-font-cjk`, `folio-font-latin`, `folio-reader-font`, `folio-reader-gap`, `folio-answers-default`, `folio-print-auto-mcq`, and `folio-print-table-pairs`.
+- **Shared storage keys**: despite bypassing the Starlight page frame, the print shell reads the same `localStorage` keys: `folio-theme`, `folio-font-cjk`, `folio-font-latin`, `folio-reader-font`, `folio-reader-gap`, `folio-answers-default`, `folio-print-auto-mcq`, `folio-print-table-pairs`, and `folio-print-img-size` (also overridable via `?img=compact|auto|full`).
 - **Bilingual labels**: because injected standalone routes run outside Starlight route locals, locale is derived from the route prefix to load matching `en` / `zh-CN` labels.
 - **Self-contained styles**: `./print.css` defines its own `--sl-font-mono`, radii, typography, and card rules without assuming Starlight runtime styles.
 

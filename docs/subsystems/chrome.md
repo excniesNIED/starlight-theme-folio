@@ -6,13 +6,13 @@
 
 ## 职责
 
-- **Head**：预绘制内联脚本写入主题、`data-mode`、字体与阅读布局属性；加载 `<ClientRouter />`；按页内容按需注入 `katex.css` 等样式；输出去重标题、结构化 OG/社媒标签、JSON-LD、RSS/Markdown 可发现性标签与 `ai-content-policy`；可选启用 `langPref` 语言偏好重定向。
-- **Header 与 LanguageSelect**：渲染站点标题、可配置顶栏导航 `nav`、窄屏标题与 TOC 胶囊无缝切换、可选折叠答案三态按钮、抽屉切换钮、搜索入口、社交图标、阅读设置、`ThemeSelect`，以及覆写后的**仅图标自定义下拉 `LanguageSelect`**（消除 Windows 原生蓝白 `<select>`）。
-- **Sidebar 与 SidebarSublist**：左侧目录树支持桌面端折叠持久化（`folio-sidebar-collapsed`）与无左栏布局下的原生 `popover` 抽屉；目录组图标改用 `?url` 外置 SVG，消除内联重复。
+- **Head**：将 `<meta name="theme-color">` 置于预绘制内联脚本之前，由预绘制脚本同步写入主题、`data-mode`、表格显示模式、字体与阅读布局属性；加载 `<ClientRouter />`；按页内容按需注入 `styles/mathml.css`（默认）或 `katex.min.css`；输出去重标题、结构化 OG/社媒标签、JSON-LD、RSS/Markdown 可发现性标签与 `ai-content-policy`；可选启用 `langPref` 语言偏好重定向。
+- **Header、PageFrame、MobileMenuToggle 与 LanguageSelect**：渲染站点标题、可配置顶栏导航 `nav`、窄屏标题与 TOC 胶囊无缝切换、可选折叠答案三态按钮、仅在存在侧栏时显示的抽屉切换钮、搜索入口、社交图标、阅读设置、`ThemeSelect`，以及覆写后的**仅图标自定义下拉 `LanguageSelect`**（消除 Windows 原生蓝白 `<select>`）。`PageFrame` 与 `MobileMenuToggle`（配合 `lib/mobile-nav.ts`）在 `<50rem` 窄屏显式通过 `html[data-folio-mobile-nav="open"]` 驱动移动导航抽屉与 `.main-frame` 焦点陷阱（`inert`），彻底避免 iOS Safari 原生 Popover 冲突。
+- **Sidebar 与 SidebarSublist**：左侧目录树支持桌面端折叠持久化（`folio-sidebar-collapsed`）与无左栏布局下的桌面原生 `popover` 抽屉（由 `syncDesktopDrawerPopover` 统一管理）；目录组图标改用 `?url` 外置 SVG，消除内联重复。
 - **BlockToc 与 MobileTableOfContents**：右栏块级目录支持连续可见区间高亮、目录折叠持久化（`folio-toc-folded`）、返回顶部与 `tocCompact` 压缩；移动端第二行目录条置空，由顶栏胶囊接管。
 - **PageTitle**：支持 Notion 风格 `cover` 视差封面图（滚动驱动动效全部使用 longhand）、带 `transition:animate="initial"` 的 `<h1>`、副标题、BrushUp 风格分裂操作按钮（打印 / 复制与下载 Markdown / 「问问 AI」Web 与 Agent 双 Tab 菜单 / MCP 入口，按 `printable`、`geo.rawMarkdown` 与 `geo.mcp` 门控）以及 `copyable: false` 禁复制守卫。
 - **MarkdownContent 与 ReaderTip**：包装 Starlight 正文，按需提供可关闭阅读提示、题目标题折叠作用域与加密门。
-- **Pagination、RelatedPosts 与 Footer**：卡片式前后页、基于标签交集的相关文章卡片，以及可配置导航与社交链接的简洁页脚。
+- **Pagination、RelatedPosts 与 Footer**：单外框圆角 2 列 `Pagination` 与 `RelatedPosts`（文档页采用 URL + IDF 标签 + 分类层级 + 近期度混合打分与构建期确定性高度配对零 JS 渲染；404 页按需加载 `lib/url-prediction.ts` 实现 URL 强预测、「最可能」`ink` 徽标与 1/2/3 列子分类推荐网格），以及支持 `copyright` / 动态年份同步 / `poweredBy` 与延迟 Umami 统计的 2×2 页脚。
 
 ## 对外契约
 

@@ -28,8 +28,8 @@ export type CategoryNode = {
 ## Generation rules
 
 - Article membership comes from **longest-prefix matching** over the document id's directory segments; front matter is irrelevant.
-- Every category page renders subcategories first and puts direct articles in an "other articles" block.
-- Leaf categories list articles directly: date plus title.
+- The `/categories` index renders a masonry grid of mutually exclusive `CategoryCard` panels (showing up to 8 subcategory pills when children exist, otherwise up to 4 latest articles, with two-line counts).
+- Branch pages render a semantic `<h1>`, sort posts newest-first, and compose `CategorySubTree` (L2 collapsible groups, L3 1/2/3-column bordered grids, L4+ nested details with clickable branch headings) alongside `PostRows` (compact date-grouped rows with an `ink` "Latest" badge and graceful handling for undated docs).
 - Category pages stay out of the search index (`pagefind: false`) and add no duplicate entry beyond the sitemap.
 
 ## Sidebar

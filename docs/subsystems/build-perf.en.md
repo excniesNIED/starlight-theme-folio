@@ -8,7 +8,7 @@ English | [中文](build-perf.md)
 
 - **Prose selector patch (`perf.prosePatch`)**: replace three near-`O(n²)` Starlight prose selectors with equivalent tag-based selectors while preserving `:not(:where(.not-content *))` isolation; defaults to `"warn"` and only rewrites CSS when set to `"apply"`.
 - **Off-screen rendering (`perf.contentVisibility`)**: apply `content-visibility: auto` to display math, tables, blockquotes, code blocks, answers, and top-level lists under `@media screen` only, explicitly disabled under `@media print`.
-- **DOM and asset trimming**: default `perf.headingLinks: false` avoids thousands of anchor SVGs; `perf.katexOutput: "html"` drops duplicate MathML per formula; `perf.imageAttrs: true` injects `decoding="async"` and `loading="lazy"` from the second image onward; all icons use external `?url` assets.
+- **DOM and asset trimming**: default `perf.headingLinks: false` avoids thousands of anchor SVGs; `perf.katexOutput: "mathml"` (default) emits native browser MathML paired with the bundled `Latin Modern Math` WOFF2 font and lightweight `styles/mathml.css`—eliminating `katex.min.css` and KaTeX font downloads—while excluding `.katex-mathml` and `math annotation` from Pagefind (set `"html"` or `"htmlAndMathml"` to restore classic KaTeX HTML output); `perf.imageAttrs: true` injects `decoding="async"` and `loading="lazy"` from the second image onward; all icons use external `?url` assets.
 - **Externalized data store (`build.dataStore`)**: bypass Vite re-bundling of huge chunked `.astro/data-store` artifacts during production builds to reduce peak RSS. When paired with a custom Content Loader, prefer enabling `deferRender` only during `astro dev` / `astro check` and keeping eager builds in production so `.astro/data-store` is reused cleanly.
 - **Inline SVG optimization (`build.optimizeSvg`)**: run SVGO block by block on prose `<svg>` elements in `astro:build:done`, keeping `cleanupIds: false` and `removeDesc: false`, and skipping `<script>`, `<style>`, KaTeX, and `data-svg-keep`.
 - **Parallel OG card rendering (`build.og`)**: render 900×473 progressive JPEG share cards via `worker_threads` during `astro:build:done`.
@@ -21,7 +21,7 @@ folio({
     prosePatch: "warn",
     contentVisibility: true,
     headingLinks: false,
-    katexOutput: "html",
+    katexOutput: "mathml",
     imageAttrs: true,
   },
   build: {
@@ -52,3 +52,47 @@ folio({
 - On a 1000+ heading benchmark document with `perf.prosePatch: "apply"`, median scroll frame time stays ≤ 60 ms with 0 px layout drift versus unpatched CSS.
 - With all `build.*` switches left at defaults, builds have zero side effects and require no optional peers.
 - Long-document PDF exports retain every block with no off-screen omissions.
+
+## Recommended CDN cache headers
+
+When deploying statically to Cloudflare Pages / Workers, Netlify, or EdgeOne, add tiered `Cache-Control` rules in `public/_headers` for hashed assets, derived GEO/search artifacts, and HTML routes (`stale-while-revalidate` keeps edge revalidation non-blocking):
+
+```text
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/pagefind/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/llms.txt
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/llms-full.txt
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/llms/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/raw/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/rss.xml
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/sitemap*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/categories/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/print/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+```
+
+> **Warning (Cloudflare `_headers` stacking)**: Cloudflare Pages and Workers **append** every matching rule instead of overriding earlier ones. Never place a catch-all `/*` `Cache-Control` rule above narrower paths such as `/_astro/*` or `/pagefind/*`, or responses will carry duplicate, conflicting `Cache-Control` headers—declare only explicit content prefixes (e.g. `/docs/*`, `/posts/*`) instead.

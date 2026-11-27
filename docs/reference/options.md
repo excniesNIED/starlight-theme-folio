@@ -361,11 +361,12 @@ export default defineConfig({
 
 | `footer` 键 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `copyright` | `string` | — | 自定义完整版权文案 |
-| `brand` | `{ label: string; href?: string }` | — | 未填 `copyright` 时渲染 `© 年份 品牌` |
+| `copyright` | `string` | — | 自定义完整版权文案（内联自动年份同步） |
+| `brand` | `{ label: string; href?: string }` | — | 未填 `copyright` 时渲染版权图标 + 动态年份 + 品牌 |
+| `poweredBy` | `boolean \| { label: string; href?: string }` | `false` | 可选在版权区后追加 “Powered by …” 归属链接 |
 | `links` | `FolioFooterLink[]` | `[]` | 左上导航链接，可选 `icon` 与 `translations` |
-| `socials` | `FolioFooterLink[]` | `[]` | 右上社交图标（支持 `github`、`qq`、`bilibili`、`mail` 等 59 枚内置图标） |
-| `relatedPosts` | `boolean \| { limit?: number }` | `{ limit: 6 }` | 文末与 404 相关推荐，默认最多 6 篇 |
+| `socials` | `FolioFooterLink[]` | `[]` | 右上社交图标（支持 `github`、`x`、`qq`、`bilibili`、`mail`、`copyright` 等 61 枚内置图标） |
+| `relatedPosts` | `boolean \| { limit?: number; pathAliases?: Record<string, string> }` | `{ limit: 6, pathAliases: {} }` | 文末混合打分双列相关推荐（默认最多 6 篇）与 404 旧路径别名映射 |
 | `rss` / `sitemap` | `boolean` | `false` | 在导航末尾追加 RSS / 网站地图链接 |
 | `analytics` | `false \| FolioFooterAnalyticsOptions` | `false` | Umami 延迟统计与页脚浏览/在线人数展示（`shareUrl`、`websiteId`、`scripts`、`showViews`、`showOnline`、`cacheTtlMs`） |
 
@@ -429,11 +430,12 @@ export default defineConfig({
 | 键 | 默认值 | 作用 |
 | --- | --- | --- |
 | `includes` | `true` | `<!-- @include: file{10-25} -->` 与 `#region` 片段导入 |
-| `marker` | `true` | `==高亮=={.variant}` 五档标记 |
+| `marker` | `true` | `==高亮=={.variant}` 八色荧光笔与语义别名（`info` / `tip` / `note` 紫 / `caution` / `warn` / `danger`，裸写法默认 `orange`） |
 | `abbreviations` | `true` | `*[SSR]: 服务端渲染` 自动生成支持触屏 / 键盘 / 悬停浮层的 `<abbr>` |
 | `imageZoom` | `true` | 正文图片点击与键盘灯箱放大（自动跳过装饰小图标） |
 | `figureMath` | `true` | `<figcaption>` 与 `<svg><text>` 内联公式 |
 | `mermaid` | `true` | Mermaid 代码块转换与客户端缩放渲染 |
+| `tableLayout` | `true` | 智能表格包装（`.folio-table-wrap`）、紧凑/定宽分档与 `<wbr>` 软断点注入，配合阅读设置三态表格显示 |
 
 此外，主题默认启用两项结构性增强：连续两个及以上 `layout="half"` 卡片自动编组为 CSS Grid（`rehypeCardGrid`），以及 `<!-- folio-code-tabs -->` 注释包裹的纯 Markdown 多标签代码块（`remarkCodeTabs`）。
 
@@ -482,7 +484,7 @@ export default defineConfig({
 | `prosePatch` | `'off' \| 'warn' \| 'apply'` | `'warn'` | 替换 Starlight 三条高开销正文选择器；仅 `'apply'` 改写 CSS |
 | `contentVisibility` | `boolean` | `true` | 屏外块启用 `content-visibility`，仅屏幕生效 |
 | `headingLinks` | `boolean` | `false` | 标题锚点 SVG |
-| `katexOutput` | `'html' \| 'htmlAndMathml'` | `'html'` | 公式输出模式 |
+| `katexOutput` | `'mathml' \| 'html' \| 'htmlAndMathml'` | `'mathml'` | 公式输出模式：默认原生 MathML + 内置 Latin Modern Math 字体（零 KaTeX 样式开销） |
 | `imageAttrs` | `boolean` | `true` | 自动注入 `decoding` 与 `loading` |
 
 [返回顶层选项表](#顶层选项)

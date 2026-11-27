@@ -8,15 +8,15 @@
 
 | 变量 | 用途 | `gray` | `green` | `cream` | `dark` |
 | --- | --- | --- | --- | --- | --- |
-| `--folio-canvas` | 页面底色 | `#f4f5f6` | `#eef5eb` | `#f7f4ed` | `#222019` |
-| `--folio-surface` | 卡片、面板、代码块底 | `#e7ebee` | `#e6ede3` | `#eeece7` | `#2a2723` |
-| `--folio-fg` | 主文字 | `#191c1f` | `#1b1f19` | `#1e1d1a` | `#eae9e6` |
-| `--folio-muted` | 次级文字 | `#535c65` | `#586553` | `#635f54` | `#a5a092` |
-| `--folio-border` | 边框与分隔线 | `#d1d6db` | `#d1dace` | `#dcd9d0` | `#3e3b32` |
-| `--folio-accent` | 链接、当前项、强调 | `hsl(226, 35%, 48%)` | `hsl(226, 35%, 48%)` | `hsl(226, 35%, 48%)` | `hsl(226, 38%, 66%)` |
-| `--folio-accent-fg` | 强调色上的文字 | `#fbfcfd` | `#f7fbf5` | `#fbf9f4` | `#26241e` |
+| `--folio-canvas` | 页面底色 | `#f4f5f6` | `#eef5eb` | `#f7f4ed` | `#161512` |
+| `--folio-surface` | 卡片、面板、代码块底 | `#e7ebee` | `#e6ede3` | `#eeece7` | `#26241f` |
+| `--folio-fg` | 主文字 | `#191c1f` | `#1b1f19` | `#1e1d1a` | `#eeece6` |
+| `--folio-muted` | 次级文字 | `#535c65` | `#586553` | `#635f54` | `#bab5a8` |
+| `--folio-border` | 边框与分隔线 | `#d1d6db` | `#d1dace` | `#dcd9d0` | `#3a372f` |
+| `--folio-accent` | 链接、当前项、强调 | `hsl(226, 35%, 48%)` | `hsl(226, 35%, 48%)` | `hsl(226, 35%, 48%)` | `hsl(226, 54%, 69%)` |
+| `--folio-accent-fg` | 强调色上的文字 | `#fbfcfd` | `#f7fbf5` | `#fbf9f4` | `#161512` |
 
-四档 accent 通过 `html[data-theme]` 切换，同时映射至 `--sl-color-*`；亮色三档共享 `html[data-mode="light"]`，统一亮色滚动条、导航底与行内代码底。
+四档 accent 通过 `html[data-theme]` 切换，同时映射至 `--sl-color-*`；亮色三档共享 `html[data-mode="light"]`，统一亮色滚动条、导航底与行内代码底；深色模式额外定义 `--folio-hl-{yellow,orange,blue,cyan,green,purple,red,accent}` 八色半透荧光底色与高对比度 `::selection`（亮色模式对应粉彩荧光色）。
 
 ## 圆角、动效与尺寸
 
@@ -35,7 +35,8 @@
 | `--folio-ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | 双向切换动效 |
 | `--folio-ctrl-h` | `2.25rem`（手机 `1.875rem`） | 顶栏控件统一高度 |
 | `--folio-doc-font-size` | `12pt` | 正文字号档位 |
-| `--folio-doc-block-gap` | `0.85em` | 段落间距档位 |
+| `--folio-doc-line-height` | `2.05` | 正文默认行高 |
+| `--folio-doc-block-gap` | `1.3em` | 段落间距档位（索引 `5`） |
 
 ## 插画
 
@@ -71,7 +72,9 @@
 | `html[data-folio-width]` | `wide` / `full` | 正文宽度 |
 | `html[data-folio-columns]` | `left right` / `left` / `right` / 空 | 当前可见栏位 |
 | `html[data-folio-ghost]` | `left right` / `left` / `right` / 空 | 隐藏但保留占位的栏位 |
-| `html[data-folio-drawer]` | `yes` | 左栏隐藏时启用原生 popover 抽屉 |
+| `html[data-folio-drawer]` | `yes` | 左栏隐藏时启用桌面原生 popover 抽屉 |
+| `html[data-folio-mobile-nav]` | `open` | 窄屏（`<50rem`）移动抽屉展开态（绕开 iOS Safari Popover 兼容问题） |
+| `html[data-folio-table]` | `wrap` / `full` / `scroll` | 正文三态表格显示模式（默认 `wrap`） |
 | `html[data-folio-font-cjk]` | `hei` / `song` / `wen-kai` / `zhi-song` / `xi-hei` / `maple-cn` | 中文字体（默认 `hei`） |
 | `html[data-folio-font-latin]` | `mono` / `sans` / `serif` | 西文字体（默认 `mono`） |
 | `html.answers-hidden` | 布尔类 | 隐藏正文答案详情 |
@@ -86,12 +89,14 @@
 | `folio-reader-header` | `show-all` / `hide-title` / `hide-cover` / `hide-both` | 顶部区域 |
 | `folio-reader-width` | `default` / `wide` / `full` | 正文宽度 |
 | `folio-reader-font` | `0`–`9` | 正文字号档位索引 |
-| `folio-reader-gap` | `0`–`9` | 段落间距档位索引 |
+| `folio-reader-gap` | `0`–`9` | 段落间距档位索引（默认 `5` = `1.3em`） |
+| `folio-table-mode` | `wrap` / `full` / `scroll` | 表格显示模式（自适应 / 拉伸铺满 / 左右滑动） |
 | `folio-font-cjk` | 字体 id | 中文字体选择 |
 | `folio-font-latin` | 字体 id | 西文字体选择 |
 | `folio-answers-default` | `expanded` / `collapsed` / `end` / `hidden` | 答案默认态 |
 | `folio-print-auto-mcq` | `0` / `1` | 汇总与打印页自动客观题分表 |
 | `folio-print-table-pairs` | `1`–`5` | 汇总与打印页并排组数 |
+| `folio-print-img-size` | `compact` / `auto` / `full` | 打印页三档图片尺寸偏好 |
 | `folio-sidebar-collapsed` | `0` / `1` | 左侧栏折叠状态 |
 | `folio-toc-folded` | `0` / `1` | 右栏 TOC 折叠状态 |
 | `folio-search-back` | URL（sessionStorage） | 顶栏搜索回到上次结果 |

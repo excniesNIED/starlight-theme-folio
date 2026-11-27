@@ -23,9 +23,9 @@ English | [中文](theme-select.md)
 
 ### ReaderPrefs panel contract
 
-- Sections: layout (`all | no-toc | no-nav | clean`), content width (`default | wide | full`, gated by breakpoint and layout), header area (`show-all | hide-title | hide-cover | hide-both`), fonts (custom Folio `listbox` dropdowns for CJK and Latin—zero native `<select>` elements), font size (10 presets `8pt`–`20pt`), and block gap (10 presets `0.25em`–`2.5em`); when `answers` is enabled, adds default answer mode and appendix table controls.
+- Sections: layout (`all | no-toc | no-nav | clean`, guarded by `data-has-sidebar` on non-sidebar pages), content width (`default | wide | full`, gated by breakpoint and layout), header area (`show-all | hide-title | hide-cover | hide-both`), table display (`wrap` fit & wrap / `full` stretch / `scroll` horizontal scroll), fonts (custom Folio `listbox` dropdowns for CJK and Latin—zero native `<select>` elements), font size (10 presets `8pt`–`20pt`), and block gap (10 presets `0.25em`–`2.5em`, default index `5` = `1.3em`); when `answers` is enabled, adds default answer mode and appendix table controls.
 - Unified event: dispatches `folio:prefs-changed` so TOC, sliding tab indicators, and answer appendices stay synchronized.
-- Reset clears layout, typography, font, and answer preferences back to defaults.
+- Reset clears layout, table display, typography, font, and answer preferences back to defaults (also emitting the `answers` sync event).
 
 ## Dependencies
 

@@ -361,11 +361,12 @@ export default defineConfig({
 
 | `footer` key | Type | Default | Purpose |
 | --- | --- | --- | --- |
-| `copyright` | `string` | — | Explicit copyright notice string |
-| `brand` | `{ label: string; href?: string }` | — | Renders `© year brand` when `copyright` is omitted |
+| `copyright` | `string` | — | Explicit copyright notice string (with dynamic year sync) |
+| `brand` | `{ label: string; href?: string }` | — | Renders copyright icon + dynamic year + brand when `copyright` is omitted |
+| `poweredBy` | `boolean \| { label: string; href?: string }` | `false` | Optionally appends a "Powered by …" attribution link after the copyright notice |
 | `links` | `FolioFooterLink[]` | `[]` | Top-left navigation links with optional `icon` and `translations` |
-| `socials` | `FolioFooterLink[]` | `[]` | Top-right social links (59 bundled icons including `github`, `qq`, `bilibili`, `mail`) |
-| `relatedPosts` | `boolean \| { limit?: number }` | `{ limit: 6 }` | End-of-page and 404 recommendations (defaults to 6 items) |
+| `socials` | `FolioFooterLink[]` | `[]` | Top-right social links (61 bundled icons including `github`, `x`, `qq`, `bilibili`, `mail`, `copyright`) |
+| `relatedPosts` | `boolean \| { limit?: number; pathAliases?: Record<string, string> }` | `{ limit: 6, pathAliases: {} }` | Hybrid-scored 2-column related cards (defaults to 6 items) and optional legacy path aliases for 404 URL prediction |
 | `rss` / `sitemap` | `boolean` | `false` | Appends RSS and sitemap links to footer navigation |
 | `analytics` | `false \| FolioFooterAnalyticsOptions` | `false` | Deferred Umami scripts and views/online counters (`shareUrl`, `websiteId`, `scripts`, `showViews`, `showOnline`, `cacheTtlMs`) |
 
@@ -429,11 +430,12 @@ With `langPref: true`, redirection occurs only when the visitor previously chose
 | Key | Default | Purpose |
 | --- | --- | --- |
 | `includes` | `true` | `<!-- @include: file{10-25} -->` and `#region` snippet inclusion |
-| `marker` | `true` | `==highlight=={.variant}` across five semantic tones |
+| `marker` | `true` | `==highlight=={.variant}` across 8 highlighter hues plus semantic aliases (`info`, `tip`, `note` → purple, `caution`/`warn`, `danger`; bare defaults to `orange`) |
 | `abbreviations` | `true` | `*[SSR]: Server-Side Rendering` rendered as touch/keyboard/hover accessible `<abbr>` |
 | `imageZoom` | `true` | Click-and-keyboard image lightbox (automatically skips tiny inline icons) |
 | `figureMath` | `true` | Inline math inside `<figcaption>` and `<svg><text>` |
 | `mermaid` | `true` | Mermaid fence transform and interactive pan/zoom renderer |
+| `tableLayout` | `true` | Smart table wrapper (`.folio-table-wrap`), fit/fixed/dense layout sizing, and `<wbr>` break hints paired with ReaderPrefs 3-state table display |
 
 Two structural transforms are always active: automatic CSS Grid grouping for 2+ adjacent `layout="half"` cards (`rehypeCardGrid`) and `<!-- folio-code-tabs -->` multi-tab fenced code blocks in plain Markdown (`remarkCodeTabs`).
 
@@ -482,7 +484,7 @@ export default defineConfig({
 | `prosePatch` | `'off' \| 'warn' \| 'apply'` | `'warn'` | Replaces three expensive Starlight prose selectors; only `'apply'` rewrites CSS |
 | `contentVisibility` | `boolean` | `true` | Enables `content-visibility` on off-screen blocks (screen only) |
 | `headingLinks` | `boolean` | `false` | Heading anchor SVGs |
-| `katexOutput` | `'html' \| 'htmlAndMathml'` | `'html'` | Formula output layer |
+| `katexOutput` | `'mathml' \| 'html' \| 'htmlAndMathml'` | `'mathml'` | Formula output layer: defaults to native MathML with bundled Latin Modern Math WOFF2 (zero KaTeX CSS overhead) |
 | `imageAttrs` | `boolean` | `true` | Injects `decoding` and `loading` attributes |
 
 [Back to top-level table](#top-level-options)

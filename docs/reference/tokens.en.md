@@ -8,15 +8,15 @@ English | [中文](tokens.md)
 
 | Variable | Purpose | `gray` | `green` | `cream` | `dark` |
 | --- | --- | --- | --- | --- | --- |
-| `--folio-canvas` | Page background | `#f4f5f6` | `#eef5eb` | `#f7f4ed` | `#222019` |
-| `--folio-surface` | Cards, panels, code background | `#e7ebee` | `#e6ede3` | `#eeece7` | `#2a2723` |
-| `--folio-fg` | Primary text | `#191c1f` | `#1b1f19` | `#1e1d1a` | `#eae9e6` |
-| `--folio-muted` | Secondary text | `#535c65` | `#586553` | `#635f54` | `#a5a092` |
-| `--folio-border` | Borders and dividers | `#d1d6db` | `#d1dace` | `#dcd9d0` | `#3e3b32` |
-| `--folio-accent` | Links, current item, emphasis | `hsl(226, 35%, 48%)` | `hsl(226, 35%, 48%)` | `hsl(226, 35%, 48%)` | `hsl(226, 38%, 66%)` |
-| `--folio-accent-fg` | Text on the accent colour | `#fbfcfd` | `#f7fbf5` | `#fbf9f4` | `#26241e` |
+| `--folio-canvas` | Page background | `#f4f5f6` | `#eef5eb` | `#f7f4ed` | `#161512` |
+| `--folio-surface` | Cards, panels, code background | `#e7ebee` | `#e6ede3` | `#eeece7` | `#26241f` |
+| `--folio-fg` | Primary text | `#191c1f` | `#1b1f19` | `#1e1d1a` | `#eeece6` |
+| `--folio-muted` | Secondary text | `#535c65` | `#586553` | `#635f54` | `#bab5a8` |
+| `--folio-border` | Borders and dividers | `#d1d6db` | `#d1dace` | `#dcd9d0` | `#3a372f` |
+| `--folio-accent` | Links, current item, emphasis | `hsl(226, 35%, 48%)` | `hsl(226, 35%, 48%)` | `hsl(226, 35%, 48%)` | `hsl(226, 54%, 69%)` |
+| `--folio-accent-fg` | Text on the accent colour | `#fbfcfd` | `#f7fbf5` | `#fbf9f4` | `#161512` |
 
-The four accent schemes switch through `html[data-theme]` and map onto `--sl-color-*`; all three light schemes share `html[data-mode="light"]` to keep scrollbars, nav surfaces, and inline code backgrounds consistently light.
+The four accent schemes switch through `html[data-theme]` and map onto `--sl-color-*`; all three light schemes share `html[data-mode="light"]` to keep scrollbars, nav surfaces, and inline code backgrounds consistently light. Dark mode also defines 8 translucent highlighter tokens (`--folio-hl-{yellow,orange,blue,cyan,green,purple,red,accent}`) and high-contrast `::selection` (paired with pastel highlight tints in light mode).
 
 ## Radius, easing, and sizing
 
@@ -35,7 +35,8 @@ The four accent schemes switch through `html[data-theme]` and map onto `--sl-col
 | `--folio-ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Symmetric toggle transitions |
 | `--folio-ctrl-h` | `2.25rem` (`1.875rem` on mobile) | Shared header control height |
 | `--folio-doc-font-size` | `12pt` | Body font-size step |
-| `--folio-doc-block-gap` | `0.85em` | Paragraph gap step |
+| `--folio-doc-line-height` | `2.05` | Default prose line height |
+| `--folio-doc-block-gap` | `1.3em` | Paragraph gap step (preset index `5`) |
 
 ## Illustration
 
@@ -71,7 +72,9 @@ Illustrations follow a three-layer geometric convention: a full-bleed `--art-fie
 | `html[data-folio-width]` | `wide` / `full` | Content width |
 | `html[data-folio-columns]` | `left right` / `left` / `right` / empty | Currently visible side columns |
 | `html[data-folio-ghost]` | `left right` / `left` / `right` / empty | Hidden columns reserving grid space |
-| `html[data-folio-drawer]` | `yes` | Enables native popover drawer when sidebar is hidden |
+| `html[data-folio-drawer]` | `yes` | Enables native desktop popover drawer when sidebar is hidden |
+| `html[data-folio-mobile-nav]` | `open` | Mobile (`<50rem`) drawer open state (bypasses iOS Safari Popover quirks) |
+| `html[data-folio-table]` | `wrap` / `full` / `scroll` | Prose 3-state table display mode (default `wrap`) |
 | `html[data-folio-font-cjk]` | `hei` / `song` / `wen-kai` / `zhi-song` / `xi-hei` / `maple-cn` | Chinese font (default `hei`) |
 | `html[data-folio-font-latin]` | `mono` / `sans` / `serif` | Western font (default `mono`) |
 | `html.answers-hidden` | boolean class | Hides answer bodies |
@@ -86,12 +89,14 @@ Illustrations follow a three-layer geometric convention: a full-bleed `--art-fie
 | `folio-reader-header` | `show-all` / `hide-title` / `hide-cover` / `hide-both` | Header area visibility |
 | `folio-reader-width` | `default` / `wide` / `full` | Content width |
 | `folio-reader-font` | `0`–`9` | Font-size preset index |
-| `folio-reader-gap` | `0`–`9` | Paragraph gap preset index |
+| `folio-reader-gap` | `0`–`9` | Paragraph gap preset index (default `5` = `1.3em`) |
+| `folio-table-mode` | `wrap` / `full` / `scroll` | Table display mode (fit & wrap / stretch / horizontal scroll) |
 | `folio-font-cjk` | font id | Chinese font choice |
 | `folio-font-latin` | font id | Western font choice |
 | `folio-answers-default` | `expanded` / `collapsed` / `end` / `hidden` | Default answer state |
 | `folio-print-auto-mcq` | `0` / `1` | Automatic objective-question table grouping |
 | `folio-print-table-pairs` | `1`–`5` | Side-by-side table column pairs |
+| `folio-print-img-size` | `compact` / `auto` / `full` | 3-tier print image sizing preference |
 | `folio-sidebar-collapsed` | `0` / `1` | Sidebar collapsed preference |
 | `folio-toc-folded` | `0` / `1` | Right-column TOC folded preference |
 | `folio-search-back` | URL (`sessionStorage`) | Header search returns to the last result |
