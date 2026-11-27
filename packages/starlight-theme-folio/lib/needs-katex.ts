@@ -10,7 +10,7 @@ export function needsKatexStylesheet(
   body?: string,
   filePath?: string
 ): boolean {
-  if (renderedOrRaw.includes('class="katex"')) return true;
+  if (renderedOrRaw.includes('class="katex"') || renderedOrRaw.includes("<math")) return true;
   if (!body) return false;
   const isMdx = Boolean(filePath?.endsWith(".mdx"));
   if (!isMdx && process.env.CONTENT_DEFER !== "1") return false;

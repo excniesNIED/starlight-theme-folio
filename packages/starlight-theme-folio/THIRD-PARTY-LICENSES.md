@@ -8,6 +8,7 @@
 | --- | --- | --- | --- | --- |
 | Starlight vendor components & processors | [@astrojs/starlight](https://github.com/withastro/starlight) (0.43.x) | MIT | Yes (derived) | Retain copyright and MIT notice |
 | Maple Mono NL (Latin WOFF2) | [subframe7536/maple-font](https://github.com/subframe7536/maple-font) | SIL OFL 1.1 | Yes (Regular & Bold WOFF2 + `LICENSE.txt`) | Ship `LICENSE.txt`; do not sell font alone; rename before altering glyphs |
+| Latin Modern Math (WOFF2) | [GUST e-foundry](https://www.gust.org.pl/projects/e-foundry/lm-math) | GUST Font License (LPPL 1.3c) | Yes (`latin-modern-math.woff2` + `GUST-FONT-LICENSE.txt`) | Retain license notice; rename before modifying glyphs |
 | LXGW Neo ZhiSong (霞鹜新致宋) | [lxgw/LxgwNeoZhiSong](https://github.com/lxgw/LxgwNeoZhiSong) | IPA Font License 1.0 | Optional (on-demand sliced CDN or site-provided subset) | Ship full IPA 1.0 text; subsetting counts as a modification and must be stated while keeping IPA 1.0 terms |
 | LXGW Neo XiHei (霞鹜新晰黑) | [lxgw/LxgwNeoXiHei](https://github.com/lxgw/LxgwNeoXiHei) | IPA Font License 1.0 | Optional (on-demand sliced CDN or site-provided subset) | Ship full IPA 1.0 text; subsetting counts as a modification and must be stated while keeping IPA 1.0 terms |
 | LXGW WenKai (霞鹜文楷) | [lxgw/LxgwWenKai](https://github.com/lxgw/LxgwWenKai) | SIL OFL 1.1 (with RFN web-subset addendum) | Optional (on-demand sliced CDN or site-provided subset) | Ship `OFL.txt`; Reserved Font Name permitted only for web subsetting/format conversion, not desktop redistribution |
@@ -55,6 +56,12 @@ SOFTWARE.
 Copyright 2022 The Maple Mono Project Authors (<https://github.com/subframe7536/maple-font>).
 
 Licensed under the SIL Open Font License, Version 1.1. The full license text is distributed alongside the bundled WOFF2 files at `packages/starlight-theme-folio/assets/fonts/MapleMonoNormalNL/LICENSE.txt`.
+
+### 2b. Latin Modern Math (GUST Font License / LPPL 1.3c)
+
+Copyright (c) 2003–2014 Bogusław Jackowski and Janusz M. Nowacki (GUST — Polish TeX Users Group, <https://www.gust.org.pl/projects/e-foundry/lm-math>).
+
+Licensed under the GUST Font License (LPPL 1.3c). Distributed unmodified alongside `packages/starlight-theme-folio/assets/fonts/LatinModernMath/GUST-FONT-LICENSE.txt` for zero-JS native MathML typesetting.
 
 ### 3. LXGW Neo ZhiSong / 霞鹜新致宋 & LXGW Neo XiHei / 霞鹜新晰黑 (IPA Font License 1.0)
 

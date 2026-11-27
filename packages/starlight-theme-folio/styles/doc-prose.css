@@ -604,7 +604,8 @@ dialog.folio-zoom-dialog::backdrop {
 
 /* Large-document off-screen skipping (screen only; never in @media print) */
 @media screen {
-  .sl-markdown-content .katex-display {
+  .sl-markdown-content .katex-display,
+  .sl-markdown-content .katex:has(> math[display="block"]) {
     overflow-x: auto;
     overflow-y: visible;
     padding-block: 0.25rem;

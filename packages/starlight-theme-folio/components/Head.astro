@@ -23,6 +23,7 @@ import { ClientRouter } from "astro:transitions";
 import folioConfig from "virtual:starlight-theme-folio/config";
 import "virtual:starlight-theme-folio/fonts.css";
 import katexCssUrl from "katex/dist/katex.min.css?url";
+import mathmlCssUrl from "../styles/mathml.css?url";
 import mapleRegularUrl from "../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL-Regular.ttf.woff2?url";
 import { folioT } from "../i18n/index.js";
 import { isBodyRestricted } from "../lib/ai-prompts.js";
@@ -76,6 +77,7 @@ const data = entry?.data;
 const entryRaw = [entry?.rendered?.html ?? "", entry?.body ?? ""].join("\n");
 
 const needsKatex = needsKatexStylesheet(entryRaw, entry?.body, entry?.filePath);
+const mathCssHref = folioConfig.perf.katexOutput === "mathml" ? mathmlCssUrl : katexCssUrl;
 
 const localizedSiteTitle =
   (locale && folioConfig.site.titleByLocale[locale]) ||
@@ -435,7 +437,7 @@ const extras: HeadEntry[] = [
       crossorigin: "",
     },
   },
-  ...(needsKatex ? [{ tag: "link", attrs: { rel: "stylesheet", href: katexCssUrl } }] : []),
+  ...(needsKatex ? [{ tag: "link", attrs: { rel: "stylesheet", href: mathCssHref } }] : []),
   ...(seo.ogMeta && ogUrl
     ? [
         { tag: "meta", attrs: { property: "og:image", content: ogUrl } },

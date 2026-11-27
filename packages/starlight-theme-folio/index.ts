@@ -154,6 +154,8 @@ const DEFAULT_PAGEFIND_EXCLUDES = [
   ".folio-theme-select",
   ".folio-lang-select",
   ".answers-split",
+  ".katex-mathml",
+  "math annotation",
 ];
 
 interface UnifiedProcessorLike {

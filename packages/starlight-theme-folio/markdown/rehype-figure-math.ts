@@ -85,7 +85,9 @@ function findInlineMathPairs(text: string): Array<[number, number]> {
   return pairs;
 }
 
-function renderInlineKatexHtml(segment: string, output: "html" | "htmlAndMathml"): string {
+type KatexOutputMode = "mathml" | "html" | "htmlAndMathml";
+
+function renderInlineKatexHtml(segment: string, output: KatexOutputMode): string {
   const pairs = findInlineMathPairs(segment);
   if (pairs.length === 0) return segment;
   let out = "";
@@ -104,7 +106,7 @@ function renderInlineKatexHtml(segment: string, output: "html" | "htmlAndMathml"
   return out;
 }
 
-function renderHtmlTextNodes(html: string, output: "html" | "htmlAndMathml"): string {
+function renderHtmlTextNodes(html: string, output: KatexOutputMode): string {
   const parts = html.split(/(<[^>]+>)/g);
   return parts
     .map(part => {
@@ -120,7 +122,7 @@ function getAttr(attrs: string, name: string): string | undefined {
   return m ? (m[1] ?? m[2]) : undefined;
 }
 
-function transformSvgMath(raw: string, output: "html" | "htmlAndMathml"): string {
+function transformSvgMath(raw: string, output: KatexOutputMode): string {
   return raw.replace(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/g, (fullSvg, svgAttrs, svgBody) => {
     const vb = getAttr(svgAttrs, "viewBox");
     const svgW = vb ? Number(vb.trim().split(/[\s,]+/)[2]) || 720 : 720;
@@ -183,7 +185,7 @@ function transformSvgMath(raw: string, output: "html" | "htmlAndMathml"): string
   });
 }
 
-function transformRawFigureMath(raw: string, output: "html" | "htmlAndMathml"): string {
+function transformRawFigureMath(raw: string, output: KatexOutputMode): string {
   if (!raw.includes("$")) return raw;
   let next = raw.replace(
     /<figcaption\b([^>]*)>([\s\S]*?)<\/figcaption>/g,
@@ -196,11 +198,11 @@ function transformRawFigureMath(raw: string, output: "html" | "htmlAndMathml"): 
 }
 
 export interface RehypeFigureMathOptions {
-  katexOutput?: "html" | "htmlAndMathml";
+  katexOutput?: KatexOutputMode;
 }
 
 export function rehypeFigureMath(options: RehypeFigureMathOptions = {}) {
-  const output = options.katexOutput ?? "html";
+  const output: KatexOutputMode = options.katexOutput ?? "mathml";
   return function transform(tree: HastNode) {
     function visit(node: HastNode, inFigcaption: boolean): void {
       if (node.type === "raw" && typeof node.value === "string") {

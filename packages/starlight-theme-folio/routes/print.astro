@@ -6,6 +6,7 @@ import "virtual:starlight-theme-folio/fonts.css";
 import "../styles/print.css";
 import "../styles/kit-base.css";
 import katexCssUrl from "katex/dist/katex.min.css?url";
+import mathmlCssUrl from "../styles/mathml.css?url";
 import kitCssUrl from "../styles/kit.css?url";
 import mapleRegularUrl from "../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL-Regular.ttf.woff2?url";
 import { iconHref } from "../assets/icons/index.js";
@@ -50,6 +51,7 @@ const postRenderedHtml = (post as { rendered?: { html?: string } })?.rendered?.h
 const postRaw = [postRenderedHtml, (post as { body?: string })?.body ?? ""].join("\n");
 
 const printNeedsKatex = needsKatexStylesheet(postRaw, post.body, post.filePath);
+const printMathCssUrl = folioConfig.perf.katexOutput === "mathml" ? mathmlCssUrl : katexCssUrl;
 const printNeedsKit =
   Boolean(post.filePath?.endsWith(".mdx")) ||
   /(?:folio-(?:code|bili|github|mermaid|preview|type-table|video|timeline)|sl-link-card|sl-steps|sl-badge|starlight-tabs|starlight-file-tree|```mermaid)/.test(
@@ -184,7 +186,7 @@ const bootstrapScript = `(function () {
     <link rel="canonical" href={canonicalHref} />
     <link rel="preload" as="font" type="font/woff2" href={mapleRegularUrl} crossorigin="" />
     {printNeedsKit && <link rel="stylesheet" href={kitCssUrl} />}
-    {printNeedsKatex && <link rel="stylesheet" href={katexCssUrl} />}
+    {printNeedsKatex && <link rel="stylesheet" href={printMathCssUrl} />}
   </head>
   <body>
     <div

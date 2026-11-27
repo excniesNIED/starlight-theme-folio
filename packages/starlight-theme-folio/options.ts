@@ -113,7 +113,7 @@ export interface FolioPerfOptions {
   prosePatch?: "off" | "warn" | "apply";
   contentVisibility?: boolean;
   headingLinks?: boolean;
-  katexOutput?: "html" | "htmlAndMathml";
+  katexOutput?: "mathml" | "html" | "htmlAndMathml";
   imageAttrs?: boolean;
 }
 
@@ -590,7 +590,7 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
       prosePatch: user.perf?.prosePatch ?? "warn",
       contentVisibility: user.perf?.contentVisibility ?? true,
       headingLinks: user.perf?.headingLinks ?? false,
-      katexOutput: user.perf?.katexOutput ?? "html",
+      katexOutput: user.perf?.katexOutput ?? "mathml",
       imageAttrs: user.perf?.imageAttrs ?? true,
     },
     build: {
