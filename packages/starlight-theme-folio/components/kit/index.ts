@@ -1,5 +1,5 @@
 /**
- * Starlight Folio Kit — barrel export of all 21 MDX components.
+ * Starlight Folio Kit — barrel export of all 22 MDX components.
  */
 
 export { default as Tabs } from "./Tabs.astro";
@@ -25,3 +25,4 @@ export { default as PropsTable } from "./PropsTable.astro";
 export { default as YouTubeVideo } from "./YouTubeVideo.astro";
 export { default as EncryptedContent } from "./EncryptedContent.astro";
 export { default as McpExample } from "./McpExample.astro";
+export { default as SelectDropdown } from "./SelectDropdown.astro";

@@ -926,6 +926,11 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       initSlidingIndicators();
     }
 
+    if (document.querySelector("[data-folio-select]")) {
+      const { initFolioSelects } = await import("../lib/select-dropdown.js");
+      initFolioSelects();
+    }
+
     if (el.dataset.folioAnswers === "1") {
       const [{ initQuestionFolds }, { initAnswersAppendix }] = await Promise.all([
         import("../lib/question-fold.js"),

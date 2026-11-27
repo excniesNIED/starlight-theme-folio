@@ -58,6 +58,19 @@ export {
   type NotFoundLocaleBundle,
   type NotFoundLocaleManifest,
 } from "./lib/not-found-locale.js";
+export {
+  closeAllFolioSelects,
+  closeFolioSelect,
+  getSelectValue,
+  initFolioSelects,
+  isSelectDisabled,
+  openFolioSelect,
+  setSelectDisabled,
+  setSelectOptionHidden,
+  setSelectOptions,
+  setSelectValue,
+  type FolioSelectOption,
+} from "./lib/select-dropdown.js";
 export { getFolioLabels, folioT } from "./i18n/index.js";
 export {
   buildAskAiPrompt,

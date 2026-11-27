@@ -1,0 +1,417 @@
+import { initSlidingIndicators } from "./sliding-indicator.js";
+
+/**
+ * Starlight Folio unified custom dropdown controller (aligned with BrushUp TabGlider contract).
+ *
+ * Contract:
+ * - Root carries `[data-folio-select]`, containing `[data-folio-select-trigger]`,
+ *   `[data-folio-select-label]`, `[data-folio-select-menu][data-sliding-tabs]`, and
+ *   `button[role="option"][data-value]` items.
+ * - Selected state uses `aria-selected="true"` tracked by shared `.tab-glider` (no checkmarks).
+ * - Menu uses `position: fixed` with automatic viewport clamping and upward flip so parent
+ *   `overflow: hidden` never clips the popup and `<dialog>` top-layers work cleanly.
+ */
+
+export interface FolioSelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+  hidden?: boolean;
+}
+
+const activeMenus = new Set<HTMLElement>();
+let globalListenersAttached = false;
+
+function getParts(root: Element | null) {
+  if (!(root instanceof HTMLElement)) return null;
+  const trigger = root.querySelector<HTMLButtonElement>(":scope > [data-folio-select-trigger]");
+  const label = root.querySelector<HTMLElement>("[data-folio-select-label]");
+  const menu = root.querySelector<HTMLElement>(":scope > [data-folio-select-menu]");
+  if (!trigger || !label || !menu) return null;
+  return { root, trigger, label, menu };
+}
+
+function getOptions(menu: HTMLElement): HTMLButtonElement[] {
+  return Array.from(menu.querySelectorAll<HTMLButtonElement>('button[role="option"]'));
+}
+
+function getVisibleOptions(menu: HTMLElement): HTMLButtonElement[] {
+  return getOptions(menu).filter(
+    opt => !opt.hidden && !opt.disabled && opt.closest("[hidden]") === null
+  );
+}
+
+function positionMenu(trigger: HTMLElement, menu: HTMLElement): void {
+  delete menu.dataset.flip;
+  menu.style.minWidth = `${Math.ceil(trigger.getBoundingClientRect().width)}px`;
+  menu.style.maxBlockSize = "";
+
+  const tRect = trigger.getBoundingClientRect();
+  const mRect = menu.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = document.documentElement.clientHeight || window.innerHeight;
+  const gap = 5;
+  const margin = 8;
+
+  const spaceBelow = vh - tRect.bottom - gap - margin;
+  const spaceAbove = tRect.top - gap - margin;
+  const naturalHeight = menu.scrollHeight;
+
+  let top: number;
+  if (naturalHeight > spaceBelow && spaceAbove > spaceBelow) {
+    menu.dataset.flip = "up";
+    const maxH = Math.max(120, Math.min(248, spaceAbove));
+    menu.style.maxBlockSize = `${maxH}px`;
+    const renderedH = Math.min(naturalHeight, maxH);
+    top = Math.max(margin, tRect.top - gap - renderedH);
+  } else {
+    const maxH = Math.max(120, Math.min(248, spaceBelow));
+    menu.style.maxBlockSize = `${maxH}px`;
+    top = tRect.bottom + gap;
+  }
+
+  let left = menu.dataset.align === "end" ? tRect.right - mRect.width : tRect.left;
+  left = Math.max(margin, Math.min(vw - mRect.width - margin, left));
+
+  menu.style.top = `${Math.round(top)}px`;
+  menu.style.left = `${Math.round(left)}px`;
+}
+
+export function closeFolioSelect(root: Element | null, restoreFocus = false): void {
+  const parts = getParts(root);
+  if (!parts) return;
+  const { trigger, menu } = parts;
+  if (menu.hidden) return;
+  menu.hidden = true;
+  delete menu.dataset.flip;
+  menu.style.removeProperty("top");
+  menu.style.removeProperty("left");
+  menu.style.removeProperty("min-width");
+  menu.style.removeProperty("max-block-size");
+  trigger.setAttribute("aria-expanded", "false");
+  activeMenus.delete(parts.root);
+  if (restoreFocus && !trigger.disabled) {
+    trigger.focus();
+  }
+}
+
+export function closeAllFolioSelects(except?: Element | null): void {
+  for (const root of Array.from(activeMenus)) {
+    if (except && root === except) continue;
+    closeFolioSelect(root, false);
+  }
+}
+
+export function openFolioSelect(
+  root: Element | null,
+  focusTarget: "selected" | "first" | "last" | "none" = "selected"
+): void {
+  const parts = getParts(root);
+  if (!parts) return;
+  const { trigger, menu } = parts;
+  if (trigger.disabled) return;
+  closeAllFolioSelects(parts.root);
+  menu.hidden = false;
+  trigger.setAttribute("aria-expanded", "true");
+  activeMenus.add(parts.root);
+  positionMenu(trigger, menu);
+
+  if (focusTarget === "none") return;
+  const visible = getVisibleOptions(menu);
+  if (visible.length === 0) return;
+
+  let target: HTMLButtonElement | undefined;
+  if (focusTarget === "selected") {
+    const val = parts.root.dataset.value ?? "";
+    target = visible.find(opt => (opt.dataset.value ?? "") === val) ?? visible[0];
+  } else if (focusTarget === "last") {
+    target = visible[visible.length - 1];
+  } else {
+    target = visible[0];
+  }
+  target?.scrollIntoView({ block: "nearest" });
+  target?.focus();
+}
+
+function attachGlobalListeners(): void {
+  if (globalListenersAttached || typeof document === "undefined") return;
+  globalListenersAttached = true;
+
+  document.addEventListener("pointerdown", e => {
+    const target = e.target;
+    if (!(target instanceof Node)) return;
+    for (const root of Array.from(activeMenus)) {
+      if (!root.isConnected || !root.contains(target)) {
+        closeFolioSelect(root, false);
+      }
+    }
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || activeMenus.size === 0) return;
+    const target = e.target;
+    for (const root of Array.from(activeMenus)) {
+      const shouldFocus = target instanceof Node && root.contains(target);
+      closeFolioSelect(root, shouldFocus);
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    for (const root of Array.from(activeMenus)) {
+      const parts = getParts(root);
+      if (parts && !parts.menu.hidden) {
+        positionMenu(parts.trigger, parts.menu);
+      }
+    }
+  });
+
+  window.addEventListener(
+    "scroll",
+    e => {
+      if (activeMenus.size === 0) return;
+      const target = e.target;
+      for (const root of Array.from(activeMenus)) {
+        const parts = getParts(root);
+        if (!parts || parts.menu.hidden) continue;
+        if (target instanceof Node && parts.menu.contains(target)) continue;
+        positionMenu(parts.trigger, parts.menu);
+      }
+    },
+    true
+  );
+
+  document.addEventListener("astro:before-swap", () => {
+    closeAllFolioSelects();
+  });
+}
+
+function syncTriggerLabel(parts: NonNullable<ReturnType<typeof getParts>>): void {
+  const { root, label, menu } = parts;
+  const opts = getOptions(menu);
+  const current = root.dataset.value ?? "";
+  let matched = opts.find(opt => (opt.dataset.value ?? "") === current);
+  if (!matched) {
+    matched = opts.find(opt => !opt.hidden && !opt.disabled) ?? opts[0];
+    if (matched) {
+      root.dataset.value = matched.dataset.value ?? "";
+    }
+  }
+  for (const opt of opts) {
+    const isSel = opt === matched;
+    opt.setAttribute("aria-selected", isSel ? "true" : "false");
+  }
+  const placeholder = root.dataset.placeholder ?? "";
+  const textEl = matched?.querySelector<HTMLElement>(".folio-select__option-text");
+  label.textContent = textEl
+    ? (textEl.textContent ?? "")
+    : matched?.textContent?.trim() || placeholder;
+}
+
+export function getSelectValue(el: Element | null | undefined): string {
+  if (!(el instanceof HTMLElement)) return "";
+  return el.dataset.value ?? "";
+}
+
+export function setSelectValue(
+  el: Element | null | undefined,
+  value: string,
+  emitChange = false
+): boolean {
+  const parts = getParts(el ?? null);
+  if (!parts) return false;
+  const prev = parts.root.dataset.value ?? "";
+  const opts = getOptions(parts.menu);
+  const exists = opts.some(opt => (opt.dataset.value ?? "") === value);
+  if (exists) {
+    parts.root.dataset.value = value;
+  } else if (value === "" && opts.length === 0) {
+    parts.root.dataset.value = "";
+  }
+  syncTriggerLabel(parts);
+  const next = parts.root.dataset.value ?? "";
+  if (emitChange && prev !== next) {
+    parts.root.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  return prev !== next;
+}
+
+export function setSelectDisabled(el: Element | null | undefined, disabled: boolean): void {
+  const parts = getParts(el ?? null);
+  if (!parts) return;
+  parts.trigger.disabled = disabled;
+  if (disabled) {
+    parts.root.dataset.disabled = "true";
+    closeFolioSelect(parts.root, false);
+  } else {
+    delete parts.root.dataset.disabled;
+  }
+}
+
+export function isSelectDisabled(el: Element | null | undefined): boolean {
+  const parts = getParts(el ?? null);
+  if (!parts) return true;
+  return parts.trigger.disabled;
+}
+
+export function setSelectOptions(
+  el: Element | null | undefined,
+  options: FolioSelectOption[],
+  selectedValue?: string
+): void {
+  const parts = getParts(el ?? null);
+  if (!parts) return;
+
+  const { root, menu } = parts;
+  const glider = menu.querySelector<HTMLElement>(":scope > .tab-glider");
+  const frag = document.createDocumentFragment();
+
+  for (const item of options) {
+    const li = document.createElement("li");
+    if (item.hidden) li.hidden = true;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "folio-select__option";
+    btn.setAttribute("role", "option");
+    btn.dataset.value = item.value;
+    btn.setAttribute("aria-selected", "false");
+    if (item.disabled) btn.disabled = true;
+    if (item.hidden) btn.hidden = true;
+
+    const text = document.createElement("span");
+    text.className = "folio-select__option-text";
+    text.textContent = item.label;
+    btn.appendChild(text);
+
+    li.appendChild(btn);
+    frag.appendChild(li);
+  }
+
+  menu.replaceChildren(...(glider ? [glider] : []), frag);
+
+  if (selectedValue !== undefined) {
+    root.dataset.value = selectedValue;
+  } else if (root.dataset.value && !options.some(o => o.value === root.dataset.value)) {
+    const firstVisible = options.find(o => !o.hidden && !o.disabled) ?? options[0];
+    root.dataset.value = firstVisible ? firstVisible.value : "";
+  } else if (!root.dataset.value && options.length > 0) {
+    const firstVisible = options.find(o => !o.hidden && !o.disabled) ?? options[0];
+    root.dataset.value = firstVisible ? firstVisible.value : "";
+  }
+
+  syncTriggerLabel(parts);
+  if (!menu.hidden) {
+    positionMenu(parts.trigger, menu);
+  }
+}
+
+export function setSelectOptionHidden(
+  el: Element | null | undefined,
+  value: string,
+  hidden: boolean
+): void {
+  const parts = getParts(el ?? null);
+  if (!parts) return;
+  const opt = getOptions(parts.menu).find(o => (o.dataset.value ?? "") === value);
+  if (!opt) return;
+  opt.hidden = hidden;
+  const li = opt.closest("li");
+  if (li) li.hidden = hidden;
+  syncTriggerLabel(parts);
+}
+
+export function initFolioSelects(scope: ParentNode = document): HTMLElement[] {
+  attachGlobalListeners();
+  const initialized: HTMLElement[] = [];
+
+  for (const root of scope.querySelectorAll<HTMLElement>("[data-folio-select]")) {
+    const parts = getParts(root);
+    if (!parts) continue;
+    if (root.dataset.folioSelectReady === "1") {
+      syncTriggerLabel(parts);
+      initialized.push(root);
+      continue;
+    }
+    root.dataset.folioSelectReady = "1";
+
+    if (root.dataset.disabled === "true") {
+      parts.trigger.disabled = true;
+    }
+    syncTriggerLabel(parts);
+
+    parts.trigger.addEventListener("click", () => {
+      if (parts.menu.hidden) {
+        openFolioSelect(root, "selected");
+      } else {
+        closeFolioSelect(root, false);
+      }
+    });
+
+    parts.trigger.addEventListener("keydown", e => {
+      if (parts.trigger.disabled) return;
+      if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openFolioSelect(root, "selected");
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        openFolioSelect(root, "last");
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        openFolioSelect(root, "first");
+      } else if (e.key === "End") {
+        e.preventDefault();
+        openFolioSelect(root, "last");
+      }
+    });
+
+    parts.menu.addEventListener("click", e => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      const opt = target.closest<HTMLButtonElement>('button[role="option"]');
+      if (!opt || opt.disabled || opt.hidden) return;
+      const nextVal = opt.dataset.value ?? "";
+      const changed = (root.dataset.value ?? "") !== nextVal;
+      root.dataset.value = nextVal;
+      syncTriggerLabel(parts);
+      closeFolioSelect(root, true);
+      if (changed) {
+        root.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+
+    parts.menu.addEventListener("keydown", e => {
+      const visible = getVisibleOptions(parts.menu);
+      if (visible.length === 0) return;
+      const idx = visible.indexOf(document.activeElement as HTMLButtonElement);
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        const next = visible[(idx + 1) % visible.length];
+        next?.scrollIntoView({ block: "nearest" });
+        next?.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        const prev = visible[(idx - 1 + visible.length) % visible.length];
+        prev?.scrollIntoView({ block: "nearest" });
+        prev?.focus();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        visible[0]?.scrollIntoView({ block: "nearest" });
+        visible[0]?.focus();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        visible[visible.length - 1]?.scrollIntoView({ block: "nearest" });
+        visible[visible.length - 1]?.focus();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeFolioSelect(root, true);
+      } else if (e.key === "Tab") {
+        closeFolioSelect(root, false);
+      }
+    });
+
+    initialized.push(root);
+  }
+
+  initSlidingIndicators(scope);
+  return initialized;
+}
