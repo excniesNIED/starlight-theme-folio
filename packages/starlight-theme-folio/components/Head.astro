@@ -382,6 +382,8 @@ const bootstrapScript = `(() => {
 
   setAttr('data-folio-layout', layout === 'all' ? '' : layout);
   setAttr('data-folio-header', ['hide-title', 'hide-cover', 'hide-both'].includes(header) ? header : '');
+  const tableMode = get('folio-table-mode');
+  setAttr('data-folio-table', tableMode === 'full' || tableMode === 'scroll' ? tableMode : '');
   setAttr('data-folio-width', usable === 'default' ? '' : usable);
   setAttr('data-folio-columns', columns);
   setAttr('data-folio-ghost', ghost);

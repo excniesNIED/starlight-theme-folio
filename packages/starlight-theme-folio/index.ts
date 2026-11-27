@@ -239,7 +239,8 @@ function createFolioAstroIntegration(
             options.markdown.abbreviations ||
             options.markdown.imageZoom ||
             options.markdown.figureMath ||
-            options.markdown.mermaid;
+            options.markdown.mermaid ||
+            options.markdown.tableLayout;
           if (wantsUnified) {
             logger.info(
               'Folio Markdown plugins (includes, marker, abbreviations, KaTeX, Mermaid, image zoom) require `markdown: { processor: unified({}) }` from "@astrojs/markdown-remark" in astro.config.mjs.'

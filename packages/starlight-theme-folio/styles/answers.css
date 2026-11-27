@@ -67,6 +67,26 @@ html.answers-hidden .sl-markdown-content details[data-answer] {
   margin-block-end: 1rem;
 }
 
+/* Tables inside collapsible answers: preserve horizontal inset and allow narrow-screen scroll */
+.sl-markdown-content details[data-answer] > .folio-table-wrap {
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+}
+
+.sl-markdown-content details[data-answer] > .folio-table-wrap:has(> table.folio-table--fixed) {
+  width: calc(100% - 2rem);
+}
+
+.sl-markdown-content details[data-answer] > table {
+  display: block;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
 .sl-markdown-content details[data-answer] ul,
 .sl-markdown-content details[data-answer] ol {
   padding-inline-start: 1.5rem;

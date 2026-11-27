@@ -245,22 +245,103 @@ body:has(#print-root) {
   margin-block: 1.5em;
 }
 
-.print-doc-body table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.92em;
-}
-
-.print-doc-body th,
-.print-doc-body td {
+.print-doc-body .folio-table-wrap {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  margin-block: 0.6em;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   border: 1px solid var(--border);
-  padding: 0.3em 0.55em;
-  text-align: start;
+  border-radius: var(--folio-radius-md);
+  background: var(--background);
 }
 
-.print-doc-body th {
+.print-doc-body .folio-table-wrap:has(> table.folio-table--fixed) {
+  width: 100%;
+}
+
+.print-doc-body .folio-table-wrap > table {
+  display: table;
+  width: auto;
+  min-width: 0 !important;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: max(11px, calc(var(--print-font-size, 12pt) - 2px));
+  line-height: 1.42;
+  font-variant-numeric: tabular-nums;
+}
+
+.print-doc-body .folio-table-wrap [style*="nowrap"] {
+  white-space: normal !important;
+}
+
+.print-doc-body .folio-table-wrap > table.folio-table--fixed {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.print-doc-body .folio-table-wrap th,
+.print-doc-body .folio-table-wrap td {
+  border: 0;
+  border-inline-start: 1px solid var(--border);
+  padding: 0.34em 0.55em;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.print-doc-body .folio-table-wrap th {
   background: var(--muted);
   font-weight: 600;
+  vertical-align: middle;
+  border-block-end: 1px solid var(--border);
+}
+
+.print-doc-body .folio-table-wrap th:first-child,
+.print-doc-body .folio-table-wrap td:first-child {
+  border-inline-start: none;
+}
+
+.print-doc-body .folio-table-wrap tr:has(> [rowspan]) + tr > :is(th, td):first-child {
+  border-inline-start: 1px solid var(--border);
+}
+
+.print-doc-body .folio-table-wrap th:not(tr:last-child *),
+.print-doc-body .folio-table-wrap td:not(tr:last-child *) {
+  border-block-end: 1px solid var(--border);
+}
+
+.print-doc-body .folio-table-wrap > table.folio-table--dense :is(th, td) {
+  padding: 0.32em 0.45em;
+}
+
+/* Fallback for unwrapped tables (excluding print answers tables) */
+.print-doc-body table:not(.folio-table-wrap > table):not(.print-answers-table) {
+  width: fit-content;
+  max-width: 100%;
+  border-collapse: collapse;
+  font-size: max(11px, calc(var(--print-font-size, 12pt) - 2px));
+  line-height: 1.42;
+  font-variant-numeric: tabular-nums;
+}
+
+.print-doc-body table:not(.folio-table-wrap > table):not(.print-answers-table) th,
+.print-doc-body table:not(.folio-table-wrap > table):not(.print-answers-table) td {
+  border: 1px solid var(--border);
+  padding: 0.34em 0.55em;
+  text-align: start;
+  vertical-align: top;
+}
+
+.print-doc-body table:not(.folio-table-wrap > table):not(.print-answers-table) th {
+  background: var(--muted);
+  font-weight: 600;
+  vertical-align: middle;
 }
 
 .print-doc-body :not(pre) > code {

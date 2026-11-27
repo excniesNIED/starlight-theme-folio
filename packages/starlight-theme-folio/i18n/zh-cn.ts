@@ -41,6 +41,12 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.prefs.header.hideTitle": "隐藏标题",
   "folio.prefs.header.hideCover": "隐藏封面",
   "folio.prefs.header.hideBoth": "全部隐藏",
+  "folio.prefs.table": "表格显示",
+  "folio.prefs.table.wrap": "自适应",
+  "folio.prefs.table.full": "拉伸铺满",
+  "folio.prefs.table.scroll": "左右滑动",
+  "folio.prefs.table.hint":
+    "自适应：按栏折行不横滑；拉伸铺满：小表也拉满；左右滑动：小表也拉满，表头一行装不下时可横滑",
   "folio.prefs.fonts": "字体",
   "folio.prefs.fonts.cjk": "中文字体",
   "folio.prefs.fonts.latin": "西文字体",

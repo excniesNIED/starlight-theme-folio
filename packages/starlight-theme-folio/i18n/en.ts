@@ -39,6 +39,12 @@ export const en = {
   "folio.prefs.header.hideTitle": "Hide title",
   "folio.prefs.header.hideCover": "Hide cover",
   "folio.prefs.header.hideBoth": "Hide both",
+  "folio.prefs.table": "Table display",
+  "folio.prefs.table.wrap": "Fit & wrap",
+  "folio.prefs.table.full": "Stretch",
+  "folio.prefs.table.scroll": "Scroll",
+  "folio.prefs.table.hint":
+    "Fit & wrap: wraps cleanly in column; Stretch: fills full width; Scroll: keeps single-line headers with horizontal scroll when needed",
   "folio.prefs.fonts": "Fonts",
   "folio.prefs.fonts.cjk": "Chinese",
   "folio.prefs.fonts.latin": "Latin",

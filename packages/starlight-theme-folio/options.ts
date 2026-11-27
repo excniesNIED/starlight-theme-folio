@@ -106,6 +106,7 @@ export interface FolioMarkdownOptions {
   imageZoom?: boolean;
   figureMath?: boolean;
   mermaid?: boolean;
+  tableLayout?: boolean;
 }
 
 export interface FolioPerfOptions {
@@ -583,6 +584,7 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
       imageZoom: user.markdown?.imageZoom ?? true,
       figureMath: user.markdown?.figureMath ?? true,
       mermaid: user.markdown?.mermaid ?? true,
+      tableLayout: user.markdown?.tableLayout ?? true,
     },
     perf: {
       prosePatch: user.perf?.prosePatch ?? "warn",

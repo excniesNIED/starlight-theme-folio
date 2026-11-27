@@ -237,6 +237,54 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
 
     <div class="folio-prefs-section">
       <div class="folio-prefs-row-head">
+        <span class="folio-prefs-label" id="folio-lbl-table">
+          {folioT(Astro.locals, "folio.prefs.table")}
+        </span>
+      </div>
+      <div
+        class="folio-prefs-tabs"
+        role="radiogroup"
+        aria-labelledby="folio-lbl-table"
+        data-pref-group="table"
+        data-sliding-tabs
+        data-glider-active='[aria-checked="true"]'
+      >
+        <button
+          type="button"
+          class="folio-prefs-tab"
+          role="radio"
+          data-pref="table"
+          data-value="wrap"
+          aria-checked="false"
+        >
+          {folioT(Astro.locals, "folio.prefs.table.wrap")}
+        </button>
+        <button
+          type="button"
+          class="folio-prefs-tab"
+          role="radio"
+          data-pref="table"
+          data-value="full"
+          aria-checked="false"
+        >
+          {folioT(Astro.locals, "folio.prefs.table.full")}
+        </button>
+        <button
+          type="button"
+          class="folio-prefs-tab"
+          role="radio"
+          data-pref="table"
+          data-value="scroll"
+          aria-checked="false"
+        >
+          {folioT(Astro.locals, "folio.prefs.table.scroll")}
+        </button>
+      </div>
+      <p class="folio-prefs-hint">{folioT(Astro.locals, "folio.prefs.table.hint")}</p>
+    </div>
+
+    <div class="folio-prefs-section">
+      <div class="folio-prefs-row-head">
         <span class="folio-prefs-label">{folioT(Astro.locals, "folio.prefs.fonts")}</span>
       </div>
       <div class="folio-prefs-font-grid">
@@ -567,6 +615,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     readLayout,
     readPrintAutoMcq,
     readPrintPairs,
+    readTableMode,
     readWidth,
     resetAll,
     setPref,
@@ -581,6 +630,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
       layout: readLayout(),
       width: readWidth(),
       header: readHeader(),
+      table: readTableMode(),
       answers: readAnswers(),
     };
 

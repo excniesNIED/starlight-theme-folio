@@ -9,6 +9,7 @@ import { remarkCodeTabs } from "./remark-code-tabs.js";
 import { rehypeImageZoom } from "./rehype-image-zoom.js";
 import { rehypeImageAttrs } from "./rehype-image-attrs.js";
 import { rehypeFigureMath } from "./rehype-figure-math.js";
+import { rehypeTableLayout } from "./rehype-table-layout.js";
 import { rehypeCardGrid } from "./rehype-card-grid.js";
 
 export {
@@ -20,6 +21,7 @@ export {
   rehypeImageZoom,
   rehypeImageAttrs,
   rehypeFigureMath,
+  rehypeTableLayout,
   rehypeCardGrid,
 };
 
@@ -48,6 +50,7 @@ export function createFolioMarkdownPlugins(
   if (options.markdown.figureMath) {
     rehypePlugins.push([rehypeFigureMath, { katexOutput: options.perf.katexOutput }]);
   }
+  if (options.markdown.tableLayout) rehypePlugins.push(rehypeTableLayout);
   rehypePlugins.push([rehypeKatex, { strict: false, output: options.perf.katexOutput }]);
   if (options.perf.imageAttrs) rehypePlugins.push(rehypeImageAttrs);
   if (options.markdown.imageZoom) rehypePlugins.push(rehypeImageZoom);

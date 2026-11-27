@@ -100,8 +100,86 @@
     var(--sl-color-hairline-light, color-mix(in srgb, var(--sl-color-fg) 10%, transparent));
 }
 
-/* Tables: fit-content centered, rounded frame, clean cell dividers */
-.sl-markdown-content table:not(:where(.not-content *)) {
+/* Tables: wrapped in .folio-table-wrap (rounded frame + overflow-x) with native display:table & 3-state prefs */
+.sl-markdown-content .folio-table-wrap {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  margin-block: var(--folio-doc-block-gap, 1.3em);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: var(--folio-radius-md);
+  background: var(--sl-color-bg);
+}
+
+.sl-markdown-content .folio-table-wrap:has(> table.folio-table--fixed) {
+  width: 100%;
+}
+
+.sl-markdown-content .folio-table-wrap > table {
+  display: table;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: transparent;
+  font-size: max(11px, calc(var(--folio-doc-font-size, 12pt) - 2px));
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.sl-markdown-content .folio-table-wrap > table.folio-table--fixed {
+  width: 100%;
+  table-layout: fixed;
+}
+
+/* 3-state table display preferences (html[data-folio-table] synced by reader-prefs.ts + Head.astro):
+ * - default (wrap): fit small tables centered, wrap wide tables cleanly inside column
+ * - full: stretch all tables (including small tables) to 100% column width with clean wrapping
+ * - scroll: stretch all tables to 100%, auto layout with single-line headers (except .folio-th--wrap) */
+html:not([data-folio-table="scroll"]) .sl-markdown-content .folio-table-wrap [style*="nowrap"] {
+  white-space: normal !important;
+}
+
+html:is([data-folio-table="full"], [data-folio-table="scroll"])
+  .sl-markdown-content
+  .folio-table-wrap,
+html:is([data-folio-table="full"], [data-folio-table="scroll"])
+  .sl-markdown-content
+  .folio-table-wrap
+  > table,
+html:is([data-folio-table="full"], [data-folio-table="scroll"])
+  .sl-markdown-content
+  table:not(.folio-appendix-table):not(:where(.not-content *)) {
+  width: 100%;
+}
+
+html:is([data-folio-table="full"], [data-folio-table="scroll"])
+  .sl-markdown-content
+  details[data-answer]
+  > .folio-table-wrap {
+  width: calc(100% - 2rem);
+}
+
+html[data-folio-table="scroll"] .sl-markdown-content .folio-table-wrap > table {
+  table-layout: auto;
+}
+
+html[data-folio-table="scroll"]
+  .sl-markdown-content
+  :is(.folio-table-wrap, table:not(.folio-appendix-table):not(:where(.not-content *)))
+  thead
+  th:not(.folio-th--wrap) {
+  white-space: nowrap;
+}
+
+/* Fallback for unwrapped prose tables (e.g. hand-written JSX <table> in MDX) */
+.sl-markdown-content
+  table:not(.folio-table-wrap > table):not(.folio-appendix-table):not(:where(.not-content *)) {
   width: fit-content;
   max-width: 100%;
   margin-inline: auto;
@@ -110,38 +188,64 @@
   border: 1px solid var(--sl-color-gray-5);
   border-radius: var(--folio-radius-md);
   background: var(--sl-color-bg);
+  font-size: max(11px, calc(var(--folio-doc-font-size, 12pt) - 2px));
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
 }
 
-.sl-markdown-content th:not(:where(.not-content *)),
-.sl-markdown-content td:not(:where(.not-content *)) {
+.sl-markdown-content
+  :is(.folio-table-wrap, table:not(.folio-appendix-table):not(:where(.not-content *)))
+  :is(th, td) {
   text-align: start;
-  padding: 0.625rem;
+  padding: 0.38em 0.62em;
+  vertical-align: top;
+  overflow-wrap: anywhere;
   border-inline-start: 1px solid var(--sl-color-gray-5);
 }
 
-.sl-markdown-content thead th:not(:where(.not-content *)) {
+.sl-markdown-content
+  :is(.folio-table-wrap, table:not(.folio-appendix-table):not(:where(.not-content *)))
+  th {
+  vertical-align: middle;
+}
+
+.sl-markdown-content .folio-table-wrap > table.folio-table--dense :is(th, td) {
+  padding: 0.36em 0.5em;
+}
+
+.sl-markdown-content
+  :is(.folio-table-wrap, table:not(.folio-appendix-table):not(:where(.not-content *)))
+  thead
+  th {
   background: var(--sl-color-gray-6);
   border-block-end: 1px solid var(--sl-color-gray-5);
 }
 
-:root[data-mode="light"] .sl-markdown-content thead th:not(:where(.not-content *)) {
+:root[data-mode="light"]
+  .sl-markdown-content
+  :is(.folio-table-wrap, table:not(.folio-appendix-table):not(:where(.not-content *)))
+  thead
+  th {
   background: color-mix(in srgb, var(--sl-color-gray-6) 55%, transparent);
 }
 
-.sl-markdown-content th:first-child:not(:where(.not-content *)),
-.sl-markdown-content td:first-child:not(:where(.not-content *)) {
+.sl-markdown-content
+  :is(.folio-table-wrap, table:not(.folio-appendix-table):not(:where(.not-content *)))
+  :is(th, td):first-child {
   border-inline-start: none;
 }
 
 .sl-markdown-content
+  :is(.folio-table-wrap, table:not(.folio-appendix-table):not(:where(.not-content *)))
   tr:has(> [rowspan])
   + tr
-  > :is(th, td):first-child:not(:where(.not-content *)) {
+  > :is(th, td):first-child {
   border-inline-start: 1px solid var(--sl-color-gray-5);
 }
 
-.sl-markdown-content th:not(tr:last-child *):not(:where(.not-content *)),
-.sl-markdown-content td:not(tr:last-child *):not(:where(.not-content *)) {
+.sl-markdown-content
+  :is(.folio-table-wrap, table:not(.folio-appendix-table):not(:where(.not-content *)))
+  :is(th, td):not(tr:last-child *) {
   border-block-end: 1px solid var(--sl-color-gray-5);
 }
 
@@ -508,7 +612,7 @@ dialog.folio-zoom-dialog::backdrop {
 
   :root:not([data-folio-cv="off"])
     .sl-markdown-content
-    :is(table, blockquote, pre, .expressive-code):not(:where(.not-content *)) {
+    :is(.folio-table-wrap, table, blockquote, pre, .expressive-code):not(:where(.not-content *)) {
     content-visibility: auto;
     contain-intrinsic-size: auto 7.5rem;
   }

@@ -6,6 +6,7 @@
  *   data-mode                light | dark
  *   data-folio-layout        all | no-toc | no-nav | clean (omitted for all)
  *   data-folio-header        hide-title | hide-cover | hide-both (omitted for show-all)
+ *   data-folio-table         full | scroll (omitted for wrap)
  *   data-folio-width         wide | full (omitted for default or narrow viewports)
  *   data-folio-columns       "left right" | "left" | "right" | ""
  *   data-folio-ghost         "left right" | "left" | "right" | ""
@@ -59,6 +60,7 @@ export const presetTickLabel = (v: string): string => v.replace(/(pt|em)$/, "");
 export const THEME_KEY = "folio-theme";
 export const LAYOUT_KEY = "folio-reader-layout";
 export const HEADER_KEY = "folio-reader-header";
+export const TABLE_MODE_KEY = "folio-table-mode";
 export const WIDTH_KEY = "folio-reader-width";
 export const FONT_IDX_KEY = "folio-reader-font";
 export const GAP_IDX_KEY = "folio-reader-gap";
@@ -72,6 +74,7 @@ export type PrefKind =
   | "theme"
   | "layout"
   | "header"
+  | "table"
   | "width"
   | "font"
   | "gap"
@@ -88,12 +91,14 @@ export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
 export type ThemeChoice = "system" | ResolvedTheme;
 export type LayoutMode = "all" | "no-toc" | "no-nav" | "clean";
 export type HeaderMode = "show-all" | "hide-title" | "hide-cover" | "hide-both";
+export type TableMode = "wrap" | "full" | "scroll";
 export type WidthMode = "default" | "wide" | "full";
 export type AnswerMode = "expanded" | "collapsed" | "end" | "hidden";
 
 export const DEFAULT_THEME_CHOICE: ThemeChoice = "system";
 export const DEFAULT_LAYOUT: LayoutMode = "all";
 export const DEFAULT_HEADER: HeaderMode = "show-all";
+export const DEFAULT_TABLE_MODE: TableMode = "wrap";
 export const DEFAULT_WIDTH: WidthMode = "default";
 export const DEFAULT_ANSWERS: AnswerMode = "collapsed";
 export const DEFAULT_PRINT_PAIRS = 3;
@@ -113,6 +118,8 @@ const isLayout = (v: string | null): v is LayoutMode =>
   v === "all" || v === "no-toc" || v === "no-nav" || v === "clean";
 const isHeader = (v: string | null): v is HeaderMode =>
   v === "show-all" || v === "hide-title" || v === "hide-cover" || v === "hide-both";
+const isTableMode = (v: string | null): v is TableMode =>
+  v === "wrap" || v === "full" || v === "scroll";
 const isWidth = (v: string | null): v is WidthMode =>
   v === "default" || v === "wide" || v === "full";
 const isAnswer = (v: string | null): v is AnswerMode =>
@@ -174,6 +181,11 @@ export const readLayout = (): LayoutMode => {
 export const readHeader = (): HeaderMode => {
   const v = get(HEADER_KEY);
   return isHeader(v) ? v : DEFAULT_HEADER;
+};
+
+export const readTableMode = (): TableMode => {
+  const v = get(TABLE_MODE_KEY);
+  return isTableMode(v) ? v : DEFAULT_TABLE_MODE;
 };
 
 export const readWidth = (): WidthMode => {
@@ -319,6 +331,8 @@ export function applyAll(
 
   setAttr(doc, "data-folio-layout", layout === "all" ? "" : layout);
   setAttr(doc, "data-folio-header", header === "show-all" ? "" : header);
+  const tableMode = readTableMode();
+  setAttr(doc, "data-folio-table", tableMode === DEFAULT_TABLE_MODE ? "" : tableMode);
   setAttr(doc, "data-folio-width", usableWidth === "default" ? "" : usableWidth);
 
   const { columns, ghost } = computeColumns(layout, usableWidth, kind);
@@ -383,6 +397,7 @@ const KEY_BY_KIND: Record<Exclude<PrefKind, "font" | "gap" | "reset">, string> =
   theme: THEME_KEY,
   layout: LAYOUT_KEY,
   header: HEADER_KEY,
+  table: TABLE_MODE_KEY,
   width: WIDTH_KEY,
   fontCjk: FONT_CJK_KEY,
   fontLatin: FONT_LATIN_KEY,
@@ -415,6 +430,7 @@ export function resetAll(innerWidth = window.innerWidth): void {
   for (const key of [
     LAYOUT_KEY,
     HEADER_KEY,
+    TABLE_MODE_KEY,
     WIDTH_KEY,
     FONT_IDX_KEY,
     GAP_IDX_KEY,
