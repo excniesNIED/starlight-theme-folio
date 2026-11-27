@@ -119,6 +119,16 @@ const {
       --sl-color-text-badge: var(--sl-badge-caution-text);
     }
 
+    /* Ink emphasis badge (shared by Latest / Best match tags) */
+    .ink,
+    :global(.sl-badge.folio-badge-ink) {
+      --sl-color-bg-badge: var(--sl-color-bg-accent);
+      --sl-color-border-badge: transparent;
+      --sl-color-text-badge: var(--sl-color-text-invert);
+      border-radius: var(--folio-radius-full, 9999px);
+      font-family: inherit;
+    }
+
     /* Size variants */
     .small {
       font-size: var(--sl-text-xs);

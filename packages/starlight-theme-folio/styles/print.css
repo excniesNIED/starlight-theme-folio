@@ -17,6 +17,8 @@
   /* Neutral paper tokens */
   --sl-color-bg: #ffffff;
   --sl-color-fg: #1a1a1a;
+  --sl-color-bg-accent: #1a1a1a;
+  --sl-color-text-invert: #ffffff;
   --sl-color-white: #1a1a1a;
   --sl-color-gray-1: #1a1a1a;
   --sl-color-gray-2: #3f3f3f;

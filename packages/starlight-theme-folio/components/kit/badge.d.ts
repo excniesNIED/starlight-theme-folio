@@ -11,6 +11,7 @@ declare const badgeSchema: z.ZodObject<
         danger: "danger";
         caution: "caution";
         tip: "tip";
+        ink: "ink";
       }>
     >;
     class: z.ZodOptional<z.ZodString>;
@@ -28,6 +29,7 @@ declare const i18nBadgeSchema: z.ZodObject<
         danger: "danger";
         caution: "caution";
         tip: "tip";
+        ink: "ink";
       }>
     >;
     class: z.ZodOptional<z.ZodString>;
@@ -52,6 +54,7 @@ declare const BadgeComponentSchema: z.ZodObject<
         danger: "danger";
         caution: "caution";
         tip: "tip";
+        ink: "ink";
       }>
     >;
     class: z.ZodOptional<z.ZodString>;
@@ -75,6 +78,7 @@ declare const BadgeConfigSchema: () => z.ZodOptional<
                 danger: "danger";
                 caution: "caution";
                 tip: "tip";
+                ink: "ink";
               }>
             >;
             class: z.ZodOptional<z.ZodString>;
@@ -86,13 +90,13 @@ declare const BadgeConfigSchema: () => z.ZodOptional<
     z.ZodTransform<
       {
         text: string;
-        variant: "success" | "default" | "note" | "danger" | "caution" | "tip";
+        variant: "success" | "default" | "note" | "danger" | "caution" | "tip" | "ink";
         class?: string | undefined;
       },
       | string
       | {
           text: string;
-          variant: "success" | "default" | "note" | "danger" | "caution" | "tip";
+          variant: "success" | "default" | "note" | "danger" | "caution" | "tip" | "ink";
           class?: string | undefined;
         }
     >
@@ -101,7 +105,7 @@ declare const BadgeConfigSchema: () => z.ZodOptional<
 type I18nBadgeUserConfig =
   | string
   | {
-      variant?: "note" | "danger" | "success" | "caution" | "tip" | "default" | undefined;
+      variant?: "note" | "danger" | "success" | "caution" | "tip" | "ink" | "default" | undefined;
       class?: string | undefined;
       text: string | Record<string, string>;
     }
@@ -121,6 +125,7 @@ declare const I18nBadgeConfigSchema: () => z.ZodOptional<
               danger: "danger";
               caution: "caution";
               tip: "tip";
+              ink: "ink";
             }>
           >;
           class: z.ZodOptional<z.ZodString>;

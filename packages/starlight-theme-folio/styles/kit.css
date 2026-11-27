@@ -1920,6 +1920,30 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   inset: 0;
 }
 
+.sl-link-card .folio-linkcard-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.sl-link-card .folio-linkcard-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+  color: var(--sl-color-text-accent, #5064a5);
+}
+
+.sl-link-card .folio-linkcard-icon > svg,
+.sl-link-card .folio-linkcard-icon > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .sl-link-card .title {
   display: block;
   margin: 0 !important;
@@ -2424,6 +2448,21 @@ starlight-tabs .tab > [role="tab"][aria-selected="true"] {
   background: var(--sl-color-red-low, #fde8ee) !important;
   border-color: var(--sl-color-red, #d94168) !important;
   color: var(--sl-color-red-high, #7d1530) !important;
+}
+
+.sl-badge.ink,
+.print-doc-body .sl-badge.ink,
+.sl-badge.folio-badge-ink,
+.print-doc-body .sl-badge.folio-badge-ink {
+  padding: 0.06rem 0.45rem !important;
+  border-color: transparent !important;
+  border-radius: var(--folio-radius-full, 9999px) !important;
+  background: var(--sl-color-bg-accent, #1e1d1a) !important;
+  color: var(--sl-color-text-invert, #fbf9f4) !important;
+  font-family: var(--sl-font) !important;
+  font-size: var(--sl-text-xs, 0.75rem) !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
 }
 
 /* ==========================================================================

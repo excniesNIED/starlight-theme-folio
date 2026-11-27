@@ -1,7 +1,9 @@
 import { z } from "astro/zod";
 //#region src/schemas/badge.ts
 const badgeBaseSchema = z.object({
-  variant: z.enum(["note", "danger", "success", "caution", "tip", "default"]).default("default"),
+  variant: z
+    .enum(["note", "danger", "success", "caution", "tip", "ink", "default"])
+    .default("default"),
   class: z.string().optional(),
 });
 const badgeSchema = z.object({

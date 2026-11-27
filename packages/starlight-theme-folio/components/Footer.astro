@@ -73,6 +73,7 @@ const hasExtraSlot = Astro.slots.has("default");
 const hasFooterContent =
   Boolean(footerCfg.copyright) ||
   Boolean(footerCfg.brand) ||
+  Boolean(footerCfg.poweredBy) ||
   links.length > 0 ||
   socials.length > 0 ||
   Boolean(rssHref) ||
@@ -168,21 +169,58 @@ const hasFooterContent =
           </div>
         )}
 
-        {(footerCfg.copyright || footerCfg.brand) && (
+        {(footerCfg.copyright || footerCfg.brand || footerCfg.poweredBy) && (
           <p class="folio-footer-copy">
-            {footerCfg.copyright ? (
-              <span>{footerCfg.copyright}</span>
-            ) : (
-              <>
-                <span>&copy; {year}</span>
-                {brandHref ? (
-                  <a class="folio-footer-brand" href={brandHref}>
-                    {footerCfg.brand?.label}
+            {(footerCfg.copyright || footerCfg.brand) && (
+              <span class="folio-footer-copy-item">
+                {footerCfg.copyright ? (
+                  <span>{footerCfg.copyright}</span>
+                ) : (
+                  <>
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      role="img"
+                      aria-label="Copyright"
+                    >
+                      <use href={iconHref("copyright")} />
+                    </svg>
+                    <span>
+                      <span data-footer-year>{year}</span>{" "}
+                      {brandHref ? (
+                        <a class="folio-footer-brand" href={brandHref}>
+                          {footerCfg.brand?.label}
+                        </a>
+                      ) : (
+                        <span class="folio-footer-brand">{footerCfg.brand?.label}</span>
+                      )}
+                    </span>
+                  </>
+                )}
+              </span>
+            )}
+            {(footerCfg.copyright || footerCfg.brand) && footerCfg.poweredBy && (
+              <span class="folio-footer-sep" aria-hidden="true">
+                |
+              </span>
+            )}
+            {footerCfg.poweredBy && (
+              <span>
+                Powered by{" "}
+                {footerCfg.poweredBy.href ? (
+                  <a
+                    class="folio-footer-brand"
+                    href={footerCfg.poweredBy.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {footerCfg.poweredBy.label}
                   </a>
                 ) : (
-                  <span class="folio-footer-brand">{footerCfg.brand?.label}</span>
+                  <span class="folio-footer-brand">{footerCfg.poweredBy.label}</span>
                 )}
-              </>
+              </span>
             )}
           </p>
         )}
@@ -223,14 +261,23 @@ const hasFooterContent =
 }
 
 <script>
+  function syncFooterYear(): void {
+    const currentYear = String(new Date().getFullYear());
+    for (const el of document.querySelectorAll<HTMLElement>("[data-footer-year]")) {
+      el.textContent = currentYear;
+    }
+  }
+
   async function bootFolioFooterAnalytics(): Promise<void> {
     if (!document.querySelector("[data-folio-analytics]")) return;
     const { initFolioFooterAnalytics } = await import("../lib/umami-stats.js");
     initFolioFooterAnalytics();
   }
 
+  syncFooterYear();
   void bootFolioFooterAnalytics();
   document.addEventListener("astro:page-load", () => {
+    syncFooterYear();
     void bootFolioFooterAnalytics();
   });
 </script>
@@ -321,10 +368,24 @@ const hasFooterContent =
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.25rem 0.5rem;
+    gap: 0.15rem 0.5rem;
     margin: 0;
     text-align: center;
-    line-height: 1.35;
+    line-height: 1.25;
+  }
+
+  .folio-footer-copy span {
+    white-space: nowrap;
+  }
+
+  .folio-footer-copy-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .folio-footer-sep {
+    opacity: 0.55;
   }
 
   .folio-footer-brand {

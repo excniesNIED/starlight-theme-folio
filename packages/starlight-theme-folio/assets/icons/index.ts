@@ -30,6 +30,7 @@ import close from "./close.svg?url";
 import columns from "./columns.svg?url";
 import copyAlt from "./copy-alt.svg?url";
 import copy from "./copy.svg?url";
+import copyright from "./copyright.svg?url";
 import dots from "./dots.svg?url";
 import download from "./download.svg?url";
 import expand from "./expand.svg?url";
@@ -57,6 +58,7 @@ import swapHorizontal from "./swap-horizontal.svg?url";
 import swapVertical from "./swap-vertical.svg?url";
 import tag from "./tag.svg?url";
 import user from "./user.svg?url";
+import x from "./x.svg?url";
 
 export const folioIcons = {
   "ai-claude": aiClaude,
@@ -91,6 +93,7 @@ export const folioIcons = {
   columns,
   copy,
   "copy-alt": copyAlt,
+  copyright,
   dots,
   download,
   expand,
@@ -118,6 +121,7 @@ export const folioIcons = {
   "swap-vertical": swapVertical,
   tag,
   user,
+  x,
 } as const;
 
 export type FolioIconName = keyof typeof folioIcons;

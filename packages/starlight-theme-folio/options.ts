@@ -70,6 +70,12 @@ export interface FolioFooterOptions {
     label: string;
     href?: string;
   };
+  poweredBy?:
+    | boolean
+    | {
+        label: string;
+        href?: string;
+      };
   links?: FolioFooterLink[];
   socials?: FolioFooterLink[];
   relatedPosts?: boolean | FolioRelatedPostsOptions;
@@ -299,10 +305,11 @@ export interface ResolvedFolioOptions {
   categories: false | Required<FolioCategoriesOptions>;
   nav: FolioNavItem[];
   footer: Required<
-    Omit<FolioFooterOptions, "brand" | "copyright" | "relatedPosts" | "analytics">
+    Omit<FolioFooterOptions, "brand" | "copyright" | "poweredBy" | "relatedPosts" | "analytics">
   > & {
     copyright?: string;
     brand?: { label: string; href?: string };
+    poweredBy: false | { label: string; href?: string };
     relatedPosts: false | { limit: number };
     analytics: false | ResolvedFolioFooterAnalytics;
   };
@@ -555,6 +562,12 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
     footer: {
       copyright: user.footer?.copyright,
       brand: user.footer?.brand,
+      poweredBy:
+        user.footer?.poweredBy === true
+          ? { label: "Starlight Folio", href: "https://folio.hxcn.dev" }
+          : typeof user.footer?.poweredBy === "object" && user.footer.poweredBy !== null
+            ? user.footer.poweredBy
+            : false,
       links: user.footer?.links ?? [],
       socials: user.footer?.socials ?? [],
       relatedPosts:
