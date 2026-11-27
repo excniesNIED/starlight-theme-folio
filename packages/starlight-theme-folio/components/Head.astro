@@ -310,7 +310,7 @@ const bootstrapScript = `(() => {
     const dark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
     resolved = dark ? fallbackDark : fallbackLight;
   }
-  const themeColors = { gray: '#edf0f2', green: '#ebf2e9', cream: '#f3f1ec', dark: '#222019' };
+  const themeColors = { gray: '#edf0f2', green: '#ebf2e9', cream: '#f3f1ec', dark: '#1d1c18' };
   root.setAttribute('data-theme', resolved);
   root.setAttribute('data-mode', resolved === 'dark' ? 'dark' : 'light');
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -416,8 +416,8 @@ const bootstrapScript = `(() => {
 })();`;
 
 const extras: HeadEntry[] = [
-  { tag: "script", content: bootstrapScript },
   { tag: "meta", attrs: { name: "theme-color", content: "#edf0f2" } },
+  { tag: "script", content: bootstrapScript },
   ...(dedupTitle ? [{ tag: "title", content: dedupTitle }] : []),
   ...(seo.noindexUnlisted && data?.unlisted
     ? [{ tag: "meta", attrs: { name: "robots", content: "noindex, nofollow" } }]

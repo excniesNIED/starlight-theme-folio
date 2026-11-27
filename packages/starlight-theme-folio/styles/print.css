@@ -516,18 +516,18 @@ body:has(#print-root) {
   }
 
   :root[data-theme="dark"] {
-    --pp-bg: #222019;
-    --pp-panel: #2a2723;
-    --pp-fg: #eae9e6;
-    --pp-muted: #3e3b32;
-    --pp-border: #45423a;
-    --pp-border-strong: #b9b3a3;
+    --pp-bg: #161512;
+    --pp-panel: #26241f;
+    --pp-fg: #eeece6;
+    --pp-muted: #3a372f;
+    --pp-border: #3a372f;
+    --pp-border-strong: #bab5a8;
     --pp-th-bg: rgba(255, 255, 255, 0.06);
-    --pp-card: #3a372f;
-    --pp-accent: hsl(226, 38%, 66%);
-    --pp-accent-text: hsl(226, 45%, 76%);
-    --pp-muted-fg: #a5a092;
-    --accent-foreground: #1a1814;
+    --pp-card: #2e2b24;
+    --pp-accent: hsl(226, 54%, 69%);
+    --pp-accent-text: hsl(226, 62%, 81%);
+    --pp-muted-fg: #bab5a8;
+    --accent-foreground: #161512;
   }
 }
 

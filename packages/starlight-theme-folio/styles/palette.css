@@ -4,36 +4,37 @@
 
 :root,
 ::backdrop {
-  /* ===== Dark (default charcoal, hue 40°) ===== */
-  --sl-color-white: #f1f0ee;
-  --sl-color-gray-1: #eae9e6;
-  --sl-color-gray-2: #d3d1ca;
-  --sl-color-gray-3: #a5a092;
-  --sl-color-gray-4: #7b7565;
-  --sl-color-gray-5: #3e3b32;
-  --sl-color-gray-6: #2a2723;
-  --sl-color-black: #222019;
+  /* ===== Dark (default deep warm charcoal, hue 40–45°) ===== */
+  --sl-color-white: #f6f5f1;
+  --sl-color-gray-1: #eeece6;
+  --sl-color-gray-2: #dedbd2;
+  --sl-color-gray-3: #bab5a8;
+  --sl-color-gray-4: #908b7e;
+  --sl-color-gray-5: #3a372f;
+  --sl-color-gray-6: #26241f;
+  --sl-color-gray-7: #1d1c18;
+  --sl-color-black: #161512;
 
   --sl-hue-orange: 41;
-  --sl-color-orange-low: hsl(41, 40%, 16%);
-  --sl-color-orange: hsl(41, 50%, 55%);
-  --sl-color-orange-high: hsl(41, 65%, 80%);
+  --sl-color-orange-low: hsl(41, 44%, 19%);
+  --sl-color-orange: hsl(41, 68%, 60%);
+  --sl-color-orange-high: hsl(41, 75%, 82%);
   --sl-hue-green: 101;
-  --sl-color-green-low: hsl(101, 30%, 14%);
-  --sl-color-green: hsl(101, 32%, 52%);
-  --sl-color-green-high: hsl(101, 40%, 78%);
+  --sl-color-green-low: hsl(101, 34%, 18%);
+  --sl-color-green: hsl(101, 42%, 58%);
+  --sl-color-green-high: hsl(101, 50%, 80%);
   --sl-hue-blue: 200;
-  --sl-color-blue-low: hsl(200, 32%, 18%);
-  --sl-color-blue: hsl(200, 40%, 66%);
-  --sl-color-blue-high: hsl(200, 45%, 79%);
+  --sl-color-blue-low: hsl(200, 40%, 20%);
+  --sl-color-blue: hsl(200, 56%, 64%);
+  --sl-color-blue-high: hsl(200, 65%, 81%);
   --sl-hue-purple: 281;
-  --sl-color-purple-low: hsl(281, 32%, 15%);
-  --sl-color-purple: hsl(281, 28%, 60%);
-  --sl-color-purple-high: hsl(281, 35%, 80%);
+  --sl-color-purple-low: hsl(281, 36%, 21%);
+  --sl-color-purple: hsl(281, 45%, 70%);
+  --sl-color-purple-high: hsl(281, 52%, 83%);
   --sl-hue-red: 339;
-  --sl-color-red-low: hsl(339, 35%, 15%);
-  --sl-color-red: hsl(339, 50%, 66%);
-  --sl-color-red-high: hsl(339, 50%, 80%);
+  --sl-color-red-low: hsl(339, 42%, 20%);
+  --sl-color-red: hsl(339, 66%, 70%);
+  --sl-color-red-high: hsl(339, 68%, 82%);
 
   /* Accent scale (desaturated indigo hue 226°) */
   --sl-color-accent-200: #dfe4f2;
@@ -44,17 +45,18 @@
   --sl-color-accent-700: #42538a;
   --sl-color-accent-800: #374470;
   --sl-color-accent-900: #2e3c6b;
-  --sl-color-accent-low: hsl(226, 30%, 18%);
-  --sl-color-accent: hsl(226, 38%, 66%);
-  --sl-color-accent-high: hsl(226, 42%, 76%);
+  --sl-color-accent-low: hsl(226, 36%, 22%);
+  --sl-color-accent: hsl(226, 54%, 69%);
+  --sl-color-accent-high: hsl(226, 62%, 81%);
 
-  --sl-color-fg: #eae9e6;
-  --sl-color-text-invert: #26241e;
-  --sl-color-bg-accent: #e5e3dd;
-  --sl-color-hairline: #3e3b32;
-  --sl-color-hairline-light: #3e3b32;
-  --sl-color-hairline-shade: #222019;
-  --sl-color-backdrop-overlay: hsla(40, 15%, 10%, 0.66);
+  --sl-color-fg: #eeece6;
+  --sl-color-text-invert: #161512;
+  --sl-color-bg-nav: var(--sl-color-gray-7);
+  --sl-color-bg-accent: #eeece6;
+  --sl-color-hairline: #322f28;
+  --sl-color-hairline-light: #3a372f;
+  --sl-color-hairline-shade: #161512;
+  --sl-color-backdrop-overlay: hsla(40, 15%, 6%, 0.72);
 
   /* Folio semantic tokens */
   --folio-canvas: var(--sl-color-black);

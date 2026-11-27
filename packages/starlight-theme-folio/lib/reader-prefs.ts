@@ -104,7 +104,7 @@ export const THEME_COLORS: Record<ResolvedTheme, string> = {
   gray: "#edf0f2",
   green: "#ebf2e9",
   cream: "#f3f1ec",
-  dark: "#222019",
+  dark: "#1d1c18",
 };
 
 const isResolvedTheme = (v: string | null): v is ResolvedTheme => !!v && v in THEME_COLORS;
