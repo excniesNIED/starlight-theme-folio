@@ -226,7 +226,7 @@ const hasFooterContent =
         )}
 
         {showStatsBlock && (
-          <div class="folio-footer-stats">
+          <div class="folio-footer-stats" aria-live="polite">
             {showViews && (
               <span class="folio-footer-stat">
                 <span class="folio-footer-stat-label">
@@ -261,6 +261,9 @@ const hasFooterContent =
 }
 
 <script>
+  let footerYearBound = false;
+  let analyticsBooted = false;
+
   function syncFooterYear(): void {
     const currentYear = String(new Date().getFullYear());
     for (const el of document.querySelectorAll<HTMLElement>("[data-footer-year]")) {
@@ -269,17 +272,22 @@ const hasFooterContent =
   }
 
   async function bootFolioFooterAnalytics(): Promise<void> {
+    if (analyticsBooted) return;
     if (!document.querySelector("[data-folio-analytics]")) return;
+    analyticsBooted = true;
     const { initFolioFooterAnalytics } = await import("../lib/umami-stats.js");
     initFolioFooterAnalytics();
   }
 
   syncFooterYear();
   void bootFolioFooterAnalytics();
-  document.addEventListener("astro:page-load", () => {
-    syncFooterYear();
-    void bootFolioFooterAnalytics();
-  });
+  if (!footerYearBound) {
+    footerYearBound = true;
+    document.addEventListener("astro:page-load", () => {
+      syncFooterYear();
+      if (!analyticsBooted) void bootFolioFooterAnalytics();
+    });
+  }
 </script>
 
 <style>
@@ -404,8 +412,7 @@ const hasFooterContent =
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.65rem 1.25rem;
-    white-space: nowrap;
+    gap: 0.45rem 1.25rem;
     line-height: 1.35;
   }
 
@@ -413,6 +420,7 @@ const hasFooterContent =
     display: inline-flex;
     align-items: baseline;
     gap: 0.35rem;
+    white-space: nowrap;
   }
 
   .folio-footer-stat-label {

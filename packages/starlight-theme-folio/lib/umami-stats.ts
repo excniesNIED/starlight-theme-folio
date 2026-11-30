@@ -1,18 +1,19 @@
 /**
- * Deferred Umami tracking & footer counter runtime for Starlight Folio.
+ * Umami tracking & footer counter runtime for Starlight Folio.
  *
  * Lifecycle & performance guarantees:
- * - Zero first-paint network cost: BOTH tracking script injection and Umami
- *   share-API stats queries are deferred until after `window.load` + browser
- *   idle (`requestIdleCallback`, with `setTimeout` fallback).
- * - Honors `localStorage.getItem("umami.disabled") === "1"` for BOTH script
- *   injection and stats API requests.
- * - Single `AbortController` + idle-handle lifecycle torn down cleanly on
- *   `astro:before-swap` and `pagehide`.
- * - Configurable TTL cache (memory + `sessionStorage`, default 60s) eliminates
- *   redundant 3-request bursts across View Transitions.
- * - 6s fetch timeout and Umami v2 (`{ value }`) / v3 (number) response
- *   compatibility, falling back cleanly to the stable `"—"` placeholder.
+ * - Tracking scripts (`script.js`, `recorder.js`, etc.) are injected at most once
+ *   per session after `window.load` + browser idle (`requestIdleCallback` with
+ *   `setTimeout` fallback), preserving configured script order and honoring
+ *   `localStorage.getItem("umami.disabled") === "1"`.
+ * - Footer counters (total views + past-hour visitors) fetch **once immediately**
+ *   upon entering a page and NEVER poll or dynamically refresh afterward.
+ * - `umami.disabled === "1"` only suppresses tracking script injection; public
+ *   read-only footer counters still render cleanly.
+ * - Idempotent single-mount lifecycle prevents double-mount abort races across
+ *   initial load and Astro View Transitions (`astro:page-load` / `astro:before-swap`).
+ * - Umami v2 (`{ value }`) and v3 (bare number) response compatibility, falling
+ *   back cleanly to the stable `"—"` placeholder.
  */
 
 type UmamiShareResponse = {
@@ -36,14 +37,16 @@ const ROOT_SELECTOR = "[data-folio-analytics]";
 const PAGEVIEWS_SELECTOR = "[data-umami-pageviews]";
 const ONLINE_SELECTOR = "[data-umami-online]";
 const HOUR_MS = 60 * 60 * 1000;
-const FETCH_TIMEOUT_MS = 6_000;
-const IDLE_TIMEOUT_MS = 2_500;
+const FETCH_TIMEOUT_MS = 12_000;
+const IDLE_TIMEOUT_MS = 2_000;
 const FALLBACK_DELAY_MS = 1_200;
 const PLACEHOLDER = "—";
 const CACHE_PREFIX = "folio-umami:";
 
 const memoryCache = new Map<string, CachedStats>();
+const scheduledScriptKeys = new Set<string>();
 let lifecycleBound = false;
+let activeRoot: HTMLElement | null = null;
 let cleanupCurrent: (() => void) | undefined;
 
 export function isAnalyticsDisabled(): boolean {
@@ -170,6 +173,53 @@ function injectTrackingScripts(scripts: string[], websiteId: string): void {
   }
 }
 
+/**
+ * Schedule deferred tracking script injection once per browser session.
+ * Intentionally decoupled from View Transitions so rapid navigations never cancel
+ * tracker initialization.
+ */
+function scheduleTrackingScriptsOnce(scripts: string[], websiteId: string): void {
+  if (scripts.length === 0 || isAnalyticsDisabled()) return;
+
+  const pending = scripts.filter(src => {
+    const key = `${src}|${websiteId}`;
+    if (scheduledScriptKeys.has(key)) return false;
+    const alreadyPresent = Array.from(document.scripts).some(
+      el => el.dataset.folioAnalyticsSrc === src || el.src === src
+    );
+    if (alreadyPresent) {
+      scheduledScriptKeys.add(key);
+      return false;
+    }
+    scheduledScriptKeys.add(key);
+    return true;
+  });
+
+  if (pending.length === 0) return;
+
+  const w = window as Window & {
+    requestIdleCallback?: (cb: IdleRequestCallback, opts?: IdleRequestOptions) => number;
+  };
+
+  const runInject = () => {
+    injectTrackingScripts(pending, websiteId);
+  };
+
+  const enqueueIdle = () => {
+    if (typeof w.requestIdleCallback === "function") {
+      w.requestIdleCallback(runInject, { timeout: IDLE_TIMEOUT_MS });
+    } else {
+      window.setTimeout(runInject, FALLBACK_DELAY_MS);
+    }
+  };
+
+  if (document.readyState === "complete") {
+    enqueueIdle();
+  } else {
+    window.addEventListener("load", enqueueIdle, { once: true });
+  }
+}
+
 function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
 }
@@ -186,107 +236,57 @@ async function fetchJson<T>(
   return (await response.json()) as T;
 }
 
-function scheduleAfterLoadAndIdle(task: () => void): () => void {
-  let cancelled = false;
-  let idleHandle: number | undefined;
-  let timeoutHandle: number | undefined;
-
-  const w = window as Window & {
-    requestIdleCallback?: (cb: IdleRequestCallback, opts?: IdleRequestOptions) => number;
-    cancelIdleCallback?: (id: number) => void;
-  };
-
-  const runTask = () => {
-    if (cancelled) return;
-    task();
-  };
-
-  const enqueueIdle = () => {
-    if (cancelled) return;
-    if (typeof w.requestIdleCallback === "function") {
-      idleHandle = w.requestIdleCallback(runTask, { timeout: IDLE_TIMEOUT_MS });
-    } else {
-      timeoutHandle = window.setTimeout(runTask, FALLBACK_DELAY_MS);
-    }
-  };
-
-  if (document.readyState === "complete") {
-    enqueueIdle();
-  } else {
-    window.addEventListener("load", enqueueIdle, { once: true });
-  }
-
-  return () => {
-    cancelled = true;
-    window.removeEventListener("load", enqueueIdle);
-    if (idleHandle !== undefined && typeof w.cancelIdleCallback === "function") {
-      w.cancelIdleCallback(idleHandle);
-      idleHandle = undefined;
-    }
-    if (timeoutHandle !== undefined) {
-      window.clearTimeout(timeoutHandle);
-      timeoutHandle = undefined;
-    }
-  };
-}
-
 export function mountFolioFooterAnalytics(root: HTMLElement): () => void {
   const analyticsOrigin = (root.dataset.analyticsOrigin ?? "").replace(/\/+$/, "");
   const shareSlug = (root.dataset.shareSlug ?? "").trim();
   const configuredWebsiteId = (root.dataset.websiteId ?? "").trim();
   const scripts = parseScripts(root.dataset.analyticsScripts);
   const ttlRaw = Number(root.dataset.cacheTtl);
-  const cacheTtlMs = Number.isFinite(ttlRaw) ? Math.max(0, ttlRaw) : 60_000;
+  const cacheTtlMs = Number.isFinite(ttlRaw) ? Math.max(0, ttlRaw) : 0;
 
   const pageviewsEl = root.querySelector<HTMLElement>(PAGEVIEWS_SELECTOR);
   const onlineEl = root.querySelector<HTMLElement>(ONLINE_SELECTOR);
 
-  if (isAnalyticsDisabled()) {
-    root.dataset.analyticsState = "disabled";
-    return () => {};
+  // 1. Schedule deferred tracking scripts once (honors umami.disabled="1").
+  if (scripts.length > 0 && (configuredWebsiteId || !shareSlug)) {
+    scheduleTrackingScriptsOnce(scripts, configuredWebsiteId);
   }
 
-  const controller = new AbortController();
-  let fetchTimeoutId: number | undefined;
+  // 2. Fetch public read-only stats once immediately on page entry (no polling).
+  if (!pageviewsEl && !onlineEl) {
+    root.dataset.analyticsState = isAnalyticsDisabled() ? "disabled" : "scripts-only";
+    return () => {};
+  }
 
   const applyCounters = (viewsText: string, onlineText: string): void => {
     if (pageviewsEl) pageviewsEl.textContent = viewsText || PLACEHOLDER;
     if (onlineEl) onlineEl.textContent = onlineText || PLACEHOLDER;
   };
 
+  if (!analyticsOrigin || !shareSlug) {
+    applyCounters(PLACEHOLDER, PLACEHOLDER);
+    root.dataset.analyticsState = "unconfigured";
+    return () => {};
+  }
+
+  const cacheKey = `${analyticsOrigin}|${shareSlug}|${configuredWebsiteId}`;
+  const cached = readCache(cacheKey, cacheTtlMs);
+  if (cached) {
+    applyCounters(cached.pageviews, cached.online);
+    root.dataset.analyticsState = "cached";
+    return () => {};
+  }
+
+  const controller = new AbortController();
+  let timedOut = false;
+  let fetchTimeoutId: number | undefined;
+
   const run = async () => {
     if (controller.signal.aborted || !root.isConnected) return;
-    if (isAnalyticsDisabled()) {
-      root.dataset.analyticsState = "disabled";
-      return;
-    }
 
-    // 1. Inject configured tracking scripts (if websiteId is already known or scripts need none).
-    if (scripts.length > 0 && (configuredWebsiteId || !shareSlug)) {
-      injectTrackingScripts(scripts, configuredWebsiteId);
-    }
-
-    // 2. Fetch and populate footer stats when shareUrl is configured and counters exist.
-    if (!pageviewsEl && !onlineEl) {
-      root.dataset.analyticsState = "scripts-only";
-      return;
-    }
-
-    if (!analyticsOrigin || !shareSlug) {
-      applyCounters(PLACEHOLDER, PLACEHOLDER);
-      root.dataset.analyticsState = "unconfigured";
-      return;
-    }
-
-    const cacheKey = `${analyticsOrigin}|${shareSlug}|${configuredWebsiteId}`;
-    const cached = readCache(cacheKey, cacheTtlMs);
-    if (cached) {
-      applyCounters(cached.pageviews, cached.online);
-      root.dataset.analyticsState = "cached";
-      return;
-    }
-
+    root.dataset.analyticsState = "loading";
     fetchTimeoutId = window.setTimeout(() => {
+      timedOut = true;
       controller.abort();
     }, FETCH_TIMEOUT_MS);
 
@@ -302,7 +302,7 @@ export function mountFolioFooterAnalytics(root: HTMLElement): () => void {
         configuredWebsiteId || (typeof share.websiteId === "string" ? share.websiteId : "");
 
       if (scripts.length > 0 && !configuredWebsiteId && resolvedWebsiteId) {
-        injectTrackingScripts(scripts, resolvedWebsiteId);
+        scheduleTrackingScriptsOnce(scripts, resolvedWebsiteId);
       }
 
       if (!token || !shareId || !resolvedWebsiteId) {
@@ -359,14 +359,16 @@ export function mountFolioFooterAnalytics(root: HTMLElement): () => void {
       }
     } catch (error) {
       if (isAbortError(error) || controller.signal.aborted) {
-        if (root.isConnected && !root.dataset.analyticsState) {
+        if (timedOut && root.isConnected) {
           applyCounters(PLACEHOLDER, PLACEHOLDER);
           root.dataset.analyticsState = "timeout";
         }
         return;
       }
-      applyCounters(PLACEHOLDER, PLACEHOLDER);
-      root.dataset.analyticsState = "error";
+      if (root.isConnected) {
+        applyCounters(PLACEHOLDER, PLACEHOLDER);
+        root.dataset.analyticsState = "error";
+      }
     } finally {
       if (fetchTimeoutId !== undefined) {
         window.clearTimeout(fetchTimeoutId);
@@ -375,12 +377,9 @@ export function mountFolioFooterAnalytics(root: HTMLElement): () => void {
     }
   };
 
-  const cancelSchedule = scheduleAfterLoadAndIdle(() => {
-    void run();
-  });
+  void run();
 
   return () => {
-    cancelSchedule();
     if (fetchTimeoutId !== undefined) {
       window.clearTimeout(fetchTimeoutId);
       fetchTimeoutId = undefined;
@@ -393,14 +392,21 @@ export function initFolioFooterAnalytics(): void {
   const teardown = () => {
     cleanupCurrent?.();
     cleanupCurrent = undefined;
+    activeRoot = null;
   };
 
   const mount = () => {
-    teardown();
     const root = document.querySelector<HTMLElement>(ROOT_SELECTOR);
-    if (root) {
-      cleanupCurrent = mountFolioFooterAnalytics(root);
+    if (!root) {
+      teardown();
+      return;
     }
+    if (root === activeRoot && root.isConnected) {
+      return;
+    }
+    teardown();
+    activeRoot = root;
+    cleanupCurrent = mountFolioFooterAnalytics(root);
   };
 
   if (!lifecycleBound) {

@@ -53,9 +53,9 @@ export interface FolioFooterAnalyticsOptions {
   scripts?: string[];
   /** Display total pageviews in the footer (default `true`). */
   showViews?: boolean;
-  /** Display recent/online visitors in the footer (default `true`). */
+  /** Display past-hour visitors in the footer (default `true`). */
   showOnline?: boolean;
-  /** Client-side stats cache TTL in milliseconds (default `60000`; `0` disables caching). */
+  /** Client-side stats cache TTL in milliseconds (default `0`, fetching once per page entry with no polling). */
   cacheTtlMs?: number;
 }
 
@@ -415,7 +415,7 @@ function resolveFooterAnalytics(
   const websiteId = raw.websiteId?.trim() || undefined;
   const cacheTtlMs = Number.isFinite(raw.cacheTtlMs)
     ? Math.max(0, Math.min(3_600_000, Math.round(raw.cacheTtlMs as number)))
-    : 60_000;
+    : 0;
 
   return {
     shareUrl,

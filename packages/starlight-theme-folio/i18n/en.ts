@@ -110,7 +110,7 @@ export const en = {
   "folio.footer.rss": "RSS",
   "folio.footer.sitemap": "Sitemap",
   "folio.footer.views": "Views",
-  "folio.footer.online": "Online",
+  "folio.footer.online": "Past hour",
 
   // Search
   "folio.search.title": "Search",
