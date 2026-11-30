@@ -32,7 +32,7 @@ const route = Astro.locals.starlightRoute as {
   lang?: string;
   locale?: string;
   toc?: { items?: TocNode[] } | false;
-  entry?: { data?: { tocCompact?: unknown } };
+  entry?: { data?: { tocCompact?: unknown; watermark?: boolean } };
 };
 const hasSidebar = Boolean(route?.hasSidebar);
 
@@ -61,6 +61,11 @@ const answersEnabled = folioConfig.answers;
 const prefsEnabled = folioConfig.prefs;
 const encryptedEnabled = folioConfig.encrypted;
 const mermaidEnabled = folioConfig.markdown.mermaid;
+const mindmapEnabled = folioConfig.markdown.mindmap;
+const mindmapWorkbenchHref = folioConfig.mindmap
+  ? localizePath(folioConfig.mindmap.basePath || "/mindmap", localeCtx, folioConfig.site, baseUrl)
+  : "";
+const pageWatermarkDisabled = route?.entry?.data?.watermark === false;
 const zoomEnabled = folioConfig.markdown.imageZoom;
 const langPrefEnabled = folioConfig.langPref;
 const fontManifestJson = JSON.stringify(buildFontRuntimeManifest(folioConfig.fonts));
@@ -74,6 +79,9 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
   data-folio-answers={answersEnabled ? "1" : "0"}
   data-folio-encrypted={encryptedEnabled ? "1" : "0"}
   data-folio-mermaid={mermaidEnabled ? "1" : "0"}
+  data-folio-mindmap={mindmapEnabled ? "1" : "0"}
+  data-folio-mindmap-path={mindmapWorkbenchHref}
+  data-folio-page-watermark={pageWatermarkDisabled ? "0" : "1"}
   data-folio-zoom={zoomEnabled ? "1" : "0"}
   data-folio-lang-pref={langPrefEnabled ? "1" : "0"}
   data-folio-font-manifest={fontManifestJson}
@@ -964,6 +972,14 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       const { initEncrypted } = await import("../lib/kit/encrypted-runtime.js");
       initEncrypted();
     }
+
+    if (
+      el.dataset.folioMindmap === "1" &&
+      document.querySelector("[data-folio-mindmap], [data-bu-mindmap]")
+    ) {
+      const { initMindMaps } = await import("../lib/mindmap/mount.js");
+      void initMindMaps();
+    }
   }
 
   // Answers 3-state split toggle
@@ -1443,6 +1459,17 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
   const syncDrawer = () => syncDesktopDrawerPopover();
 
   function bootAll(): void {
+    const root = headerRoot();
+    if (root) {
+      if (root.dataset.folioPageWatermark === "0") {
+        document.documentElement.dataset.folioPageWatermark = "0";
+      } else {
+        delete document.documentElement.dataset.folioPageWatermark;
+      }
+      if (root.dataset.folioMindmapPath) {
+        document.documentElement.dataset.folioMindmapPath = root.dataset.folioMindmapPath;
+      }
+    }
     setupAnswersToggle();
     syncSidebar(true);
     setupHeaderToc();

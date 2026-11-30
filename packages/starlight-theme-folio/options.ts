@@ -137,6 +137,11 @@ export interface FolioTagsOptions {
   skipTopLevel?: string[];
 }
 
+export interface FolioMindmapOptions {
+  /** Base path for the standalone fullscreen MindMap workbench route (default `"/mindmap"`). */
+  basePath?: string;
+}
+
 export interface FolioMarkdownOptions {
   includes?: boolean;
   marker?: boolean;
@@ -144,6 +149,7 @@ export interface FolioMarkdownOptions {
   imageZoom?: boolean;
   figureMath?: boolean;
   mermaid?: boolean;
+  mindmap?: boolean;
   tableLayout?: boolean;
   richTable?: boolean;
 }
@@ -278,6 +284,7 @@ export interface FolioUserOptions {
   categories?: false | FolioCategoriesOptions;
   archives?: boolean | FolioArchivesOptions;
   tags?: boolean | FolioTagsOptions;
+  mindmap?: boolean | FolioMindmapOptions;
   nav?: FolioNavItem[];
   footer?: FolioFooterOptions;
   langPref?: boolean;
@@ -342,6 +349,7 @@ export interface ResolvedFolioOptions {
   categories: false | Required<FolioCategoriesOptions>;
   archives: false | Required<FolioArchivesOptions>;
   tags: false | Required<FolioTagsOptions>;
+  mindmap: false | Required<FolioMindmapOptions>;
   nav: FolioNavItem[];
   footer: Required<
     Omit<FolioFooterOptions, "brand" | "copyright" | "poweredBy" | "relatedPosts" | "analytics">
@@ -516,6 +524,14 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
       }
     : false;
 
+  const mindmap = user.mindmap
+    ? {
+        basePath: (
+          (typeof user.mindmap === "object" ? user.mindmap.basePath : undefined) ?? "/mindmap"
+        ).replace(/\/+$/, ""),
+      }
+    : false;
+
   const og = user.build?.og
     ? {
         outDir: user.build.og.outDir ?? "dist/og",
@@ -631,6 +647,7 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
     categories,
     archives,
     tags,
+    mindmap,
     nav: user.nav ?? [],
     footer: {
       copyright: user.footer?.copyright,
@@ -683,6 +700,7 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
       imageZoom: user.markdown?.imageZoom ?? true,
       figureMath: user.markdown?.figureMath ?? true,
       mermaid: user.markdown?.mermaid ?? true,
+      mindmap: user.markdown?.mindmap ?? true,
       tableLayout: user.markdown?.tableLayout ?? true,
       richTable: user.markdown?.richTable ?? true,
     },

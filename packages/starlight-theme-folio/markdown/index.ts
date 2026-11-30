@@ -5,6 +5,7 @@ import { remarkIncludes } from "./remark-includes.js";
 import { remarkMarker } from "./remark-marker.js";
 import { remarkAbbreviations } from "./remark-abbreviations.js";
 import { remarkMermaid } from "./remark-mermaid.js";
+import { remarkMindmap } from "./remark-mindmap.js";
 import { remarkCodeTabs } from "./remark-code-tabs.js";
 import { remarkTable } from "./remark-table.js";
 import { rehypeImageZoom } from "./rehype-image-zoom.js";
@@ -18,6 +19,7 @@ export {
   remarkMarker,
   remarkAbbreviations,
   remarkMermaid,
+  remarkMindmap,
   remarkCodeTabs,
   remarkTable,
   rehypeImageZoom,
@@ -37,7 +39,8 @@ export interface FolioMarkdownPluginSet {
  */
 export function createFolioMarkdownPlugins(
   options: Pick<ResolvedFolioOptions, "markdown" | "perf">,
-  rootDir?: string
+  rootDir?: string,
+  baseUrl?: string
 ): FolioMarkdownPluginSet {
   const remarkPlugins: unknown[] = [];
   const rehypePlugins: unknown[] = [];
@@ -45,6 +48,7 @@ export function createFolioMarkdownPlugins(
   if (options.markdown.includes) remarkPlugins.push([remarkIncludes, { rootDir }]);
   if (options.markdown.richTable) remarkPlugins.push(remarkTable);
   if (options.markdown.mermaid) remarkPlugins.push(remarkMermaid);
+  if (options.markdown.mindmap) remarkPlugins.push([remarkMindmap, { rootDir, baseUrl }]);
   remarkPlugins.push(remarkCodeTabs);
   if (options.markdown.marker) remarkPlugins.push(remarkMarker);
   if (options.markdown.abbreviations) remarkPlugins.push(remarkAbbreviations);

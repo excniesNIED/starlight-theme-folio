@@ -29,6 +29,11 @@ import { buildFontsCss } from "./lib/fonts.js";
 import { resolveLocaleFromDocId } from "./lib/locale.js";
 import { createFolioMarkdownPlugins } from "./markdown/index.js";
 import {
+  configureMindMapPaths,
+  getEmittedMindMapAssets,
+  writeEmittedMindMapAssets,
+} from "./markdown/remark-mindmap.js";
+import {
   resolveFolioOptions,
   type FolioUserOptions,
   type ResolvedFolioOptions,
@@ -211,6 +216,7 @@ export type {
   FolioLocaleMeta,
   FolioMarkdownOptions,
   FolioMcpOptions,
+  FolioMindmapOptions,
   FolioNavItem,
   FolioOgFontSpec,
   FolioOgOptions,
@@ -283,6 +289,48 @@ function createVirtualModulesPlugin(options: ResolvedFolioOptions) {
   };
 }
 
+function createMindMapDevAssetsPlugin(baseUrl?: string) {
+  const basePrefix = (baseUrl ?? "").trim().replace(/\/+$/, "");
+  const mountPrefix = `${basePrefix === "/" ? "" : basePrefix}/mindmap-data/`;
+
+  return {
+    name: "starlight-theme-folio-mindmap-assets",
+    configureServer(server: {
+      middlewares: {
+        use: (
+          fn: (
+            req: { url?: string },
+            res: {
+              statusCode: number;
+              setHeader: (k: string, v: string) => void;
+              end: (body: string) => void;
+            },
+            next: () => void
+          ) => void
+        ) => void;
+      };
+    }) {
+      server.middlewares.use((req, res, next) => {
+        const rawUrl = req.url?.split("?")[0] ?? "";
+        if (!rawUrl.startsWith(mountPrefix)) {
+          next();
+          return;
+        }
+        const fileName = decodeURIComponent(rawUrl.slice(mountPrefix.length));
+        const payload = getEmittedMindMapAssets().get(fileName);
+        if (!payload) {
+          next();
+          return;
+        }
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "no-cache");
+        res.end(payload);
+      });
+    },
+  };
+}
+
 function routeEntrypoint(relativePath: string): string {
   return fileURLToPath(new URL(relativePath, import.meta.url));
 }
@@ -309,7 +357,13 @@ function createFolioAstroIntegration(
     name: "starlight-theme-folio-integration",
     hooks: {
       "astro:config:setup": ({ config, command, injectRoute, updateConfig, logger }) => {
-        const vitePlugins: unknown[] = [createVirtualModulesPlugin(options)];
+        const rootDir = fileURLToPath(config.root);
+        configureMindMapPaths(rootDir, config.base);
+
+        const vitePlugins: unknown[] = [
+          createVirtualModulesPlugin(options),
+          createMindMapDevAssetsPlugin(config.base),
+        ];
 
         const prosePlugin = createStarlightProsePerfPatchPlugin(options.perf.prosePatch);
         if (prosePlugin) vitePlugins.push(prosePlugin);
@@ -326,8 +380,11 @@ function createFolioAstroIntegration(
         const processor = (config.markdown as { processor?: UnifiedProcessorLike } | undefined)
           ?.processor;
         if (processor?.name === "unified" && processor.options) {
-          const rootDir = fileURLToPath(config.root);
-          const { remarkPlugins, rehypePlugins } = createFolioMarkdownPlugins(options, rootDir);
+          const { remarkPlugins, rehypePlugins } = createFolioMarkdownPlugins(
+            options,
+            rootDir,
+            config.base
+          );
           processor.options.remarkPlugins ??= [];
           processor.options.rehypePlugins ??= [];
           processor.options.remarkPlugins.push(...remarkPlugins);
@@ -340,10 +397,11 @@ function createFolioAstroIntegration(
             options.markdown.imageZoom ||
             options.markdown.figureMath ||
             options.markdown.mermaid ||
+            options.markdown.mindmap ||
             options.markdown.tableLayout;
           if (wantsUnified) {
             logger.info(
-              'Folio Markdown plugins (includes, marker, abbreviations, KaTeX, Mermaid, image zoom) require `markdown: { processor: unified({}) }` from "@astrojs/markdown-remark" in astro.config.mjs.'
+              'Folio Markdown plugins (includes, marker, abbreviations, KaTeX, Mermaid, MindMap, image zoom) require `markdown: { processor: unified({}) }` from "@astrojs/markdown-remark" in astro.config.mjs.'
             );
           }
         }
@@ -440,6 +498,22 @@ function createFolioAstroIntegration(
           }
         }
 
+        // Standalone fullscreen MindMap workbench route (/mindmap + localized)
+        if (options.mindmap) {
+          const basePath = options.mindmap.basePath || "/mindmap";
+          assertNoRouteConflict(config.srcDir, basePath);
+          injectRoute({
+            pattern: basePath,
+            entrypoint: routeEntrypoint("./routes/mindmap.astro"),
+          });
+          for (const locale of nonRootLocales) {
+            injectRoute({
+              pattern: `/${locale}${basePath}`,
+              entrypoint: routeEntrypoint("./routes/mindmap.astro"),
+            });
+          }
+        }
+
         const rootDirPath = fileURLToPath(config.root);
         const srcDirPath = fileURLToPath(config.srcDir);
 
@@ -502,6 +576,8 @@ function createFolioAstroIntegration(
       "astro:build:done": async ({ dir, pages, logger }) => {
         const finalDist = fileURLToPath(dir) || distDir;
 
+        writeEmittedMindMapAssets(finalDist, logger);
+
         if (options.categories && options.categories.onUncategorized !== "off") {
           const catBase = (options.categories.basePath || "/categories").replace(/^\/+|\/+$/g, "");
           const archivesBase = options.archives
@@ -509,6 +585,9 @@ function createFolioAstroIntegration(
             : "";
           const tagsBase = options.tags
             ? (options.tags.basePath || "/tags").replace(/^\/+|\/+$/g, "")
+            : "";
+          const mindmapBase = options.mindmap
+            ? (options.mindmap.basePath || "/mindmap").replace(/^\/+|\/+$/g, "")
             : "";
           const skip = new Set(options.categories.skipTopLevel);
           const uncategorized: string[] = [];
@@ -530,6 +609,7 @@ function createFolioAstroIntegration(
               firstSeg === catBase ||
               (archivesBase && firstSeg === archivesBase) ||
               (tagsBase && firstSeg === tagsBase) ||
+              (mindmapBase && firstSeg === mindmapBase) ||
               skip.has(firstSeg)
             ) {
               continue;

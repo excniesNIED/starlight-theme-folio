@@ -10,6 +10,7 @@
     "packages/*"
   ],
   "scripts": {
+    "build:mindmap-runtime": "node scripts/build-mindmap-html-runtime.mjs",
     "check": "astro check",
     "i18n:write": "node scripts/i18n-check.mjs --write",
     "check:i18n": "node scripts/i18n-check.mjs --check",

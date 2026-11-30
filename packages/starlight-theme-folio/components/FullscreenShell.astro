@@ -21,7 +21,7 @@ import codeThemesCssUrl from "../styles/code-themes.css?url";
 import mapleRegularUrl from "../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL-Regular.ttf.woff2?url";
 import { FOLIO_CODE_THEME_IDS } from "../lib/code-themes.js";
 import { buildFontRuntimeManifest } from "../lib/fonts.js";
-import { resolveLocaleFromPath } from "../lib/locale.js";
+import { normalizeBaseUrl, resolveLocaleFromPath } from "../lib/locale.js";
 
 interface Props {
   title: string;
@@ -52,10 +52,12 @@ const {
   bodyClass,
 } = Astro.props;
 
-const pathLocale = resolveLocaleFromPath(Astro.url.pathname, folioConfig.site);
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+const pathLocale = resolveLocaleFromPath(Astro.url.pathname, folioConfig.site, baseUrl);
 const htmlLang = langProp ?? pathLocale.lang;
 const htmlDir = dirProp ?? pathLocale.dir;
 const mathCssUrl = folioConfig.perf.katexOutput === "mathml" ? mathmlCssUrl : katexCssUrl;
+const watermarkJson = folioConfig.watermark ? JSON.stringify(folioConfig.watermark) : "";
 
 const defaultCjk = folioConfig.fonts.default.cjk;
 const defaultLatin = folioConfig.fonts.default.latin;
@@ -163,7 +165,12 @@ const bootstrapScript = `(function () {
 ---
 
 <!doctype html>
-<html lang={htmlLang} dir={htmlDir}>
+<html
+  lang={htmlLang}
+  dir={htmlDir}
+  data-folio-base={baseUrl || "/"}
+  data-folio-watermark={watermarkJson || undefined}
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />

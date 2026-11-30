@@ -48,6 +48,28 @@ import list from "./list.svg?url";
 import mail from "./mail.svg?url";
 import menu from "./menu.svg?url";
 import microphone from "./microphone.svg?url";
+import mmAddChild from "./mm-add-child.svg?url";
+import mmAddSibling from "./mm-add-sibling.svg?url";
+import mmBoundary from "./mm-boundary.svg?url";
+import mmDelete from "./mm-delete.svg?url";
+import mmEdit from "./mm-edit.svg?url";
+import mmExternal from "./mm-external.svg?url";
+import mmFit from "./mm-fit.svg?url";
+import mmFloating from "./mm-floating.svg?url";
+import mmImage from "./mm-image.svg?url";
+import mmLink from "./mm-link.svg?url";
+import mmMultiselect from "./mm-multiselect.svg?url";
+import mmNote from "./mm-note.svg?url";
+import mmRedo from "./mm-redo.svg?url";
+import mmRelation from "./mm-relation.svg?url";
+import mmReset from "./mm-reset.svg?url";
+import mmSmile from "./mm-smile.svg?url";
+import mmStructure from "./mm-structure.svg?url";
+import mmSummary from "./mm-summary.svg?url";
+import mmUndo from "./mm-undo.svg?url";
+import mmUpload from "./mm-upload.svg?url";
+import mmZoomIn from "./mm-zoom-in.svg?url";
+import mmZoomOut from "./mm-zoom-out.svg?url";
 import monitor from "./monitor.svg?url";
 import palette from "./palette.svg?url";
 import paperclip from "./paperclip.svg?url";
@@ -118,6 +140,28 @@ export const folioIcons = {
   mail,
   menu,
   microphone,
+  "mm-add-child": mmAddChild,
+  "mm-add-sibling": mmAddSibling,
+  "mm-boundary": mmBoundary,
+  "mm-delete": mmDelete,
+  "mm-edit": mmEdit,
+  "mm-external": mmExternal,
+  "mm-fit": mmFit,
+  "mm-floating": mmFloating,
+  "mm-image": mmImage,
+  "mm-link": mmLink,
+  "mm-multiselect": mmMultiselect,
+  "mm-note": mmNote,
+  "mm-redo": mmRedo,
+  "mm-relation": mmRelation,
+  "mm-reset": mmReset,
+  "mm-smile": mmSmile,
+  "mm-structure": mmStructure,
+  "mm-summary": mmSummary,
+  "mm-undo": mmUndo,
+  "mm-upload": mmUpload,
+  "mm-zoom-in": mmZoomIn,
+  "mm-zoom-out": mmZoomOut,
   monitor,
   palette,
   paperclip,

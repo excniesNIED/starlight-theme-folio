@@ -33,4 +33,5 @@ export { default as PropsTable } from "./PropsTable.astro";
 export { default as YouTubeVideo } from "./YouTubeVideo.astro";
 export { default as EncryptedContent } from "./EncryptedContent.astro";
 export { default as McpExample } from "./McpExample.astro";
+export { default as MindMap } from "./MindMap.astro";
 export { default as SelectDropdown } from "./SelectDropdown.astro";

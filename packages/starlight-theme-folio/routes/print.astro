@@ -8,6 +8,7 @@ import "../styles/print.css";
 import "../styles/kit-base.css";
 import katexCssUrl from "katex/dist/katex.min.css?url";
 import mathmlCssUrl from "../styles/mathml.css?url";
+import mindmapCssUrl from "../styles/mindmap.css?url";
 import kitCssUrl from "../styles/kit.css?url";
 import mapleRegularUrl from "../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL-Regular.ttf.woff2?url";
 import { iconHref } from "../assets/icons/index.js";
@@ -16,7 +17,7 @@ import { hasAnswerBlocksInContent } from "../lib/answers-detect.js";
 import { FOLIO_CODE_THEME_IDS } from "../lib/code-themes.js";
 import { buildFontRuntimeManifest } from "../lib/fonts.js";
 import { isZhLang, normalizeBaseUrl, resolveLocaleFromDocId } from "../lib/locale.js";
-import { needsKatexStylesheet } from "../lib/needs-katex.js";
+import { needsKatexStylesheet, needsMindmapStylesheet } from "../lib/needs-katex.js";
 import {
   DEFAULT_FONT_IDX,
   DEFAULT_GAP_IDX,
@@ -54,6 +55,7 @@ const postRenderedHtml = (post as { rendered?: { html?: string } })?.rendered?.h
 const postRaw = [postRenderedHtml, (post as { body?: string })?.body ?? ""].join("\n");
 
 const printNeedsKatex = needsKatexStylesheet(postRaw, post.body, post.filePath);
+const printNeedsMindmap = needsMindmapStylesheet(postRaw);
 const printMathCssUrl = folioConfig.perf.katexOutput === "mathml" ? mathmlCssUrl : katexCssUrl;
 const printNeedsKit =
   Boolean(post.filePath?.endsWith(".mdx")) ||
@@ -205,6 +207,7 @@ const bootstrapScript = `(function () {
     <link rel="preload" as="font" type="font/woff2" href={mapleRegularUrl} crossorigin="" />
     {printNeedsKit && <link rel="stylesheet" href={kitCssUrl} />}
     {printNeedsKatex && <link rel="stylesheet" href={printMathCssUrl} />}
+    {printNeedsMindmap && <link rel="stylesheet" href={mindmapCssUrl} />}
   </head>
   <body>
     <div
@@ -635,6 +638,11 @@ const bootstrapScript = `(function () {
       initPrintShell();
       void initMermaidDiagrams();
       initVideoFacades();
+      if (document.querySelector("[data-folio-mindmap], [data-bu-mindmap]")) {
+        void import("../lib/mindmap/mount.js").then(({ initMindMaps }) =>
+          initMindMaps({ printMode: true })
+        );
+      }
     </script>
   </body>
 </html>

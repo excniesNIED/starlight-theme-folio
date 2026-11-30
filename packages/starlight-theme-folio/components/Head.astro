@@ -24,13 +24,19 @@ import folioConfig from "virtual:starlight-theme-folio/config";
 import "virtual:starlight-theme-folio/fonts.css";
 import katexCssUrl from "katex/dist/katex.min.css?url";
 import mathmlCssUrl from "../styles/mathml.css?url";
+import mindmapCssUrl from "../styles/mindmap.css?url";
 import mapleRegularUrl from "../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL-Regular.ttf.woff2?url";
 import { folioT } from "../i18n/index.js";
 import { isBodyRestricted } from "../lib/ai-prompts.js";
 import { resolveCategoryChainFromId, resolveCategoryName } from "../lib/categories.js";
 import { FOLIO_CODE_THEME_IDS } from "../lib/code-themes.js";
-import { getNonRootLocaleCodes, normalizeBaseUrl, resolveLocaleFromAstro } from "../lib/locale.js";
-import { needsKatexStylesheet } from "../lib/needs-katex.js";
+import {
+  getNonRootLocaleCodes,
+  localizePath,
+  normalizeBaseUrl,
+  resolveLocaleFromAstro,
+} from "../lib/locale.js";
+import { needsKatexStylesheet, needsMindmapStylesheet } from "../lib/needs-katex.js";
 
 type HeadEntry = {
   tag: string;
@@ -58,6 +64,7 @@ const route = Astro.locals.starlightRoute as {
       author?: string;
       copyable?: boolean;
       printable?: boolean;
+      watermark?: boolean;
       draft?: boolean;
       unlisted?: boolean;
       contentPassword?: string;
@@ -78,7 +85,14 @@ const data = entry?.data;
 const entryRaw = [entry?.rendered?.html ?? "", entry?.body ?? ""].join("\n");
 
 const needsKatex = needsKatexStylesheet(entryRaw, entry?.body, entry?.filePath);
+const needsMindmap = needsMindmapStylesheet(entryRaw);
 const mathCssHref = folioConfig.perf.katexOutput === "mathml" ? mathmlCssUrl : katexCssUrl;
+const watermarkJson = folioConfig.watermark ? JSON.stringify(folioConfig.watermark) : "";
+const pageWatermarkDisabled = data?.watermark === false;
+const mindmapWorkbenchEnabled = Boolean(folioConfig.mindmap);
+const mindmapWorkbenchHref = folioConfig.mindmap
+  ? localizePath(folioConfig.mindmap.basePath || "/mindmap", localeCtx, folioConfig.site, baseUrl)
+  : "";
 
 const localizedSiteTitle =
   (locale && folioConfig.site.titleByLocale[locale]) ||
@@ -357,6 +371,12 @@ const bootstrapScript = `(() => {
     root.setAttribute('data-folio-cv', 'off');
   }
 
+  root.setAttribute('data-folio-base', ${JSON.stringify(baseUrl || "/")});
+  setAttr('data-folio-watermark', ${JSON.stringify(watermarkJson)});
+  setAttr('data-folio-page-watermark', ${JSON.stringify(pageWatermarkDisabled ? "0" : "")});
+  root.setAttribute('data-folio-mindmap-workbench', ${JSON.stringify(mindmapWorkbenchEnabled ? "1" : "0")});
+  setAttr('data-folio-mindmap-path', ${JSON.stringify(mindmapWorkbenchHref)});
+
   let layout = get('folio-reader-layout');
   if (!['all', 'no-toc', 'no-nav', 'clean'].includes(layout)) layout = 'all';
   const header = get('folio-reader-header') || 'show-all';
@@ -442,6 +462,7 @@ const extras: HeadEntry[] = [
     },
   },
   ...(needsKatex ? [{ tag: "link", attrs: { rel: "stylesheet", href: mathCssHref } }] : []),
+  ...(needsMindmap ? [{ tag: "link", attrs: { rel: "stylesheet", href: mindmapCssUrl } }] : []),
   ...(seo.ogMeta && ogUrl
     ? [
         { tag: "meta", attrs: { property: "og:image", content: ogUrl } },
