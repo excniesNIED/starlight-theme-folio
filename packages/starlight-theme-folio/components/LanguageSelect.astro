@@ -68,7 +68,14 @@ const items = localeEntries.map(([code, meta]) => ({
         </svg>
       </button>
 
-      <ul class="folio-lang-menu" role="menu" hidden data-folio-lang-menu aria-label={label}>
+      <ul
+        class="folio-lang-menu"
+        role="menu"
+        hidden
+        data-folio-lang-menu
+        data-folio-popover=""
+        aria-label={label}
+      >
         {items.map(item => (
           <li role="none">
             <a
@@ -90,6 +97,12 @@ const items = localeEntries.map(([code, meta]) => ({
 }
 
 <script>
+  import {
+    animatePopoverBounds,
+    notifyPopoverOpen,
+    registerPopover,
+  } from "../lib/popover-manager.js";
+
   function closeAllLangMenus(except?: HTMLElement): void {
     for (const root of document.querySelectorAll<HTMLElement>("[data-folio-lang-select]")) {
       if (root === except) continue;
@@ -147,8 +160,16 @@ const items = localeEntries.map(([code, meta]) => ({
       const menu = root.querySelector<HTMLElement>("[data-folio-lang-menu]");
       if (!trigger || !menu || items.length === 0) continue;
 
+      const closeMenu = (restoreFocus = false) => {
+        if (menu.hidden) return;
+        menu.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+        if (restoreFocus) trigger.focus();
+      };
+
       const openMenu = (focusSelected: boolean) => {
         closeAllLangMenus(root);
+        notifyPopoverOpen(root);
         menu.hidden = false;
         positionLangMenu(root, menu);
         trigger.setAttribute("aria-expanded", "true");
@@ -158,12 +179,7 @@ const items = localeEntries.map(([code, meta]) => ({
         }
       };
 
-      const closeMenu = (restoreFocus: boolean) => {
-        if (menu.hidden) return;
-        menu.hidden = true;
-        trigger.setAttribute("aria-expanded", "false");
-        if (restoreFocus) trigger.focus();
-      };
+      registerPopover({ root, menu, close: closeMenu });
 
       trigger.addEventListener("click", () => {
         if (menu.hidden) openMenu(false);
@@ -228,6 +244,18 @@ const items = localeEntries.map(([code, meta]) => ({
     });
     document.addEventListener("astro:after-swap", initLanguageSelect);
     document.addEventListener("astro:page-load", initLanguageSelect);
+    window.addEventListener(
+      "resize",
+      () => {
+        for (const root of document.querySelectorAll<HTMLElement>("[data-folio-lang-select]")) {
+          const menu = root.querySelector<HTMLElement>("[data-folio-lang-menu]");
+          if (menu && !menu.hidden) {
+            animatePopoverBounds(menu, () => positionLangMenu(root, menu));
+          }
+        }
+      },
+      { passive: true }
+    );
   }
 
   initLanguageSelect();

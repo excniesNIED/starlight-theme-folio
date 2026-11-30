@@ -59,6 +59,16 @@ export {
   type NotFoundLocaleManifest,
 } from "./lib/not-found-locale.js";
 export {
+  animatePopoverBounds,
+  clearPopoverPlaced,
+  closeAllPopovers,
+  markPopoverPlaced,
+  markPopoverScrolling,
+  notifyPopoverOpen,
+  registerPopover,
+  type ManagedPopover,
+} from "./lib/popover-manager.js";
+export {
   closeAllFolioSelects,
   closeFolioSelect,
   getSelectValue,

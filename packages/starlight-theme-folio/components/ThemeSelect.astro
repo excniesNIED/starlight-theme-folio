@@ -65,7 +65,14 @@ const menuItems = [
     </svg>
   </button>
 
-  <ul class="folio-theme-menu" role="menu" hidden data-folio-theme-menu aria-label={label}>
+  <ul
+    class="folio-theme-menu"
+    role="menu"
+    hidden
+    data-folio-theme-menu
+    data-folio-popover=""
+    aria-label={label}
+  >
     {
       menuItems.map(item => (
         <li role="none">
@@ -106,6 +113,11 @@ const menuItems = [
 </div>
 
 <script>
+  import {
+    animatePopoverBounds,
+    notifyPopoverOpen,
+    registerPopover,
+  } from "../lib/popover-manager.js";
   import {
     PREFS_EVENT,
     applyAll,
@@ -158,6 +170,18 @@ const menuItems = [
     }
   }
 
+  function positionThemeMenu(root: HTMLElement, menu: HTMLElement): void {
+    const triggerRect = root.getBoundingClientRect();
+    const menuHeight = menu.getBoundingClientRect().height || 180;
+    const spaceBelow = window.innerHeight - triggerRect.bottom - 12;
+    const spaceAbove = triggerRect.top - 12;
+    if (spaceBelow < menuHeight && spaceAbove > spaceBelow) {
+      menu.setAttribute("data-flip", "up");
+    } else {
+      menu.removeAttribute("data-flip");
+    }
+  }
+
   function initThemeSelect(): void {
     for (const root of document.querySelectorAll<HTMLElement>("[data-folio-theme-select]")) {
       if (root.dataset.folioThemeInit === "1") continue;
@@ -170,9 +194,18 @@ const menuItems = [
       );
       if (!trigger || !menu || items.length === 0) continue;
 
+      const closeMenu = (restoreFocus = false) => {
+        if (menu.hidden) return;
+        menu.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+        if (restoreFocus) trigger.focus();
+      };
+
       const openMenu = (focusSelected: boolean) => {
         closeAllMenus(root);
+        notifyPopoverOpen(root);
         menu.hidden = false;
+        positionThemeMenu(root, menu);
         trigger.setAttribute("aria-expanded", "true");
         if (focusSelected) {
           const target = items.find(el => el.getAttribute("aria-checked") === "true") ?? items[0];
@@ -180,12 +213,7 @@ const menuItems = [
         }
       };
 
-      const closeMenu = (restoreFocus: boolean) => {
-        if (menu.hidden) return;
-        menu.hidden = true;
-        trigger.setAttribute("aria-expanded", "false");
-        if (restoreFocus) trigger.focus();
-      };
+      registerPopover({ root, menu, close: closeMenu });
 
       trigger.addEventListener("click", () => {
         if (menu.hidden) openMenu(true);
@@ -307,6 +335,12 @@ const menuItems = [
       "resize",
       () => {
         applyViewport(document, window.innerWidth);
+        for (const root of document.querySelectorAll<HTMLElement>("[data-folio-theme-select]")) {
+          const menu = root.querySelector<HTMLElement>("[data-folio-theme-menu]");
+          if (menu && !menu.hidden) {
+            animatePopoverBounds(menu, () => positionThemeMenu(root, menu));
+          }
+        }
       },
       { passive: true }
     );
@@ -375,6 +409,11 @@ const menuItems = [
     border-radius: var(--folio-radius-menu);
     background: var(--sl-color-bg);
     box-shadow: var(--sl-shadow-md);
+  }
+
+  .folio-theme-menu[data-flip="up"] {
+    inset-block-start: auto;
+    inset-block-end: calc(100% + 0.4rem);
   }
 
   .folio-theme-menu[hidden] {

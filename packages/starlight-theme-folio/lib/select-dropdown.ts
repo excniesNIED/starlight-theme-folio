@@ -1,3 +1,11 @@
+import {
+  animatePopoverBounds,
+  clearPopoverPlaced,
+  markPopoverPlaced,
+  markPopoverScrolling,
+  notifyPopoverOpen,
+  registerPopover,
+} from "./popover-manager.js";
 import { initSlidingIndicators } from "./sliding-indicator.js";
 
 /**
@@ -8,8 +16,10 @@ import { initSlidingIndicators } from "./sliding-indicator.js";
  *   `[data-folio-select-label]`, `[data-folio-select-menu][data-sliding-tabs]`, and
  *   `button[role="option"][data-value]` items.
  * - Selected state uses `aria-selected="true"` tracked by shared `.tab-glider` (no checkmarks).
- * - Menu uses `position: fixed` with automatic viewport clamping and upward flip so parent
- *   `overflow: hidden` never clips the popup and `<dialog>` top-layers work cleanly.
+ * - Menu uses `position: fixed` with automatic viewport clamping, upward flip, smooth
+ *   post-placement position/size transitions, and PopoverManager mutual-close coordination.
+ * - Pure icon-only triggers (`data-icon-only="true"`) keep `trigger.title` dynamically synced
+ *   with the active option label.
  */
 
 export interface FolioSelectOption {
@@ -41,12 +51,16 @@ function getVisibleOptions(menu: HTMLElement): HTMLButtonElement[] {
   );
 }
 
-function positionMenu(trigger: HTMLElement, menu: HTMLElement): void {
-  delete menu.dataset.flip;
-  menu.style.minWidth = `${Math.ceil(trigger.getBoundingClientRect().width)}px`;
+function positionMenu(trigger: HTMLElement, menu: HTMLElement, isScrolling = false): void {
+  if (isScrolling) markPopoverScrolling(menu);
+
+  const isIconOnly =
+    trigger.closest("[data-folio-select]")?.getAttribute("data-icon-only") === "true";
+  const tRect = trigger.getBoundingClientRect();
+  const minW = isIconOnly ? Math.max(132, Math.ceil(tRect.width)) : Math.ceil(tRect.width);
+  menu.style.minWidth = `${minW}px`;
   menu.style.maxBlockSize = "";
 
-  const tRect = trigger.getBoundingClientRect();
   const mRect = menu.getBoundingClientRect();
   const vw = document.documentElement.clientWidth || window.innerWidth;
   const vh = document.documentElement.clientHeight || window.innerHeight;
@@ -65,6 +79,7 @@ function positionMenu(trigger: HTMLElement, menu: HTMLElement): void {
     const renderedH = Math.min(naturalHeight, maxH);
     top = Math.max(margin, tRect.top - gap - renderedH);
   } else {
+    delete menu.dataset.flip;
     const maxH = Math.max(120, Math.min(248, spaceBelow));
     menu.style.maxBlockSize = `${maxH}px`;
     top = tRect.bottom + gap;
@@ -82,12 +97,8 @@ export function closeFolioSelect(root: Element | null, restoreFocus = false): vo
   if (!parts) return;
   const { trigger, menu } = parts;
   if (menu.hidden) return;
+  clearPopoverPlaced(menu);
   menu.hidden = true;
-  delete menu.dataset.flip;
-  menu.style.removeProperty("top");
-  menu.style.removeProperty("left");
-  menu.style.removeProperty("min-width");
-  menu.style.removeProperty("max-block-size");
   trigger.setAttribute("aria-expanded", "false");
   activeMenus.delete(parts.root);
   if (restoreFocus && !trigger.disabled) {
@@ -111,10 +122,14 @@ export function openFolioSelect(
   const { trigger, menu } = parts;
   if (trigger.disabled) return;
   closeAllFolioSelects(parts.root);
+  notifyPopoverOpen(parts.root);
+  clearPopoverPlaced(menu);
   menu.hidden = false;
   trigger.setAttribute("aria-expanded", "true");
   activeMenus.add(parts.root);
   positionMenu(trigger, menu);
+  markPopoverPlaced(menu);
+  initSlidingIndicators(menu);
 
   if (focusTarget === "none") return;
   const visible = getVisibleOptions(menu);
@@ -156,14 +171,18 @@ function attachGlobalListeners(): void {
     }
   });
 
-  window.addEventListener("resize", () => {
-    for (const root of Array.from(activeMenus)) {
-      const parts = getParts(root);
-      if (parts && !parts.menu.hidden) {
-        positionMenu(parts.trigger, parts.menu);
+  window.addEventListener(
+    "resize",
+    () => {
+      for (const root of Array.from(activeMenus)) {
+        const parts = getParts(root);
+        if (parts && !parts.menu.hidden) {
+          positionMenu(parts.trigger, parts.menu);
+        }
       }
-    }
-  });
+    },
+    { passive: true }
+  );
 
   window.addEventListener(
     "scroll",
@@ -174,7 +193,7 @@ function attachGlobalListeners(): void {
         const parts = getParts(root);
         if (!parts || parts.menu.hidden) continue;
         if (target instanceof Node && parts.menu.contains(target)) continue;
-        positionMenu(parts.trigger, parts.menu);
+        positionMenu(parts.trigger, parts.menu, true);
       }
     },
     true
@@ -186,7 +205,7 @@ function attachGlobalListeners(): void {
 }
 
 function syncTriggerLabel(parts: NonNullable<ReturnType<typeof getParts>>): void {
-  const { root, label, menu } = parts;
+  const { root, trigger, label, menu } = parts;
   const opts = getOptions(menu);
   const current = root.dataset.value ?? "";
   let matched = opts.find(opt => (opt.dataset.value ?? "") === current);
@@ -202,9 +221,17 @@ function syncTriggerLabel(parts: NonNullable<ReturnType<typeof getParts>>): void
   }
   const placeholder = root.dataset.placeholder ?? "";
   const textEl = matched?.querySelector<HTMLElement>(".folio-select__option-text");
-  label.textContent = textEl
+  const resolvedLabel = textEl
     ? (textEl.textContent ?? "")
     : matched?.textContent?.trim() || placeholder;
+  label.textContent = resolvedLabel;
+
+  if (root.dataset.iconOnly === "true") {
+    const prefix = root.dataset.titlePrefix || trigger.getAttribute("aria-label") || "";
+    const nextTitle =
+      prefix && resolvedLabel ? `${prefix}: ${resolvedLabel}` : resolvedLabel || prefix;
+    if (nextTitle) trigger.title = nextTitle;
+  }
 }
 
 export function getSelectValue(el: Element | null | undefined): string {
@@ -261,46 +288,54 @@ export function setSelectOptions(
   const parts = getParts(el ?? null);
   if (!parts) return;
 
-  const { root, menu } = parts;
-  const glider = menu.querySelector<HTMLElement>(":scope > .tab-glider");
-  const frag = document.createDocumentFragment();
+  const { root, menu, trigger } = parts;
+  const apply = () => {
+    const glider = menu.querySelector<HTMLElement>(":scope > .tab-glider");
+    const frag = document.createDocumentFragment();
 
-  for (const item of options) {
-    const li = document.createElement("li");
-    if (item.hidden) li.hidden = true;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "folio-select__option";
-    btn.setAttribute("role", "option");
-    btn.dataset.value = item.value;
-    btn.setAttribute("aria-selected", "false");
-    if (item.disabled) btn.disabled = true;
-    if (item.hidden) btn.hidden = true;
+    for (const item of options) {
+      const li = document.createElement("li");
+      if (item.hidden) li.hidden = true;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "folio-select__option";
+      btn.setAttribute("role", "option");
+      btn.dataset.value = item.value;
+      btn.setAttribute("aria-selected", "false");
+      if (item.disabled) btn.disabled = true;
+      if (item.hidden) btn.hidden = true;
 
-    const text = document.createElement("span");
-    text.className = "folio-select__option-text";
-    text.textContent = item.label;
-    btn.appendChild(text);
+      const text = document.createElement("span");
+      text.className = "folio-select__option-text";
+      text.textContent = item.label;
+      btn.appendChild(text);
 
-    li.appendChild(btn);
-    frag.appendChild(li);
-  }
+      li.appendChild(btn);
+      frag.appendChild(li);
+    }
 
-  menu.replaceChildren(...(glider ? [glider] : []), frag);
+    menu.replaceChildren(...(glider ? [glider] : []), frag);
 
-  if (selectedValue !== undefined) {
-    root.dataset.value = selectedValue;
-  } else if (root.dataset.value && !options.some(o => o.value === root.dataset.value)) {
-    const firstVisible = options.find(o => !o.hidden && !o.disabled) ?? options[0];
-    root.dataset.value = firstVisible ? firstVisible.value : "";
-  } else if (!root.dataset.value && options.length > 0) {
-    const firstVisible = options.find(o => !o.hidden && !o.disabled) ?? options[0];
-    root.dataset.value = firstVisible ? firstVisible.value : "";
-  }
+    if (selectedValue !== undefined) {
+      root.dataset.value = selectedValue;
+    } else if (root.dataset.value && !options.some(o => o.value === root.dataset.value)) {
+      const firstVisible = options.find(o => !o.hidden && !o.disabled) ?? options[0];
+      root.dataset.value = firstVisible ? firstVisible.value : "";
+    } else if (!root.dataset.value && options.length > 0) {
+      const firstVisible = options.find(o => !o.hidden && !o.disabled) ?? options[0];
+      root.dataset.value = firstVisible ? firstVisible.value : "";
+    }
 
-  syncTriggerLabel(parts);
+    syncTriggerLabel(parts);
+    if (!menu.hidden) {
+      positionMenu(trigger, menu);
+    }
+  };
+
   if (!menu.hidden) {
-    positionMenu(parts.trigger, menu);
+    animatePopoverBounds(menu, apply);
+  } else {
+    apply();
   }
 }
 
@@ -313,10 +348,22 @@ export function setSelectOptionHidden(
   if (!parts) return;
   const opt = getOptions(parts.menu).find(o => (o.dataset.value ?? "") === value);
   if (!opt) return;
-  opt.hidden = hidden;
-  const li = opt.closest("li");
-  if (li) li.hidden = hidden;
-  syncTriggerLabel(parts);
+
+  const apply = () => {
+    opt.hidden = hidden;
+    const li = opt.closest("li");
+    if (li) li.hidden = hidden;
+    syncTriggerLabel(parts);
+    if (!parts.menu.hidden) {
+      positionMenu(parts.trigger, parts.menu);
+    }
+  };
+
+  if (!parts.menu.hidden) {
+    animatePopoverBounds(parts.menu, apply);
+  } else {
+    apply();
+  }
 }
 
 export function initFolioSelects(scope: ParentNode = document): HTMLElement[] {
@@ -332,6 +379,12 @@ export function initFolioSelects(scope: ParentNode = document): HTMLElement[] {
       continue;
     }
     root.dataset.folioSelectReady = "1";
+
+    registerPopover({
+      root,
+      menu: parts.menu,
+      close: restoreFocus => closeFolioSelect(root, Boolean(restoreFocus)),
+    });
 
     if (root.dataset.disabled === "true") {
       parts.trigger.disabled = true;
@@ -403,6 +456,7 @@ export function initFolioSelects(scope: ParentNode = document): HTMLElement[] {
         visible[visible.length - 1]?.focus();
       } else if (e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
         closeFolioSelect(root, true);
       } else if (e.key === "Tab") {
         closeFolioSelect(root, false);

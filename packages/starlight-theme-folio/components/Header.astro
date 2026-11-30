@@ -281,7 +281,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
               <use href={iconHref("chevron-down")} />
             </svg>
           </button>
-          <div class="answers-menu" role="menu" hidden data-answers-menu>
+          <div class="answers-menu" role="menu" hidden data-answers-menu data-folio-popover="">
             <button
               type="button"
               role="menuitem"
@@ -771,6 +771,19 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
         border-radius: var(--folio-radius-menu);
         background: var(--sl-color-bg);
         box-shadow: var(--sl-shadow-lg);
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+        transform-origin: top center;
+        transition:
+          opacity 160ms var(--folio-ease-out),
+          transform 180ms var(--folio-ease-out);
+      }
+
+      @starting-style {
+        #starlight__mobile-toc[open] .dropdown {
+          opacity: 0;
+          transform: translate3d(0, -6px, 0) scale(0.98);
+        }
       }
     }
 
@@ -840,6 +853,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
   import { ensureActiveFontsLoaded } from "../lib/font-loader.js";
   import type { FontRuntimeManifest } from "../lib/fonts.js";
   import { DESKTOP_MEDIA, syncDesktopDrawerPopover } from "../lib/mobile-nav.js";
+  import { notifyPopoverOpen, registerPopover } from "../lib/popover-manager.js";
   import { initSlidingIndicators } from "../lib/sliding-indicator.js";
   import { initVideoFacades } from "../lib/kit/video.js";
   import {
@@ -1052,6 +1066,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
 
     const setOpen = (open: boolean) => {
       if (!menu) return;
+      if (open) notifyPopoverOpen(split);
       menu.hidden = !open;
       if (open) {
         menu.removeAttribute("data-flip");
@@ -1068,6 +1083,16 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
 
     if (!btn.dataset.init) {
       btn.dataset.init = "1";
+      if (menu) {
+        registerPopover({
+          root: split,
+          menu,
+          close: restoreFocus => {
+            setOpen(false);
+            if (restoreFocus) (isMobileAnswers() ? btn : caret)?.focus();
+          },
+        });
+      }
       btn.addEventListener("click", event => {
         if (isMobileAnswers()) {
           event.stopPropagation();

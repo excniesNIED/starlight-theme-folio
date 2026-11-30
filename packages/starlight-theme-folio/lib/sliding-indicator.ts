@@ -10,6 +10,8 @@ const ACTIVE_ATTR = "data-glider-active";
 const FALLBACK_ACTIVE = '[aria-checked="true"], [aria-selected="true"]';
 const WATCHED_ATTRS = ["aria-checked", "aria-selected", "data-active", "class", "hidden", "style"];
 const PREFS_CHANGED = "folio:prefs-changed";
+const CONTAINER_REVEAL = "folio:container-reveal";
+const CONTENT_UNLOCKED = "folio:content-unlocked";
 
 interface GliderEntry {
   container: HTMLElement;
@@ -95,6 +97,9 @@ function bindGlobalListeners(): void {
   globalListenersBound = true;
   window.addEventListener("resize", scheduleRecompute, { passive: true });
   document.addEventListener(PREFS_CHANGED, scheduleRecompute);
+  document.addEventListener(CONTAINER_REVEAL, scheduleRecompute);
+  document.addEventListener(CONTENT_UNLOCKED, scheduleRecompute);
+  document.addEventListener("toggle", scheduleRecompute, true);
 }
 
 export function initSlidingIndicators(scope: ParentNode = document): void {

@@ -2,9 +2,10 @@
 /**
  * ReaderPrefs — reading settings popover (mounted beside ThemeSelect when `prefs: true`).
  *
- * Groups: Page layout, Content width (viewport-gated), Header area,
- * Fonts (independent CJK + Latin custom Folio dropdowns), Font size, Paragraph spacing,
- * and optional Default answers + Print table settings when `answers: true`.
+ * Groups: Page layout, Content width (viewport-gated), Header area, Table display,
+ * Fonts (independent CJK + Latin fixed-positioned Folio `<SelectDropdown>` pickers),
+ * Font size, Paragraph spacing, and optional Default answers + Print table settings.
+ * Smooth open/close and FLIP height/position transitions are coordinated via `PopoverManager`.
  */
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref } from "../assets/icons/index.js";
@@ -18,18 +19,19 @@ import {
   GAP_PRESETS,
   presetTickLabel,
 } from "../lib/reader-prefs.js";
+import SelectDropdown from "./kit/SelectDropdown.astro";
 
 const lang = Astro.locals.starlightRoute?.lang;
 const title = folioT(Astro.locals, "folio.prefs.title");
 const showAnswers = folioConfig.answers;
-const cjkDefaultFont =
-  folioConfig.fonts.cjk.find(f => f.id === folioConfig.fonts.default.cjk) ??
-  folioConfig.fonts.cjk[0];
-const latinDefaultFont =
-  folioConfig.fonts.latin.find(f => f.id === folioConfig.fonts.default.latin) ??
-  folioConfig.fonts.latin[0];
-const cjkDefaultLabel = cjkDefaultFont ? resolveFontLabel(cjkDefaultFont, lang) : "";
-const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, lang) : "";
+const cjkOptions = folioConfig.fonts.cjk.map(font => ({
+  value: font.id,
+  label: resolveFontLabel(font, lang),
+}));
+const latinOptions = folioConfig.fonts.latin.map(font => ({
+  value: font.id,
+  label: resolveFontLabel(font, lang),
+}));
 ---
 
 <div
@@ -61,7 +63,14 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     </svg>
   </button>
 
-  <div class="folio-prefs-popover" role="dialog" hidden data-folio-prefs-menu aria-label={title}>
+  <div
+    class="folio-prefs-popover"
+    role="dialog"
+    hidden
+    data-folio-prefs-menu
+    data-folio-popover=""
+    aria-label={title}
+  >
     <div class="folio-prefs-head">
       <span class="folio-prefs-title">{title}</span>
       <button
@@ -292,115 +301,28 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
           <span class="folio-prefs-sublabel" id="folio-lbl-font-cjk">
             {folioT(Astro.locals, "folio.prefs.fonts.cjk")}
           </span>
-          <button
-            type="button"
-            class="folio-prefs-select-trigger"
-            data-folio-font-trigger
-            aria-haspopup="listbox"
-            aria-expanded="false"
-            aria-labelledby="folio-lbl-font-cjk folio-val-font-cjk"
-          >
-            <span class="folio-prefs-select-val" id="folio-val-font-cjk" data-folio-font-current>
-              {cjkDefaultLabel}
-            </span>
-            <svg
-              class="folio-prefs-select-caret"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <use href={iconHref("chevron-down")}></use>
-            </svg>
-          </button>
-          <ul
-            class="folio-prefs-select-menu"
-            role="listbox"
-            hidden
-            data-folio-font-menu
-            aria-labelledby="folio-lbl-font-cjk"
-          >
-            {
-              folioConfig.fonts.cjk.map(font => {
-                const fontLabel = resolveFontLabel(font, lang);
-                return (
-                  <li role="none">
-                    <button
-                      type="button"
-                      role="option"
-                      class="folio-prefs-select-option folio-menu-option folio-menu-option--compact"
-                      data-folio-font-option={font.id}
-                      data-folio-font-label={fontLabel}
-                      aria-selected={font.id === folioConfig.fonts.default.cjk ? "true" : "false"}
-                      tabindex="-1"
-                    >
-                      <span class="folio-prefs-select-option-label">{fontLabel}</span>
-                    </button>
-                  </li>
-                );
-              })
-            }
-          </ul>
+          <SelectDropdown
+            options={cjkOptions}
+            value={folioConfig.fonts.default.cjk}
+            ariaLabelledby="folio-lbl-font-cjk"
+            compact
+            fullWidth
+            attrs={{ "data-folio-font-select": "fontCjk" }}
+          />
         </div>
         <div class="folio-prefs-select-wrap" data-folio-font-dropdown="fontLatin">
           <span class="folio-prefs-sublabel" id="folio-lbl-font-latin">
             {folioT(Astro.locals, "folio.prefs.fonts.latin")}
           </span>
-          <button
-            type="button"
-            class="folio-prefs-select-trigger"
-            data-folio-font-trigger
-            aria-haspopup="listbox"
-            aria-expanded="false"
-            aria-labelledby="folio-lbl-font-latin folio-val-font-latin"
-          >
-            <span class="folio-prefs-select-val" id="folio-val-font-latin" data-folio-font-current>
-              {latinDefaultLabel}
-            </span>
-            <svg
-              class="folio-prefs-select-caret"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <use href={iconHref("chevron-down")}></use>
-            </svg>
-          </button>
-          <ul
-            class="folio-prefs-select-menu"
-            role="listbox"
-            hidden
-            data-folio-font-menu
-            aria-labelledby="folio-lbl-font-latin"
-          >
-            {
-              folioConfig.fonts.latin.map(font => {
-                const fontLabel = resolveFontLabel(font, lang);
-                return (
-                  <li role="none">
-                    <button
-                      type="button"
-                      role="option"
-                      class="folio-prefs-select-option folio-menu-option folio-menu-option--compact"
-                      data-folio-font-option={font.id}
-                      data-folio-font-label={fontLabel}
-                      aria-selected={font.id === folioConfig.fonts.default.latin ? "true" : "false"}
-                      tabindex="-1"
-                    >
-                      <span class="folio-prefs-select-option-label">{fontLabel}</span>
-                    </button>
-                  </li>
-                );
-              })
-            }
-          </ul>
+          <SelectDropdown
+            options={latinOptions}
+            value={folioConfig.fonts.default.latin}
+            ariaLabelledby="folio-lbl-font-latin"
+            align="end"
+            compact
+            fullWidth
+            attrs={{ "data-folio-font-select": "fontLatin" }}
+          />
         </div>
       </div>
     </div>
@@ -603,6 +525,11 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
 
 <script>
   import {
+    animatePopoverBounds,
+    notifyPopoverOpen,
+    registerPopover,
+  } from "../lib/popover-manager.js";
+  import {
     FONT_PRESETS,
     GAP_PRESETS,
     PREFS_EVENT,
@@ -621,102 +548,97 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     setPref,
     type PrefKind,
   } from "../lib/reader-prefs.js";
+  import {
+    closeFolioSelect,
+    getSelectValue,
+    initFolioSelects,
+    setSelectValue,
+  } from "../lib/select-dropdown.js";
   import { initSlidingIndicators } from "../lib/sliding-indicator.js";
 
-  function syncPrefsPanel(root: HTMLElement): void {
-    const defCjk = root.dataset.defaultCjk || "hei";
-    const defLatin = root.dataset.defaultLatin || "mono";
-    const values: Record<string, string> = {
-      layout: readLayout(),
-      width: readWidth(),
-      header: readHeader(),
-      table: readTableMode(),
-      answers: readAnswers(),
-    };
+  function syncPrefsPanel(root: HTMLElement, animate = false): void {
+    const menu = root.querySelector<HTMLElement>("[data-folio-prefs-menu]");
+    const apply = () => {
+      const defCjk = root.dataset.defaultCjk || "hei";
+      const defLatin = root.dataset.defaultLatin || "mono";
+      const values: Record<string, string> = {
+        layout: readLayout(),
+        width: readWidth(),
+        header: readHeader(),
+        table: readTableMode(),
+        answers: readAnswers(),
+      };
 
-    for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-pref]")) {
-      const kind = btn.dataset.pref;
-      const val = btn.dataset.value;
-      if (!kind || !val) continue;
-      const checked = values[kind] === val;
-      btn.setAttribute("aria-checked", checked ? "true" : "false");
-      btn.tabIndex = checked ? 0 : -1;
-    }
-
-    const syncFontDropdown = (kind: "fontCjk" | "fontLatin", currentValue: string) => {
-      const box = root.querySelector<HTMLElement>(`[data-folio-font-dropdown="${kind}"]`);
-      if (!box) return;
-      const currentLabelEl = box.querySelector<HTMLElement>("[data-folio-font-current]");
-      const options = Array.from(
-        box.querySelectorAll<HTMLButtonElement>("[data-folio-font-option]")
-      );
-      let matchedLabel = "";
-      for (const opt of options) {
-        const active = opt.dataset.folioFontOption === currentValue;
-        opt.setAttribute("aria-selected", active ? "true" : "false");
-        if (active) matchedLabel = opt.dataset.folioFontLabel ?? opt.textContent?.trim() ?? "";
+      for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-pref]")) {
+        const kind = btn.dataset.pref;
+        const val = btn.dataset.value;
+        if (!kind || !val) continue;
+        const checked = values[kind] === val;
+        btn.setAttribute("aria-checked", checked ? "true" : "false");
+        btn.tabIndex = checked ? 0 : -1;
       }
-      if (currentLabelEl && matchedLabel) currentLabelEl.textContent = matchedLabel;
+
+      const cjkSelect = root.querySelector<HTMLElement>('[data-folio-font-select="fontCjk"]');
+      const latinSelect = root.querySelector<HTMLElement>('[data-folio-font-select="fontLatin"]');
+      if (cjkSelect) setSelectValue(cjkSelect, readFontCjk(defCjk), false);
+      if (latinSelect) setSelectValue(latinSelect, readFontLatin(defLatin), false);
+
+      const fontIdx = readFontIdx();
+      const fontRange = root.querySelector<HTMLInputElement>("[data-pref-font-range]");
+      const fontVal = root.querySelector<HTMLElement>("[data-pref-font-val]");
+      if (fontRange) {
+        fontRange.value = String(fontIdx);
+        fontRange.setAttribute("aria-valuetext", FONT_PRESETS[fontIdx]);
+      }
+      if (fontVal) fontVal.textContent = FONT_PRESETS[fontIdx];
+
+      const gapIdx = readGapIdx();
+      const gapRange = root.querySelector<HTMLInputElement>("[data-pref-gap-range]");
+      const gapVal = root.querySelector<HTMLElement>("[data-pref-gap-val]");
+      if (gapRange) {
+        gapRange.value = String(gapIdx);
+        gapRange.setAttribute("aria-valuetext", GAP_PRESETS[gapIdx]);
+      }
+      if (gapVal) gapVal.textContent = GAP_PRESETS[gapIdx];
+
+      const endSec = root.querySelector<HTMLElement>("[data-print-end-section]");
+      const isEndMode = values.answers === "end";
+      if (endSec) endSec.hidden = !isEndMode;
+
+      const autoMcqChecked = readPrintAutoMcq();
+      const autoMcq = root.querySelector<HTMLInputElement>("[data-print-auto-mcq]");
+      if (autoMcq) autoMcq.checked = autoMcqChecked;
+
+      const pairsWrap = root.querySelector<HTMLElement>("[data-print-pairs-wrap]");
+      if (pairsWrap) pairsWrap.hidden = !isEndMode || !autoMcqChecked;
+
+      const pairs = readPrintPairs();
+      const pairsRange = root.querySelector<HTMLInputElement>("[data-print-pairs-range]");
+      const pairsVal = root.querySelector<HTMLElement>("[data-print-pairs-val]");
+      if (pairsRange) {
+        pairsRange.value = String(pairs);
+        pairsRange.setAttribute("aria-valuetext", String(pairs));
+      }
+      if (pairsVal) pairsVal.textContent = String(pairs);
     };
 
-    syncFontDropdown("fontCjk", readFontCjk(defCjk));
-    syncFontDropdown("fontLatin", readFontLatin(defLatin));
-
-    const fontIdx = readFontIdx();
-    const fontRange = root.querySelector<HTMLInputElement>("[data-pref-font-range]");
-    const fontVal = root.querySelector<HTMLElement>("[data-pref-font-val]");
-    if (fontRange) {
-      fontRange.value = String(fontIdx);
-      fontRange.setAttribute("aria-valuetext", FONT_PRESETS[fontIdx]);
+    if (animate && menu && !menu.hidden) {
+      animatePopoverBounds(menu, apply);
+    } else {
+      apply();
     }
-    if (fontVal) fontVal.textContent = FONT_PRESETS[fontIdx];
-
-    const gapIdx = readGapIdx();
-    const gapRange = root.querySelector<HTMLInputElement>("[data-pref-gap-range]");
-    const gapVal = root.querySelector<HTMLElement>("[data-pref-gap-val]");
-    if (gapRange) {
-      gapRange.value = String(gapIdx);
-      gapRange.setAttribute("aria-valuetext", GAP_PRESETS[gapIdx]);
-    }
-    if (gapVal) gapVal.textContent = GAP_PRESETS[gapIdx];
-
-    const endSec = root.querySelector<HTMLElement>("[data-print-end-section]");
-    const isEndMode = values.answers === "end";
-    if (endSec) endSec.hidden = !isEndMode;
-
-    const autoMcqChecked = readPrintAutoMcq();
-    const autoMcq = root.querySelector<HTMLInputElement>("[data-print-auto-mcq]");
-    if (autoMcq) autoMcq.checked = autoMcqChecked;
-
-    const pairsWrap = root.querySelector<HTMLElement>("[data-print-pairs-wrap]");
-    if (pairsWrap) pairsWrap.hidden = !isEndMode || !autoMcqChecked;
-
-    const pairs = readPrintPairs();
-    const pairsRange = root.querySelector<HTMLInputElement>("[data-print-pairs-range]");
-    const pairsVal = root.querySelector<HTMLElement>("[data-print-pairs-val]");
-    if (pairsRange) {
-      pairsRange.value = String(pairs);
-      pairsRange.setAttribute("aria-valuetext", String(pairs));
-    }
-    if (pairsVal) pairsVal.textContent = String(pairs);
   }
 
-  function closeFontDropdowns(scope: ParentNode, except?: HTMLElement): void {
-    for (const box of scope.querySelectorAll<HTMLElement>("[data-folio-font-dropdown]")) {
-      if (box === except) continue;
-      const trig = box.querySelector<HTMLButtonElement>("[data-folio-font-trigger]");
-      const list = box.querySelector<HTMLElement>("[data-folio-font-menu]");
-      if (list && !list.hidden) {
-        list.hidden = true;
-        trig?.setAttribute("aria-expanded", "false");
-      }
+  function closeNestedSelects(scope: ParentNode): void {
+    for (const sel of scope.querySelectorAll<HTMLElement>("[data-folio-select]")) {
+      closeFolioSelect(sel, false);
     }
   }
 
   function closeAllPrefs(except?: HTMLElement): void {
     for (const root of document.querySelectorAll<HTMLElement>("[data-folio-prefs]")) {
       if (root === except) continue;
-      closeFontDropdowns(root);
+      closeNestedSelects(root);
       const btn = root.querySelector<HTMLButtonElement>("[data-folio-prefs-toggle]");
       const menu = root.querySelector<HTMLElement>("[data-folio-prefs-menu]");
       if (menu && !menu.hidden) {
@@ -735,22 +657,34 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
       const menu = root.querySelector<HTMLElement>("[data-folio-prefs-menu]");
       if (!toggle || !menu) continue;
 
+      const closePrefs = (restoreFocus = false) => {
+        if (menu.hidden) return;
+        closeNestedSelects(root);
+        menu.hidden = true;
+        toggle.setAttribute("aria-expanded", "false");
+        if (restoreFocus) toggle.focus();
+      };
+
+      registerPopover({ root, menu, close: closePrefs });
+      initFolioSelects(root);
+
       toggle.addEventListener("click", () => {
         const opening = menu.hidden;
         closeAllPrefs(root);
-        menu.hidden = !opening;
-        toggle.setAttribute("aria-expanded", String(opening));
         if (opening) {
-          syncPrefsPanel(root);
+          notifyPopoverOpen(root);
+          syncPrefsPanel(root, false);
+          menu.hidden = false;
+          toggle.setAttribute("aria-expanded", "true");
           initSlidingIndicators(menu);
+        } else {
+          closePrefs(false);
         }
       });
 
       root.addEventListener("keydown", e => {
         if (e.key === "Escape" && !menu.hidden) {
-          menu.hidden = true;
-          toggle.setAttribute("aria-expanded", "false");
-          toggle.focus();
+          closePrefs(true);
         }
       });
 
@@ -763,7 +697,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
             const val = btn.dataset.value;
             if (!kind || !val) return;
             setPref(kind, val);
-            syncPrefsPanel(root);
+            syncPrefsPanel(root, true);
           });
           btn.addEventListener("keydown", e => {
             let nextIdx = -1;
@@ -783,112 +717,37 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
             const val = target.dataset.value;
             if (!kind || !val) return;
             setPref(kind, val);
-            syncPrefsPanel(root);
+            syncPrefsPanel(root, true);
             target.focus();
           });
         }
       }
 
-      for (const box of root.querySelectorAll<HTMLElement>("[data-folio-font-dropdown]")) {
-        const prefKind = box.dataset.folioFontDropdown as "fontCjk" | "fontLatin" | undefined;
-        const trig = box.querySelector<HTMLButtonElement>("[data-folio-font-trigger]");
-        const list = box.querySelector<HTMLElement>("[data-folio-font-menu]");
-        const options = Array.from(
-          box.querySelectorAll<HTMLButtonElement>("[data-folio-font-option]")
-        );
-        if (!prefKind || !trig || !list || options.length === 0) continue;
-
-        const openList = (focusSelected: boolean) => {
-          closeFontDropdowns(root, box);
-          list.hidden = false;
-          trig.setAttribute("aria-expanded", "true");
-          if (focusSelected) {
-            const active =
-              options.find(o => o.getAttribute("aria-selected") === "true") ?? options[0];
-            active?.focus();
-          }
-        };
-
-        const closeList = (restoreFocus: boolean) => {
-          if (list.hidden) return;
-          list.hidden = true;
-          trig.setAttribute("aria-expanded", "false");
-          if (restoreFocus) trig.focus();
-        };
-
-        trig.addEventListener("click", e => {
-          e.stopPropagation();
-          if (list.hidden) openList(false);
-          else closeList(false);
-        });
-
-        trig.addEventListener("keydown", e => {
-          if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            openList(true);
-          } else if (e.key === "Escape" && !list.hidden) {
-            e.preventDefault();
-            e.stopPropagation();
-            closeList(true);
+      for (const sel of root.querySelectorAll<HTMLElement>("[data-folio-font-select]")) {
+        const prefKind = sel.dataset.folioFontSelect as "fontCjk" | "fontLatin" | undefined;
+        if (!prefKind) continue;
+        sel.addEventListener("change", () => {
+          const val = getSelectValue(sel);
+          if (val) {
+            setPref(prefKind, val);
+            syncPrefsPanel(root, false);
           }
         });
-
-        list.addEventListener("keydown", e => {
-          const idx = options.indexOf(document.activeElement as HTMLButtonElement);
-          if (e.key === "Escape") {
-            e.preventDefault();
-            e.stopPropagation();
-            closeList(true);
-          } else if (e.key === "ArrowDown") {
-            e.preventDefault();
-            options[(idx + 1 + options.length) % options.length]?.focus();
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            options[(idx - 1 + options.length) % options.length]?.focus();
-          } else if (e.key === "Home") {
-            e.preventDefault();
-            options[0]?.focus();
-          } else if (e.key === "End") {
-            e.preventDefault();
-            options[options.length - 1]?.focus();
-          } else if (e.key === "Tab") {
-            closeList(false);
-          }
-        });
-
-        for (const opt of options) {
-          opt.addEventListener("click", e => {
-            e.stopPropagation();
-            const val = opt.dataset.folioFontOption;
-            if (val) {
-              setPref(prefKind, val);
-              syncPrefsPanel(root);
-            }
-            closeList(true);
-          });
-        }
       }
-
-      menu.addEventListener("click", e => {
-        const target = e.target;
-        if (target instanceof Element && !target.closest("[data-folio-font-dropdown]")) {
-          closeFontDropdowns(root);
-        }
-      });
 
       root
         .querySelector<HTMLInputElement>("[data-pref-font-range]")
         ?.addEventListener("input", e => {
           const target = e.currentTarget as HTMLInputElement;
           setPref("font", target.value);
-          syncPrefsPanel(root);
+          syncPrefsPanel(root, false);
         });
 
       for (const tick of root.querySelectorAll<HTMLButtonElement>("[data-font-tick]")) {
         tick.addEventListener("click", () => {
           if (tick.dataset.fontTick !== undefined) {
             setPref("font", tick.dataset.fontTick);
-            syncPrefsPanel(root);
+            syncPrefsPanel(root, false);
           }
         });
       }
@@ -898,14 +757,14 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
         ?.addEventListener("input", e => {
           const target = e.currentTarget as HTMLInputElement;
           setPref("gap", target.value);
-          syncPrefsPanel(root);
+          syncPrefsPanel(root, false);
         });
 
       for (const tick of root.querySelectorAll<HTMLButtonElement>("[data-gap-tick]")) {
         tick.addEventListener("click", () => {
           if (tick.dataset.gapTick !== undefined) {
             setPref("gap", tick.dataset.gapTick);
-            syncPrefsPanel(root);
+            syncPrefsPanel(root, false);
           }
         });
       }
@@ -915,7 +774,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
         ?.addEventListener("change", e => {
           const target = e.currentTarget as HTMLInputElement;
           setPref("printAutoMcq", target.checked ? "1" : "0");
-          syncPrefsPanel(root);
+          syncPrefsPanel(root, true);
         });
 
       root
@@ -923,24 +782,24 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
         ?.addEventListener("input", e => {
           const target = e.currentTarget as HTMLInputElement;
           setPref("printPairs", target.value);
-          syncPrefsPanel(root);
+          syncPrefsPanel(root, false);
         });
 
       for (const tick of root.querySelectorAll<HTMLButtonElement>("[data-print-pairs-tick]")) {
         tick.addEventListener("click", () => {
           if (tick.dataset.printPairsTick !== undefined) {
             setPref("printPairs", tick.dataset.printPairsTick);
-            syncPrefsPanel(root);
+            syncPrefsPanel(root, false);
           }
         });
       }
 
       root.querySelector<HTMLButtonElement>("[data-prefs-reset]")?.addEventListener("click", () => {
         resetAll();
-        syncPrefsPanel(root);
+        syncPrefsPanel(root, true);
       });
 
-      syncPrefsPanel(root);
+      syncPrefsPanel(root, false);
     }
   }
 
@@ -955,7 +814,7 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     });
     document.addEventListener(PREFS_EVENT, () => {
       for (const root of document.querySelectorAll<HTMLElement>("[data-folio-prefs]")) {
-        syncPrefsPanel(root);
+        syncPrefsPanel(root, true);
       }
     });
     document.addEventListener("astro:page-load", initReaderPrefs);
@@ -1146,96 +1005,12 @@ const latinDefaultLabel = latinDefaultFont ? resolveFontLabel(latinDefaultFont, 
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    min-inline-size: 0;
   }
 
   .folio-prefs-sublabel {
     font-size: 0.72rem;
     color: var(--sl-color-gray-3);
-  }
-
-  .folio-prefs-select-trigger {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.35rem;
-    inline-size: 100%;
-    margin: 0 !important;
-    padding: 0.38rem 0.55rem;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-menu-item);
-    background: var(--sl-color-bg);
-    color: var(--sl-color-fg);
-    font: inherit;
-    font-size: 0.8rem;
-    text-align: start;
-    cursor: pointer;
-    transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease;
-  }
-
-  .folio-prefs-select-trigger:hover,
-  .folio-prefs-select-trigger:focus-visible {
-    border-color: var(--sl-color-gray-3);
-    background: var(--sl-color-gray-6);
-    outline: none;
-  }
-
-  .folio-prefs-select-val {
-    flex: 1;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .folio-prefs-select-caret {
-    inline-size: 14px;
-    block-size: 14px;
-    flex-shrink: 0;
-    color: var(--sl-color-gray-3);
-    transition: transform 0.15s ease;
-  }
-
-  .folio-prefs-select-trigger[aria-expanded="true"] .folio-prefs-select-caret {
-    transform: rotate(180deg);
-  }
-
-  .folio-prefs-select-menu {
-    position: absolute;
-    inset-block-start: calc(100% + 0.3rem);
-    inset-inline: 0;
-    z-index: 20;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    max-block-size: 12rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    margin: 0 !important;
-    padding: 0.25rem;
-    list-style: none;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: var(--folio-radius-menu);
-    background: var(--sl-color-bg);
-    box-shadow: var(--sl-shadow-md);
-  }
-
-  .folio-prefs-select-menu[hidden] {
-    display: none;
-  }
-
-  .folio-prefs-select-menu li {
-    margin: 0 !important;
-    padding: 0;
-  }
-
-  .folio-prefs-select-option-label {
-    flex: 1;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .folio-prefs-slider {

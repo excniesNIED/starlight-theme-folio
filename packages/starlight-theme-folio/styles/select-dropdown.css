@@ -100,7 +100,7 @@
 }
 
 .folio-select__menu[hidden] {
-  display: none !important;
+  display: none;
 }
 
 .folio-select__menu > li {
@@ -201,6 +201,26 @@
 .folio-select--compact .folio-select__option {
   padding: 0.35rem 0.6rem;
   font-size: 0.8125rem;
+}
+
+/* Self-contained square icon-only mode (for compact toolbars & shells) */
+.folio-select--icon-only .folio-select__trigger {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--folio-select-icon-size, 2rem);
+  block-size: var(--folio-select-icon-size, 2rem);
+  min-block-size: 0;
+  padding: 0;
+  gap: 0;
+}
+
+.folio-select--icon-only .folio-select__icon {
+  flex-shrink: 0;
+}
+
+.folio-select--icon-only .folio-select__label,
+.folio-select--icon-only .folio-select__caret {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

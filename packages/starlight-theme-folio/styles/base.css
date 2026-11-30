@@ -230,3 +230,90 @@ html.theme-transition::view-transition-old(root) {
     outline: 2px solid Highlight;
   }
 }
+
+/* Site-wide smooth popover open/close, flip, and collapsible section transitions */
+[data-folio-popover] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transform-origin: var(--folio-pop-origin, top right);
+  transition:
+    opacity 160ms var(--folio-ease-out),
+    transform 180ms var(--folio-ease-out),
+    display 180ms allow-discrete,
+    overlay 180ms allow-discrete;
+}
+
+[data-folio-popover][data-align="start"] {
+  --folio-pop-origin: top left;
+}
+
+[data-folio-popover]:is([data-flip], [data-flip="up"]) {
+  --folio-pop-origin: bottom right;
+}
+
+[data-folio-popover][data-align="start"]:is([data-flip], [data-flip="up"]) {
+  --folio-pop-origin: bottom left;
+}
+
+[data-folio-popover][data-folio-placed="1"]:not([data-folio-scrolling="1"]) {
+  transition:
+    opacity 160ms var(--folio-ease-out),
+    transform 180ms var(--folio-ease-out),
+    top 200ms var(--folio-ease-out),
+    left 200ms var(--folio-ease-out),
+    max-block-size 220ms var(--folio-ease-out),
+    display 180ms allow-discrete,
+    overlay 180ms allow-discrete;
+}
+
+[data-folio-popover][hidden] {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, -6px, 0) scale(0.97);
+}
+
+[data-folio-popover]:is([data-flip], [data-flip="up"])[hidden] {
+  transform: translate3d(0, 6px, 0) scale(0.97);
+}
+
+@starting-style {
+  [data-folio-popover]:not([hidden]) {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.97);
+  }
+
+  [data-folio-popover]:is([data-flip], [data-flip="up"]):not([hidden]) {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.97);
+  }
+}
+
+/* Smooth grid-template-rows disclosure for dynamic sections inside popovers */
+.folio-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 200ms var(--folio-ease-out),
+    opacity 160ms var(--folio-ease-out);
+}
+
+.folio-collapse > .folio-collapse__inner {
+  overflow: hidden;
+  min-block-size: 0;
+}
+
+.folio-collapse[data-collapsed="true"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-folio-popover],
+  [data-folio-popover][data-folio-placed="1"],
+  .folio-collapse {
+    transition: none;
+  }
+}
