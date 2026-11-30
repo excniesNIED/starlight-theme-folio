@@ -20,6 +20,10 @@ export const en = {
   "folio.theme.green": "Green",
   "folio.theme.cream": "Cream",
   "folio.theme.dark": "Dark",
+  "folio.theme.codeTheme": "Code highlight",
+  "folio.code.copyFormat": "Copy format",
+  "folio.code.copyStyled": "Copy with styles",
+  "folio.code.copyPlain": "Copy plain text",
 
   // Reader settings panel
   "folio.prefs.title": "Reading settings",

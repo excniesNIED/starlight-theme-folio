@@ -938,6 +938,9 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       const { initCodeBlocks } = await import("../lib/kit/code-block.js");
       initCodeBlocks();
       initSlidingIndicators();
+    } else if (document.querySelector(".expressive-code, [data-folio-cell-code]")) {
+      const { initFolioCodeCopy } = await import("../lib/kit/code-copy.js");
+      initFolioCodeCopy();
     }
 
     if (document.querySelector("[data-folio-select]")) {

@@ -22,6 +22,10 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.theme.green": "绿色",
   "folio.theme.cream": "米色",
   "folio.theme.dark": "深色",
+  "folio.theme.codeTheme": "代码高亮",
+  "folio.code.copyFormat": "代码复制样式",
+  "folio.code.copyStyled": "复制带样式代码",
+  "folio.code.copyPlain": "复制纯文本代码",
 
   // Reader settings panel
   "folio.prefs.title": "阅读设置",

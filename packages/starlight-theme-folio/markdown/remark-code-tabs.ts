@@ -1,14 +1,12 @@
 /**
  * Remark plugin: groups consecutive fenced code blocks wrapped between
  * `<!-- folio-code-tabs -->` and `<!-- /folio-code-tabs -->` comments into
- * a unified Folio multi-file tabbed code block (`.folio-code.folio-code-tabbed`).
- *
- * Raw Markdown readers (e.g. GitHub) ignore the HTML comments and display
- * standard labeled fenced blocks, while Starlight renders an interactive
- * tabbed code block with sliding indicator and active-tab copy button.
+ * a unified Folio multi-file tabbed code block (`.folio-code.folio-code-tabbed`)
+ * with build-time Shiki semantic highlighting and Split Copy Button controls.
  */
 
 import { h, s, type Child, type Properties } from "hastscript";
+import { highlightCodeHastLines } from "../lib/code-highlight.js";
 
 type MdastNode = {
   type?: string;
@@ -48,26 +46,6 @@ function normalizeCode(raw: string): string {
   while (lines.length > 1 && lines[0].trim() === "") lines.shift();
   while (lines.length > 1 && lines[lines.length - 1].trim() === "") lines.pop();
   return lines.join("\n");
-}
-
-function buildLineNodes(code: string): Child[] {
-  const lines = code.split("\n");
-  const out: Child[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    out.push(
-      h(
-        "span",
-        {
-          className:
-            line.length === 0 ? ["folio-code-line", "folio-code-line--empty"] : ["folio-code-line"],
-        },
-        line.length === 0 ? "\u200b" : line
-      )
-    );
-    if (i < lines.length - 1) out.push("\n");
-  }
-  return out;
 }
 
 function copySvg() {
@@ -111,16 +89,37 @@ function checkSvg() {
   );
 }
 
-function buildTabbedNode(codeNodes: MdastNode[], compact: boolean): MdastNode {
-  const tabs = codeNodes.map((node, i) => {
-    const rawLang = (node.lang ?? "").trim().toLowerCase();
-    const isRoot = rawLang.endsWith("-root");
-    const baseLang = isRoot ? rawLang.slice(0, -5) : rawLang;
-    const isShell = SHELL_LANGS.has(baseLang);
-    const code = normalizeCode(node.value ?? "");
-    const label = extractTabLabel(node.meta, node.lang, i);
-    return { label, baseLang, isShell, isRoot, code };
-  });
+function chevronSvg() {
+  return s(
+    "svg",
+    {
+      viewBox: "0 0 24 24",
+      width: 12,
+      height: 12,
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 2.2,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+    },
+    [s("polyline", { points: "6 9 12 15 18 9" })]
+  );
+}
+
+async function buildTabbedNode(codeNodes: MdastNode[], compact: boolean): Promise<MdastNode> {
+  const tabs = await Promise.all(
+    codeNodes.map(async (node, i) => {
+      const rawLang = (node.lang ?? "").trim().toLowerCase();
+      const isRoot = rawLang.endsWith("-root");
+      const baseLang = isRoot ? rawLang.slice(0, -5) : rawLang;
+      const isShell = SHELL_LANGS.has(baseLang);
+      const code = normalizeCode(node.value ?? "");
+      const label = extractTabLabel(node.meta, node.lang, i);
+      const hastLines = await highlightCodeHastLines(code, baseLang);
+      return { label, baseLang, isShell, isRoot, code, hastLines };
+    })
+  );
 
   const tabButtons = tabs.map((tab, i) =>
     h(
@@ -138,6 +137,40 @@ function buildTabbedNode(codeNodes: MdastNode[], compact: boolean): MdastNode {
     )
   );
 
+  const copyBtn = h(
+    "button",
+    {
+      className: ["folio-code-toolbtn"],
+      type: "button",
+      "data-folio-copy": "",
+      title: "Copy code",
+      "aria-label": "Copy code",
+    },
+    [
+      h("span", { className: ["folio-code-icon-copy"], "aria-hidden": "true" }, [copySvg()]),
+      h("span", { className: ["folio-code-icon-check"], "aria-hidden": "true" }, [checkSvg()]),
+    ]
+  );
+
+  const copyControl = compact
+    ? copyBtn
+    : h("div", { className: ["folio-code-copy-split"] }, [
+        copyBtn,
+        h(
+          "button",
+          {
+            className: ["folio-code-copy-caret"],
+            type: "button",
+            "data-folio-copy-caret": "",
+            "aria-haspopup": "menu",
+            "aria-expanded": "false",
+            title: "Code copy format",
+            "aria-label": "Code copy format",
+          },
+          [chevronSvg()]
+        ),
+      ]);
+
   const header = h("figcaption", { className: ["folio-code-header"] }, [
     h(
       "div",
@@ -149,20 +182,7 @@ function buildTabbedNode(codeNodes: MdastNode[], compact: boolean): MdastNode {
       },
       tabButtons
     ),
-    h(
-      "button",
-      {
-        className: ["folio-code-toolbtn"],
-        type: "button",
-        "data-folio-copy": "",
-        title: "Copy code",
-        "aria-label": "Copy code",
-      },
-      [
-        h("span", { className: ["folio-code-icon-copy"], "aria-hidden": "true" }, [copySvg()]),
-        h("span", { className: ["folio-code-icon-check"], "aria-hidden": "true" }, [checkSvg()]),
-      ]
-    ),
+    copyControl,
   ]);
 
   const panels = tabs.map((tab, i) => {
@@ -179,7 +199,9 @@ function buildTabbedNode(codeNodes: MdastNode[], compact: boolean): MdastNode {
     const codeClasses = tab.baseLang
       ? ["folio-code-code", `language-${tab.baseLang}`]
       : ["folio-code-code"];
-    return h("pre", preProps, [h("code", { className: codeClasses }, ...buildLineNodes(tab.code))]);
+    return h("pre", preProps, [
+      h("code", { className: codeClasses }, ...(tab.hastLines as unknown as Child[])),
+    ]);
   });
 
   const figClasses = ["folio-code", "not-content", "folio-code-tabbed"];
@@ -198,7 +220,7 @@ function buildTabbedNode(codeNodes: MdastNode[], compact: boolean): MdastNode {
   };
 }
 
-function transformChildren(parent: MdastNode): void {
+async function transformChildren(parent: MdastNode): Promise<void> {
   if (!Array.isArray(parent.children)) return;
 
   const out: MdastNode[] = [];
@@ -233,13 +255,13 @@ function transformChildren(parent: MdastNode): void {
       }
 
       if (closeIdx !== -1 && allCode && codeNodes.length >= 2) {
-        out.push(buildTabbedNode(codeNodes, compact));
+        out.push(await buildTabbedNode(codeNodes, compact));
         i = closeIdx;
         continue;
       }
     }
 
-    transformChildren(child);
+    await transformChildren(child);
     out.push(child);
   }
 
@@ -247,8 +269,8 @@ function transformChildren(parent: MdastNode): void {
 }
 
 export function remarkCodeTabs() {
-  return function transform(tree: MdastNode) {
-    transformChildren(tree);
+  return async function transform(tree: MdastNode) {
+    await transformChildren(tree);
   };
 }
 

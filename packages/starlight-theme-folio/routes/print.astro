@@ -3,6 +3,7 @@ import { type CollectionEntry, getCollection, render } from "astro:content";
 import folioConfig from "virtual:starlight-theme-folio/config";
 import "../styles/fonts.css";
 import "virtual:starlight-theme-folio/fonts.css";
+import "../styles/code-themes.css";
 import "../styles/print.css";
 import "../styles/kit-base.css";
 import katexCssUrl from "katex/dist/katex.min.css?url";
@@ -12,6 +13,7 @@ import mapleRegularUrl from "../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL
 import { iconHref } from "../assets/icons/index.js";
 import { getFolioLabels } from "../i18n/index.js";
 import { hasAnswerBlocksInContent } from "../lib/answers-detect.js";
+import { FOLIO_CODE_THEME_IDS } from "../lib/code-themes.js";
 import { buildFontRuntimeManifest } from "../lib/fonts.js";
 import { isZhLang, normalizeBaseUrl, resolveLocaleFromDocId } from "../lib/locale.js";
 import { needsKatexStylesheet } from "../lib/needs-katex.js";
@@ -142,17 +144,24 @@ const bootstrapScript = `(function () {
     }
   }
   function sync() {
-    var t = null, cjk = null, latin = null;
+    var t = null, cjk = null, latin = null, codeTheme = null;
     try {
       t = localStorage.getItem("folio-theme");
       cjk = localStorage.getItem("folio-font-cjk");
       latin = localStorage.getItem("folio-font-latin");
+      codeTheme = localStorage.getItem("folio-code-theme");
     } catch (e) {}
     var resolved = resolveTheme(t);
     var activeCjk = cjk && validCjk.indexOf(cjk) !== -1 ? cjk : defaultCjk;
     var activeLatin = latin && validLatin.indexOf(latin) !== -1 ? latin : defaultLatin;
+    var validCodeThemes = ${JSON.stringify(FOLIO_CODE_THEME_IDS)};
     d.setAttribute("data-theme", resolved);
     d.setAttribute("data-mode", resolved === "dark" ? "dark" : "light");
+    if (codeTheme && codeTheme !== "folio" && validCodeThemes.indexOf(codeTheme) !== -1) {
+      d.setAttribute("data-folio-code-theme", codeTheme);
+    } else {
+      d.removeAttribute("data-folio-code-theme");
+    }
     d.setAttribute("data-folio-valid-cjk", validCjk.join(","));
     d.setAttribute("data-folio-valid-latin", validLatin.join(","));
     d.setAttribute("data-folio-font-cjk", activeCjk);
@@ -165,6 +174,7 @@ const bootstrapScript = `(function () {
     if (
       e.key === null ||
       e.key === "folio-theme" ||
+      e.key === "folio-code-theme" ||
       e.key === "folio-font-cjk" ||
       e.key === "folio-font-latin"
     ) {

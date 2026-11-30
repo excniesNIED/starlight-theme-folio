@@ -1,22 +1,17 @@
 ---
 /**
- * CodeBlock — framed code block & multi-tab snippet component.
+ * CodeBlock — Shiki-highlighted framed code block & multi-tab snippet component.
  *
- * Structural whitespace guarantee:
- *   `<pre><code>...</code></pre>` markup is assembled as a single HTML string
- *   via `renderPreHtml()` and emitted through `<Fragment set:html={...} />`,
- *   so Astro / Prettier formatting can NEVER inject leading/trailing newlines
- *   or indentation inside `<pre>`.
- *
- * Copy fidelity:
- *   Normalized raw source (exact line breaks preserved, no template whitespace)
- *   is stored in `data-folio-copy-text` on each `<pre>` panel so copying
- *   single-line and multi-line blocks always matches the displayed code verbatim.
- *
- * Supports `compact` variant for Hero / inline install areas with identical
- * tab-switching and copy logic.
+ * - Build-time Shiki v4 semantic highlighting (`--fc-*` CSS variables), synced
+ *   instantaneously with the active code theme from `ThemeSelect` / `ReaderPrefs`.
+ * - Non-compact blocks render a Split Copy Button (one-click default + plain/styled
+ *   format menu); `compact` Hero bars stay single-button and honor the same global preference.
+ * - Structural whitespace guarantee: `<pre><code>...</code></pre>` is assembled as a
+ *   single HTML string so Astro / Prettier can never inject stray newlines.
  */
 import folioConfig from "virtual:starlight-theme-folio/config";
+import { iconHref } from "../../assets/icons/index.js";
+import { getCodeLangLabel, highlightCodeLinesHtml } from "../../lib/code-highlight.js";
 import { isZhLang, resolveLocaleFromAstro } from "../../lib/locale.js";
 import { Icon as KitIcon } from "../../lib/kit/icons";
 import Icon from "./Icon.astro";
@@ -88,41 +83,13 @@ const LANG_SETI: Record<string, string> = {
 
 const SHELL_LANGS = new Set(["sh", "bash", "zsh", "fish", "nu", "console", "shell-session"]);
 
-const LANG_LABELS: Record<string, string> = {
-  ts: "TypeScript",
-  tsx: "TypeScript JSX",
-  js: "JavaScript",
-  jsx: "JavaScript JSX",
-  py: "Python",
-  bash: "Bash",
-  sh: "Shell",
-  json: "JSON",
-  yaml: "YAML",
-  md: "Markdown",
-  html: "HTML",
-  css: "CSS",
-  cpp: "C++",
-  c: "C",
-};
-
 const escapeHtml = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const escapeAttr = (s: string): string =>
   escapeHtml(s).replace(/"/g, "&quot;").replace(/\n/g, "&#10;");
 
-/** Normalizes CRLF to LF and trims a single trailing newline for clean rendering & copying. */
 const normalizeCode = (raw: string): string => raw.replace(/\r\n?/g, "\n").replace(/\n$/, "");
-
-const toLinesHtml = (normalized: string): string =>
-  normalized
-    .split("\n")
-    .map(line =>
-      line.length > 0
-        ? `<span class="folio-code-line">${escapeHtml(line)}</span>`
-        : `<span class="folio-code-line folio-code-line--empty"></span>`
-    )
-    .join("");
 
 interface ResolvedSpec {
   code: string;
@@ -131,21 +98,35 @@ interface ResolvedSpec {
   isRoot: boolean;
   baseLang: string;
   showLines: boolean;
+  highlightedHtml: string;
 }
 
 const isTabbed = Boolean(tabs && tabs.length > 0);
-const specs: ResolvedSpec[] = (
-  isTabbed ? tabs!.map(tb => ({ code: tb.code, lang: tb.lang ?? lang })) : [{ code, lang }]
-).map(spec => {
-  const normalized = normalizeCode(spec.code);
-  const rawLang = (spec.lang ?? "").toLowerCase();
-  const isRoot = rawLang.endsWith("-root");
-  const baseLang = rawLang.replace(/-root$/, "");
-  const isShell = SHELL_LANGS.has(baseLang);
-  const lineTotal = normalized.split("\n").length;
-  const showLines = compact ? false : (lineNumbers ?? (!isShell && lineTotal > 1));
-  return { code: normalized, lang: spec.lang, isShell, isRoot, baseLang, showLines };
-});
+const rawSpecs = isTabbed
+  ? tabs!.map(tb => ({ code: tb.code, lang: tb.lang ?? lang }))
+  : [{ code, lang }];
+
+const specs: ResolvedSpec[] = await Promise.all(
+  rawSpecs.map(async spec => {
+    const normalized = normalizeCode(spec.code);
+    const rawLang = (spec.lang ?? "").toLowerCase();
+    const isRoot = rawLang.endsWith("-root");
+    const baseLang = rawLang.replace(/-root$/, "");
+    const isShell = SHELL_LANGS.has(baseLang);
+    const lineTotal = normalized.split("\n").length;
+    const showLines = compact ? false : (lineNumbers ?? (!isShell && lineTotal > 1));
+    const highlightedHtml = await highlightCodeLinesHtml(normalized, baseLang);
+    return {
+      code: normalized,
+      lang: spec.lang,
+      isShell,
+      isRoot,
+      baseLang,
+      showLines,
+      highlightedHtml,
+    };
+  })
+);
 
 function renderPreHtml(spec: ResolvedSpec, index: number, tabbed: boolean): string {
   const preClasses = tabbed ? "folio-code-pre folio-code-panel" : "folio-code-pre";
@@ -162,7 +143,7 @@ function renderPreHtml(spec: ResolvedSpec, index: number, tabbed: boolean): stri
   const codeClass = spec.lang
     ? `folio-code-code language-${escapeAttr(spec.baseLang)}`
     : "folio-code-code";
-  return `<pre ${attrs.join(" ")}><code class="${codeClass}">${toLinesHtml(spec.code)}</code></pre>`;
+  return `<pre ${attrs.join(" ")}><code class="${codeClass}">${spec.highlightedHtml}</code></pre>`;
 }
 
 const headIcon = (spec: ResolvedSpec): string =>
@@ -177,6 +158,7 @@ const localeCtx = resolveLocaleFromAstro(
 const isZh = isZhLang(localeCtx.lang);
 const lineNumbersLabel = isZh ? "行号显示/隐藏" : "Toggle line numbers";
 const copyLabel = isZh ? "复制代码" : "Copy code";
+const copyFormatLabel = isZh ? "选择代码复制样式" : "Code copy format";
 const anyLineNumbers = specs.some(s => s.showLines);
 ---
 
@@ -225,9 +207,7 @@ const anyLineNumbers = specs.some(s => s.showLines);
       ) : (
         <span class="folio-code-lang">
           <Icon name={headIcon(specs[0])} class="folio-code-filename-icon" />
-          {specs[0].lang
-            ? (LANG_LABELS[specs[0].baseLang] ?? specs[0].baseLang.toUpperCase())
-            : "Code"}
+          {getCodeLangLabel(specs[0].baseLang)}
           {specs[0].isShell && specs[0].isRoot && <span class="folio-code-root-badge">root</span>}
         </span>
       )
@@ -245,20 +225,54 @@ const anyLineNumbers = specs.some(s => s.showLines);
         </button>
       )
     }
-    <button
-      class="folio-code-toolbtn"
-      type="button"
-      data-folio-copy=""
-      title={copyLabel}
-      aria-label={copyLabel}
-    >
-      <span class="folio-code-icon-copy" aria-hidden="true">
-        <Fragment set:html={KitIcon.copy({ class: "folio-code-toolbtn-icon" })} />
-      </span>
-      <span class="folio-code-icon-check" aria-hidden="true">
-        <Fragment set:html={KitIcon.check({ class: "folio-code-toolbtn-icon" })} />
-      </span>
-    </button>
+    {
+      compact ? (
+        <button
+          class="folio-code-toolbtn"
+          type="button"
+          data-folio-copy=""
+          title={copyLabel}
+          aria-label={copyLabel}
+        >
+          <span class="folio-code-icon-copy" aria-hidden="true">
+            <Fragment set:html={KitIcon.copy({ class: "folio-code-toolbtn-icon" })} />
+          </span>
+          <span class="folio-code-icon-check" aria-hidden="true">
+            <Fragment set:html={KitIcon.check({ class: "folio-code-toolbtn-icon" })} />
+          </span>
+        </button>
+      ) : (
+        <div class="folio-code-copy-split">
+          <button
+            class="folio-code-toolbtn"
+            type="button"
+            data-folio-copy=""
+            title={copyLabel}
+            aria-label={copyLabel}
+          >
+            <span class="folio-code-icon-copy" aria-hidden="true">
+              <Fragment set:html={KitIcon.copy({ class: "folio-code-toolbtn-icon" })} />
+            </span>
+            <span class="folio-code-icon-check" aria-hidden="true">
+              <Fragment set:html={KitIcon.check({ class: "folio-code-toolbtn-icon" })} />
+            </span>
+          </button>
+          <button
+            class="folio-code-copy-caret"
+            type="button"
+            data-folio-copy-caret=""
+            aria-haspopup="menu"
+            aria-expanded="false"
+            title={copyFormatLabel}
+            aria-label={copyFormatLabel}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <use href={iconHref("chevron-down")} />
+            </svg>
+          </button>
+        </div>
+      )
+    }
   </figcaption>
   {specs.map((spec, i) => <Fragment set:html={renderPreHtml(spec, i, isTabbed)} />)}
 </figure>

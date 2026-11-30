@@ -24,6 +24,7 @@ import {
 } from "./build/index.js";
 import { folioTranslations } from "./i18n/index.js";
 import { resolveCategoryFromId } from "./lib/categories.js";
+import { buildFolioExpressiveCodeDefaults } from "./lib/expressive-code-folio.js";
 import { buildFontsCss } from "./lib/fonts.js";
 import { resolveLocaleFromDocId } from "./lib/locale.js";
 import { createFolioMarkdownPlugins } from "./markdown/index.js";
@@ -138,6 +139,29 @@ export {
   type Prediction404Result,
   type Scored404Item,
 } from "./lib/url-prediction.js";
+export {
+  CODE_COPY_MODE_KEY,
+  CODE_THEME_KEY,
+  DEFAULT_CODE_COPY_MODE,
+  DEFAULT_CODE_THEME,
+  FOLIO_CODE_THEMES,
+  FOLIO_CODE_THEME_IDS,
+  FOLIO_CODE_THEME_MAP,
+  FOLIO_SEMANTIC_TOKEN_COLORS,
+  getCodeThemeMeta,
+  isFolioCodeTheme,
+  type FolioCodeCopyMode,
+  type FolioCodeThemeId,
+  type FolioCodeThemeMeta,
+  type SemanticCodePalette,
+} from "./lib/code-themes.js";
+export {
+  getCodeLangLabel,
+  highlightCodeHastLines,
+  highlightCodeLinesHtml,
+  normalizeCodeLang,
+  tokenizeCodeForMindMap,
+} from "./lib/code-highlight.js";
 export {
   collectDuplicateTransitionNames,
   normalizeTransitionKey,
@@ -568,6 +592,7 @@ export function starlightThemeFolio(userOptions?: FolioUserOptions): StarlightPl
 
         const folioCss = [
           "starlight-theme-folio/styles/palette.css",
+          "starlight-theme-folio/styles/code-themes.css",
           "starlight-theme-folio/styles/fonts.css",
           "starlight-theme-folio/styles/base.css",
           "starlight-theme-folio/styles/layout.css",
@@ -606,12 +631,12 @@ export function starlightThemeFolio(userOptions?: FolioUserOptions): StarlightPl
           }
         }
 
-        // Expressive Code defaults (switch theme by data-mode so gray/green/cream all get light code blocks)
+        // Expressive Code defaults: Folio semantic CSS-variable single theme (0-JS 12-theme switcher)
         let expressiveCodeUpdate: Record<string, unknown> | undefined;
         if (config.expressiveCode !== false) {
           const userEc =
             typeof config.expressiveCode === "object" && config.expressiveCode !== null
-              ? config.expressiveCode
+              ? (config.expressiveCode as Record<string, unknown>)
               : {};
           const userPlugins = Array.isArray(userEc.plugins) ? userEc.plugins : [];
           const hasLineNumbers = userPlugins.some(
@@ -620,23 +645,12 @@ export function starlightThemeFolio(userOptions?: FolioUserOptions): StarlightPl
           const hasCollapsible = userPlugins.some(
             p => (p as { name?: string })?.name === "Collapsible Sections"
           );
+          const extraPlugins = [
+            ...(hasLineNumbers ? [] : [pluginLineNumbers()]),
+            ...(hasCollapsible ? [] : [pluginCollapsibleSections()]),
+          ];
           expressiveCodeUpdate = {
-            expressiveCode: {
-              ...userEc,
-              themeCssSelector:
-                userEc.themeCssSelector ??
-                ((theme: { type: string }) => `[data-mode='${theme.type}']`),
-              styleOverrides: {
-                borderRadius: "var(--folio-radius-md, 8px)",
-                codeFontFamily: "var(--folio-font-mono)",
-                ...(userEc.styleOverrides ?? {}),
-              },
-              plugins: [
-                ...userPlugins,
-                ...(hasLineNumbers ? [] : [pluginLineNumbers()]),
-                ...(hasCollapsible ? [] : [pluginCollapsibleSections()]),
-              ],
-            },
+            expressiveCode: buildFolioExpressiveCodeDefaults(userEc, extraPlugins),
           };
         }
 

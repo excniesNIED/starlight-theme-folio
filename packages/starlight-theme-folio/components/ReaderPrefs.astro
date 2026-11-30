@@ -10,7 +10,9 @@
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref } from "../assets/icons/index.js";
 import { folioT } from "../i18n/index.js";
+import { FOLIO_CODE_THEMES } from "../lib/code-themes.js";
 import { resolveFontLabel } from "../lib/fonts.js";
+import { isZhLang } from "../lib/locale.js";
 import {
   DEFAULT_FONT_IDX,
   DEFAULT_GAP_IDX,
@@ -22,6 +24,7 @@ import {
 import SelectDropdown from "./kit/SelectDropdown.astro";
 
 const lang = Astro.locals.starlightRoute?.lang;
+const isZh = isZhLang(lang);
 const title = folioT(Astro.locals, "folio.prefs.title");
 const showAnswers = folioConfig.answers;
 const cjkOptions = folioConfig.fonts.cjk.map(font => ({
@@ -31,6 +34,10 @@ const cjkOptions = folioConfig.fonts.cjk.map(font => ({
 const latinOptions = folioConfig.fonts.latin.map(font => ({
   value: font.id,
   label: resolveFontLabel(font, lang),
+}));
+const codeThemeOptions = FOLIO_CODE_THEMES.map(theme => ({
+  value: theme.id,
+  label: isZh ? theme.labelZh : theme.label,
 }));
 ---
 
@@ -329,6 +336,22 @@ const latinOptions = folioConfig.fonts.latin.map(font => ({
 
     <div class="folio-prefs-section">
       <div class="folio-prefs-row-head">
+        <span class="folio-prefs-label" id="folio-lbl-code-theme">
+          {folioT(Astro.locals, "folio.theme.codeTheme")}
+        </span>
+      </div>
+      <SelectDropdown
+        options={codeThemeOptions}
+        value="folio"
+        ariaLabelledby="folio-lbl-code-theme"
+        compact
+        fullWidth
+        attrs={{ "data-folio-code-theme-select": "1" }}
+      />
+    </div>
+
+    <div class="folio-prefs-section">
+      <div class="folio-prefs-row-head">
         <label class="folio-prefs-label" for="folio-font-range">
           {folioT(Astro.locals, "folio.prefs.fontSize")}
         </label>
@@ -534,6 +557,7 @@ const latinOptions = folioConfig.fonts.latin.map(font => ({
     GAP_PRESETS,
     PREFS_EVENT,
     readAnswers,
+    readCodeTheme,
     readFontCjk,
     readFontIdx,
     readFontLatin,
@@ -582,6 +606,8 @@ const latinOptions = folioConfig.fonts.latin.map(font => ({
       const latinSelect = root.querySelector<HTMLElement>('[data-folio-font-select="fontLatin"]');
       if (cjkSelect) setSelectValue(cjkSelect, readFontCjk(defCjk), false);
       if (latinSelect) setSelectValue(latinSelect, readFontLatin(defLatin), false);
+      const codeSelect = root.querySelector<HTMLElement>("[data-folio-code-theme-select]");
+      if (codeSelect) setSelectValue(codeSelect, readCodeTheme(), false);
 
       const fontIdx = readFontIdx();
       const fontRange = root.querySelector<HTMLInputElement>("[data-pref-font-range]");
@@ -734,6 +760,15 @@ const latinOptions = folioConfig.fonts.latin.map(font => ({
           }
         });
       }
+
+      const codeThemeSelect = root.querySelector<HTMLElement>("[data-folio-code-theme-select]");
+      codeThemeSelect?.addEventListener("change", () => {
+        const val = getSelectValue(codeThemeSelect);
+        if (val) {
+          setPref("codeTheme", val);
+          syncPrefsPanel(root, false);
+        }
+      });
 
       root
         .querySelector<HTMLInputElement>("[data-pref-font-range]")

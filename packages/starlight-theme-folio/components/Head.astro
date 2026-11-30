@@ -28,6 +28,7 @@ import mapleRegularUrl from "../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL
 import { folioT } from "../i18n/index.js";
 import { isBodyRestricted } from "../lib/ai-prompts.js";
 import { resolveCategoryChainFromId, resolveCategoryName } from "../lib/categories.js";
+import { FOLIO_CODE_THEME_IDS } from "../lib/code-themes.js";
 import { getNonRootLocaleCodes, normalizeBaseUrl, resolveLocaleFromAstro } from "../lib/locale.js";
 import { needsKatexStylesheet } from "../lib/needs-katex.js";
 
@@ -315,6 +316,9 @@ const bootstrapScript = `(() => {
   const themeColors = { gray: '#edf0f2', green: '#ebf2e9', cream: '#f3f1ec', dark: '#1d1c18' };
   root.setAttribute('data-theme', resolved);
   root.setAttribute('data-mode', resolved === 'dark' ? 'dark' : 'light');
+  const validCodeThemes = ${JSON.stringify(FOLIO_CODE_THEME_IDS)};
+  const savedCodeTheme = get('folio-code-theme');
+  setAttr('data-folio-code-theme', savedCodeTheme && savedCodeTheme !== 'folio' && validCodeThemes.includes(savedCodeTheme) ? savedCodeTheme : '');
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta && themeColors[resolved]) meta.setAttribute('content', themeColors[resolved]);
 

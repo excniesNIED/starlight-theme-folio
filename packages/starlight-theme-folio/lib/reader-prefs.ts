@@ -24,6 +24,12 @@
  *   folio-answers-default, folio-print-auto-mcq, folio-print-table-pairs
  */
 
+import {
+  CODE_THEME_KEY,
+  DEFAULT_CODE_THEME,
+  isFolioCodeTheme,
+  type FolioCodeThemeId,
+} from "./code-themes.js";
 import { FONT_CJK_KEY, FONT_LATIN_KEY } from "./fonts.js";
 
 export const FONT_PRESETS = [
@@ -68,11 +74,12 @@ export const ANSWERS_DEFAULT_KEY = "folio-answers-default";
 export const PRINT_AUTO_MCQ_KEY = "folio-print-auto-mcq";
 export const PRINT_TABLE_PAIRS_KEY = "folio-print-table-pairs";
 export const PRINT_IMG_SIZE_KEY = "folio-print-img-size";
-export { FONT_CJK_KEY, FONT_LATIN_KEY };
+export { CODE_THEME_KEY, FONT_CJK_KEY, FONT_LATIN_KEY };
 
 export const PREFS_EVENT = "folio:prefs-changed";
 export type PrefKind =
   | "theme"
+  | "codeTheme"
   | "layout"
   | "header"
   | "table"
@@ -173,6 +180,11 @@ export const readThemeChoice = (): ThemeChoice => {
 };
 
 export const readTheme = (): ResolvedTheme => resolveTheme(readThemeChoice());
+
+export const readCodeTheme = (): FolioCodeThemeId => {
+  const v = get(CODE_THEME_KEY);
+  return isFolioCodeTheme(v) ? v : DEFAULT_CODE_THEME;
+};
 
 export const readLayout = (): LayoutMode => {
   const v = get(LAYOUT_KEY);
@@ -302,6 +314,12 @@ function setAttr(doc: Document, name: string, value: string): void {
   else doc.documentElement.removeAttribute(name);
 }
 
+export function applyCodeThemeOnly(doc: Document): FolioCodeThemeId {
+  const codeTheme = readCodeTheme();
+  setAttr(doc, "data-folio-code-theme", codeTheme === DEFAULT_CODE_THEME ? "" : codeTheme);
+  return codeTheme;
+}
+
 export function applyThemeOnly(doc: Document): ResolvedTheme {
   const root = doc.documentElement;
   const resolved = readTheme();
@@ -310,6 +328,7 @@ export function applyThemeOnly(doc: Document): ResolvedTheme {
   root.setAttribute("data-mode", mode);
   root.dataset.theme = resolved;
   root.dataset.mode = mode;
+  applyCodeThemeOnly(doc);
   doc.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLORS[resolved]);
   return resolved;
 }
@@ -396,6 +415,7 @@ export function applyViewport(doc: Document, innerWidth: number, remPx = 16): vo
 
 const KEY_BY_KIND: Record<Exclude<PrefKind, "font" | "gap" | "reset">, string> = {
   theme: THEME_KEY,
+  codeTheme: CODE_THEME_KEY,
   layout: LAYOUT_KEY,
   header: HEADER_KEY,
   table: TABLE_MODE_KEY,
@@ -429,6 +449,7 @@ export function setPref(kind: PrefKind, value: string, innerWidth = window.inner
 
 export function resetAll(innerWidth = window.innerWidth): void {
   for (const key of [
+    CODE_THEME_KEY,
     LAYOUT_KEY,
     HEADER_KEY,
     TABLE_MODE_KEY,
