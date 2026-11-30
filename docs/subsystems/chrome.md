@@ -20,7 +20,7 @@
 - 顶栏导航由 `nav` 选项注入，默认为空数组；多语言站自动在顶栏右侧显示 Folio 覆写的纯图标自定义下拉 `LanguageSelect`。
 - 图标统一通过 `assets/icons/*.svg?url` + `<use href>` 引用，组件内不写 `<path>`。
 - TOC 共用 `lib/toc.ts` 的 `buildTocEntries`：排除 `_top` 合成根，跳档时保留 5px 列留白，不画悬空引导线；滚动路径零 DOM 几何读取。
-- `Footer.astro` 内置按需配置的 2×2 页脚结构与延迟 Umami 统计能力（`footer.analytics`），不在组件源码中硬编码任何站点 ID 或私有品牌。
+- `Footer.astro` 内置按需配置的 2×2 页脚结构与入页单次 Umami 统计能力（`footer.analytics`，无后台轮询，展示总浏览量与最近一小时访问人数），不在组件源码中硬编码任何站点 ID 或私有品牌。
 
 ## 依赖
 

@@ -6,7 +6,7 @@ English | [中文](index.md)
 
 ## What this is
 
-`starlight-theme-folio` combines paper-and-ink long-form reading with a high-performance Starlight documentation framework: four accent schemes, reader controls with unicode-isolated 6 CJK + 3 Latin fonts, Pagefind 1.6 search, answer folding, white-paper print export, SEO/GEO/MCP, and 21 zero-framework MDX components.
+`starlight-theme-folio` combines paper-and-ink long-form reading with a high-performance Starlight documentation framework: four accent schemes, 12 zero-JS Shiki code themes, reader controls with unicode-isolated 6 CJK + 3 Latin fonts, zero-JS native MathML math, a pure-SVG MindMap workbench, unified configurable watermarks, Pagefind 1.6 search, answer folding, white-paper print export, SEO/GEO/MCP, and 30 zero-framework MDX components.
 
 ## Current status
 

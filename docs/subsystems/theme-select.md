@@ -6,8 +6,8 @@
 
 ## 职责
 
-- **ThemeSelect**：覆写 Starlight `ThemeSelect`，提供项目风格自定义下拉菜单（`system` 恒在首位，其余条目由 `accents` 决定）。
-- **ReaderPrefs**：在 `prefs: true` 时渲染阅读设置面板，提供页面布局、正文宽度、顶部区域、中/西文字体切换、字号与段落间距滑块，以及可选的答案默认态与打印分表设置。
+- **ThemeSelect**：覆写 Starlight `ThemeSelect`，提供项目风格自定义下拉菜单（`system` 恒在首位，其余条目由 `accents` 决定），并内嵌可折叠「代码高亮主题」分区（默认与 `palette.css` 对齐的 `folio` 及 11 套精选 Shiki 主题，纯 CSS 变量切换，零客户端 JS 重渲染）。
+- **ReaderPrefs**：在 `prefs: true` 时渲染阅读设置面板，提供页面布局、正文宽度、顶部区域、三态表格显示、中/西文字体切换、代码高亮主题、字号与段落间距滑块，以及可选的答案默认态与打印分表设置；全站弹层接入 `lib/popover-manager.ts` 实现互斥开启与平滑位姿过渡。
 - **ThemeProvider**：空模板覆写，阻止 Starlight 原生仅认 `light | dark` 的脚本覆盖四色主题。
 - **状态同步**：`lib/reader-prefs.ts` 作为唯一事实来源，统一驱动预绘制脚本、`astro:before-swap` 视图过渡、窗口缩放与打印壳。
 

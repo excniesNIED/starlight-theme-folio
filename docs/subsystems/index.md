@@ -6,16 +6,16 @@
 
 | 子系统 | 职责 | 文档 | 状态 |
 | --- | --- | --- | --- |
-| 主题插件 | 装配 `customCss`、组件覆写、路由、Schema 与 Markdown 插件 | [`plugin.md`](plugin.md) | 已定 |
-| Chrome | Head、Header、Sidebar、BlockToc、PageTitle、Footer | [`chrome.md`](chrome.md) | 已定 |
-| ThemeSelect | 四档 accent + system 下拉菜单与阅读设置面板 | [`theme-select.md`](theme-select.md) | 已定 |
+| 主题插件 | 装配 `customCss`、组件覆写、路由（含 `/archives`、`/tags`、`/mindmap`）、Schema 与 Markdown 插件 | [`plugin.md`](plugin.md) | 已定 |
+| Chrome | Head、Header、Sidebar、BlockToc、PageTitle、Footer、FullscreenShell 与统一水印 | [`chrome.md`](chrome.md) | 已定 |
+| ThemeSelect | 四档 accent + system、12 套零 JS 代码高亮主题与阅读设置面板 | [`theme-select.md`](theme-select.md) | 已定 |
 | 字体 | 中文六档 / 西文三档切换，严格码位隔离与按需切片加载 | [`fonts.md`](fonts.md) | 已定 |
 | 分类 | 多级分类树、分类路由、分类页与 sidebar 分组 | [`categories.md`](categories.md) | 已定 |
 | 搜索 | 独立 `/search` 页、Pagefind UI、分类筛选 | [`search.md`](search.md) | 已定 |
 | 折叠答案 | `data-answer` 契约、顶栏三态按钮、四态默认与文末汇总 | [`answers.md`](answers.md) | 已定 |
-| 打印 | 独立 `/print/...` 打印壳、路由冲突检测与白纸黑字导出 | [`print.md`](print.md) | 已定 |
-| Markdown | include、高亮、缩写、图片放大、图注公式与 Mermaid | [`markdown.md`](markdown.md) | 已定 |
-| 组件库 | 21 个 MDX 组件与共享滑动指示器 | [`kit.md`](kit.md) | 已定 |
+| 打印 | 独立 `/print/...` 打印壳、路由冲突检测、统一水印与白纸黑字导出 | [`print.md`](print.md) | 已定 |
+| Markdown | include、高亮、缩写、图片放大、图注公式、Mermaid、```` ```table ```` DSL 与 ```` ```mindmap ```` | [`markdown.md`](markdown.md) | 已定 |
+| 组件库 | 30 个 MDX 组件（含 `RichTable`、`Columns`、`Callout`、`Card`、`MindMap`）与共享滑动指示器 | [`kit.md`](kit.md) | 已定 |
 | 构建与性能 | 超大文档优化（`perf.*`）与可选构建增强（`build.*`） | [`build-perf.md`](build-perf.md) | 已定 |
 | SEO 与 GEO | 元信息、JSON-LD、`robots.txt`、`rss.xml`、`/raw/*.md`、`llms.txt` 与 MCP 语料 | [`seo-geo.md`](seo-geo.md) | 已定 |
 

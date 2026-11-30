@@ -1,22 +1,23 @@
 # Component kit
 
-> Status: finalized. Exports all 22 MDX components from `starlight-theme-folio/kit`.
+> Status: finalized. Exports all 30 MDX components from `starlight-theme-folio/kit`.
 
 English | [中文](kit.md)
 
 ## Responsibilities
 
-Provide 22 Astro / MDX components tailored for technical docs, course notes, and interactive showcases with unified paper-and-ink styling, shared `.folio-card-surface` card primitives, keyboard accessibility, and print compatibility.
+Provide 30 Astro / MDX components tailored for technical docs, course notes, and interactive showcases with unified paper-and-ink styling, shared `.folio-card-surface` card primitives, arbitrary container nesting (`.folio-prose-slot` and `folio:container-reveal`), keyboard accessibility, and print compatibility.
 
-## Component inventory (22 total)
+## Component inventory (30 total)
 
 | Group | Components | Purpose |
 | --- | --- | --- |
-| Layout & navigation | `Tabs`, `TabItem`, `Steps`, `Accordion`, `AccordionItem`, `Timeline`, `CardGrid`, `SelectDropdown` | Shared `.tab-glider` sliding indicator, fixed-position auto-flipping dropdown, column-adaptive multi-column card layout, and keyboard navigation |
+| Layout & navigation | `Tabs`, `TabItem`, `Steps`, `Accordion`, `AccordionItem`, `Timeline`, `CardGrid`, `Columns`, `Column`, `SelectDropdown` | Shared `.tab-glider` sliding indicator, URL `#hash` direct-linking and reveal broadcasts in `Tabs`, smooth auto-flipping dropdowns, multi-column grids, scoped nested accordions, and keyboard navigation |
+| Rich content containers | `RichTable`, `Row`, `Cell`, `Callout`, `Card` | Block-level multi-column tables (spans, embedded code/math/cards, surface-tint isolation), 7-variant Lucide callouts, and unified paper cards |
 | Code & files | `CodeBlock`, `FileTree`, `Preview`, `PropsTable` | Multi-file code tabs (including `compact` Hero variant), seti file trees, live HTML preview, and API tables |
-| Inline & links | `Badge`, `Kbd`, `Icon`, `LinkCard` | Semantic badges (including `variant="ink"` solid-ink pill), keycaps, bundled icons, and stretched link cards with `icon` prop/slot support |
+| Inline & links | `Badge`, `Kbd`, `Icon`, `LinkCard` | Semantic badges (including `variant="ink"` solid-ink pill), keycaps, 90 bundled icons, and stretched link cards with `icon` prop/slot support |
 | Media & external cards | `GitHubCard`, `BilibiliCard`, `BilibiliVideo`, `YouTubeVideo` | Lightweight repo/video cards and click-to-load video facades |
-| Advanced & opt-in | `EncryptedContent`, `McpExample` | AES-256-GCM static content gate (`encrypted` option) and customizable prompt example |
+| Advanced & opt-in | `MindMap`, `EncryptedContent`, `McpExample` | Pure-SVG interactive MindMap (14 layouts, unified watermarks, preview-faithful multi-format export), AES-256-GCM static content gate, and customizable prompt example |
 
 ## Public contract
 

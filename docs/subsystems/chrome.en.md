@@ -20,7 +20,7 @@ English | [中文](chrome.md)
 - Top-bar navigation comes from the `nav` option (default `[]`); multilingual sites automatically show Folio's custom icon-only `LanguageSelect` dropdown on the right side of the header.
 - All UI icons use `assets/icons/*.svg?url` with `<use href>`; inline `<path>` graphics inside components are forbidden.
 - Both desktop BlockToc and mobile Header TOC share `buildTocEntries` from `lib/toc.ts`: strip the `_top` synthetic root, keep a 5px column gap on skipped heading levels without floating guide lines, and perform zero DOM geometry reads on the scroll path.
-- `Footer.astro` provides a configurable 2×2 layout and opt-in deferred Umami analytics (`footer.analytics`) with zero hardcoded site IDs or private brand strings in theme source.
+- `Footer.astro` provides a configurable 2×2 layout and opt-in single-shot on-entry Umami analytics (`footer.analytics`, zero background polling, displaying total views and past-hour visitors) with zero hardcoded site IDs or private brand strings in theme source.
 
 ## Dependencies
 

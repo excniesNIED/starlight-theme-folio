@@ -12,9 +12,13 @@
 | `prefs` | `boolean` | `true` | 阅读设置面板（宽度、栏位、顶部区域、字体、字号、间距）；[查看示例](#外观与阅读设置) |
 | `answers` | `boolean` | `false` | 折叠答案样式、顶栏三态开关与文末汇总分表；[查看示例](#折叠答案与打印) |
 | `print` | `boolean` | `false` | 注入独立白纸打印壳 `/print/[...slug]`；[查看示例](#折叠答案与打印) |
+| `watermark` | `false \| FolioWatermarkOptions` | `false` | 统一可配置水印（标题、描述、颜色、字体、透明度、角度、平铺与分目标开关），覆盖打印、思维导图预览与全格式导出；[查看示例](#水印与思维导图) |
 | `encrypted` | `boolean` | `false` | 启用 `EncryptedContent` 客户端 AES-256-GCM 解锁运行时；[查看示例](#全量配置) |
 | `search` | `'page' \| 'native'` | `'page'` | 独立多级分类筛选搜索页 `/search` 或 Starlight 原生搜索；[查看示例](#搜索) |
 | `categories` | `false \| FolioCategoriesOptions` | `false` | 多级分类页、侧栏分组与构建期未分类门禁；[查看示例](#分类) |
+| `archives` | `boolean \| FolioArchivesOptions` | `false` | 按需注入按年月分组的 `/archives` 归档页；[查看示例](#分类) |
+| `tags` | `boolean \| FolioTagsOptions` | `false` | 按需注入 `/tags` 标签云与 `/tags/[tag]` 详情页；[查看示例](#分类) |
+| `mindmap` | `boolean \| FolioMindmapOptions` | `false` | 按需注入基于 `FullscreenShell` 的 `/mindmap` 纯 SVG 思维导图全屏工作台；[查看示例](#水印与思维导图) |
 | `fonts` | `FontsUserConfig` | 黑体 + 西文等宽 | 独立中/西文字体注册（按需切片 CDN 或本地 woff2）；[查看示例](#字体) |
 | `nav` | `FolioNavItem[]` | `[]` | 顶栏主导航（支持多语言 `translations`）；[查看示例](#导航与页脚) |
 | `footer` | `FolioFooterOptions` | 见下 | 2×2 页脚（导航、版权、社交、延迟 Umami 统计与相关推荐）；[查看示例](#导航与页脚) |
@@ -96,8 +100,15 @@ export default defineConfig({
           prefs: true,
           answers: true,
           print: true,
+          watermark: {
+            title: "My Docs",
+            description: "https://docs.example.com",
+          },
           encrypted: true,
           search: "page",
+          archives: true,
+          tags: true,
+          mindmap: true,
           langPref: true,
           nav: [
             { href: "/docs/", label: "Docs", translations: { "zh-CN": "文档" } },
@@ -161,8 +172,8 @@ export default defineConfig({
 
 ## 外观与阅读设置
 
-- `accents` 控制 `ThemeSelect` 可见的纸墨配色条目（`system` 恒在首位）；具体色彩令牌见 [`tokens.md`](tokens.md)。
-- `prefs` 开启后在顶栏挂载阅读设置面板，提供正文宽度、可见栏位、顶部区域、中/西文字体、字号与段距档位，跨页持久化于 `localStorage`。
+- `accents` 控制 `ThemeSelect` 可见的纸墨配色条目（`system` 恒在首位）；菜单内同时提供 12 套零 JS Shiki 代码高亮主题（默认与 `palette.css` 对齐的 `folio` 主题，另含 11 套精选 Shiki 预设）且与阅读设置同步，全站弹层均采用平滑位姿过渡。具体色彩令牌见 [`tokens.md`](tokens.md)。
+- `prefs` 开启后在顶栏挂载阅读设置面板，提供正文宽度、可见栏位、顶部区域、三态表格显示、中/西文字体、代码高亮主题、字号与段距档位，跨页持久化于 `localStorage`。
 
 ```js
 import { defineConfig } from "astro/config";
@@ -215,6 +226,27 @@ export default defineConfig({
 ```
 
 在需要开放打印按钮的文章 front matter 中添加 `printable: true`（需先扩展 `folioSchema`）。
+
+[返回顶层选项表](#顶层选项)
+
+## 水印与思维导图
+
+- `watermark` 通过统一渲染内核驱动 `/print/` 预览与 PDF、思维导图实时视口、导出 SVG、PNG / 透明 PNG / JPG / PDF 及离线交互 HTML（含 HTML 内导出 SVG）。可配置 `title`、`description`、`layout`（`'auto' | 'center' | 'tile'`）、`angle`（默认 `-28`）、`color` / `darkColor`、`opacity` / `darkOpacity`、`titleFont` / `descriptionFont`、`titleSize` / `descriptionSize`、`gapX` / `gapY` 与 `targets`（按目标分别开关）；单页 front matter 可用 `watermark: false` 跳过。
+- `mindmap: true`（或 `{ basePath: '/mindmap' }`）注入基于 `FullscreenShell` 的独立全屏工作台路由，与 Markdown ```` ```mindmap ```` 围栏和 `<MindMap />` 组件共享 14 种布局与全格式导出引擎。
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://folio.hxcn.dev",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
 
 [返回顶层选项表](#顶层选项)
 
@@ -357,7 +389,7 @@ export default defineConfig({
 
 - `nav` 为空时顶栏仅显示站点标题与工具控件；非空时按数组顺序渲染并自动本地化 `href` 与 `translations`。
 - `footer` 在桌面端采用 2×2 网格（左列上方导航 / 下方版权，右列上方社交图标 / 下方访问量），移动端自动堆叠，打印时整体隐藏。
-- `footer.analytics` 将 Umami 统计接入沉淀为主题原生能力：追踪脚本注入与 `/api/share/:slug` 访问量查询**均延迟至 `window.load` 之后的空闲时段**（首屏零统计请求），支持 60s 缓存与 6s 超时，并在 `localStorage["umami.disabled"] === "1"` 时同时拦截脚本与接口请求。
+- `footer.analytics` 将 Umami 统计接入沉淀为主题原生能力：追踪脚本在 `window.load` 之后的空闲时段注入，`/api/share/:slug` 访问量查询在**进入页面时单次拉取**（`cacheTtlMs` 默认 `0`，不设任何后台定时轮询以保障性能），支持 6s 超时并在 `localStorage["umami.disabled"] === "1"` 时同时拦截脚本与接口请求。页脚默认展示「总浏览量」与「最近一小时访问人数」。
 
 | `footer` 键 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -365,10 +397,10 @@ export default defineConfig({
 | `brand` | `{ label: string; href?: string }` | — | 未填 `copyright` 时渲染版权图标 + 动态年份 + 品牌 |
 | `poweredBy` | `boolean \| { label: string; href?: string }` | `false` | 可选在版权区后追加 “Powered by …” 归属链接 |
 | `links` | `FolioFooterLink[]` | `[]` | 左上导航链接，可选 `icon` 与 `translations` |
-| `socials` | `FolioFooterLink[]` | `[]` | 右上社交图标（支持 `github`、`x`、`qq`、`bilibili`、`mail`、`copyright` 等 61 枚内置图标） |
+| `socials` | `FolioFooterLink[]` | `[]` | 右上社交图标（支持 `github`、`x`、`qq`、`bilibili`、`mail`、`copyright` 等 90 枚内置图标） |
 | `relatedPosts` | `boolean \| { limit?: number; pathAliases?: Record<string, string> }` | `{ limit: 6, pathAliases: {} }` | 文末混合打分双列相关推荐（默认最多 6 篇）与 404 旧路径别名映射 |
 | `rss` / `sitemap` | `boolean` | `false` | 在导航末尾追加 RSS / 网站地图链接 |
-| `analytics` | `false \| FolioFooterAnalyticsOptions` | `false` | Umami 延迟统计与页脚浏览/在线人数展示（`shareUrl`、`websiteId`、`scripts`、`showViews`、`showOnline`、`cacheTtlMs`） |
+| `analytics` | `false \| FolioFooterAnalyticsOptions` | `false` | Umami 脚本注入与入页单次统计展示（`shareUrl`、`websiteId`、`scripts`、`showViews`、`showOnline`、`cacheTtlMs`） |
 
 ```js
 import { defineConfig } from "astro/config";
@@ -407,7 +439,7 @@ export default defineConfig({
               scripts: ["https://analytics.example.com/script.js"],
               showViews: true,
               showOnline: true,
-              cacheTtlMs: 60_000,
+              cacheTtlMs: 0,
             },
           },
         }),
@@ -435,7 +467,9 @@ export default defineConfig({
 | `imageZoom` | `true` | 正文图片点击与键盘灯箱放大（自动跳过装饰小图标） |
 | `figureMath` | `true` | `<figcaption>` 与 `<svg><text>` 内联公式 |
 | `mermaid` | `true` | Mermaid 代码块转换与客户端缩放渲染 |
+| `mindmap` | `true` | 纯 HAST ```` ```mindmap ```` 围栏转换（`.md` / `.mdx` 通用，数据按需异步拉取，不污染 `public/`） |
 | `tableLayout` | `true` | 智能表格包装（`.folio-table-wrap`）、紧凑/定宽分档与 `<wbr>` 软断点注入，配合阅读设置三态表格显示 |
+| `richTable` | `true` | 纯 HAST ```` ```table ```` 多列块级表格 DSL，单元格内可直接写代码块、公式、列表与合并行列 |
 
 此外，主题默认启用两项结构性增强：连续两个及以上 `layout="half"` 卡片自动编组为 CSS Grid（`rehypeCardGrid`），以及 `<!-- folio-code-tabs -->` 注释包裹的纯 Markdown 多标签代码块（`remarkCodeTabs`）。
 
@@ -528,6 +562,7 @@ export default defineConfig({
 | --- | --- | --- | --- |
 | `tocCompact` | `[number, number]` | — | `[层级, 每 N 条]` 压缩连续同级 TOC 条目（`0` 表示最深层） |
 | `printable` | `boolean` | — | `true` 时生成 `/print/...` 路由并显示打印入口；显式设 `false` 时在「问问 AI」与 MCP 提示词附加受保护约束（省略则视作普通文档） |
+| `watermark` | `boolean` | — | 设为 `false` 时在当前页面打印预览中隐藏全局水印 |
 | `copyable` | `boolean` | `true` | 是否允许复制正文与导出原始 Markdown（`false` 时启用禁选中与复制守卫，并在「问问 AI」与 MCP 提示词附加受保护约束） |
 | `aiReadHref` | `string` | — | 覆盖「问问 AI」提示词中的原文 URL |
 | `cover` | `image \| string` | — | 标题上方满宽封面横幅 |

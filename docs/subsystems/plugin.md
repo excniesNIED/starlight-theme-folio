@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | `starlight-theme-folio` | 默认导出 `folio` 插件工厂与选项类型 | 主包入口，默认启用皮肤、Chrome、ThemeSelect 与阅读设置 |
 | `starlight-theme-folio/schema` | `folioSchema` | 供 `docsSchema({ extend: folioSchema })` 扩展 front matter 字段 |
-| `starlight-theme-folio/kit` | 全部 21 个 MDX 组件 | 组件库统一导出 |
+| `starlight-theme-folio/kit` | 全部 30 个 MDX 组件 | 组件库统一导出 |
 | `starlight-theme-folio/answers` | 折叠答案与文末汇总辅助函数 | 与 `./answers.css` 配套使用 |
 | `starlight-theme-folio/print` | 打印路由与冲突检测工具 | 与 `./print.css` 配套使用 |
 | `starlight-theme-folio/categories` | 分类树解析、侧栏生成与卡片组件 | 多级分类工具 |

@@ -6,8 +6,8 @@ English | [中文](theme-select.md)
 
 ## Responsibilities
 
-- **ThemeSelect**: override Starlight's `ThemeSelect` with a custom menu (`system` always first, remaining entries controlled by `accents`).
-- **ReaderPrefs**: render the reading-settings popover when `prefs: true`, exposing layout, content width, header visibility, CJK/Latin font selectors, font-size and block-gap sliders, and optional answer/print controls.
+- **ThemeSelect**: override Starlight's `ThemeSelect` with a custom menu (`system` always first, remaining entries controlled by `accents`) plus an expandable Code Theme section offering 12 zero-JS Shiki themes (defaulting to the palette-aligned `folio` theme plus 11 curated presets switched purely via CSS custom properties).
+- **ReaderPrefs**: render the reading-settings popover when `prefs: true`, exposing layout, content width, header visibility, 3-state table display, CJK/Latin font selectors, code highlight theme, font-size and block-gap sliders, and optional answer/print controls; all popovers coordinate via `lib/popover-manager.ts` with smooth position/size transitions.
 - **ThemeProvider**: empty override preventing Starlight's native `light | dark` inline script from clobbering the four-scheme theme attribute.
 - **State sync**: `lib/reader-prefs.ts` acts as the single source of truth across pre-paint bootstrap, `astro:before-swap` View Transitions, viewport resizes, and the print shell.
 

@@ -6,7 +6,7 @@
 
 ## 这是什么
 
-`starlight-theme-folio` 是兼具纸与墨长文阅读体验与超大文档工程能力的 Starlight 文档框架：四档纸墨配色、独立阅读与 6 中 3 西字体设置、Pagefind 1.6 分类检索、折叠答案、白纸打印、SEO/GEO/MCP 与 21 个零框架 MDX 组件。
+`starlight-theme-folio` 是兼具纸与墨长文阅读体验与超大文档工程能力的 Starlight 文档框架：四档纸墨配色、12 套零 JS Shiki 代码高亮主题、独立阅读与 6 中 3 西字体设置、零 JS 原生 MathML 公式、纯 SVG 思维导图工作台、统一可配置水印、Pagefind 1.6 分类检索、折叠答案、白纸打印、SEO/GEO/MCP 与 30 个零框架 MDX 组件。
 
 ## 当前状态
 

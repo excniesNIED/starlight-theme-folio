@@ -16,7 +16,7 @@ English | [中文](plugin.md)
 | --- | --- | --- |
 | `starlight-theme-folio` | Default `folio` plugin factory and option types | Main entry; enables skin, Chrome, ThemeSelect, and reader settings |
 | `starlight-theme-folio/schema` | `folioSchema` | Passed to `docsSchema({ extend: folioSchema })` to extend front matter |
-| `starlight-theme-folio/kit` | All 21 MDX components | Unified Kit barrel export |
+| `starlight-theme-folio/kit` | All 30 MDX components | Unified Kit barrel export |
 | `starlight-theme-folio/answers` | Answer folding and appendix helpers | Paired with `./answers.css` |
 | `starlight-theme-folio/print` | Print route and conflict-check helpers | Paired with `./print.css` |
 | `starlight-theme-folio/categories` | Category tree lookup, sidebar builder, and cards | Multi-level category utilities |

@@ -79,7 +79,7 @@ export const collections = {
 | --- | --- |
 | `starlight-theme-folio` | Starlight 插件默认导出与选项类型 |
 | `starlight-theme-folio/schema` | front matter 字段扩展 `folioSchema` |
-| `starlight-theme-folio/kit` | 21 个 MDX 组件统一导出（含 `CardGrid`、`CodeBlock`、`Timeline` 等） |
+| `starlight-theme-folio/kit` | 30 个 MDX 组件统一导出（含 `RichTable`、`Columns`、`Callout`、`Card`、`MindMap`、`CardGrid`、`CodeBlock`、`Timeline` 等） |
 | `starlight-theme-folio/answers` | 折叠答案检测与文末汇总辅助函数 |
 | `starlight-theme-folio/print` | 打印路由与冲突检测工具 |
 | `starlight-theme-folio/categories` | 多级分类树与侧栏生成器 |

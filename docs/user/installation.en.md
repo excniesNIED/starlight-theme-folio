@@ -79,7 +79,7 @@ export const collections = {
 | --- | --- |
 | `starlight-theme-folio` | Default Starlight plugin export and option types |
 | `starlight-theme-folio/schema` | Front matter schema extension `folioSchema` |
-| `starlight-theme-folio/kit` | Barrel export for all 21 MDX components (`CardGrid`, `CodeBlock`, `Timeline`, etc.) |
+| `starlight-theme-folio/kit` | Barrel export for all 30 MDX components (`RichTable`, `Columns`, `Callout`, `Card`, `MindMap`, `CardGrid`, `CodeBlock`, `Timeline`, etc.) |
 | `starlight-theme-folio/answers` | Answer detection and end-of-page appendix helpers |
 | `starlight-theme-folio/print` | Print route and route-conflict check helpers |
 | `starlight-theme-folio/categories` | Multi-level category tree and sidebar builder |

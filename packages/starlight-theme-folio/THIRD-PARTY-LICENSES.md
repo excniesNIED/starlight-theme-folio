@@ -12,12 +12,14 @@
 | LXGW Neo ZhiSong (霞鹜新致宋) | [lxgw/LxgwNeoZhiSong](https://github.com/lxgw/LxgwNeoZhiSong) | IPA Font License 1.0 | Optional (on-demand sliced CDN or site-provided subset) | Ship full IPA 1.0 text; subsetting counts as a modification and must be stated while keeping IPA 1.0 terms |
 | LXGW Neo XiHei (霞鹜新晰黑) | [lxgw/LxgwNeoXiHei](https://github.com/lxgw/LxgwNeoXiHei) | IPA Font License 1.0 | Optional (on-demand sliced CDN or site-provided subset) | Ship full IPA 1.0 text; subsetting counts as a modification and must be stated while keeping IPA 1.0 terms |
 | LXGW WenKai (霞鹜文楷) | [lxgw/LxgwWenKai](https://github.com/lxgw/LxgwWenKai) | SIL OFL 1.1 (with RFN web-subset addendum) | Optional (on-demand sliced CDN or site-provided subset) | Ship `OFL.txt`; Reserved Font Name permitted only for web subsetting/format conversion, not desktop redistribution |
-| UI SVG icons | [Lucide Icons](https://github.com/lucide-icons/lucide) | ISC | Yes (`assets/icons/*.svg`) | Retain copyright and ISC notice |
+| UI, Callout & MindMap SVG icons | [Lucide Icons](https://github.com/lucide-icons/lucide) | ISC | Yes (`assets/icons/*.svg`, including `callout-*` and `mm-*`) | Retain copyright and ISC notice |
 | AI brand SVG icons | [LobeHub Icons](https://github.com/lobehub/lobe-icons) (`@lobehub/icons`) | MIT | Yes (`assets/icons/ai-*.svg`) | Retain copyright and MIT notice; brand trademarks belong to their respective owners |
 | FileTree seti file icons | [jesseweed/seti-ui](https://github.com/jesseweed/seti-ui) via Starlight | MIT | Yes (`components/kit/file-tree-icons.js`) | Retain copyright and MIT notice |
 | Expressive Code plugins | [expressive-code/expressive-code](https://github.com/expressive-code/expressive-code) | MIT | Dependency | Standard MIT dependency attribution |
+| Shiki syntax highlighter & themes | [shikijs/shiki](https://github.com/shikijs/shiki) | MIT | Dependency | Standard MIT dependency attribution |
+| fflate ZIP compression library | [101arrowz/fflate](https://github.com/101arrowz/fflate) | MIT | Dependency | Standard MIT dependency attribution |
 
-> Note: The Markdown plugins in `packages/starlight-theme-folio/markdown/` (`remark-includes`, `remark-marker`, `remark-abbreviations`, `rehype-image-zoom`) are original MIT implementations written for this package; no unlicensed external code is vendored.
+> Note: All Markdown plugins in `packages/starlight-theme-folio/markdown/` (`remark-includes`, `remark-marker`, `remark-abbreviations`, `remark-code-tabs`, `remark-table`, `remark-mindmap`, `rehype-image-zoom`, `rehype-table-layout`, `rehype-card-grid`) and the SVG MindMap engine in `packages/starlight-theme-folio/lib/mindmap/` are original MIT implementations written for this package; no unlicensed external code is vendored.
 
 ---
 
@@ -61,7 +63,7 @@ Licensed under the SIL Open Font License, Version 1.1. The full license text is 
 
 Copyright (c) 2003–2014 Bogusław Jackowski and Janusz M. Nowacki (GUST — Polish TeX Users Group, <https://www.gust.org.pl/projects/e-foundry/lm-math>).
 
-Licensed under the GUST Font License (LPPL 1.3c). Distributed unmodified alongside `packages/starlight-theme-folio/assets/fonts/LatinModernMath/GUST-FONT-LICENSE.txt` for zero-JS native MathML typesetting.
+Licensed under the GUST Font License (LPPL 1.3c). Distributed unmodified alongside `packages/starlight-theme-folio/assets/fonts/LatinModernMath/GUST-FONT-LICENSE.txt` for zero-JS native MathML typesetting and MindMap SVG/HTML formula rendering.
 
 ### 3. LXGW Neo ZhiSong / 霞鹜新致宋 & LXGW Neo XiHei / 霞鹜新晰黑 (IPA Font License 1.0)
 
@@ -79,6 +81,8 @@ Upstream: <https://github.com/lxgw/LxgwWenKai>.
 
 ### 5. Lucide-Style Icons (ISC)
 
+Applies to bundled UI, Callout (`callout-*.svg`), and MindMap toolbar (`mm-*.svg`) monochrome SVG icons under `assets/icons/`.
+
 ```text
 ISC License
 
@@ -95,7 +99,8 @@ MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
 ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
 WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
-OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### 6. LobeHub Icons (MIT)
@@ -103,3 +108,8 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 Upstream: <https://github.com/lobehub/lobe-icons> (`@lobehub/icons`).
 
 Monochrome `currentColor` AI provider and protocol icons (`assets/icons/ai-*.svg`) are distributed under the MIT License; product names and brand marks remain the property of their respective trademark holders.
+
+### 7. Shiki & fflate (MIT)
+
+- **Shiki** (<https://github.com/shikijs/shiki>): MIT License. Used at build time for semantic code-block highlighting (`styles/code-themes.css`) and MindMap code-node syntax highlighting.
+- **fflate** (<https://github.com/101arrowz/fflate>): MIT License. Used for client-side `.xmind` ZIP parsing and packaging in the MindMap workbench.

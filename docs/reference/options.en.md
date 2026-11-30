@@ -12,9 +12,13 @@ English | [中文](options.md)
 | `prefs` | `boolean` | `true` | Reader settings panel (width, columns, header, fonts, size, spacing); [example](#appearance-and-reader-settings) |
 | `answers` | `boolean` | `false` | Answer folding styles, header 3-state toggle, and appendix tables; [example](#answer-folding-and-print) |
 | `print` | `boolean` | `false` | Injects standalone white-paper `/print/[...slug]` route; [example](#answer-folding-and-print) |
+| `watermark` | `false \| FolioWatermarkOptions` | `false` | Unified configurable watermark (title, description, colors, fonts, opacity, angle, tiling, and per-target toggles) shared across print, MindMap preview, and all exports; [example](#watermark-and-mindmap) |
 | `encrypted` | `boolean` | `false` | Enables client AES-256-GCM unlock runtime for `EncryptedContent`; [example](#full-configuration) |
 | `search` | `'page' \| 'native'` | `'page'` | Standalone `/search` page with category tree filters or native search; [example](#search) |
 | `categories` | `false \| FolioCategoriesOptions` | `false` | Multi-level category pages, sidebar grouping, and build validation; [example](#categories) |
+| `archives` | `boolean \| FolioArchivesOptions` | `false` | Opt-in chronological `/archives` route grouped by year and month; [example](#categories) |
+| `tags` | `boolean \| FolioTagsOptions` | `false` | Opt-in `/tags` index cloud and `/tags/[tag]` detail pages; [example](#categories) |
+| `mindmap` | `boolean \| FolioMindmapOptions` | `false` | Opt-in standalone `/mindmap` pure-SVG MindMap workbench built on `FullscreenShell`; [example](#watermark-and-mindmap) |
 | `fonts` | `FontsUserConfig` | Heiti + Latin mono | Independent CJK/Latin registry (sliced CDN or local woff2); [example](#fonts) |
 | `nav` | `FolioNavItem[]` | `[]` | Top-bar links with per-locale `translations`; [example](#navigation-and-footer) |
 | `footer` | `FolioFooterOptions` | see below | 2×2 footer (links, copyright, socials, deferred Umami stats, related posts); [example](#navigation-and-footer) |
@@ -96,8 +100,15 @@ export default defineConfig({
           prefs: true,
           answers: true,
           print: true,
+          watermark: {
+            title: "My Docs",
+            description: "https://docs.example.com",
+          },
           encrypted: true,
           search: "page",
+          archives: true,
+          tags: true,
+          mindmap: true,
           langPref: true,
           nav: [
             { href: "/docs/", label: "Docs", translations: { "zh-CN": "文档" } },
@@ -161,8 +172,8 @@ export default defineConfig({
 
 ## Appearance and reader settings
 
-- `accents` chooses which paper-and-ink schemes appear in `ThemeSelect` (`system` is always first); color tokens live in [`tokens.en.md`](tokens.en.md).
-- `prefs` enables the header reader-settings popover (width, visible columns, header area, CJK/Latin fonts, font size, and paragraph gap), persisted in `localStorage`.
+- `accents` chooses which paper-and-ink schemes appear in `ThemeSelect` (`system` is always first); the menu also exposes 12 zero-JS Shiki code themes (defaulting to the palette-aligned `folio` theme plus 11 curated Shiki presets) synchronized with ReaderPrefs, and every popover site-wide uses smooth position/size transitions. Color tokens live in [`tokens.en.md`](tokens.en.md).
+- `prefs` enables the header reader-settings popover (width, visible columns, header area, 3-state table display, CJK/Latin fonts, code highlight theme, font size, and paragraph gap), persisted in `localStorage`.
 
 ```js
 import { defineConfig } from "astro/config";
@@ -215,6 +226,27 @@ export default defineConfig({
 ```
 
 Add `printable: true` in front matter on any document that should expose the print trigger (requires `folioSchema`).
+
+[Back to top-level table](#top-level-options)
+
+## Watermark and MindMap
+
+- `watermark` drives `/print/` preview & PDF, live MindMap viewports, exported SVG, PNG / transparent PNG / JPG / PDF, and offline interactive HTML (including its in-viewer Export SVG) from one unified rendering kernel. Supports `title`, `description`, `layout` (`'auto' | 'center' | 'tile'`), `angle` (default `-28`), `color` / `darkColor`, `opacity` / `darkOpacity`, `titleFont` / `descriptionFont`, `titleSize` / `descriptionSize`, `gapX` / `gapY`, and per-surface `targets`; individual pages can opt out via `watermark: false` in front matter.
+- `mindmap: true` (or `{ basePath: '/mindmap' }`) injects the standalone fullscreen MindMap workbench built on `FullscreenShell`, sharing the 14-layout engine and export suite with ```` ```mindmap ```` fences and `<MindMap />`.
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://folio.hxcn.dev",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
 
 [Back to top-level table](#top-level-options)
 
@@ -357,7 +389,7 @@ export default defineConfig({
 
 - With an empty `nav`, the header displays only the site title and utility controls; non-empty entries render in order with automatic locale prefixing and `translations`.
 - `footer` uses a 2×2 desktop grid (links / copyright on the left, socials / analytics stats on the right), stacks cleanly on narrow screens, and hides automatically when printing.
-- `footer.analytics` provides native, configuration-driven Umami integration: **both** tracking script injection and `/api/share/:slug` counter fetches are deferred until after `window.load` + browser idle (zero first-paint analytics requests), cached for 60s with a 6s timeout, and fully suppressed when `localStorage["umami.disabled"] === "1"`.
+- `footer.analytics` provides native, configuration-driven Umami integration: tracking scripts inject after `window.load` during browser idle, while `/api/share/:slug` counters perform a **single-shot fetch on page entry** (`cacheTtlMs` defaults to `0` with zero background polling for performance), enforce a 6s timeout, and suppress both scripts and API calls when `localStorage["umami.disabled"] === "1"`. The footer displays total views and past-hour visitors by default.
 
 | `footer` key | Type | Default | Purpose |
 | --- | --- | --- | --- |
@@ -365,10 +397,10 @@ export default defineConfig({
 | `brand` | `{ label: string; href?: string }` | — | Renders copyright icon + dynamic year + brand when `copyright` is omitted |
 | `poweredBy` | `boolean \| { label: string; href?: string }` | `false` | Optionally appends a "Powered by …" attribution link after the copyright notice |
 | `links` | `FolioFooterLink[]` | `[]` | Top-left navigation links with optional `icon` and `translations` |
-| `socials` | `FolioFooterLink[]` | `[]` | Top-right social links (61 bundled icons including `github`, `x`, `qq`, `bilibili`, `mail`, `copyright`) |
+| `socials` | `FolioFooterLink[]` | `[]` | Top-right social links (90 bundled icons including `github`, `x`, `qq`, `bilibili`, `mail`, `copyright`) |
 | `relatedPosts` | `boolean \| { limit?: number; pathAliases?: Record<string, string> }` | `{ limit: 6, pathAliases: {} }` | Hybrid-scored 2-column related cards (defaults to 6 items) and optional legacy path aliases for 404 URL prediction |
 | `rss` / `sitemap` | `boolean` | `false` | Appends RSS and sitemap links to footer navigation |
-| `analytics` | `false \| FolioFooterAnalyticsOptions` | `false` | Deferred Umami scripts and views/online counters (`shareUrl`, `websiteId`, `scripts`, `showViews`, `showOnline`, `cacheTtlMs`) |
+| `analytics` | `false \| FolioFooterAnalyticsOptions` | `false` | Umami script injection and single-shot on-entry views/past-hour counters (`shareUrl`, `websiteId`, `scripts`, `showViews`, `showOnline`, `cacheTtlMs`) |
 
 ```js
 import { defineConfig } from "astro/config";
@@ -407,7 +439,7 @@ export default defineConfig({
               scripts: ["https://analytics.example.com/script.js"],
               showViews: true,
               showOnline: true,
-              cacheTtlMs: 60_000,
+              cacheTtlMs: 0,
             },
           },
         }),
@@ -435,7 +467,9 @@ With `langPref: true`, redirection occurs only when the visitor previously chose
 | `imageZoom` | `true` | Click-and-keyboard image lightbox (automatically skips tiny inline icons) |
 | `figureMath` | `true` | Inline math inside `<figcaption>` and `<svg><text>` |
 | `mermaid` | `true` | Mermaid fence transform and interactive pan/zoom renderer |
+| `mindmap` | `true` | Pure-HAST ```` ```mindmap ```` fence transform (works in `.md` and `.mdx`, loads JSON on demand with zero `public/` pollution) |
 | `tableLayout` | `true` | Smart table wrapper (`.folio-table-wrap`), fit/fixed/dense layout sizing, and `<wbr>` break hints paired with ReaderPrefs 3-state table display |
+| `richTable` | `true` | Pure-HAST ```` ```table ```` block-level multi-column DSL supporting code blocks, math, lists, and cell spans |
 
 Two structural transforms are always active: automatic CSS Grid grouping for 2+ adjacent `layout="half"` cards (`rehypeCardGrid`) and `<!-- folio-code-tabs -->` multi-tab fenced code blocks in plain Markdown (`remarkCodeTabs`).
 
@@ -528,6 +562,7 @@ Attach `docsSchema({ extend: folioSchema })` to enable these optional fields (se
 | --- | --- | --- | --- |
 | `tocCompact` | `[number, number]` | — | `[level, every N]` collapses consecutive same-level TOC entries (`0` = deepest) |
 | `printable` | `boolean` | — | `true` emits `/print/...` and shows the print trigger; explicit `false` appends the protected-content guard to Ask AI and MCP prompts (omitted stays an ordinary doc) |
+| `watermark` | `boolean` | — | Set `false` to suppress the global watermark on this page's print view |
 | `copyable` | `boolean` | `true` | Allows copying prose and exporting raw Markdown (`false` enables selection/copy guard and appends the protected-content guard to Ask AI and MCP prompts) |
 | `aiReadHref` | `string` | — | Overrides the URL passed to Ask AI prompts |
 | `cover` | `image \| string` | — | Full-width Notion-style cover banner above the title |
