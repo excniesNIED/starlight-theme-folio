@@ -102,6 +102,7 @@
 
 /* Tables: wrapped in .folio-table-wrap (rounded frame + overflow-x) with native display:table & 3-state prefs */
 .sl-markdown-content .folio-table-wrap {
+  box-sizing: border-box;
   width: fit-content;
   max-width: 100%;
   margin-inline: auto;
@@ -241,6 +242,15 @@ html[data-folio-table="scroll"]
   + tr
   > :is(th, td):first-child {
   border-inline-start: 1px solid var(--sl-color-gray-5);
+}
+
+.sl-markdown-content .folio-table-wrap > table:has([rowspan]) {
+  border-collapse: collapse;
+  border-style: hidden;
+}
+
+.sl-markdown-content .folio-table-wrap > table:has([rowspan]) :is(th, td) {
+  border: 1px solid var(--sl-color-gray-5);
 }
 
 .sl-markdown-content

@@ -259,7 +259,8 @@ body:has(#print-root) {
 }
 
 .print-doc-body .folio-table-wrap {
-  width: fit-content;
+  box-sizing: border-box;
+  width: 100%;
   max-width: 100%;
   margin-inline: auto;
   margin-block: 0.6em;
@@ -270,15 +271,11 @@ body:has(#print-root) {
   background: var(--background);
 }
 
-.print-doc-body .folio-table-wrap:has(> table.folio-table--fixed) {
-  width: 100%;
-}
-
 .print-doc-body .folio-table-wrap > table {
   display: table;
-  width: auto;
+  width: 100%;
   min-width: 0 !important;
-  max-width: none;
+  max-width: 100%;
   margin: 0;
   border: 0;
   border-radius: 0;
@@ -324,6 +321,15 @@ body:has(#print-root) {
   border-inline-start: 1px solid var(--border);
 }
 
+.print-doc-body .folio-table-wrap > table:has([rowspan]) {
+  border-collapse: collapse;
+  border-style: hidden;
+}
+
+.print-doc-body .folio-table-wrap > table:has([rowspan]) :is(th, td) {
+  border: 1px solid var(--border);
+}
+
 .print-doc-body .folio-table-wrap th:not(tr:last-child *),
 .print-doc-body .folio-table-wrap td:not(tr:last-child *) {
   border-block-end: 1px solid var(--border);
@@ -335,7 +341,7 @@ body:has(#print-root) {
 
 /* Fallback for unwrapped tables (excluding print answers tables) */
 .print-doc-body table:not(.folio-table-wrap > table):not(.print-answers-table) {
-  width: fit-content;
+  width: 100%;
   max-width: 100%;
   border-collapse: collapse;
   font-size: max(11px, calc(var(--print-font-size, 12pt) - 2px));

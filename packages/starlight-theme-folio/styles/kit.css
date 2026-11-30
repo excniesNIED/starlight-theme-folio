@@ -2764,7 +2764,7 @@ starlight-tabs .tab > [role="tab"][aria-selected="true"] {
 
   .folio-timeline__year {
     top: 50% !important;
-    left: 0.4rem !important;
+    left: 0.25rem !important;
     right: auto !important;
     width: var(--tl-v-year-w) !important;
     transform: translateY(-50%) !important;
