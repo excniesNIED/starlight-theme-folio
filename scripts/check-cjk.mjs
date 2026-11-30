@@ -1,10 +1,12 @@
 // 中文排版检查（零依赖）。
 //
-// 检查对象：中文为主文件的 .md（跳过 .en.md 与生成目录）。
+// 检查对象：中文为主文件的 .md 与 .mdx（跳过 .en.md / .en.mdx 与生成目录）。
 // 规则：
 //   1. 中文相邻的半角引号（" 或 '）——必须用全角 “ ” ‘ ’。
 //   2. 中文散文中的半角标点 , ; : ? !——必须用全角 ，；：？！。
-// 豁免：围栏代码块、行内代码、HTML 标签与属性、front matter、URL、纯 ASCII 行。
+//   3. 中文词之间夹空格的中点分隔符 ` · ` / ` ・ `——禁止用作并列/属性分隔符（AGENTS §2）。
+// 豁免：围栏代码块、行内代码、多行 JSX 属性（如 code={`...`}）、HTML/JSX 标签、
+//       front matter、URL、LaTeX 公式与纯 ASCII 行。
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -20,33 +22,67 @@ const HITS = [
     rule: "半角标点",
     fix: "改用全角 ，；：？！",
   },
+  {
+    re: /[\u4e00-\u9fff]\s+[·・]\s+[\u4e00-\u9fff]/g,
+    rule: "中点分隔符",
+    fix: "改用全角括号、顿号「、」、斜杠 `/` 或空格（AGENTS §2）",
+  },
 ];
 
-function collect(root = ROOT, out = []) {
-  for (const name of readdirSync(root)) {
+function isChineseDocPath(relPath) {
+  const normalized = relPath.replaceAll("\\", "/");
+  if (normalized.endsWith(".en.md") || normalized.endsWith(".en.mdx")) return false;
+  if (!normalized.endsWith(".md") && !normalized.endsWith(".mdx")) return false;
+  // On demo branch, `src/content/docs/` root is English while `src/content/docs/zh/` is Chinese.
+  if (
+    normalized.startsWith("src/content/docs/") &&
+    !normalized.startsWith("src/content/docs/zh/")
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function collect(dir = ROOT, out = []) {
+  for (const name of readdirSync(dir)) {
     if (SKIP_DIRS.has(name)) continue;
-    const full = join(root, name);
+    const full = join(dir, name);
     if (statSync(full).isDirectory()) collect(full, out);
-    else if (name.endsWith(".md") && !name.endsWith(".en.md")) out.push(full);
+    else if (isChineseDocPath(relative(ROOT, full))) out.push(full);
   }
   return out;
 }
 
-/** 掩码：front matter、围栏代码块、行内代码、HTML 标签、URL 与链接目标。 */
-function mask(text) {
+/** 掩码：front matter、围栏代码块、多行 JSX 模板属性、行内代码、数学公式、HTML/JSX 标签、URL。 */
+function mask(text, isMdx) {
   const lines = text.split("\n");
   let inFence = false;
+  let fenceChar = "";
   let inFrontMatter = lines[0]?.trim() === "---";
+  let inDisplayMath = false;
+  let inJsxTemplateProp = false;
+  let inJsxTag = false;
   const out = [];
+
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i];
+
     if (inFrontMatter) {
       if (i > 0 && line.trim() === "---") inFrontMatter = false;
       out.push("");
       continue;
     }
-    if (/^\s*(```|~~~)/.test(line)) {
-      inFence = !inFence;
+
+    const fenceMatch = line.match(/^\s*(```+|~~~+)/);
+    if (fenceMatch) {
+      const ch = fenceMatch[1][0];
+      if (!inFence) {
+        inFence = true;
+        fenceChar = ch;
+      } else if (ch === fenceChar) {
+        inFence = false;
+        fenceChar = "";
+      }
       out.push("");
       continue;
     }
@@ -54,7 +90,49 @@ function mask(text) {
       out.push("");
       continue;
     }
+
+    if (/^\s*\$\$\s*$/.test(line)) {
+      inDisplayMath = !inDisplayMath;
+      out.push("");
+      continue;
+    }
+    if (inDisplayMath) {
+      out.push("");
+      continue;
+    }
+
+    if (isMdx) {
+      if (/^\s*(import|export)\s+/.test(line)) {
+        out.push("");
+        continue;
+      }
+      if (inJsxTemplateProp) {
+        if (/`\s*\}/.test(line)) inJsxTemplateProp = false;
+        out.push("");
+        continue;
+      }
+      // Multiline JSX template-literal prop (e.g. code={`...`}, markdown={`...`})
+      if (/\b[a-zA-Z_][\w-]*\s*=\s*\{\s*`/.test(line) && !/`\s*\}/.test(line)) {
+        inJsxTemplateProp = true;
+        out.push("");
+        continue;
+      }
+      // Multiline JSX opening tag spanning lines (e.g. <RichTable\n  caption="..."\n>)
+      if (inJsxTag) {
+        if (line.includes(">")) inJsxTag = false;
+        out.push("");
+        continue;
+      }
+      if (/^\s*<[A-Za-z][A-Za-z0-9._-]*(\s|$)/.test(line) && !line.includes(">")) {
+        inJsxTag = true;
+        out.push("");
+        continue;
+      }
+    }
+
     line = line.replace(/`[^`]*`/g, "");
+    line = line.replace(/\$\$[\s\S]*?\$\$/g, "");
+    line = line.replace(/\$[^$\n]+\$/g, "");
     line = line.replace(/<[^>]*>/g, "");
     line = line.replace(/\]\([^)]*\)/g, "]");
     line = line.replace(/https?:\/\/\S+/g, "");
@@ -66,7 +144,7 @@ function mask(text) {
 const problems = [];
 for (const file of collect().sort()) {
   const rel = relative(ROOT, file);
-  const lines = mask(readFileSync(file, "utf8"));
+  const lines = mask(readFileSync(file, "utf8"), file.endsWith(".mdx"));
   lines.forEach((line, idx) => {
     if (!ZH.test(line)) return;
     for (const { re, rule, fix } of HITS) {

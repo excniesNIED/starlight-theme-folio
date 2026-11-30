@@ -1194,32 +1194,6 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
     setupAnswersToggle();
   });
 
-  // Explicit-choice language preference persistence (when `langPref: true`)
-  function bindLangPref(): void {
-    const root = headerRoot();
-    if (!root || root.dataset.folioLangPref !== "1") return;
-    for (const select of document.querySelectorAll<HTMLSelectElement>(
-      "starlight-lang-select select"
-    )) {
-      if (select.dataset.folioLangInit) continue;
-      select.dataset.folioLangInit = "1";
-      select.addEventListener("change", () => {
-        try {
-          const target = new URL(select.value, location.origin);
-          const firstSeg = target.pathname.split("/").filter(Boolean)[0] ?? "";
-          // Store locale prefix when switching to a prefixed locale; clear for root locale
-          if (firstSeg && firstSeg.length <= 8 && /^[a-z]{2}(?:-[a-z0-9]+)?$/i.test(firstSeg)) {
-            localStorage.setItem("folio-lang", firstSeg);
-          } else {
-            localStorage.removeItem("folio-lang");
-          }
-        } catch {
-          // Ignore storage or URL parse errors
-        }
-      });
-    }
-  }
-
   // Sidebar reveal & group expansion
   const SIDEBAR_PAD = 8;
   function revealCurrentSidebarLink(retry = 0): void {
@@ -1467,7 +1441,6 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
 
   function bootAll(): void {
     setupAnswersToggle();
-    bindLangPref();
     syncSidebar(true);
     setupHeaderToc();
     syncDrawer();
