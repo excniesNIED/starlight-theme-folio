@@ -1,0 +1,168 @@
+{
+  "format": "folio-mindmap-v1",
+  "id": "folio-architecture",
+  "title": "Starlight Folio Architecture",
+  "structure": "mindmap",
+  "theme": "auto",
+  "root": {
+    "id": "root",
+    "topic": "Starlight Folio",
+    "icons": ["star:#d97706"],
+    "note": "Paper-and-ink reading theme and high-performance Starlight documentation framework.",
+    "children": [
+      {
+        "id": "branch-reading",
+        "topic": "Paper & Ink Reading",
+        "direction": "right",
+        "icons": ["priority:1", "progress:100"],
+        "children": [
+          {
+            "id": "node-palettes",
+            "topic": "4 Neutral Schemes + System",
+            "note": "Gray, Green, Cream, and warm charcoal Dark (#161512) with View Transition sweeps."
+          },
+          {
+            "id": "node-mathml",
+            "topic": "0-JS Native MathML",
+            "formula": {
+              "tex": "\\int_0^{\\infty} e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
+              "displayMode": true
+            },
+            "note": "Bundled Latin Modern Math WOFF2 eliminates katex.min.css and client math JS."
+          },
+          {
+            "id": "node-fonts",
+            "topic": "6 CJK + 3 Latin Isolated Fonts",
+            "note": "Strict unicode-range isolation with zero first-paint external font requests."
+          }
+        ]
+      },
+      {
+        "id": "branch-code",
+        "topic": "Code & Kit Nesting",
+        "direction": "right",
+        "icons": ["priority:2"],
+        "children": [
+          {
+            "id": "node-shiki",
+            "topic": "12 Zero-JS Shiki Themes",
+            "code": {
+              "lang": "ts",
+              "title": "folio.config.ts",
+              "lineNumbers": true,
+              "code": "export default folio({\n  mindmap: true,\n  watermark: {\n    title: \"Starlight Folio\",\n    description: \"https://folio.hxcn.dev\",\n  },\n});"
+            }
+          },
+          {
+            "id": "node-nested-map",
+            "topic": "Nested Sub-Map Preview",
+            "nestedMap": {
+              "expanded": true,
+              "maxHeight": 180,
+              "doc": {
+                "format": "folio-mindmap-v1",
+                "structure": "logic-right",
+                "theme": "auto",
+                "root": {
+                  "id": "sub-root",
+                  "topic": "Container Nesting",
+                  "children": [
+                    { "id": "sub-1", "topic": "RichTable + ```table DSL" },
+                    { "id": "sub-2", "topic": "Columns + Callout + Card" },
+                    { "id": "sub-3", "topic": "Tabs #hash + folio:container-reveal" }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "branch-export",
+        "topic": "Unified Watermark & Exports",
+        "direction": "left",
+        "icons": ["flag:green"],
+        "children": [
+          {
+            "id": "node-brand-img",
+            "topic": "Inlined Brand Mark",
+            "image": {
+              "src": "/favicon.svg",
+              "width": 64,
+              "height": 64,
+              "alt": "Starlight Folio mark"
+            },
+            "note": "Exported SVGs inline local and external images into data: URIs for offline fidelity."
+          },
+          {
+            "id": "node-formats",
+            "topic": "SVG / PNG / JPG / PDF / HTML",
+            "hyperlink": "https://folio.hxcn.dev/mindmap/",
+            "note": "Offline interactive HTML embeds MathML CSS, fonts, and unified watermark Export SVG."
+          },
+          {
+            "id": "node-print",
+            "topic": "White-Paper /print/ Shell",
+            "note": "Shared watermark kernel, full-width print tables, and eager image decoding."
+          }
+        ]
+      },
+      {
+        "id": "branch-perf",
+        "topic": "Performance & Discovery",
+        "direction": "left",
+        "icons": ["priority:1"],
+        "children": [
+          {
+            "id": "node-toc",
+            "topic": "Zero-Reflow BlockTOC (H2–H4)"
+          },
+          {
+            "id": "node-cdn",
+            "topic": "Tiered CDN _headers + Pagefind 1.6"
+          },
+          {
+            "id": "node-analytics",
+            "topic": "Single-Shot Umami Stats (0 Polling)"
+          }
+        ]
+      }
+    ]
+  },
+  "summaries": [
+    {
+      "id": "sum-reading",
+      "parentId": "branch-reading",
+      "start": 0,
+      "end": 2,
+      "label": "Editorial Core"
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "bnd-export",
+      "parentId": "branch-export",
+      "start": 0,
+      "end": 2,
+      "label": "Preview = Export Parity"
+    }
+  ],
+  "relations": [
+    {
+      "id": "rel-wm-print",
+      "from": "node-formats",
+      "to": "node-shiki",
+      "label": "Unified Kernel"
+    }
+  ],
+  "floatingNodes": [
+    {
+      "id": "float-workbench",
+      "topic": "Fullscreen /mindmap Workbench",
+      "x": -340,
+      "y": -220,
+      "hyperlink": "/mindmap/",
+      "note": "14 layouts, drag-and-drop, search, XMind/FreeMind/OPML/Draw.io import."
+    }
+  ]
+}

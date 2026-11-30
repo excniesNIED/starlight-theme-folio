@@ -1,0 +1,105 @@
+---
+title: 关于 Starlight Folio
+description: Starlight Folio 的纸墨阅读理念、高性能文档框架工程优化、站点入口与隐私许可说明。
+pubDatetime: 2026-12-01T00:00:00Z
+tags: [关于, 架构, 性能]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+## 这是什么
+
+**Starlight Folio** 是面向 Astro 7 与 Starlight 0.43+ 的**纸墨配色阅读主题与高性能文档框架**。它不要求在“耐看的长文阅读排版”和“超大文档工程吞吐”之间做取舍，而是以零前端框架开销同时交付两套能力，适配数百页技术手册、课程知识库与长篇规范文档。
+
+从四档低疲劳纸墨色阶、码位隔离字体，到纯 SVG 思维导图工作台与白纸黑字 PDF 打印壳，每一层都在保障数小时连续阅读舒适度的同时，将客户端 JavaScript 压到极低水平。
+
+## 高性能与工程优化亮点
+
+| 维度 | 工程方案 | 实际收益 |
+| --- | --- | --- |
+| **零 JS 原生 MathML 公式** | `perf.katexOutput` 默认 `"mathml"`，随包内置 `Latin Modern Math` WOFF2（`styles/mathml.css`） | 彻底去掉 `katex.min.css` 与客户端公式运行时开销，Pagefind 自动排除公式注释噪音 |
+| **12 套零 JS 代码高亮主题** | 构建期语义 Shiki 令牌映射到 `styles/code-themes.css`（默认 `folio` + 11 套精选预设） | 在 `ThemeSelect` 与 `ReaderPrefs` 中即时切换高亮主题，零客户端 JS 重渲染 |
+| **超大文档 CSS 与零回流目录** | `perf.prosePatch: "apply"`、仅屏幕 `content-visibility: auto`、`BlockToc` 零回流追踪与 `tocCompact` | 千级标题长文滚动顺滑，无样式重算卡顿 |
+| **码位隔离按需字体** | 默认系统黑体 + 内置 Maple Mono，4 款中文 WebFont 走 `cn-font-split` 按需切片加载 | 首屏零外部字体请求，中英文字体切换严格隔离互不串扰 |
+| **纯 SVG 思维导图引擎** | 异步 `/mindmap-data/*.json` 按需水合、导出器动态 `import()`、内存 Vite 开发中间件 | 零 `public/` 仓库污染，SVG / PNG / JPG / PDF / 离线 HTML 保真导出并共用统一水印 |
+| **分层 CDN 缓存头** | `public/_headers` 将不可变 `/_astro/*`、`/fonts/*`、`/mindmap-data/*` 与短时 HTML 分层缓存 | 提升边缘命中率的同时避免发版后文档页面陈旧 |
+| **入页单次统计** | Umami 在进入页面时单次获取数据（`cacheTtlMs: 0`），关闭一切后台轮询定时器 | 展示总浏览量与最近一小时访问人数，零持续网络请求与电量损耗 |
+
+## 阅读与内容能力
+
+- **四档纸墨配色**：灰、绿、米与深炭暗黑（`#161512`），支持跟随系统与对角线 View Transition 切换。
+- **30 个零框架 Kit 组件**：涵盖 `RichTable`、`Row`、`Cell`、`Columns`、`Column`、`Callout`、`Card`、`MindMap`、`SelectDropdown`、`Tabs`（支持 `#hash` 直达）、`Accordion`、`Steps`、`Timeline`、`FileTree`、`EncryptedContent` 等，支持任意多层嵌套。
+- **统一可配置水印**：一次配置 `title`、`description`、颜色、字体、透明度、旋转角度与平铺模式，统一生效于 `/print/` 预览与 PDF、思维导图实时视口、导出图片/SVG/PDF 及离线 HTML。
+- **AI 原生 GEO 与 MCP**：内置 `/raw/*.md`、「问问 AI」分裂菜单、`llms.txt` 系列语料，以及配套 12 种托管平台指南的 MCP 语料生成。
+
+## 站点与联系入口
+
+### 浏览演示站
+
+<CardGrid>
+  <LinkCard
+    href="/zh/docs/user/"
+    title="使用文档"
+    description="安装配置、选项参考、设计令牌与各子系统架构契约。"
+    icon="book-open"
+  />
+  <LinkCard
+    href="/zh/examples/"
+    title="交互示例"
+    description="排版、12 套代码主题、富表格嵌套、白纸打印与思维导图实战。"
+    icon="sparkle"
+  />
+  <LinkCard
+    href="/zh/mindmap/"
+    title="思维导图工作台"
+    description="基于 FullscreenShell 的全屏纯 SVG 导图编辑器，支持 14 种布局与全格式导出。"
+    icon="columns"
+  />
+  <LinkCard
+    href="/zh/archives/"
+    title="归档与标签"
+    description="按发布时间线与主题标签自动生成的全站内容索引。"
+    icon="categories"
+  />
+</CardGrid>
+
+### 项目与交流
+
+<CardGrid>
+  <LinkCard
+    href="https://github.com/excniesNIED/starlight-theme-folio"
+    title="GitHub 仓库"
+    description="MIT 开源源码、问题反馈与主题包发布仓库。"
+    icon="github"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="https://x.com/excniesHXCN"
+    title="X"
+    description="版本动态、设计细节与 Starlight 工程实践。"
+    icon="x"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="https://space.bilibili.com/3494377156511978"
+    title="哔哩哔哩"
+    description="功能演示与技术分享。"
+    icon="bilibili"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="mailto:hxcn@cnies.org"
+    title="邮箱"
+    description="缺陷反馈、许可咨询与开源协作。"
+    icon="mail"
+  />
+</CardGrid>
+
+## 隐私与开源许可
+
+- **开源协议**：`starlight-theme-folio` 采用 **MIT License** 开源；内置字体（`Maple Mono NL`、`Latin Modern Math`）、图标（`Lucide`、`LobeHub`）及第三方依赖均完整记录于 `THIRD-PARTY-LICENSES.md`。
+- **统计与隐私**：本演示站接入自托管 Umami（`analytics.hxcn.dev`），仅在进入页面时单次拉取聚合浏览量与最近一小时访问人数，不采集个人身份信息、不含广告追踪脚本。在浏览器设置 `localStorage["umami.disabled"] = "1"` 即可立即关闭统计脚本与计数请求。

@@ -3,38 +3,26 @@ source: zh
 en: src/content/docs/changelog.md
 sections:
   s0:
-    zh: "ffbd5440f02ff19d"
-    en: "8b8019532726aefb"
+    zh: "229e95989c566951"
+    en: "cb1230dbfd73074d"
   s1:
     zh: "e3b0c44298fc1c14"
     en: "e3b0c44298fc1c14"
   s2:
-    zh: "fa525706fcb66d96"
-    en: "2bfb06ef7c40d5ca"
+    zh: "65076c2bdd3c0923"
+    en: "e115d42d13ff058f"
   s3:
-    zh: "11b5584af546e4ad"
-    en: "58a768433fbc89ae"
+    zh: "3d169477f2ed957d"
+    en: "dfa0f3091e2596b9"
   s4:
-    zh: "09e2bfcbfdb23e57"
-    en: "96dbc7b6b4749047"
+    zh: "754fb0d10e0fabed"
+    en: "e57316273f9069a0"
   s5:
-    zh: "60ec4c587ad25e36"
-    en: "5661ea77a3fd03f0"
+    zh: "d84dd3fa10a05f54"
+    en: "7ab5f9a84be31a2e"
   s6:
-    zh: "916d1e209efafe8a"
-    en: "2de1c5ebeabb22ed"
+    zh: "6f1b124dc1c1ac24"
+    en: "48400e91cbcb17c4"
   s7:
-    zh: "131959ae421bcc4c"
-    en: "54c97f9a28016653"
-  s8:
-    zh: "e3b0c44298fc1c14"
-    en: "e3b0c44298fc1c14"
-  s9:
-    zh: "38172b431df2d477"
-    en: "268ba5e02f6c90e0"
-  s10:
-    zh: "e2d5b1b66caf9e01"
-    en: "4c06438895d6d6f8"
-  s11:
-    zh: "127530a0b6fd9e93"
-    en: "967dc08c7770c90a"
+    zh: "f1cfc48a310123b8"
+    en: "bc4bd95f0ad6a820"

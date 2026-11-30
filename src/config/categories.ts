@@ -25,6 +25,11 @@ export const demoCategories: FolioCategoryNode[] = [
     translations: { "zh-CN": "MCP 接入" },
   },
   {
+    path: "about",
+    name: "About",
+    translations: { "zh-CN": "关于" },
+  },
+  {
     path: "changelog",
     name: "Changelog",
     translations: { "zh-CN": "变更记录" },

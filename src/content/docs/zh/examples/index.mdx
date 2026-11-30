@@ -1,19 +1,25 @@
 ---
 title: 交互示例
-description: 九个聚焦的活示例页，集中展示 Starlight Folio 的全部核心子系统。
+description: 十二篇交互示例页，全面呈现纸墨配色、12 套零 JS 代码主题、富表格嵌套、块级目录、白纸打印与纯 SVG 思维导图引擎。
+pubDatetime: 2026-11-30T00:00:00Z
 tags: [示例, 总览]
 ---
 
-import { LinkCard } from "starlight-theme-folio/kit";
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
 
-在顶栏随时切换**灰色 / 护眼绿 / 暖米 / 深色 / 跟随系统**，打开**阅读设置**调节栏位与字体，或切换中英语言体验完整交互。
+在顶栏随时切换**灰色 / 护眼绿 / 暖米 / 深色 / 跟随系统**与 **12 套零 JS Shiki 代码高亮主题**，打开**阅读设置**调节栏位、表格与字体，或切换中英语言体验完整交互。
 
-<LinkCard title="排版" description="标题层级、引用、表格、列表与键盘快捷键展示。" href="/zh/examples/typography/" />
-<LinkCard title="代码块" description="Expressive Code 行号、折叠段落与多文件 CodeBlock 标签页。" href="/zh/examples/code/" />
-<LinkCard title="组件库" description="Tabs、Steps、FileTree、Accordion、Timeline、PropsTable 与加密内容。" href="/zh/examples/components/" />
-<LinkCard title="Markdown 扩展" description="构建期 @include 嵌入、==高亮标记==、缩写词与点击放大。" href="/zh/examples/markdown/" />
-<LinkCard title="折叠答案" description="顶栏三态开关、逐题展开与文末参考答案汇总。" href="/zh/examples/answers/" />
-<LinkCard title="提示框" description="Note、Tip、Caution、Danger 四类语义提示框在四档配色下的效果。" href="/zh/examples/asides/" />
-<LinkCard title="公式与图表" description="按需注入 KaTeX 样式与支持缩放、平移、全屏的 Mermaid 图表。" href="/zh/examples/math/" />
-<LinkCard title="字体切换" description="独立的中西文 WOFF2 字体组合，且始终保持代码等宽。" href="/zh/examples/fonts/" />
-<LinkCard title="打印导出" description="同步主题与字体的独立白纸黑字打印壳与 PDF 导出。" href="/zh/examples/print/" />
+<CardGrid>
+  <LinkCard title="思维导图与全屏工作台" description="纯 SVG 思维导图嵌入、Markdown 围栏、14 种布局、统一水印与保真 SVG/PNG/JPG/PDF/离线 HTML 导出。" href="/zh/examples/mindmap/" icon="columns" />
+  <LinkCard title="富表格、分栏与任意嵌套" description="RichTable/Row/Cell、```table DSL、Columns、Callout、Card、作用域嵌套手风琴与 #hash 标签页。" href="/zh/examples/kit/rich-layout/" icon="sparkle" />
+  <LinkCard title="代码块与 12 套零 JS 主题" description="默认对齐 palette.css 的 folio 与 11 套 Shiki 预设主题，以及带格式/纯文本分裂复制按钮。" href="/zh/examples/code/" icon="keyboard" />
+  <LinkCard title="长文目录与压缩" description="默认 H2 至 H4 块级引导线、连续可见区间高亮、折叠持久化与 tocCompact 压缩。" href="/zh/examples/toc/" icon="list" />
+  <LinkCard title="组件库（共 30 个）" description="涵盖全部 30 个零框架 MDX 组件的分类索引与参数手册。" href="/zh/examples/components/" icon="book-open" />
+  <LinkCard title="排版" description="标题层级、正文节奏、三态智能表格、引用与键盘快捷键展示。" href="/zh/examples/typography/" />
+  <LinkCard title="Markdown 扩展" description="构建期 @include 嵌入、八色 ==高亮标记==、缩写词与图片点击放大。" href="/zh/examples/markdown/" />
+  <LinkCard title="折叠答案" description="顶栏三态开关、逐题展开与文末参考答案汇总。" href="/zh/examples/answers/" />
+  <LinkCard title="提示框" description="Note、Tip、Caution、Danger 语义提示框在四档配色下的表现。" href="/zh/examples/asides/" />
+  <LinkCard title="公式与图表" description="零 JS 原生 MathML 与内置 Latin Modern Math WOFF2，及可平移缩放的 Mermaid 图表。" href="/zh/examples/math/" />
+  <LinkCard title="字体切换" description="严格按 unicode-range 码位隔离的 6 中 3 西独立字体切换。" href="/zh/examples/fonts/" />
+  <LinkCard title="打印导出与统一水印" description="独立白纸黑字打印壳、全宽表格、三档打印图幅与全站统一可配置水印。" href="/zh/examples/print/" />
+</CardGrid>

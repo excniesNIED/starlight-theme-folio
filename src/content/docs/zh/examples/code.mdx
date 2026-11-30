@@ -1,12 +1,20 @@
 ---
-title: 代码块
-description: 预置行号与折叠段落的 Expressive Code 代码块，以及多文件标签页 CodeBlock 组件。
-tags: [代码块, expressive-code]
+title: 代码块与 12 套零 JS 高亮主题
+description: 默认对齐 palette.css 的 folio 与 11 套 Shiki 零 JS 切换代码高亮主题、行号、折叠段落及带格式/纯文本分裂复制按钮。
+pubDatetime: 2026-11-29T00:00:00Z
+tags: [代码块, shiki, expressive-code, 主题]
+printable: true
 ---
 
-import { CodeBlock } from "starlight-theme-folio/kit";
+import { Callout, CodeBlock } from "starlight-theme-folio/kit";
 
-## 带行号的 Expressive Code
+Starlight Folio 将 **Shiki + Expressive Code** 与构建期语义化令牌映射（`styles/code-themes.css`）结合。点击顶栏**主题菜单**或**阅读设置**，即可在 **12 套代码高亮主题**之间即时切换——默认采用与 `palette.css` 严丝合缝的 `folio` 主题，并内置 11 套精选 Shiki 预设（`github`、`vitesse`、`catppuccin`、`tokyo-night`、`one-dark-pro`、`dracula`、`nord`、`rose-pine`、`everforest`、`kanagawa`、`solarized`），全程**零客户端 JS 重渲染**。
+
+<Callout type="tip" title="分裂复制按钮（带样式 / 纯文本）">
+  点击任意 Expressive Code 代码块右上角复制图标可直接复制；点击旁边的下拉小箭头即可在**复制带格式代码**（保留配色与字体的 Word / RTF 富文本）与**复制纯文本**之间切换。
+</Callout>
+
+## 带行号的 TypeScript
 
 ```ts title="astro.config.mjs" showLineNumbers
 import { defineConfig } from "astro/config";
@@ -14,11 +22,19 @@ import starlight from "@astrojs/starlight";
 import folio from "starlight-theme-folio";
 
 export default defineConfig({
+  site: "https://folio.hxcn.dev",
   scopedStyleStrategy: "where",
   integrations: [
     starlight({
-      title: "我的文档",
-      plugins: [folio({ print: true, answers: true })],
+      title: "Starlight Folio",
+      plugins: [
+        folio({
+          print: true,
+          answers: true,
+          mindmap: true,
+          watermark: { title: "Starlight Folio", description: "https://folio.hxcn.dev" },
+        }),
+      ],
     }),
   ],
 });
@@ -26,17 +42,53 @@ export default defineConfig({
 
 ## 可折叠代码段
 
-```ts title="reader-prefs.ts" collapse={4-8}
+```ts title="reader-prefs.ts" collapse={4-9}
 export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
 
 export const THEME_COLORS: Record<ResolvedTheme, string> = {
   gray: "#edf0f2",
   green: "#ebf2e9",
   cream: "#f3f1ec",
-  dark: "#222019",
+  dark: "#1d1c18",
 };
 
 export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+## 多语言语义令牌对比
+
+```rust title="cache_policy.rs" showLineNumbers
+#[derive(Debug, Clone, Copy)]
+pub enum CacheTier {
+    ImmutableAsset, // /_astro/*, /fonts/*, /mindmap-data/*
+    DerivedCorpus,  // /llms*, /raw/*, /pagefind/*
+    HtmlDocument,   // /docs/*, /examples/*, /
+}
+
+pub fn header_value(tier: CacheTier) -> &'static str {
+    match tier {
+        CacheTier::ImmutableAsset => "public, max-age=31536000, immutable",
+        CacheTier::DerivedCorpus => "public, max-age=86400, stale-while-revalidate=604800",
+        CacheTier::HtmlDocument => "public, max-age=300, stale-while-revalidate=86400",
+    }
+}
+```
+
+```python title="hybrid_score.py"
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Candidate:
+    slug: str
+    url_sim: float
+    idf_tags: float
+    category_depth: float
+    recency: float
+
+def score(c: Candidate) -> float:
+    """与 Folio 构建期推荐引擎对应的加权混合打分公式。"""
+    return 0.40 * c.url_sim + 0.30 * c.idf_tags + 0.20 * c.category_depth + 0.10 * c.recency
 ```
 
 ## 多文件标签页 CodeBlock

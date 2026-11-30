@@ -1,7 +1,8 @@
 ---
 title: 公式与图表
-description: 按需加载 KaTeX 样式表与交互式缩放、平移、全屏 Mermaid 图表示例。
-tags: [公式, mermaid]
+description: 零 JS 原生 MathML 与内置 Latin Modern Math WOFF2 公式排版，以及支持缩放、平移、全屏的 Mermaid 图表。
+pubDatetime: 2026-11-27T00:00:00Z
+tags: [公式, mathml, mermaid]
 printable: true
 ---
 

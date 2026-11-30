@@ -1,6 +1,7 @@
 ---
 title: Kit Components
-description: Categorized guides for all 22 zero-framework MDX components shipped in starlight-theme-folio/kit.
+description: Categorized guides for all 30 zero-framework MDX components shipped in starlight-theme-folio/kit.
+pubDatetime: 2026-11-28T00:00:00Z
 tags: [components, kit]
 printable: true
 ---
@@ -9,7 +10,7 @@ import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
 
 ## Component Families
 
-All 22 Folio Kit components are imported from `starlight-theme-folio/kit` and organized into five focused guides—each with minimal runnable examples, a complete `PropsTable`, accessibility notes, and common pitfalls:
+All 30 Folio Kit components are imported from `starlight-theme-folio/kit` and organized into focused guides—each with minimal runnable examples, a complete `PropsTable`, accessibility notes, and common pitfalls:
 
 <CardGrid>
   <LinkCard
@@ -20,7 +21,17 @@ All 22 Folio Kit components are imported from `starlight-theme-folio/kit` and or
   <LinkCard
     title="Interactive Containers & Gates"
     href="/examples/kit/containers/"
-    description="Tabs, TabItem, SelectDropdown, Accordion, AccordionItem, Steps, EncryptedContent, and McpExample."
+    description="Tabs (#hash linking), TabItem, SelectDropdown, Accordion, AccordionItem, Steps, EncryptedContent, and McpExample."
+  />
+  <LinkCard
+    title="RichTable, Columns & Nesting"
+    href="/examples/kit/rich-layout/"
+    description="RichTable, Row, Cell, pure-Markdown table DSL, Columns, Column, Callout, Card, and arbitrary container nesting."
+  />
+  <LinkCard
+    title="MindMap & Fullscreen Workbench"
+    href="/examples/mindmap/"
+    description="Pure-SVG MindMap embeds, Markdown mindmap fences, 14 layouts, unified watermarks, and preview-faithful exports."
   />
   <LinkCard
     title="Media & Repository Cards"
@@ -43,9 +54,17 @@ All 22 Folio Kit components are imported from `starlight-theme-folio/kit` and or
 
 ```mdx
 import {
+  Callout,
+  Card,
   CardGrid,
+  Cell,
   CodeBlock,
+  Column,
+  Columns,
   LinkCard,
+  MindMap,
+  RichTable,
+  Row,
   Tabs,
   TabItem,
   Timeline,

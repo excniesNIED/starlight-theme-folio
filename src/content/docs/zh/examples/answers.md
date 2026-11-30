@@ -1,6 +1,7 @@
 ---
 title: 折叠答案
 description: 顶栏三态开关、逐题折叠展开与文末参考答案汇总示例。
+pubDatetime: 2026-11-26T00:00:00Z
 tags: [答案, 刷题]
 printable: true
 ---

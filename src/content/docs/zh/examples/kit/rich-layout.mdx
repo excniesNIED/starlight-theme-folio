@@ -1,0 +1,224 @@
+---
+title: 富表格、分栏、提示框与任意嵌套
+description: RichTable/Row/Cell、Markdown table DSL、响应式 Columns、Callout、Card、作用域嵌套手风琴及支持 #hash 直达与隐藏 Mermaid 渲染的 Tabs。
+pubDatetime: 2026-11-30T00:00:00Z
+tags: [组件, kit, 表格, 分栏, 提示框, 标签页, 嵌套]
+printable: true
+---
+
+import {
+  Accordion,
+  AccordionItem,
+  Badge,
+  Callout,
+  Card,
+  Cell,
+  Column,
+  Columns,
+  PropsTable,
+  RichTable,
+  Row,
+  TabItem,
+  Tabs,
+} from "starlight-theme-folio/kit";
+
+## 概览
+
+Folio 提供一整套面向**任意多层嵌套**的富布局基元：`RichTable` / `Row` / `Cell`、纯 Markdown ```` ```table ```` DSL、`Columns` / `Column`、`Callout` 与 `Card`。所有容器均通过 `.folio-prose-slot` 干净重入正文排版，彻底隔离单元格底色（`--folio-cell-bg`）与嵌套容器底色（`--folio-surface-bg`），并在隐藏面板展开时统一派发 `folio:container-reveal` 事件。
+
+## 富表格与嵌套底色隔离
+
+观察下方带蓝色底的单元格（`color="blue"`）如何不串染内部的 `<Card color="green">` 或 `<Callout type="tip">`，同时代码单元格在构建期自动完成 Shiki 语法高亮：
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="支持跨行、代码单元格、公式与嵌套容器的富表格对比">
+  <Row header>
+    <Cell>层次</Cell>
+    <Cell>能力与公式</Cell>
+    <Cell>代码 / 嵌套容器</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">
+      **渲染核心** <Badge text="零 JS" variant="ink" size="small" />
+    </Cell>
+    <Cell>
+      原生 MathML 配合内置 `Latin Modern Math` WOFF2 直接排版 $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$。
+    </Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>
+{`export const perf = {
+  katexOutput: "mathml",
+  prosePatch: "apply",
+};`}
+    </Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Card title="染色单元格内的独立卡片" color="green" padding="compact">
+        内部 `--folio-surface-bg` 保持清晰独立，不受外层 `--folio-cell-bg` 污染。
+      </Card>
+    </Cell>
+    <Cell>
+      <Callout type="tip" title="嵌套提示框">
+        提示框、列表、徽章与公式均可在任意单元格内自由嵌套。
+      </Callout>
+    </Cell>
+  </Row>
+</RichTable>
+
+```mdx
+import { RichTable, Row, Cell, Card, Callout } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="20%, 42%, 38%">
+  <Row header>
+    <Cell>层次</Cell>
+    <Cell>说明</Cell>
+    <Cell>代码</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue"><Card title="独立底色">表面色隔离生效</Card></Cell>
+    <Cell>支持公式 $E = mc^2$ 与列表。</Cell>
+    <Cell code="ts" codeTitle="demo.ts">{`export const ok = true;`}</Cell>
+  </Row>
+</RichTable>
+```
+
+## 纯 Markdown ` ```table ` DSL
+
+无需引入任何 JSX 组件，在 `.md` 与 `.mdx` 中通用：
+
+```table border="all" cols="22%, 44%, 17%, 17%" striped
+@row header color="accent"
+@th 常见分布
+@th 分布律公式
+@th 数学期望
+@th 方差
+
+@row
+@cell [color="muted" nowrap] 二项分布 $X \sim B(n, p)$
+@cell $P(X = k) = \binom{n}{k} p^k (1-p)^{n-k}$
+@cell [align="center"] $np$
+@cell [align="center"] $np(1-p)$
+
+@row
+@cell [color="muted" nowrap] 泊松分布 $X \sim P(\lambda)$
+@cell $P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!}$
+@cell [align="center"] $\lambda$
+@cell [align="center"] $\lambda$
+```
+
+## 响应式分栏、卡片与提示框
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="纸墨视觉表面" subtitle="四套精校配色方案" padding="compact">
+      在灰、绿、米、深四档配色间自由切换，嵌套容器仍保持清晰对比度。
+    </Card>
+    <Callout type="note" title="备注提示框">
+      全部 7 枚语义图标（`note`、`info`、`tip`、`caution`、`danger`、`memory`、`accent`）均通过外置 SVG 雪碧图加载。
+    </Callout>
+    <Callout type="memory" title="可折叠记忆提示框" collapsible open>
+      可折叠提示框基于原生 `<details>` 构建，打印导出时自动展开不丢内容。
+    </Callout>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="技巧提示框">
+      在 `<Columns>` 上设置 `ratio="1:2"` 或 `cols={3}`，即可将公式与文字讲解并排对照。
+    </Callout>
+    <Callout type="caution" title="注意提示框">
+      小于 `48rem` 的窄屏会自动将 `<Columns>` 堆叠为单列（除非显式声明 `stack="never"`）。
+    </Callout>
+    <Callout type="danger" title="危险警告">
+      全站禁用浏览器原生 `<select>`，下拉选择请统一使用 `<SelectDropdown>`。
+    </Callout>
+  </Column>
+</Columns>
+
+## 任意容器嵌套与 Tabs `#hash` 锚点直达
+
+### 作用域隔离的嵌套互斥手风琴
+
+展开**内层** `<Accordion exclusive>` 的任意面板，绝不会误关**外层** `<Accordion exclusive>`：
+
+<Accordion exclusive>
+  <AccordionItem title="外层互斥面板 A（内含子互斥手风琴）" open>
+    <Accordion exclusive>
+      <AccordionItem title="内层互斥条目 1" open>
+        点击下方“内层互斥条目 2”，外层面板 A 保持展开状态，因为互斥作用域严格限定在直接子项。
+      </AccordionItem>
+      <AccordionItem title="内层互斥条目 2">
+        任意深度嵌套下互斥逻辑互不干扰。
+      </AccordionItem>
+    </Accordion>
+  </AccordionItem>
+  <AccordionItem title="外层互斥面板 B">
+    展开面板 B 时仅收起同级面板 A。
+  </AccordionItem>
+</Accordion>
+
+### Tabs 锚点 `#hash` 自动切页与隐藏 Mermaid 渲染
+
+点击此锚点链接可直接跳入默认隐藏的第二个标签页：[直达 #tab-mermaid-reveal](#tab-mermaid-reveal)。跳转后标签页自动切换并派发 `folio:container-reveal`，驱动隐藏容器内的 Mermaid 图表按真实宽度完成渲染：
+
+<Tabs syncKey="nesting-demo">
+  <TabItem label="默认概览页">
+    默认状态下，第二个标签页中的 Mermaid 图表处于隐藏状态，直到用户点击切换或通过 `#tab-mermaid-reveal` 锚点直达。
+  </TabItem>
+  <TabItem label="隐藏 Mermaid 页">
+    <h4 id="tab-mermaid-reveal">通过 Hash 锚点与容器显隐通知激活</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL #tab-mermaid-reveal"] --> Tabs["Tabs 自动切页"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG 渲染"]
+    ```
+  </TabItem>
+</Tabs>
+
+## 参数参考
+
+<PropsTable
+  type={{
+    "RichTable.border": {
+      type: '"all" | "horizontal" | "outer" | "none"',
+      default: '"all"',
+      description: "表格外框与内部网格线模式。",
+    },
+    "RichTable.cols": {
+      type: "string | Array<string | number>",
+      description: '列宽定义，如 "1:3"、"20%, 42%, 38%" 或 "auto 1fr"。',
+    },
+    "Cell.code": {
+      type: "boolean | string",
+      description: "在构建期用 Shiki 高亮单元格代码并附带一键复制按钮。",
+    },
+    "Columns.ratio": {
+      type: "string | string[]",
+      description: '分栏列宽比例，如 "1:2"、"2fr 3fr" 或 ["40%", "60%"]。',
+    },
+    "Callout.type": {
+      type: '"note" | "info" | "tip" | "caution" | "warning" | "danger" | "memory" | "accent"',
+      default: '"note"',
+      description: "语义强调色与内置 Lucide SVG 图标。",
+    },
+    "Callout.collapsible": {
+      type: "boolean",
+      default: "false",
+      description: "将提示框渲染为原生可折叠披露块。",
+    },
+    "Card.color": {
+      type: "string | { light?: string; dark?: string }",
+      description: "独立 `--folio-surface-bg` 表面底色，不与父表格底色串扰。",
+    },
+  }}
+/>
+
+## 无障碍说明
+
+- `<Tabs>` 在页面载入与 `hashchange` 时自动定位隐藏面板内的 `#hash` 目标，同步更新 `aria-selected` 并滚动聚焦。
+- `<Callout collapsible>` 基于语义化 `<details>` / `<summary>`，即使无 JS 也可通过键盘展开收起。
+- `<RichTable>` 保留标准 `<th>` / `<td>` 语义、`colspan` / `rowspan` 属性与可选 `<caption>`。
+
+## 常见误区
+
+- **将 ```` ```table ```` 塞进原始 HTML 字符串**：应直接以标准 Markdown 代码围栏书写，确保 `remark-table` 经过 unified 完整解析公式、高亮与代码块。
+- **使用裸 `<details>` 代替 `<Accordion>` 或 `<Callout collapsible>`**：Folio 的 `check:answers` 门禁规定裸 `<details>` 专用于 `<details data-answer>` 答案折叠块。

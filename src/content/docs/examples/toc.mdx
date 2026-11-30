@@ -1,0 +1,80 @@
+---
+title: Long-Doc BlockTOC & Compaction
+description: Multi-level H2–H4 BlockTOC guide lines, scroll range highlighting, fold persistence, and tocCompact compression.
+pubDatetime: 2026-11-30T00:00:00Z
+tags: [toc, navigation, performance]
+tocCompact: [4, 2]
+printable: true
+---
+
+import { Badge, Callout, Kbd } from "starlight-theme-folio/kit";
+
+Starlight Folio replaces Starlight's default list TOC with a zero-reflow **BlockTOC** covering **H2–H4** headings by default. Scroll down to watch the continuous visible-range rail track active headings without forcing layout thrash, or click the fold button at the top of the right rail to collapse and persist the outline across navigations.
+
+<Callout type="tip" title="Active compaction rule">
+  This page sets `tocCompact: [4, 2]` in front matter so long runs of consecutive `H4` entries collapse into compact interval pills while keeping major `H2` and `H3` landmarks immediately scannable.
+</Callout>
+
+## 1. Architecture Overview
+
+BlockTOC builds its outline tree once via `buildTocEntries` (`lib/toc.ts`), stripping Starlight's synthetic `_top` root and reserving clean 5px column spacing whenever a document jumps across heading levels so floating vertical lines never appear.
+
+### 1.1 Zero-Reflow Scroll Tracking
+
+Rather than reading `getBoundingClientRect()` on every scroll frame across hundreds of headings, BlockTOC caches heading offsets and updates the active range indicator in a single `requestAnimationFrame` pass with `IntersectionObserver` assistance.
+
+#### 1.1.1 Offset Caching
+
+Heading vertical positions refresh only when viewport size, font scale, block gap (`folio:prefs-changed`), or content collapse state changes.
+
+#### 1.1.2 Continuous Visible Range
+
+When multiple short sections sit inside the viewport simultaneously, the indicator spans the entire active range rather than flickering on a single heading.
+
+#### 1.1.3 Mobile Header Pill Sync
+
+Below `72rem`, the right-hand rail yields to the compact Header TOC pill so long-form documents reclaim full reading width.
+
+#### 1.1.4 View Transition Cleanup
+
+Each ClientRouter navigation tears down prior scroll listeners and observers cleanly via `astro:before-swap`, preventing duplicate listeners or stale active marks.
+
+### 1.2 Persisted Folding & Keyboard Ergonomics
+
+The TOC header fold toggle writes to `localStorage["folio-toc-folded"]` and restores before paint so returning readers keep their preferred outline density. Use <Kbd keys={["Tab"]} /> and <Kbd keys={["Enter"]} /> to jump directly to any section.
+
+## 2. Skipped-Level Guide Line Test
+
+#### 2.0.1 Direct H2 to H4 Jump
+
+Notice how jumping directly from an `H2` heading to an `H4` heading keeps clean horizontal alignment in the outline without rendering an orphaned `H3` vertical rule.
+
+## 3. Compaction Patterns for Reference Manuals
+
+Long API references and question banks frequently repeat identical `H4` headings across dozens of items. Pairing `tocCompact` with `perf.contentVisibility` keeps both the sidebar outline and scrolling frame times crisp.
+
+### 3.1 Tuning the `tocCompact` Tuple
+
+Pass `[level, step]` in front matter where `level` is the target heading depth (`0` = deepest level present) and `step` is how many consecutive headings fold together.
+
+#### 3.1.1 Item A — Token Naming
+
+All CSS custom properties use the `--folio-*` prefix to avoid colliding with Starlight or consumer stylesheets.
+
+#### 3.1.2 Item B — Storage Keys
+
+Reader preferences persist under `folio-*` keys in `localStorage` and mirror onto `<html>` before first paint.
+
+#### 3.1.3 Item C — Event Bus
+
+Layout, typography, and theme updates emit `folio:prefs-changed` so TOC geometry, tab gliders, and appendices recalibrate automatically.
+
+#### 3.1.4 Item D — Print Exclusion
+
+Print exports hide the interactive TOC chrome automatically under `@media print`, focusing output purely on prose, tables, figures, and optional answer appendices.
+
+### 3.2 Verification Checklist
+
+- Confirm H2, H3, and H4 headings all appear in the right-hand BlockTOC rail <Badge text="H2–H4" variant="ink" size="small" />.
+- Scroll slowly from Section 1 to Section 3 and confirm smooth active-range highlighting.
+- Click the TOC fold toggle, navigate to another page, and confirm the collapsed preference persists.

@@ -1,6 +1,7 @@
 ---
 title: Collapsible Answers
 description: Three-state header answer controls, inline reveal, and end-of-page reference appendix.
+pubDatetime: 2026-11-26T00:00:00Z
 tags: [answers, study]
 printable: true
 ---

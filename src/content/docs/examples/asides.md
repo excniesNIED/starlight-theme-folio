@@ -1,6 +1,7 @@
 ---
 title: Asides & Callouts
 description: Semantic note, tip, caution, and danger asides calibrated across all four color schemes.
+pubDatetime: 2026-11-25T00:00:00Z
 tags: [asides, callouts]
 ---
 

@@ -1,7 +1,8 @@
 ---
 title: Math & Diagrams
-description: On-demand KaTeX stylesheet loading and interactive pan/zoom Mermaid diagrams.
-tags: [math, mermaid]
+description: Zero-JS native MathML formulas with bundled Latin Modern Math WOFF2 and interactive pan/zoom Mermaid diagrams.
+pubDatetime: 2026-11-27T00:00:00Z
+tags: [math, mathml, mermaid]
 printable: true
 ---
 

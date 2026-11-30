@@ -1,6 +1,7 @@
 ---
 title: 提示框
 description: Note、Tip、Caution、Danger 四类语义提示框在四档纸墨配色下的表现。
+pubDatetime: 2026-11-25T00:00:00Z
 tags: [提示框, callouts]
 ---
 

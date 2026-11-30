@@ -18,7 +18,7 @@ export default defineConfig({
     starlight({
       title: "Starlight Folio",
       description:
-        "Paper-and-ink long-form reading theme and high-performance docs framework for Astro Starlight: four palettes, isolated 6 CJK + 3 Latin fonts, Pagefind 1.6 search, print export, SEO/GEO, and 22 Kit components.",
+        "Paper-and-ink reading theme and high-performance docs framework for Astro Starlight: four palettes, 12 zero-JS Shiki code themes, isolated 6 CJK + 3 Latin fonts, zero-JS native MathML, SVG MindMap workbench, unified watermarks, Pagefind 1.6 search, print export, SEO/GEO, and 30 Kit components.",
       favicon: "/favicon.svg",
       disable404Route: true,
       defaultLocale: "root",
@@ -75,7 +75,16 @@ export default defineConfig({
           items: [
             { label: "Overview", translations: { "zh-CN": "示例总览" }, slug: "examples" },
             { label: "Typography", translations: { "zh-CN": "排版" }, slug: "examples/typography" },
-            { label: "Code Blocks", translations: { "zh-CN": "代码块" }, slug: "examples/code" },
+            {
+              label: "Long-Doc TOC",
+              translations: { "zh-CN": "长文目录与压缩" },
+              slug: "examples/toc",
+            },
+            {
+              label: "Code & Themes",
+              translations: { "zh-CN": "代码与高亮主题" },
+              slug: "examples/code",
+            },
             {
               label: "Kit Components",
               translations: { "zh-CN": "组件库" },
@@ -96,6 +105,11 @@ export default defineConfig({
                   slug: "examples/kit/containers",
                 },
                 {
+                  label: "RichTable & Nesting",
+                  translations: { "zh-CN": "富表格与嵌套" },
+                  slug: "examples/kit/rich-layout",
+                },
+                {
                   label: "Media & Repos",
                   translations: { "zh-CN": "媒体与仓库卡片" },
                   slug: "examples/kit/media",
@@ -111,6 +125,11 @@ export default defineConfig({
                   slug: "examples/kit/timeline",
                 },
               ],
+            },
+            {
+              label: "MindMap & Fullscreen",
+              translations: { "zh-CN": "思维导图与全屏" },
+              slug: "examples/mindmap",
             },
             {
               label: "Markdown Extensions",
@@ -150,6 +169,11 @@ export default defineConfig({
           slug: "use-mcp",
         },
         {
+          label: "About",
+          translations: { "zh-CN": "关于" },
+          slug: "about",
+        },
+        {
           label: "Changelog",
           translations: { "zh-CN": "变更记录" },
           slug: "changelog",
@@ -161,8 +185,15 @@ export default defineConfig({
           prefs: true,
           answers: true,
           print: true,
+          watermark: {
+            title: "Starlight Folio",
+            description: "https://folio.hxcn.dev",
+          },
           encrypted: true,
           search: "page",
+          archives: true,
+          tags: true,
+          mindmap: true,
           langPref: true,
           categories: {
             tree: demoCategories,
@@ -172,10 +203,17 @@ export default defineConfig({
             { href: "/docs/user/", label: "Docs", translations: { "zh-CN": "文档" } },
             { href: "/examples/", label: "Examples", translations: { "zh-CN": "示例" } },
             { href: "/categories/", label: "Categories", translations: { "zh-CN": "分类" } },
-            { href: "/changelog/", label: "Changelog", translations: { "zh-CN": "变更" } },
+            { href: "/archives/", label: "Archives", translations: { "zh-CN": "归档" } },
+            { href: "/tags/", label: "Tags", translations: { "zh-CN": "标签" } },
+            { href: "/mindmap/", label: "MindMap", translations: { "zh-CN": "思维导图" } },
+            { href: "/about/", label: "About", translations: { "zh-CN": "关于" } },
           ],
           footer: {
-            copyright: "Copyright © 2026 Churnie HXCN All rights reserved.",
+            brand: {
+              label: "Starlight Folio",
+              href: "/",
+            },
+            poweredBy: true,
             links: [
               {
                 href: "/docs/user/",
@@ -184,22 +222,34 @@ export default defineConfig({
                 icon: "home",
               },
               {
-                href: "/examples/",
-                label: "Examples",
-                translations: { "zh-CN": "示例" },
-                icon: "sparkle",
-              },
-              {
                 href: "/categories/",
                 label: "Categories",
                 translations: { "zh-CN": "分类" },
                 icon: "categories",
               },
               {
-                href: "/changelog/",
-                label: "Changelog",
-                translations: { "zh-CN": "变更" },
+                href: "/archives/",
+                label: "Archives",
+                translations: { "zh-CN": "归档" },
                 icon: "list",
+              },
+              {
+                href: "/tags/",
+                label: "Tags",
+                translations: { "zh-CN": "标签" },
+                icon: "bookmark",
+              },
+              {
+                href: "/mindmap/",
+                label: "MindMap",
+                translations: { "zh-CN": "思维导图" },
+                icon: "sparkle",
+              },
+              {
+                href: "/about/",
+                label: "About",
+                translations: { "zh-CN": "关于" },
+                icon: "info",
               },
             ],
             socials: [
@@ -207,6 +257,12 @@ export default defineConfig({
                 href: "https://github.com/excniesNIED/starlight-theme-folio",
                 label: "GitHub",
                 icon: "github",
+                external: true,
+              },
+              {
+                href: "https://x.com/excniesHXCN",
+                label: "X",
+                icon: "x",
                 external: true,
               },
               {
@@ -241,9 +297,10 @@ export default defineConfig({
               websiteId: "fc1878a2-6a44-411b-ba46-0dcafa7e58d8",
               shareUrl: "https://analytics.hxcn.dev/share/KrsPyYvePwFgkGok",
               scripts: [
-                "https://analytics.hxcn.dev/recorder.js",
                 "https://analytics.hxcn.dev/script.js",
+                "https://analytics.hxcn.dev/recorder.js",
               ],
+              cacheTtlMs: 0,
             },
           },
           seo: {
@@ -260,10 +317,10 @@ export default defineConfig({
             llms: {
               siteName: "Starlight Folio",
               summary:
-                "Starlight Folio is a paper-and-ink reading theme and high-performance documentation framework for Astro 7 and Starlight 0.43+, featuring four accent palettes, unicode-isolated 6 CJK + 3 Latin font switching, locale-isolated Pagefind 1.6 search, multi-level categories, collapsible answers, white-paper print export, 22 zero-framework MDX Kit components, large-document performance optimizations, and built-in SEO/GEO/MCP support.",
+                "Starlight Folio is a paper-and-ink reading theme and high-performance documentation framework for Astro 7 and Starlight 0.43+, featuring four accent palettes, 12 zero-JS Shiki code themes, unicode-isolated 6 CJK + 3 Latin font switching, zero-JS native MathML math with bundled Latin Modern Math, pure-SVG MindMap workbench, unified configurable watermarks, locale-isolated Pagefind 1.6 search, multi-level categories, archives, tags, collapsible answers, white-paper print export, 30 zero-framework MDX Kit components, large-document performance optimizations, and built-in SEO/GEO/MCP support.",
               whenToUse: [
                 "Installing and configuring starlight-theme-folio in an Astro Starlight project",
-                "Exploring Folio subsystems: chrome, ThemeSelect, ReaderPrefs, fonts, categories, search, answers, print, Markdown plugins, Kit components, and SEO/GEO",
+                "Exploring Folio subsystems: chrome, ThemeSelect, 12 Shiki code themes, ReaderPrefs, fonts, categories, archives, tags, search, answers, print, watermarks, MindMap workbench, Markdown plugins, 30 Kit components, and SEO/GEO",
                 "Self-hosting a remote MCP Streamable HTTP endpoint across Cloudflare, Vercel, Netlify, EdgeOne, Fly.io, Railway, Render, DigitalOcean, AWS Amplify, Coolify, Dokku, or GitHub Pages",
               ],
             },

@@ -1,0 +1,168 @@
+{
+  "format": "folio-mindmap-v1",
+  "id": "folio-architecture-zh",
+  "title": "Starlight Folio 系统架构",
+  "structure": "mindmap",
+  "theme": "auto",
+  "root": {
+    "id": "root",
+    "topic": "Starlight Folio",
+    "icons": ["star:#d97706"],
+    "note": "纸墨配色阅读主题与高性能 Starlight 文档框架。",
+    "children": [
+      {
+        "id": "branch-reading",
+        "topic": "纸墨长文阅读",
+        "direction": "right",
+        "icons": ["priority:1", "progress:100"],
+        "children": [
+          {
+            "id": "node-palettes",
+            "topic": "四档纸墨配色 + 跟随系统",
+            "note": "灰、绿、米、深炭暗色（#161512），搭配对角线 View Transition 切换。"
+          },
+          {
+            "id": "node-mathml",
+            "topic": "零 JS 原生 MathML 公式",
+            "formula": {
+              "tex": "\\int_0^{\\infty} e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
+              "displayMode": true
+            },
+            "note": "内置 Latin Modern Math WOFF2，彻底省去 katex.min.css 与客户端公式脚本。"
+          },
+          {
+            "id": "node-fonts",
+            "topic": "6 中 3 西码位隔离字体",
+            "note": "严格 unicode-range 码位隔离，默认黑体加等宽首屏零外部请求。"
+          }
+        ]
+      },
+      {
+        "id": "branch-code",
+        "topic": "代码与容器嵌套",
+        "direction": "right",
+        "icons": ["priority:2"],
+        "children": [
+          {
+            "id": "node-shiki",
+            "topic": "12 套零 JS Shiki 代码主题",
+            "code": {
+              "lang": "ts",
+              "title": "folio.config.ts",
+              "lineNumbers": true,
+              "code": "export default folio({\n  mindmap: true,\n  watermark: {\n    title: \"Starlight Folio\",\n    description: \"https://folio.hxcn.dev\",\n  },\n});"
+            }
+          },
+          {
+            "id": "node-nested-map",
+            "topic": "嵌套子导图预览",
+            "nestedMap": {
+              "expanded": true,
+              "maxHeight": 180,
+              "doc": {
+                "format": "folio-mindmap-v1",
+                "structure": "logic-right",
+                "theme": "auto",
+                "root": {
+                  "id": "sub-root",
+                  "topic": "任意容器嵌套",
+                  "children": [
+                    { "id": "sub-1", "topic": "RichTable 与 ```table DSL" },
+                    { "id": "sub-2", "topic": "Columns、Callout 与 Card" },
+                    { "id": "sub-3", "topic": "Tabs 锚点直达与容器显隐通知" }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "branch-export",
+        "topic": "统一水印与保真导出",
+        "direction": "left",
+        "icons": ["flag:green"],
+        "children": [
+          {
+            "id": "node-brand-img",
+            "topic": "内联品牌图标节点",
+            "image": {
+              "src": "/favicon.svg",
+              "width": 64,
+              "height": 64,
+              "alt": "Starlight Folio 标志"
+            },
+            "note": "导出 SVG 时自动将本地与外链图片内联为 data URI，离线打开无断图。"
+          },
+          {
+            "id": "node-formats",
+            "topic": "SVG / PNG / JPG / PDF / 离线 HTML",
+            "hyperlink": "https://folio.hxcn.dev/zh/mindmap/",
+            "note": "离线交互 HTML 内嵌 MathML 样式、字体与统一水印导出 SVG 能力。"
+          },
+          {
+            "id": "node-print",
+            "topic": "白纸黑字 /print/ 打印壳",
+            "note": "共用统一水印内核、全宽打印表格与打印前图片自动解码。"
+          }
+        ]
+      },
+      {
+        "id": "branch-perf",
+        "topic": "高性能与内容发现",
+        "direction": "left",
+        "icons": ["priority:1"],
+        "children": [
+          {
+            "id": "node-toc",
+            "topic": "零回流块级目录（H2 至 H4）"
+          },
+          {
+            "id": "node-cdn",
+            "topic": "分层 CDN _headers 与 Pagefind 1.6"
+          },
+          {
+            "id": "node-analytics",
+            "topic": "入页单次 Umami 统计（零轮询）"
+          }
+        ]
+      }
+    ]
+  },
+  "summaries": [
+    {
+      "id": "sum-reading",
+      "parentId": "branch-reading",
+      "start": 0,
+      "end": 2,
+      "label": "阅读体验核心"
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "bnd-export",
+      "parentId": "branch-export",
+      "start": 0,
+      "end": 2,
+      "label": "预览与导出严格一致"
+    }
+  ],
+  "relations": [
+    {
+      "id": "rel-wm-print",
+      "from": "node-formats",
+      "to": "node-shiki",
+      "label": "统一渲染内核"
+    }
+  ],
+  "floatingNodes": [
+    {
+      "id": "float-workbench",
+      "topic": "全屏 /zh/mindmap/ 工作台",
+      "x": -340,
+      "y": -220,
+      "hyperlink": "/zh/mindmap/",
+      "note": "支持 14 种布局、拖拽、搜索与 XMind / FreeMind / OPML / Draw.io 导入。"
+    }
+  ]
+}

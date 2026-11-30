@@ -1,6 +1,7 @@
 ---
 title: Markdown 扩展
-description: 内置的文件片段嵌入、高亮标记、缩写词解释与点击图片放大插件示例。
+description: 内置的文件片段嵌入、八色高亮标记、缩写词解释与点击图片放大插件示例。
+pubDatetime: 2026-11-26T00:00:00Z
 tags: [markdown, 插件]
 ---
 

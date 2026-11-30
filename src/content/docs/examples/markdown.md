@@ -1,6 +1,7 @@
 ---
 title: Markdown Extensions
-description: Clean-room remark and rehype plugins for file includes, highlights, abbreviations, and image zoom.
+description: Clean-room remark and rehype plugins for file includes, 8-color highlights, abbreviations, and image zoom.
+pubDatetime: 2026-11-26T00:00:00Z
 tags: [markdown, plugins]
 ---
 

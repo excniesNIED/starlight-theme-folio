@@ -1,0 +1,224 @@
+---
+title: RichTable, Columns, Callout & Nesting
+description: RichTable/Row/Cell, Markdown table DSL, responsive Columns, Callout, Card, scoped nested accordions, and hash-linked Tabs with hidden Mermaid reveal.
+pubDatetime: 2026-11-30T00:00:00Z
+tags: [components, kit, table, columns, callout, tabs, nesting]
+printable: true
+---
+
+import {
+  Accordion,
+  AccordionItem,
+  Badge,
+  Callout,
+  Card,
+  Cell,
+  Column,
+  Columns,
+  PropsTable,
+  RichTable,
+  Row,
+  TabItem,
+  Tabs,
+} from "starlight-theme-folio/kit";
+
+## Overview
+
+Folio ships rich layout primitives—`RichTable` / `Row` / `Cell`, the pure-Markdown ```` ```table ```` DSL, `Columns` / `Column`, `Callout`, and `Card`—engineered for **arbitrary container nesting**. Every container re-enters typography cleanly via `.folio-prose-slot`, isolates table cell tints (`--folio-cell-bg`) from nested surface tints (`--folio-surface-bg`), and broadcasts `folio:container-reveal` whenever hidden panels open.
+
+## RichTable & Nested Surface Isolation
+
+Notice how the tinted table cell (`color="blue"`) does not bleed into the nested `<Card color="cream">` or `<Callout type="tip">`, while code cells highlight via Shiki at build time:
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="Subsystem comparison with spans, code cells, math, and nested surfaces">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities & Formula</Cell>
+    <Cell>Code / Nested Container</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">
+      **Rendering Core** <Badge text="0 JS" variant="ink" size="small" />
+    </Cell>
+    <Cell>
+      Native MathML renders $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$ directly via bundled `Latin Modern Math` WOFF2.
+    </Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>
+{`export const perf = {
+  katexOutput: "mathml",
+  prosePatch: "apply",
+};`}
+    </Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Card title="Isolated Card Inside Tinted Cell" color="green" padding="compact">
+        Nested `--folio-surface-bg` stays crisp and independent of the parent cell's `--folio-cell-bg`.
+      </Card>
+    </Cell>
+    <Cell>
+      <Callout type="tip" title="Nested Callout">
+        Callouts, lists, badges, and formulas nest arbitrarily inside any cell.
+      </Callout>
+    </Cell>
+  </Row>
+</RichTable>
+
+```mdx
+import { RichTable, Row, Cell, Card, Callout } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="20%, 42%, 38%">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Details</Cell>
+    <Cell>Code</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue"><Card title="Isolated">Independent surface tint</Card></Cell>
+    <Cell>Supports math $E = mc^2$ and lists.</Cell>
+    <Cell code="ts" codeTitle="demo.ts">{`export const ok = true;`}</Cell>
+  </Row>
+</RichTable>
+```
+
+## Pure-Markdown ` ```table ` DSL
+
+Works identically in `.md` and `.mdx` without importing any JSX components:
+
+```table border="all" cols="22%, 44%, 17%, 17%" striped
+@row header color="accent"
+@th Distribution
+@th Formula
+@th Mean
+@th Variance
+
+@row
+@cell [color="muted" nowrap] Binomial $X \sim B(n, p)$
+@cell $P(X = k) = \binom{n}{k} p^k (1-p)^{n-k}$
+@cell [align="center"] $np$
+@cell [align="center"] $np(1-p)$
+
+@row
+@cell [color="muted" nowrap] Poisson $X \sim P(\lambda)$
+@cell $P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!}$
+@cell [align="center"] $\lambda$
+@cell [align="center"] $\lambda$
+```
+
+## Responsive Columns, Cards & Callouts
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Paper-and-Ink Surfaces" subtitle="Four calibrated schemes" padding="compact">
+      Switch between Gray, Green, Cream, and Dark without breaking nested contrast ratios.
+    </Card>
+    <Callout type="note" title="Note Callout">
+      All 7 semantic icons (`note`, `info`, `tip`, `caution`, `danger`, `memory`, `accent`) load via external SVG sprites.
+    </Callout>
+    <Callout type="memory" title="Collapsible Memory Callout" collapsible open>
+      Collapsible callouts build on native `<details>` and print cleanly without hiding content.
+    </Callout>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Tip Callout">
+      Use `ratio="1:2"` or `cols={3}` on `<Columns>` to pair formulas beside explanatory prose.
+    </Callout>
+    <Callout type="caution" title="Caution Callout">
+      Narrow viewports automatically stack `<Columns>` below `48rem` unless `stack="never"` is specified.
+    </Callout>
+    <Callout type="danger" title="Danger Callout">
+      Never use native `<select>` elements—use Folio's custom `<SelectDropdown>` instead.
+    </Callout>
+  </Column>
+</Columns>
+
+## Arbitrary Container Nesting & Tabs `#hash` Direct-Linking
+
+### Scoped Nested Exclusive Accordions
+
+Opening items inside the **inner** `<Accordion exclusive>` never collapses the **outer** `<Accordion exclusive>` item:
+
+<Accordion exclusive>
+  <AccordionItem title="Outer Exclusive Panel A (contains inner exclusive accordion)" open>
+    <Accordion exclusive>
+      <AccordionItem title="Inner Exclusive Item 1" open>
+        Toggle Item 2 below—Outer Panel A remains open because exclusivity is strictly scoped to direct children.
+      </AccordionItem>
+      <AccordionItem title="Inner Exclusive Item 2">
+        Scoped exclusivity works cleanly across arbitrary nesting depths.
+      </AccordionItem>
+    </Accordion>
+  </AccordionItem>
+  <AccordionItem title="Outer Exclusive Panel B">
+    Expanding Panel B closes Panel A cleanly.
+  </AccordionItem>
+</Accordion>
+
+### Tabs URL `#hash` Auto-Switch & Hidden Mermaid Reveal
+
+Click this anchor link to jump directly into the hidden second tab: [Jump to #tab-mermaid-reveal](#tab-mermaid-reveal). Switching activates the tab automatically and dispatches `folio:container-reveal` so the Mermaid diagram initializes with exact dimensions:
+
+<Tabs syncKey="nesting-demo">
+  <TabItem label="Overview Tab">
+    This default tab hides the Mermaid diagram in Tab 2 until either clicked or navigated to via `#tab-mermaid-reveal`.
+  </TabItem>
+  <TabItem label="Hidden Mermaid Tab">
+    <h4 id="tab-mermaid-reveal">Revealed via Hash Anchor &amp; Container Reveal</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL #tab-mermaid-reveal"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+
+## Props Reference
+
+<PropsTable
+  type={{
+    "RichTable.border": {
+      type: '"all" | "horizontal" | "outer" | "none"',
+      default: '"all"',
+      description: "Table frame and grid border mode.",
+    },
+    "RichTable.cols": {
+      type: "string | Array<string | number>",
+      description: 'Column width spec such as "1:3", "20%, 42%, 38%", or "auto 1fr".',
+    },
+    "Cell.code": {
+      type: "boolean | string",
+      description: "Highlights cell body with Shiki at build time and attaches a copy button.",
+    },
+    "Columns.ratio": {
+      type: "string | string[]",
+      description: 'Track ratio such as "1:2", "2fr 3fr", or ["40%", "60%"].',
+    },
+    "Callout.type": {
+      type: '"note" | "info" | "tip" | "caution" | "warning" | "danger" | "memory" | "accent"',
+      default: '"note"',
+      description: "Semantic accent color and bundled Lucide SVG icon.",
+    },
+    "Callout.collapsible": {
+      type: "boolean",
+      default: "false",
+      description: "Renders the callout as an interactive native disclosure.",
+    },
+    "Card.color": {
+      type: "string | { light?: string; dark?: string }",
+      description: "Isolated --folio-surface-bg tint that never leaks from parent cells.",
+    },
+  }}
+/>
+
+## Accessibility Notes
+
+- `<Tabs>` automatically resolves `#hash` targets inside inactive panels on load and `hashchange`, updates `aria-selected`, and moves focus cleanly.
+- `<Callout collapsible>` uses semantic `<details>` / `<summary>` so disclosure remains keyboard-accessible even without JS.
+- `<RichTable>` preserves native `<th>` / `<td>` semantics, `colspan` / `rowspan` attributes, and optional `<caption>`.
+
+## Common Pitfalls
+
+- **Putting ` ```table ` inside raw HTML strings**: write ```` ```table ```` as a standard Markdown fence so `remark-table` parses formulas, highlights, and code cells through unified.
+- **Using bare `<details>` instead of `<Accordion>` or `<Callout collapsible>`**: Folio's `check:answers` gate reserves bare `<details>` exclusively for `<details data-answer>`.
