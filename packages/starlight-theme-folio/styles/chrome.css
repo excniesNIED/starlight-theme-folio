@@ -85,6 +85,10 @@
   display: none;
 }
 
+.folio-toc[data-folded] .folio-toc-actions {
+  margin-block-start: 0.5rem;
+}
+
 .folio-toc-fold-icon {
   transition: transform 150ms var(--folio-ease-out);
 }

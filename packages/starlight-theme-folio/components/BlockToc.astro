@@ -114,21 +114,6 @@ const labelUnfold = folioT(Astro.locals, "folio.toc.unfold");
     height: auto;
   }
 
-  @media (min-width: 72rem) {
-    .folio-toc {
-      display: flex;
-      flex-direction: column;
-      block-size: 100%;
-      min-block-size: 0;
-    }
-
-    .folio-toc-scroll {
-      flex: 1 1 auto;
-      min-block-size: 0;
-      max-height: none;
-    }
-  }
-
   .folio-toc-title {
     display: inline-flex;
     align-items: center;
@@ -142,7 +127,8 @@ const labelUnfold = folioT(Astro.locals, "folio.toc.unfold");
   .folio-toc-scroll {
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--sl-color-fg) 18%, transparent) transparent;
     max-height: calc(100vh - var(--sl-nav-height) - 5rem);
     margin-block-start: 0.5rem;
     padding-block: 0.75rem;
@@ -157,7 +143,36 @@ const labelUnfold = folioT(Astro.locals, "folio.toc.unfold");
   }
 
   .folio-toc-scroll::-webkit-scrollbar {
-    display: none;
+    width: 4px;
+    height: 4px;
+  }
+
+  .folio-toc-scroll::-webkit-scrollbar-thumb {
+    border-radius: var(--folio-radius-full, 9999px);
+    background: color-mix(in srgb, var(--sl-color-fg) 18%, transparent);
+  }
+
+  .folio-toc-scroll::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--sl-color-fg) 32%, transparent);
+  }
+
+  .folio-toc-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  @media (min-width: 72rem) {
+    .folio-toc {
+      display: flex;
+      flex-direction: column;
+      block-size: 100%;
+      min-block-size: 0;
+    }
+
+    .folio-toc-scroll {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      max-height: none;
+    }
   }
 
   .folio-toc-items {
@@ -225,6 +240,7 @@ const labelUnfold = folioT(Astro.locals, "folio.toc.unfold");
   }
 
   let tocCleanup: (() => void) | null = null;
+  let activeTocNav: HTMLElement | null = null;
 
   const readTocFolded = (): boolean => {
     try {
@@ -395,12 +411,18 @@ const labelUnfold = folioT(Astro.locals, "folio.toc.unfold");
       onScroll();
     });
 
+    activeTocNav = nav;
     tocCleanup = () => {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
       ro.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       tocRefreshers.delete(nav);
       delete nav.dataset.folioInit;
+      if (activeTocNav === nav) activeTocNav = null;
       tocCleanup = null;
     };
   }
@@ -428,7 +450,11 @@ const labelUnfold = folioT(Astro.locals, "folio.toc.unfold");
   });
 
   function syncToc(): void {
-    if (tocReallyVisible()) initToc();
+    const nav = document.querySelector<HTMLElement>("[data-folio-toc]");
+    if (activeTocNav && activeTocNav !== nav) {
+      tocCleanup?.();
+    }
+    if (nav && tocReallyVisible()) initToc();
     else tocCleanup?.();
   }
 
@@ -436,6 +462,9 @@ const labelUnfold = folioT(Astro.locals, "folio.toc.unfold");
   document.addEventListener("folio:prefs-changed", syncToc);
   window.addEventListener("resize", syncToc, { passive: true });
   syncToc();
+  document.addEventListener("astro:before-swap", () => {
+    tocCleanup?.();
+  });
   document.addEventListener("astro:page-load", syncToc);
   document.addEventListener("folio:content-unlocked", () => {
     const nav = document.querySelector<HTMLElement>("[data-folio-toc]");

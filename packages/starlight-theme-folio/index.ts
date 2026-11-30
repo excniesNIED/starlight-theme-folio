@@ -627,6 +627,10 @@ export function starlightThemeFolio(userOptions?: FolioUserOptions): StarlightPl
         updateConfig({
           customCss: [...folioCss, ...(config.customCss ?? [])],
           components: mergedComponents,
+          tableOfContents:
+            config.tableOfContents === undefined
+              ? { minHeadingLevel: 2, maxHeadingLevel: 4 }
+              : config.tableOfContents,
           markdown: {
             ...config.markdown,
             headingLinks: config.markdown?.headingLinks ?? options.perf.headingLinks,

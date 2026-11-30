@@ -1260,6 +1260,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
     const tocBaseLabel = headerRoot()?.dataset.labelToc || "On this page";
     let navPadPx = 4 * 16 + 24;
     const docTops: number[] = [];
+    const docLinks: number[] = [];
 
     const measure = () => {
       navPadPx =
@@ -1269,12 +1270,16 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
           16 +
         24;
       docTops.length = 0;
+      docLinks.length = 0;
       const base = window.scrollY;
-      links.forEach(link => {
+      links.forEach((link, i) => {
         const el = document.getElementById(
           decodeURIComponent((link.getAttribute("href") ?? "").slice(1))
         );
-        if (el) docTops.push(el.getBoundingClientRect().top + base);
+        if (el) {
+          docTops.push(el.getBoundingClientRect().top + base);
+          docLinks.push(i);
+        }
       });
     };
 
@@ -1319,19 +1324,20 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
 
     let current = -2;
     const apply = (idx: number): void => {
-      if (idx === current) return;
+      const linkIdx = idx >= 0 ? (docLinks[idx] ?? -1) : -1;
+      if (linkIdx === current) return;
       const previous = current;
-      current = idx;
-      const on = idx >= 0;
+      current = linkIdx;
+      const on = linkIdx >= 0;
       if (on) document.documentElement.dataset.folioHtoc = "on";
       else delete document.documentElement.dataset.folioHtoc;
-      currentFull = on ? (links[idx].textContent ?? "").trim() : "";
+      currentFull = on ? (links[linkIdx].textContent ?? "").trim() : "";
       renderLabel();
       if (summary) {
         summary.setAttribute("aria-label", on ? `${tocBaseLabel}: ${currentFull}` : tocBaseLabel);
       }
       if (previous >= 0 && links[previous]) links[previous].setAttribute("aria-current", "false");
-      if (on && links[idx]) links[idx].setAttribute("aria-current", "true");
+      if (on && links[linkIdx]) links[linkIdx].setAttribute("aria-current", "true");
     };
 
     const update = () => {
