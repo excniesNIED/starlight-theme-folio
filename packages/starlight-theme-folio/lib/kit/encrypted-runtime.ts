@@ -77,6 +77,9 @@ function bind(root: HTMLElement): void {
       gate?.remove();
       document.documentElement.classList.add("content-unlocked");
       document.dispatchEvent(new CustomEvent("folio:content-unlocked", { detail: { scope } }));
+      document.dispatchEvent(
+        new CustomEvent("folio:container-reveal", { detail: { container: content } })
+      );
       scrollToHash();
     } catch {
       showError(error);

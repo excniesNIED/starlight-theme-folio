@@ -17,9 +17,12 @@ import answerPlus from "./answer-plus.svg?url";
 import arrowRight from "./arrow-right.svg?url";
 import arrowUp from "./arrow-up.svg?url";
 import bilibili from "./bilibili.svg?url";
+import bookOpen from "./book-open.svg?url";
+import bookmark from "./bookmark.svg?url";
 import caretRight from "./caret-right.svg?url";
 import caret from "./caret.svg?url";
 import categories from "./categories.svg?url";
+import chartLine from "./chart-line.svg?url";
 import checkAlt from "./check-alt.svg?url";
 import check from "./check.svg?url";
 import chevronDownAlt from "./chevron-down-alt.svg?url";
@@ -39,6 +42,8 @@ import home from "./home.svg?url";
 import info from "./info.svg?url";
 import keyboard from "./keyboard.svg?url";
 import languages from "./languages.svg?url";
+import lightbulb from "./lightbulb.svg?url";
+import link from "./link.svg?url";
 import list from "./list.svg?url";
 import mail from "./mail.svg?url";
 import menu from "./menu.svg?url";
@@ -46,8 +51,10 @@ import microphone from "./microphone.svg?url";
 import monitor from "./monitor.svg?url";
 import palette from "./palette.svg?url";
 import paperclip from "./paperclip.svg?url";
+import pencil from "./pencil.svg?url";
 import printer from "./printer.svg?url";
 import qq from "./qq.svg?url";
+import questionCircle from "./question-circle.svg?url";
 import rss from "./rss.svg?url";
 import search from "./search.svg?url";
 import sendArrow from "./send-arrow.svg?url";
@@ -80,9 +87,12 @@ export const folioIcons = {
   "arrow-right": arrowRight,
   "arrow-up": arrowUp,
   bilibili,
+  "book-open": bookOpen,
+  bookmark,
   caret,
   "caret-right": caretRight,
   categories,
+  "chart-line": chartLine,
   check,
   "check-alt": checkAlt,
   "chevron-down": chevronDown,
@@ -102,6 +112,8 @@ export const folioIcons = {
   info,
   keyboard,
   languages,
+  lightbulb,
+  link,
   list,
   mail,
   menu,
@@ -109,8 +121,10 @@ export const folioIcons = {
   monitor,
   palette,
   paperclip,
+  pencil,
   printer,
   qq,
+  "question-circle": questionCircle,
   rss,
   search,
   "send-arrow": sendArrow,

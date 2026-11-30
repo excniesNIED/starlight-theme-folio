@@ -137,6 +137,7 @@ export interface FolioMarkdownOptions {
   figureMath?: boolean;
   mermaid?: boolean;
   tableLayout?: boolean;
+  richTable?: boolean;
 }
 
 export interface FolioPerfOptions {
@@ -672,6 +673,7 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
       figureMath: user.markdown?.figureMath ?? true,
       mermaid: user.markdown?.mermaid ?? true,
       tableLayout: user.markdown?.tableLayout ?? true,
+      richTable: user.markdown?.richTable ?? true,
     },
     perf: {
       prosePatch: user.perf?.prosePatch ?? "warn",

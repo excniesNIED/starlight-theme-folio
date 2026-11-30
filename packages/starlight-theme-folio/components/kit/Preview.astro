@@ -20,9 +20,9 @@ const heading = label ?? title;
   {heading && <div class="folio-preview-label">{heading}</div>}
   {
     html !== undefined ? (
-      <div class="folio-preview-body" set:html={html} />
+      <div class="folio-preview-body folio-prose-slot" set:html={html} />
     ) : (
-      <div class="folio-preview-body">
+      <div class="folio-preview-body folio-prose-slot">
         <slot />
       </div>
     )

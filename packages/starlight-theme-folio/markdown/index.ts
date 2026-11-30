@@ -6,6 +6,7 @@ import { remarkMarker } from "./remark-marker.js";
 import { remarkAbbreviations } from "./remark-abbreviations.js";
 import { remarkMermaid } from "./remark-mermaid.js";
 import { remarkCodeTabs } from "./remark-code-tabs.js";
+import { remarkTable } from "./remark-table.js";
 import { rehypeImageZoom } from "./rehype-image-zoom.js";
 import { rehypeImageAttrs } from "./rehype-image-attrs.js";
 import { rehypeFigureMath } from "./rehype-figure-math.js";
@@ -18,6 +19,7 @@ export {
   remarkAbbreviations,
   remarkMermaid,
   remarkCodeTabs,
+  remarkTable,
   rehypeImageZoom,
   rehypeImageAttrs,
   rehypeFigureMath,
@@ -41,6 +43,7 @@ export function createFolioMarkdownPlugins(
   const rehypePlugins: unknown[] = [];
 
   if (options.markdown.includes) remarkPlugins.push([remarkIncludes, { rootDir }]);
+  if (options.markdown.richTable) remarkPlugins.push(remarkTable);
   if (options.markdown.mermaid) remarkPlugins.push(remarkMermaid);
   remarkPlugins.push(remarkCodeTabs);
   if (options.markdown.marker) remarkPlugins.push(remarkMarker);

@@ -35,8 +35,20 @@ interface MermaidInstanceState {
 }
 
 const state = new WeakMap<HTMLElement, MermaidInstanceState>();
+const deferredSources = new WeakMap<HTMLElement, string>();
 
 let renderCounter = 0;
+let mermaidRevealBound = false;
+let cachedMermaid: MermaidRenderer | null = null;
+
+function isContainerVisible(el: HTMLElement): boolean {
+  if (!el.isConnected) return false;
+  if (el.closest("[hidden]")) return false;
+  const closedDetails = el.closest("details:not([open])");
+  if (closedDetails) return false;
+  const rect = el.getBoundingClientRect();
+  return rect.width > 0;
+}
 
 const isDark = (): boolean => document.documentElement.getAttribute("data-theme") === "dark";
 
@@ -563,11 +575,21 @@ async function renderDiagram(
   mermaid: MermaidRenderer,
   sourceOverride?: string
 ): Promise<void> {
-  const source = sourceOverride ?? extractSource(container);
+  const source = sourceOverride ?? deferredSources.get(container) ?? extractSource(container);
   if (!source) return;
+  deferredSources.set(container, source);
+
+  // Defer rendering when hidden (e.g. inside an inactive <TabItem>, collapsed <details>,
+  // or locked <EncryptedContent>) to avoid Mermaid measuring 0×0 bounding boxes.
+  if (!isContainerVisible(container)) {
+    container.dataset.folioMermaidDeferred = "1";
+    return;
+  }
+  delete container.dataset.folioMermaidDeferred;
 
   container.innerHTML = "";
   container.classList.add("folio-mermaid-ready");
+  container.classList.remove("folio-mermaid-error");
 
   const viewport = document.createElement("div");
   viewport.className = "folio-mermaid-viewport";
@@ -605,36 +627,103 @@ async function renderDiagram(
   );
 }
 
-/** 主题变化 → 重设 mermaid theme 并重渲染该图（保留容器，重建视口/工具栏） */
+/** Re-render on theme change; if hidden, defer cleanly until the container is revealed. */
 function watchTheme(container: HTMLElement, mermaid: MermaidRenderer): void {
   if (container.dataset.folioMermaidThemeWatched) return;
   container.dataset.folioMermaidThemeWatched = "true";
   const observer = new MutationObserver(() => {
-    if (!container.isConnected) return;
-    // 首次渲染后源码脚本已被清空，重渲染时从状态里复用源码
+    if (!container.isConnected) {
+      observer.disconnect();
+      return;
+    }
     const prev = state.get(container);
+    const source = prev?.source ?? deferredSources.get(container);
     prev?.panzoom.dispose();
     state.delete(container);
+    if (!isContainerVisible(container)) {
+      if (source) deferredSources.set(container, source);
+      container.dataset.folioMermaidDeferred = "1";
+      return;
+    }
     mermaid.initialize(mermaidConfig());
-    void renderDiagram(container, mermaid, prev?.source);
+    void renderDiagram(container, mermaid, source);
   });
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["data-theme"],
+    attributeFilter: ["data-theme", "data-folio-theme"],
   });
+}
+
+function flushRevealedMermaid(scope: ParentNode = document): void {
+  const mermaid = cachedMermaid;
+  if (!mermaid) return;
+  const targets = Array.from(scope.querySelectorAll<HTMLElement>("[data-folio-mermaid]"));
+  if (scope instanceof HTMLElement && scope.hasAttribute("data-folio-mermaid")) {
+    targets.unshift(scope);
+  }
+  let reinitDone = false;
+  for (const container of targets) {
+    if (!isContainerVisible(container)) continue;
+    if (container.dataset.folioMermaidDeferred === "1") {
+      if (!reinitDone) {
+        mermaid.initialize(mermaidConfig());
+        reinitDone = true;
+      }
+      void renderDiagram(container, mermaid);
+    } else if (!container.dataset.folioMermaidReady) {
+      container.dataset.folioMermaidReady = "true";
+      if (!reinitDone) {
+        mermaid.initialize(mermaidConfig());
+        reinitDone = true;
+      }
+      void renderDiagram(container, mermaid);
+      watchTheme(container, mermaid);
+    }
+  }
+}
+
+function ensureRevealListeners(): void {
+  if (mermaidRevealBound) return;
+  mermaidRevealBound = true;
+
+  const scheduleFlush = (target?: ParentNode | null) => {
+    const scope = target ?? document;
+    requestAnimationFrame(() => flushRevealedMermaid(scope));
+  };
+
+  document.addEventListener("folio:container-reveal", event => {
+    const detail = (event as CustomEvent<{ container?: HTMLElement }>).detail;
+    scheduleFlush(detail?.container ?? document);
+  });
+  document.addEventListener("folio:content-unlocked", () => {
+    void initMermaidDiagrams(document);
+  });
+  document.addEventListener(
+    "toggle",
+    event => {
+      const target = event.target;
+      if (target instanceof HTMLDetailsElement && target.open) {
+        scheduleFlush(target);
+      }
+    },
+    true
+  );
 }
 
 export async function initMermaidDiagrams(root: ParentNode = document): Promise<void> {
   const containers = Array.from(root.querySelectorAll<HTMLElement>("[data-folio-mermaid]"));
   if (containers.length === 0) return;
 
-  // 运行期按内容决定是否加载 mermaid（见文件头注释）：
-  // 引擎经静态包装模块拆为独立 chunk，这里按需动态加载（解析确定，见 mermaid-engine.ts）。
-  const mermaid = (await import("./mermaid-engine")).default;
+  // Lazy-load the mermaid bundle only on pages containing diagrams.
+  const mermaid = cachedMermaid ?? (await import("./mermaid-engine")).default;
+  cachedMermaid = mermaid;
   mermaid.initialize(mermaidConfig());
+  ensureRevealListeners();
 
   for (const container of containers) {
-    if (container.dataset.folioMermaidReady) continue;
+    if (container.dataset.folioMermaidReady && container.dataset.folioMermaidDeferred !== "1") {
+      continue;
+    }
     container.dataset.folioMermaidReady = "true";
     void renderDiagram(container, mermaid);
     watchTheme(container, mermaid);

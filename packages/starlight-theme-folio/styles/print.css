@@ -753,6 +753,86 @@ body:has(#print-root) {
   }
 }
 
+/* Print paper always uses crisp high-contrast light semantic tones for RichTable / Callout / Card / Column */
+.print-sheet .folio-rich-table-wrap {
+  --folio-rt-border: var(--border, #d4d4d4);
+  --folio-rt-head-bg: #f2f2f2;
+  --folio-rt-stripe-bg: rgba(0, 0, 0, 0.025);
+  background: #ffffff;
+}
+.print-sheet .folio-rich-table {
+  color: #1a1a1a;
+}
+.print-sheet .folio-rich-table :is(tr, th, td)[style*="--folio-cell-bg-dark"] {
+  background: var(--folio-cell-bg, transparent);
+}
+.print-sheet .folio-rich-table :is(tr, th, td)[style*="--folio-cell-fg-dark"] {
+  color: var(--folio-cell-fg, #1a1a1a);
+}
+.print-sheet :is(.folio-column, .folio-card, .folio-callout)[style*="--folio-surface-bg-dark"] {
+  background: var(--folio-surface-bg, #ffffff);
+}
+.print-sheet .folio-rich-table [data-folio-cell-color="muted"],
+.print-sheet :is(.folio-column, .folio-card, .folio-callout)[data-folio-surface-color="muted"] {
+  --folio-cell-bg: #f2f2f2;
+  --folio-surface-bg: #f2f2f2;
+}
+.print-sheet .folio-rich-table [data-folio-cell-color="green"],
+.print-sheet :is(.folio-column, .folio-card, .folio-callout)[data-folio-surface-color="green"] {
+  --folio-cell-bg: #eaf5e6;
+  --folio-surface-bg: #eaf5e6;
+}
+.print-sheet .folio-rich-table [data-folio-cell-color="red"],
+.print-sheet :is(.folio-column, .folio-card, .folio-callout)[data-folio-surface-color="red"] {
+  --folio-cell-bg: #fde8ee;
+  --folio-surface-bg: #fde8ee;
+}
+.print-sheet .folio-rich-table [data-folio-cell-color="blue"],
+.print-sheet :is(.folio-column, .folio-card, .folio-callout)[data-folio-surface-color="blue"] {
+  --folio-cell-bg: #e5f4fa;
+  --folio-surface-bg: #e5f4fa;
+}
+.print-sheet .folio-rich-table [data-folio-cell-color="orange"],
+.print-sheet :is(.folio-column, .folio-card, .folio-callout)[data-folio-surface-color="orange"] {
+  --folio-cell-bg: #fff2e0;
+  --folio-surface-bg: #fff2e0;
+}
+.print-sheet .folio-rich-table [data-folio-cell-color="purple"],
+.print-sheet :is(.folio-column, .folio-card, .folio-callout)[data-folio-surface-color="purple"] {
+  --folio-cell-bg: #f3ebf9;
+  --folio-surface-bg: #f3ebf9;
+}
+.print-sheet .folio-rich-table [data-folio-cell-color="yellow"],
+.print-sheet :is(.folio-column, .folio-card, .folio-callout)[data-folio-surface-color="yellow"] {
+  --folio-cell-bg: #fef9c3;
+  --folio-surface-bg: #fef9c3;
+}
+.print-sheet .folio-rich-table [data-folio-cell-color="cyan"],
+.print-sheet :is(.folio-column, .folio-card, .folio-callout)[data-folio-surface-color="cyan"] {
+  --folio-cell-bg: #e0f7fa;
+  --folio-surface-bg: #e0f7fa;
+}
+.print-sheet .folio-rich-table [data-folio-cell-color="accent"],
+.print-sheet :is(.folio-column, .folio-card, .folio-callout)[data-folio-surface-color="accent"] {
+  --folio-cell-bg: #e8ecf8;
+  --folio-surface-bg: #e8ecf8;
+}
+.print-sheet .folio-cell-code {
+  background: #fafafa;
+}
+.print-sheet .folio-cell-code-bar {
+  background: #f2f2f2;
+  color: #525252;
+}
+.print-sheet .folio-card {
+  background: var(--folio-surface-bg, #ffffff);
+  border-color: var(--border, #d4d4d4);
+}
+.print-sheet .folio-column.is-boxed {
+  background: var(--folio-surface-bg, #ffffff);
+  border-color: var(--border, #d4d4d4);
+}
+
 @media print {
   .folio-mermaid-toolbar,
   .folio-code-toolbtn,

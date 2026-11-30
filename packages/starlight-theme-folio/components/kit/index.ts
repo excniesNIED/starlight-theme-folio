@@ -1,5 +1,5 @@
 /**
- * Starlight Folio Kit — barrel export of all 22 MDX components.
+ * Starlight Folio Kit — barrel export of all MDX components.
  */
 
 export { default as Tabs } from "./Tabs.astro";
@@ -15,6 +15,14 @@ export { default as AccordionItem } from "./AccordionItem.astro";
 export { default as Timeline } from "./Timeline.astro";
 export { default as CodeBlock } from "./CodeBlock.astro";
 export { default as Kbd } from "./Kbd.astro";
+
+export { default as RichTable } from "./RichTable.astro";
+export { default as Row } from "./Row.astro";
+export { default as Cell } from "./Cell.astro";
+export { default as Columns } from "./Columns.astro";
+export { default as Column } from "./Column.astro";
+export { default as Callout } from "./Callout.astro";
+export { default as Card } from "./Card.astro";
 
 export { default as BilibiliCard } from "./BilibiliCard.astro";
 export { default as BilibiliVideo } from "./BilibiliVideo.astro";

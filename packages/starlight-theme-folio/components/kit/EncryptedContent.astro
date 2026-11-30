@@ -48,5 +48,5 @@ const payloadJson = JSON.stringify(payload).replaceAll("<", "\\u003c");
 <div class="folio-encrypted not-content" data-folio-encrypted data-folio-encrypted-scope={scope}>
   <script type="application/json" data-folio-encrypted-payload set:html={payloadJson} />
   <Fragment set:html={encryptedGate({ hint, labels })} />
-  <div class="folio-encrypted-content" data-folio-encrypted-content hidden></div>
+  <div class="folio-encrypted-content folio-prose-slot" data-folio-encrypted-content hidden></div>
 </div>

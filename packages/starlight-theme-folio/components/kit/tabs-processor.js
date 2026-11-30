@@ -56,6 +56,12 @@ const processPanels = (html, index) => {
     node.properties.id = ids.panelId;
     node.properties["aria-labelledby"] = ids.tabId;
     node.properties.role = "tabpanel";
+    const existingClass = node.properties.className;
+    node.properties.className = Array.isArray(existingClass)
+      ? [...existingClass, "folio-prose-slot"]
+      : existingClass
+        ? [String(existingClass), "folio-prose-slot"]
+        : ["folio-prose-slot"];
     if (!select(focusableElementSelectors, node)) node.properties.tabindex = 0;
     if (isFirst) isFirst = false;
     else node.properties.hidden = true;

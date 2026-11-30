@@ -202,4 +202,13 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.notFound.maybeLookingFor": "你可能想找",
   "folio.notFound.viewAll": "查看全部 →",
   "folio.notFound.totalCount": "共 {count} 篇",
+  "folio.code.copyCell": "复制单元格代码",
+  "folio.callout.note": "提示",
+  "folio.callout.info": "说明",
+  "folio.callout.tip": "技巧",
+  "folio.callout.caution": "注意",
+  "folio.callout.warning": "易错",
+  "folio.callout.danger": "警告",
+  "folio.callout.memory": "记忆助背",
+  "folio.callout.accent": "重点",
 };

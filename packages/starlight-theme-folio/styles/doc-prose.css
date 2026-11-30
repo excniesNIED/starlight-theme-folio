@@ -13,6 +13,69 @@
   line-height: var(--sl-line-height);
 }
 
+/* Prose re-entry boundary inside `.not-content` containers (RichTable, Accordion, Callout, Card,
+   Columns, Tabs, Preview, EncryptedContent). Resets outer cell/surface background custom properties
+   so colored table cells or cards never bleed tint into nested child components. */
+.sl-markdown-content .folio-prose-slot {
+  --folio-cell-bg: initial;
+  --folio-cell-bg-dark: initial;
+  --folio-cell-fg: initial;
+  --folio-cell-fg-dark: initial;
+  --folio-surface-bg: initial;
+  --folio-surface-bg-dark: initial;
+  font-size: var(--folio-doc-font-size, 12pt);
+  line-height: 1.85;
+  color: var(--sl-color-gray-2);
+}
+
+.sl-markdown-content .folio-prose-slot > :first-child {
+  margin-top: 0;
+}
+
+.sl-markdown-content .folio-prose-slot > :last-child {
+  margin-bottom: 0;
+}
+
+.sl-markdown-content
+  .folio-prose-slot
+  > :is(
+    p,
+    ul,
+    ol,
+    blockquote,
+    pre,
+    .expressive-code,
+    .folio-table-wrap,
+    .folio-rich-table-wrap,
+    details[data-answer]
+  )
+  + :is(
+    p,
+    ul,
+    ol,
+    blockquote,
+    pre,
+    .expressive-code,
+    .folio-table-wrap,
+    .folio-rich-table-wrap,
+    details[data-answer]
+  ) {
+  margin-top: 0.65em;
+}
+
+.sl-markdown-content .folio-prose-slot :is(ul, ol) {
+  padding-inline-start: 1.35em;
+}
+
+.sl-markdown-content .folio-prose-slot :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--sl-color-white);
+  margin-block: 0.75em 0.35em;
+}
+
+.sl-markdown-content .folio-prose-slot > :is(h1, h2, h3, h4, h5, h6):first-child {
+  margin-top: 0;
+}
+
 .sl-markdown-content :is(h1, h2, h3, h4, h5, h6):not(:where(.not-content *)) {
   font-weight: 600;
 }
@@ -44,7 +107,7 @@
 /* Prose links: dashed underline, accent on hover/focus (restored inside .not-content prose containers) */
 .sl-markdown-content a:not(:where(.not-content *)),
 .sl-markdown-content
-  :is(.kit-accordion-item-body, .folio-encrypted-content, .sl-steps)
+  :is(.kit-accordion-item-body, .folio-encrypted-content, .folio-prose-slot, .sl-steps)
   a:not(.folio-button):not(.folio-btn):not(.folio-card):not(.sl-link-card):not(
     .folio-github-card
   ):not(.folio-bili-card):not(.folio-dropdown-item):not(.folio-heading-anchor) {
@@ -56,7 +119,7 @@
 
 .sl-markdown-content a:is(:hover, :focus-visible):not(:where(.not-content *)),
 .sl-markdown-content
-  :is(.kit-accordion-item-body, .folio-encrypted-content, .sl-steps)
+  :is(.kit-accordion-item-body, .folio-encrypted-content, .folio-prose-slot, .sl-steps)
   a:is(:hover, :focus-visible):not(.folio-button):not(.folio-btn):not(.folio-card):not(
     .sl-link-card
   ):not(.folio-github-card):not(.folio-bili-card):not(.folio-dropdown-item):not(

@@ -202,6 +202,15 @@ export const en = {
   "folio.notFound.maybeLookingFor": "You might be looking for",
   "folio.notFound.viewAll": "View all →",
   "folio.notFound.totalCount": "{count} total",
+  "folio.code.copyCell": "Copy cell code",
+  "folio.callout.note": "Note",
+  "folio.callout.info": "Info",
+  "folio.callout.tip": "Tip",
+  "folio.callout.caution": "Caution",
+  "folio.callout.warning": "Warning",
+  "folio.callout.danger": "Danger",
+  "folio.callout.memory": "Memory aid",
+  "folio.callout.accent": "Highlight",
 } as const;
 
 export type FolioTranslationKey = keyof typeof en;
