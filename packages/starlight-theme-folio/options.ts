@@ -1,5 +1,13 @@
 import { resolveFontsConfig, type FontsUserConfig, type ResolvedFontsConfig } from "./lib/fonts.js";
 import type { FolioIconName } from "./assets/icons/index.js";
+import {
+  resolveWatermarkConfig,
+  type FolioWatermarkOptions,
+  type FolioWatermarkTargets,
+  type ResolvedFolioWatermark,
+} from "./lib/watermark.js";
+
+export type { FolioWatermarkOptions, FolioWatermarkTargets, ResolvedFolioWatermark };
 
 export type FolioAccent = "gray" | "green" | "cream" | "dark";
 
@@ -264,6 +272,7 @@ export interface FolioUserOptions {
   prefs?: boolean;
   answers?: boolean;
   print?: boolean;
+  watermark?: false | FolioWatermarkOptions;
   encrypted?: boolean;
   search?: "page" | "native";
   categories?: false | FolioCategoriesOptions;
@@ -327,6 +336,7 @@ export interface ResolvedFolioOptions {
   prefs: boolean;
   answers: boolean;
   print: boolean;
+  watermark: false | ResolvedFolioWatermark;
   encrypted: boolean;
   search: "page" | "native";
   categories: false | Required<FolioCategoriesOptions>;
@@ -615,6 +625,7 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
     prefs: user.prefs ?? true,
     answers: user.answers ?? false,
     print: user.print ?? false,
+    watermark: resolveWatermarkConfig(user.watermark),
     encrypted: user.encrypted ?? false,
     search: user.search ?? "page",
     categories,

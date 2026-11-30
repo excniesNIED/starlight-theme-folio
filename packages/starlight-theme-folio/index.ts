@@ -84,6 +84,20 @@ export {
 } from "./lib/select-dropdown.js";
 export { getFolioLabels, folioT } from "./i18n/index.js";
 export {
+  appendSvgWatermark,
+  buildPrintWatermarkStyleVars,
+  buildWatermarkSvgMarkup,
+  computeWatermarkCenters,
+  computeWatermarkMetrics,
+  drawCanvasWatermark,
+  resolveWatermarkColors,
+  resolveWatermarkConfig,
+  type FolioWatermarkLayout,
+  type FolioWatermarkOptions,
+  type FolioWatermarkTargets,
+  type ResolvedFolioWatermark,
+} from "./lib/watermark.js";
+export {
   buildAskAiPrompt,
   buildAskAiPromptTemplate,
   buildMcpCopyPayload,

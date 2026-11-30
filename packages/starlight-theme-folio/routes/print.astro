@@ -25,6 +25,7 @@ import {
   presetTickLabel,
 } from "../lib/reader-prefs.js";
 import { isPrintableEntry, printSlugFromDocId } from "../print/index.js";
+import { buildPrintWatermarkStyleVars } from "../lib/watermark.js";
 
 export async function getStaticPaths() {
   const allEntries = (await getCollection("docs")) as Array<
@@ -56,9 +57,16 @@ const printNeedsKatex = needsKatexStylesheet(postRaw, post.body, post.filePath);
 const printMathCssUrl = folioConfig.perf.katexOutput === "mathml" ? mathmlCssUrl : katexCssUrl;
 const printNeedsKit =
   Boolean(post.filePath?.endsWith(".mdx")) ||
-  /(?:folio-(?:code|bili|github|mermaid|preview|type-table|video|timeline)|sl-link-card|sl-steps|sl-badge|starlight-tabs|starlight-file-tree|```mermaid)/.test(
+  /(?:folio-(?:code|bili|github|mermaid|preview|type-table|video|timeline|rich-table|callout|card|columns)|sl-link-card|sl-steps|sl-badge|starlight-tabs|starlight-file-tree|```(?:mermaid|table))/.test(
     postRaw
   );
+
+const postWatermarkOpt = (post.data as { watermark?: boolean }).watermark;
+const activeWatermark =
+  folioConfig.watermark && folioConfig.watermark.targets.print && postWatermarkOpt !== false
+    ? folioConfig.watermark
+    : null;
+const watermarkStyleVars = activeWatermark ? buildPrintWatermarkStyleVars(activeWatermark) : "";
 
 const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
 const cleanId = printSlugFromDocId(post.id);
@@ -579,6 +587,44 @@ const bootstrapScript = `(function () {
           </aside>
         </div>
       </div>
+
+      {
+        activeWatermark && (
+          <div
+            class:list={[
+              "print-watermark",
+              { "print-watermark--tile": activeWatermark.layout === "tile" },
+            ]}
+            data-folio-print-watermark=""
+            aria-hidden="true"
+            style={watermarkStyleVars}
+          >
+            {activeWatermark.layout === "tile" ? (
+              <div class="print-watermark-grid">
+                {[0, 1, 2, 3, 4, 5].map(() => (
+                  <div class="print-watermark-inner">
+                    {activeWatermark.title && (
+                      <span class="print-wm-brand">{activeWatermark.title}</span>
+                    )}
+                    {activeWatermark.description && (
+                      <span class="print-wm-url">{activeWatermark.description}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div class="print-watermark-inner">
+                {activeWatermark.title && (
+                  <span class="print-wm-brand">{activeWatermark.title}</span>
+                )}
+                {activeWatermark.description && (
+                  <span class="print-wm-url">{activeWatermark.description}</span>
+                )}
+              </div>
+            )}
+          </div>
+        )
+      }
     </div>
 
     <script>
@@ -1328,6 +1374,81 @@ const bootstrapScript = `(function () {
     display: none !important;
   }
 
+  /* ===== Unified Print Watermark (configurable via folioConfig.watermark) ===== */
+  .print-watermark {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-content: center;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .print-watermark--tile .print-watermark-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    place-items: center;
+    width: 100vw;
+    height: 100vh;
+    padding: 4vh 4vw;
+    box-sizing: border-box;
+  }
+
+  .print-watermark-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35em;
+    transform: rotate(var(--wm-angle, -28deg));
+    user-select: none;
+  }
+
+  .print-wm-brand {
+    font-family: var(--wm-title-font, "Folio Latin Serif", Georgia, "Times New Roman", serif);
+    font-weight: var(--wm-title-weight, 700);
+    font-size: var(--wm-title-size, clamp(2.5rem, 8vw, 3.75rem));
+    letter-spacing: var(--wm-letter-spacing, 0.04em);
+    line-height: 1;
+    color: var(--wm-title-color, rgba(0, 0, 0, 0.07));
+    white-space: nowrap;
+  }
+
+  .print-wm-url {
+    font-family: var(
+      --wm-desc-font,
+      "Folio Maple Mono",
+      "Maple Mono",
+      "Fira Code",
+      ui-monospace,
+      monospace
+    );
+    font-weight: var(--wm-desc-weight, 500);
+    font-size: var(--wm-desc-size, clamp(1.2rem, 3.2vw, 1.65rem));
+    letter-spacing: var(--wm-letter-spacing, 0.04em);
+    color: var(--wm-desc-color, rgba(0, 0, 0, 0.06));
+    white-space: nowrap;
+  }
+
+  .print-watermark--tile .print-wm-brand {
+    font-size: var(--wm-title-size, clamp(1.75rem, 4.5vw, 2.5rem));
+  }
+
+  .print-watermark--tile .print-wm-url {
+    font-size: var(--wm-desc-size, clamp(0.85rem, 2vw, 1.15rem));
+  }
+
+  @media screen {
+    :root[data-theme="dark"] .print-wm-brand {
+      color: var(--wm-title-color-dark, rgba(255, 255, 255, 0.08));
+    }
+
+    :root[data-theme="dark"] .print-wm-url {
+      color: var(--wm-desc-color-dark, rgba(255, 255, 255, 0.07));
+    }
+  }
+
   @media print {
     @page {
       size: A4;
@@ -1381,6 +1502,54 @@ const bootstrapScript = `(function () {
     .print-doc-title,
     .print-appendix-title {
       background: transparent !important;
+    }
+
+    /* Watermark: real DOM node repeated per printed page via position: fixed */
+    .print-watermark {
+      display: grid !important;
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 9999 !important;
+      pointer-events: none !important;
+    }
+
+    .print-wm-brand {
+      font-family: var(
+        --wm-title-font,
+        "Folio Latin Serif",
+        Georgia,
+        "Times New Roman",
+        serif
+      ) !important;
+      font-weight: var(--wm-title-weight, 700) !important;
+      font-size: var(--wm-title-size, 42pt) !important;
+      color: var(--wm-title-color-print, rgba(0, 0, 0, 0.08)) !important;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+
+    .print-wm-url {
+      font-family: var(
+        --wm-desc-font,
+        "Folio Maple Mono",
+        "Maple Mono",
+        "Fira Code",
+        ui-monospace,
+        monospace
+      ) !important;
+      font-weight: var(--wm-desc-weight, 500) !important;
+      font-size: var(--wm-desc-size, 18pt) !important;
+      color: var(--wm-desc-color-print, rgba(0, 0, 0, 0.07)) !important;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+
+    .print-watermark--tile .print-wm-brand {
+      font-size: var(--wm-title-size, 28pt) !important;
+    }
+
+    .print-watermark--tile .print-wm-url {
+      font-size: var(--wm-desc-size, 12pt) !important;
     }
 
     details[data-answer] > summary {
