@@ -54,6 +54,7 @@
   "dependencies": {
     "@expressive-code/plugin-collapsible-sections": "^0.41.3",
     "@expressive-code/plugin-line-numbers": "^0.41.3",
+    "fflate": "^0.8.2",
     "hast-util-format": "^1.1.0",
     "hast-util-from-html": "^2.1.0",
     "hast-util-select": "^6.0.4",
@@ -65,6 +66,7 @@
     "rehype-katex": "^7.0.1",
     "remark-directive": "^4.0.0",
     "remark-math": "^6.0.0",
+    "shiki": "^4.6.0",
     "unist-util-visit": "^5.1.0"
   },
   "peerDependencies": {
