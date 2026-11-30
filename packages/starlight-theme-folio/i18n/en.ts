@@ -141,6 +141,19 @@ export const en = {
   "folio.postRows.latest": "Latest",
   "folio.postRows.undated": "Undated",
 
+  // Archives & Tags
+  "folio.archives.title": "Archives",
+  "folio.archives.description": "All {count} pages organized chronologically.",
+  "folio.archives.lead": "{count} pages, newest first, grouped by year.",
+  "folio.archives.empty": "No published pages yet.",
+  "folio.tags.title": "Tags",
+  "folio.tags.description": "Browse all {count} tags across the site.",
+  "folio.tags.lead": "{count} tags sorted by frequency.",
+  "folio.tags.detailTitle": "Tag: {tag}",
+  "folio.tags.detailDescription": '{count} pages tagged "{tag}".',
+  "folio.tags.allTags": "All tags",
+  "folio.tags.empty": "No tags yet.",
+
   // Print shell
   "folio.print.title": "Print",
   "folio.print.settings": "Print settings",

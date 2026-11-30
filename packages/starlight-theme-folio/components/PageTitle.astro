@@ -233,7 +233,11 @@ const copyGuardScript = `(() => {
         </figure>
       )}
 
-      <h1 id="_top" transition:name={toTransitionName(title)} transition:animate="initial">
+      <h1
+        id="_top"
+        transition:name={toTransitionName(Astro.url.pathname)}
+        transition:animate="initial"
+      >
         {title}
       </h1>
 

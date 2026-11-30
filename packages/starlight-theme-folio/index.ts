@@ -128,9 +128,25 @@ export {
   type Prediction404Result,
   type Scored404Item,
 } from "./lib/url-prediction.js";
-export { resolveDeepestCategoryName } from "./lib/categories.js";
+export {
+  collectDuplicateTransitionNames,
+  normalizeTransitionKey,
+  resolveDeepestCategoryName,
+  toTransitionName,
+} from "./lib/categories.js";
+export {
+  collectTagBuckets,
+  filterDocsForFeed,
+  getDocPubTime,
+  mapDocToPostRow,
+  sortDocsByDateDesc,
+  toTagRouteParam,
+  type ArchiveTagDoc,
+  type TagBucket,
+} from "./lib/tags.js";
 export type {
   FolioAccent,
+  FolioArchivesOptions,
   FolioBuildOptions,
   FolioCategoriesOptions,
   FolioCategoryNode,
@@ -156,6 +172,7 @@ export type {
   FolioSeoOptions,
   FolioSeoVerification,
   FolioSiteRuntime,
+  FolioTagsOptions,
   FolioUserOptions,
   ResolvedFolioGeoOptions,
   ResolvedFolioOptions,
@@ -333,6 +350,48 @@ function createFolioAstroIntegration(
           }
         }
 
+        // Chronological archive route (/archives + localized)
+        if (options.archives) {
+          const basePath = options.archives.basePath || "/archives";
+          assertNoRouteConflict(config.srcDir, basePath);
+          injectRoute({
+            pattern: basePath,
+            entrypoint: routeEntrypoint("./routes/archives.astro"),
+          });
+          for (const locale of nonRootLocales) {
+            injectRoute({
+              pattern: `/${locale}${basePath}`,
+              entrypoint: routeEntrypoint("./routes/archives.astro"),
+            });
+          }
+        }
+
+        // Tag index & detail routes (/tags, /tags/[tag] + localized)
+        if (options.tags) {
+          const basePath = options.tags.basePath || "/tags";
+          assertNoRouteConflict(config.srcDir, basePath);
+          injectRoute({
+            pattern: basePath,
+            entrypoint: routeEntrypoint("./routes/tags-index.astro"),
+          });
+          injectRoute({
+            pattern: `${basePath}/[tag]`,
+            entrypoint: routeEntrypoint("./routes/tags-detail.astro"),
+          });
+          for (const locale of nonRootLocales) {
+            injectRoute({
+              pattern: `/${locale}${basePath}`,
+              entrypoint: routeEntrypoint("./routes/tags-index.astro"),
+            });
+          }
+          if (nonRootLocales.length > 0) {
+            injectRoute({
+              pattern: `/[locale]${basePath}/[tag]`,
+              entrypoint: routeEntrypoint("./routes/tags-detail-localized.astro"),
+            });
+          }
+        }
+
         const rootDirPath = fileURLToPath(config.root);
         const srcDirPath = fileURLToPath(config.srcDir);
 
@@ -397,6 +456,12 @@ function createFolioAstroIntegration(
 
         if (options.categories && options.categories.onUncategorized !== "off") {
           const catBase = (options.categories.basePath || "/categories").replace(/^\/+|\/+$/g, "");
+          const archivesBase = options.archives
+            ? (options.archives.basePath || "/archives").replace(/^\/+|\/+$/g, "")
+            : "";
+          const tagsBase = options.tags
+            ? (options.tags.basePath || "/tags").replace(/^\/+|\/+$/g, "")
+            : "";
           const skip = new Set(options.categories.skipTopLevel);
           const uncategorized: string[] = [];
 
@@ -415,6 +480,8 @@ function createFolioAstroIntegration(
               firstSeg === "raw" ||
               firstSeg === "og" ||
               firstSeg === catBase ||
+              (archivesBase && firstSeg === archivesBase) ||
+              (tagsBase && firstSeg === tagsBase) ||
               skip.has(firstSeg)
             ) {
               continue;

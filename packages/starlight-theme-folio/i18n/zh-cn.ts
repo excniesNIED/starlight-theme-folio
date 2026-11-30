@@ -142,6 +142,19 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.postRows.latest": "最新",
   "folio.postRows.undated": "未标注",
 
+  // Archives & Tags
+  "folio.archives.title": "归档",
+  "folio.archives.description": "全站 {count} 篇文章按发布时间倒序归档。",
+  "folio.archives.lead": "{count} 篇，新的在上，按年份往下翻。",
+  "folio.archives.empty": "暂无已发布文章。",
+  "folio.tags.title": "标签",
+  "folio.tags.description": "全站 {count} 个标签，点击查看该话题下的全部文章。",
+  "folio.tags.lead": "{count} 个标签，后面的数字是篇数，越靠前写得越多。",
+  "folio.tags.detailTitle": "标签：{tag}",
+  "folio.tags.detailDescription": "标签「{tag}」下的 {count} 篇文章。",
+  "folio.tags.allTags": "换个标签",
+  "folio.tags.empty": "暂无标签。",
+
   // Print shell
   "folio.print.title": "打印",
   "folio.print.settings": "打印设置",

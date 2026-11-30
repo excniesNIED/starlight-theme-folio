@@ -229,6 +229,7 @@ const totalPagesLabel = labels["folio.categories.pagesCount"].replace(
                 latestLabel={labels["folio.postRows.latest"]}
                 undatedLabel={labels["folio.postRows.undated"]}
                 morph
+                skipMorph={[toTransitionName(currentHref)]}
               />
             </section>
           )}
@@ -242,6 +243,7 @@ const totalPagesLabel = labels["folio.categories.pagesCount"].replace(
             latestLabel={labels["folio.postRows.latest"]}
             undatedLabel={labels["folio.postRows.undated"]}
             morph
+            skipMorph={[toTransitionName(currentHref)]}
           />
         </section>
       )

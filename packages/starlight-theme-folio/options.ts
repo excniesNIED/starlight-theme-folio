@@ -111,6 +111,24 @@ export interface FolioCategoriesOptions {
   onUncategorized?: "off" | "warn" | "error";
 }
 
+export interface FolioArchivesOptions {
+  /** Base path for the chronological archive route (default `"/archives"`). */
+  basePath?: string;
+  /** Optional content prefix filter (defaults to `categories.contentPrefix` if configured). */
+  contentPrefix?: string;
+  /** Top-level directory names to exclude (defaults to `categories.skipTopLevel` if configured). */
+  skipTopLevel?: string[];
+}
+
+export interface FolioTagsOptions {
+  /** Base path for the tag index & detail routes (default `"/tags"`). */
+  basePath?: string;
+  /** Optional content prefix filter (defaults to `categories.contentPrefix` if configured). */
+  contentPrefix?: string;
+  /** Top-level directory names to exclude (defaults to `categories.skipTopLevel` if configured). */
+  skipTopLevel?: string[];
+}
+
 export interface FolioMarkdownOptions {
   includes?: boolean;
   marker?: boolean;
@@ -248,6 +266,8 @@ export interface FolioUserOptions {
   encrypted?: boolean;
   search?: "page" | "native";
   categories?: false | FolioCategoriesOptions;
+  archives?: boolean | FolioArchivesOptions;
+  tags?: boolean | FolioTagsOptions;
   nav?: FolioNavItem[];
   footer?: FolioFooterOptions;
   langPref?: boolean;
@@ -309,6 +329,8 @@ export interface ResolvedFolioOptions {
   encrypted: boolean;
   search: "page" | "native";
   categories: false | Required<FolioCategoriesOptions>;
+  archives: false | Required<FolioArchivesOptions>;
+  tags: false | Required<FolioTagsOptions>;
   nav: FolioNavItem[];
   footer: Required<
     Omit<FolioFooterOptions, "brand" | "copyright" | "poweredBy" | "relatedPosts" | "analytics">
@@ -452,6 +474,37 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
       }
     : false;
 
+  const defaultFeedPrefix = categories ? categories.contentPrefix : "";
+  const defaultFeedSkip = categories ? categories.skipTopLevel : [];
+
+  const archives = user.archives
+    ? {
+        basePath: (
+          (typeof user.archives === "object" ? user.archives.basePath : undefined) ?? "/archives"
+        ).replace(/\/+$/, ""),
+        contentPrefix: (
+          (typeof user.archives === "object" ? user.archives.contentPrefix : undefined) ??
+          defaultFeedPrefix
+        ).replace(/^\/+|\/+$/g, ""),
+        skipTopLevel:
+          (typeof user.archives === "object" ? user.archives.skipTopLevel : undefined) ??
+          defaultFeedSkip,
+      }
+    : false;
+
+  const tags = user.tags
+    ? {
+        basePath: (
+          (typeof user.tags === "object" ? user.tags.basePath : undefined) ?? "/tags"
+        ).replace(/\/+$/, ""),
+        contentPrefix: (
+          (typeof user.tags === "object" ? user.tags.contentPrefix : undefined) ?? defaultFeedPrefix
+        ).replace(/^\/+|\/+$/g, ""),
+        skipTopLevel:
+          (typeof user.tags === "object" ? user.tags.skipTopLevel : undefined) ?? defaultFeedSkip,
+      }
+    : false;
+
   const og = user.build?.og
     ? {
         outDir: user.build.og.outDir ?? "dist/og",
@@ -564,6 +617,8 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
     encrypted: user.encrypted ?? false,
     search: user.search ?? "page",
     categories,
+    archives,
+    tags,
     nav: user.nav ?? [],
     footer: {
       copyright: user.footer?.copyright,

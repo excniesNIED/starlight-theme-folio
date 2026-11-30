@@ -1,13 +1,16 @@
 ---
 /**
- * PostRows — Date-grouped 2-column bordered post list (aligned with BrushUp PostRows).
+ * PostRows — Date-grouped 2-column bordered post list (aligned with BrushUp PostRows `9249a23`).
  *
- * Groups posts by publication date (descending order preserved from input), displaying
- * a date column on desktop (`>=48rem`) and a stacked section heading on narrow viewports.
- * Odd post counts within a day automatically span the last item across both columns.
+ * Layout:
+ * - Desktop (`>=48rem`): sticky date column on the left with a vertical hairline divider
+ *   separating it from a 2-column post grid on the right; odd counts span the last row full-width.
+ * - Narrow (`<48rem`): sticky group date header bar above single-column post rows.
+ * - Includes intra-page duplicate `view-transition-name` guard (`65ee9a6`) so repeated
+ *   links or colliding headings never abort View Transitions.
  */
 import Badge from "./kit/Badge.astro";
-import { toTransitionName } from "../lib/categories.js";
+import { collectDuplicateTransitionNames, toTransitionName } from "../lib/categories.js";
 
 export interface PostRowItem {
   id: string;
@@ -24,10 +27,14 @@ interface Props {
   showCategory?: boolean;
   /** Highlight the first item with an ink Badge (e.g. "Latest" / "最新"). */
   latest?: boolean;
+  /** Show the 4-digit year beneath the month-day label (default `true`). */
+  showYear?: boolean;
   latestLabel?: string;
   undatedLabel?: string;
   /** Attach shared-element View Transition names to titles. */
   morph?: boolean;
+  /** Transition names already claimed on this page (e.g. page H1) to avoid collisions. */
+  skipMorph?: string[];
   /** BCP-47 language tag used for month/day formatting. */
   lang?: string;
 }
@@ -36,14 +43,24 @@ const {
   posts,
   showCategory = false,
   latest = false,
+  showYear = true,
   latestLabel = "Latest",
   undatedLabel = "Undated",
   morph = false,
+  skipMorph = [],
   lang = "en",
 } = Astro.props;
 
 const isZh = lang.toLowerCase().startsWith("zh");
 const firstId = posts[0]?.id;
+
+const dupInPosts = morph ? collectDuplicateTransitionNames(posts.map(p => p.href)) : [];
+const skipMorphSet = new Set([...skipMorph, ...dupInPosts]);
+const morphName = (href: string): string | undefined => {
+  if (!morph) return undefined;
+  const key = toTransitionName(href);
+  return skipMorphSet.has(key) ? undefined : key;
+};
 
 interface DayGroup {
   key: string;
@@ -89,19 +106,20 @@ for (const post of posts) {
     <div class="folio-day-list not-content">
       {groups.map(group => (
         <section class="folio-day">
-          <div class="folio-day-date">
-            {group.iso ? (
-              <time class="folio-day-md" datetime={group.iso}>
-                {group.md}
-              </time>
-            ) : (
+          {group.iso ? (
+            <time class="folio-day-date" datetime={group.iso}>
               <span class="folio-day-md">{group.md}</span>
-            )}
-            {group.year && <span class="folio-day-year">{group.year}</span>}
-          </div>
+              {showYear && group.year && <span class="folio-day-year">{group.year}</span>}
+            </time>
+          ) : (
+            <div class="folio-day-date">
+              <span class="folio-day-md">{group.md}</span>
+            </div>
+          )}
           <ul class="folio-day-posts">
             {group.items.map(post => {
               const isLatestItem = latest && post.id === firstId;
+              const titleMorph = morphName(post.href);
               return (
                 <li class:list={["folio-day-post", { "is-latest": isLatestItem }]}>
                   <a class="folio-day-link" href={post.href}>
@@ -110,8 +128,8 @@ for (const post of posts) {
                     )}
                     <span
                       class="folio-day-title"
-                      transition:name={morph ? toTransitionName(post.href) : undefined}
-                      transition:animate={morph ? "initial" : undefined}
+                      transition:name={titleMorph}
+                      transition:animate={titleMorph ? "initial" : undefined}
                     >
                       {isLatestItem && <Badge text={latestLabel} variant="ink" size="small" />}
                       {post.title}
@@ -129,8 +147,9 @@ for (const post of posts) {
 }
 
 <style>
+  /* Use overflow: clip instead of hidden so position: sticky on .folio-day-date works cleanly */
   .folio-day-list {
-    overflow: hidden;
+    overflow: clip;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: var(--folio-radius-xl, 16px);
     background: var(--sl-color-bg);
@@ -146,10 +165,15 @@ for (const post of posts) {
   }
 
   .folio-day-date {
+    position: sticky;
+    top: var(--sl-nav-height, 3.5rem);
+    z-index: 2;
     display: flex;
     align-items: baseline;
     gap: 0.5rem;
-    padding: 0.875rem 1.25rem 0;
+    padding: 0.65rem 1.25rem;
+    border-block-end: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg);
     font-variant-numeric: tabular-nums;
   }
 
@@ -245,11 +269,16 @@ for (const post of posts) {
     .folio-day-date {
       flex-direction: column;
       gap: 0.125rem;
-      padding: 0.875rem 0 0.875rem 1.25rem;
+      align-self: start;
+      z-index: auto;
+      padding: 0.875rem 1rem 0.875rem 1.25rem;
+      border-block-end: 0;
+      background: transparent;
     }
 
     .folio-day-posts {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-inline-start: 1px solid var(--sl-color-hairline);
     }
 
     .folio-day-post + .folio-day-post {

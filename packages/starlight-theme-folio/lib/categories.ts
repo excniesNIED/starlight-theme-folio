@@ -36,19 +36,48 @@ export function slugifySegment(input: string): string {
   return ascii || trimmed.replace(/\s+/g, "-");
 }
 
+/** Normalize path-like transition keys so trailing slashes never break matching. */
+export function normalizeTransitionKey(input: string): string {
+  const trimmed = input.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("/")) {
+    const collapsed = trimmed.replace(/\/{2,}/g, "/").replace(/\/+$/, "");
+    return collapsed || "/";
+  }
+  return trimmed;
+}
+
 /** Stable CSS view-transition-name identifier (alphanumeric + hyphens only). */
 export function toTransitionName(input: string): string {
+  const normalized = normalizeTransitionKey(input);
   let hash = 2166136261;
-  for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i);
+  for (let i = 0; i < normalized.length; i += 1) {
+    hash ^= normalized.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
-  const slug = input
+  const slug = normalized
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 32);
   return `folio-vt-${slug || "item"}-${(hash >>> 0).toString(36)}`;
+}
+
+/**
+ * Returns transition names that appear more than once among `inputs`.
+ * Duplicate `view-transition-name` values on the same page cause browsers to abort
+ * the entire View Transition; callers should omit `transition:name` for returned keys.
+ */
+export function collectDuplicateTransitionNames(inputs: Iterable<string>): string[] {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const input of inputs) {
+    if (!input) continue;
+    const key = toTransitionName(input);
+    if (seen.has(key)) duplicates.add(key);
+    else seen.add(key);
+  }
+  return [...duplicates];
 }
 
 export function resolveCategoryName(

@@ -11,6 +11,7 @@ import {
   resolveLocaleFromDocId,
 } from "../lib/locale.js";
 import {
+  collectDuplicateTransitionNames,
   getTopLevelCategories,
   isAncestorOrSelf,
   resolveCategoryFromId,
@@ -63,48 +64,62 @@ const allDocs = ((await getCollection("docs")) as CategoryDoc[])
   .sort((a, b) => pubTime(b.data.pubDatetime) - pubTime(a.data.pubDatetime));
 
 const topCats = getTopLevelCategories(tree);
-const cards = topCats.map(cat => {
-  const matching = allDocs.filter(doc => {
-    const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
-    return isAncestorOrSelf(cat.path, resolveCategoryFromId(tree, strippedId, contentPrefix).path);
-  });
-  const subcats = cat.children
-    .map(child => {
-      const subPath = `${cat.path}/${slugifySegment(child.path)}`;
-      const count = allDocs.filter(doc => {
-        const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
-        return isAncestorOrSelf(
-          subPath,
-          resolveCategoryFromId(tree, strippedId, contentPrefix).path
-        );
-      }).length;
-      return {
-        name: resolveCategoryName(child, lang),
-        href: `${basePath}/${subPath}`,
-        count,
-      };
-    })
-    .filter(s => s.count > 0);
+const cards = topCats
+  .map(cat => {
+    const matching = allDocs.filter(doc => {
+      const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
+      return isAncestorOrSelf(
+        cat.path,
+        resolveCategoryFromId(tree, strippedId, contentPrefix).path
+      );
+    });
+    const subcats = cat.children
+      .map(child => {
+        const subPath = `${cat.path}/${slugifySegment(child.path)}`;
+        const count = allDocs.filter(doc => {
+          const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
+          return isAncestorOrSelf(
+            subPath,
+            resolveCategoryFromId(tree, strippedId, contentPrefix).path
+          );
+        }).length;
+        return {
+          name: resolveCategoryName(child, lang),
+          href: `${basePath}/${subPath}`,
+          count,
+        };
+      })
+      .filter(s => s.count > 0);
 
-  return {
-    name: resolveCategoryName(cat, lang),
-    href: `${basePath}/${cat.path}`,
-    totalCount: matching.length,
-    subcats,
-    posts: matching.map(doc => ({
-      href: `${baseUrl}/${doc.id.replace(/\/index$/, "")}`,
-      title: doc.data.title,
-    })),
-    subcatsCountLabel: labels["folio.categories.subcatsCount"].replace(
-      "{count}",
-      String(subcats.length)
-    ),
-    pagesCountLabel: labels["folio.categories.pagesCount"].replace(
-      "{count}",
-      String(matching.length)
-    ),
-  };
-});
+    return {
+      name: resolveCategoryName(cat, lang),
+      href: `${basePath}/${cat.path}`,
+      totalCount: matching.length,
+      subcats,
+      posts: matching.map(doc => ({
+        href: `${baseUrl}/${doc.id.replace(/\/index$/, "")}`,
+        title: doc.data.title,
+      })),
+      subcatsCountLabel: labels["folio.categories.subcatsCount"].replace(
+        "{count}",
+        String(subcats.length)
+      ),
+      pagesCountLabel: labels["folio.categories.pagesCount"].replace(
+        "{count}",
+        String(matching.length)
+      ),
+    };
+  })
+  .filter(card => card.totalCount > 0);
+
+const duplicateCardMorphs = collectDuplicateTransitionNames(
+  cards.flatMap(card => [
+    card.href,
+    ...(card.subcats.length > 0
+      ? card.subcats.slice(0, 8).map(s => s.href)
+      : card.posts.slice(0, 4).map(p => p.href)),
+  ])
+);
 ---
 
 <StarlightPage
@@ -135,6 +150,7 @@ const cards = topCats.map(cat => {
             subcatsCountLabel={card.subcatsCountLabel}
             pagesCountLabel={card.pagesCountLabel}
             browseLabel={labels["folio.categories.browseAll"]}
+            skipMorph={duplicateCardMorphs}
           />
         ))
       }

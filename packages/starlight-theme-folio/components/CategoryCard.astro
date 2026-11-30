@@ -28,21 +28,42 @@ interface Props {
   /** Legacy single-line count label fallback. */
   countLabel?: string;
   browseLabel: string;
+  /** Transition names already claimed on this page to avoid View Transition aborts. */
+  skipMorph?: string[];
 }
 
-const { name, href, subcats, posts, subcatsCountLabel, pagesCountLabel, countLabel, browseLabel } =
-  Astro.props;
+const {
+  name,
+  href,
+  subcats,
+  posts,
+  subcatsCountLabel,
+  pagesCountLabel,
+  countLabel,
+  browseLabel,
+  skipMorph = [],
+} = Astro.props;
+
+const skipSet = new Set(skipMorph);
+const morphFor = (targetHref: string): string | undefined => {
+  const key = toTransitionName(targetHref);
+  return skipSet.has(key) ? undefined : key;
+};
 
 const isSub = subcats.length > 0;
 const entries = isSub
   ? subcats.slice(0, 8).map(sub => ({ href: sub.href, label: sub.name }))
   : posts.slice(0, 4).map(post => ({ href: post.href, label: post.title }));
+const titleMorph = morphFor(href);
 ---
 
 <article class="folio-cat-card not-content">
   <header class="folio-cat-card__head">
     <h2 class="folio-cat-card__title">
-      <a href={href} transition:name={toTransitionName(href)} transition:animate="initial">{name}</a
+      <a
+        href={href}
+        transition:name={titleMorph}
+        transition:animate={titleMorph ? "initial" : undefined}>{name}</a
       >
     </h2>
     <div class="folio-cat-card__count">
@@ -62,18 +83,21 @@ const entries = isSub
   {
     entries.length > 0 && (
       <ul class:list={["folio-cat-card__entries", { chips: isSub }]}>
-        {entries.map(entry => (
-          <li class="folio-cat-card__entry">
-            <a
-              href={entry.href}
-              title={entry.label}
-              transition:name={toTransitionName(entry.href)}
-              transition:animate="initial"
-            >
-              {entry.label}
-            </a>
-          </li>
-        ))}
+        {entries.map(entry => {
+          const entryMorph = morphFor(entry.href);
+          return (
+            <li class="folio-cat-card__entry">
+              <a
+                href={entry.href}
+                title={entry.label}
+                transition:name={entryMorph}
+                transition:animate={entryMorph ? "initial" : undefined}
+              >
+                {entry.label}
+              </a>
+            </li>
+          );
+        })}
       </ul>
     )
   }
