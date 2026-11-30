@@ -76,14 +76,14 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
 <div
   class="header"
   data-folio-header-root
-  data-folio-answers={answersEnabled ? "1" : "0"}
-  data-folio-encrypted={encryptedEnabled ? "1" : "0"}
-  data-folio-mermaid={mermaidEnabled ? "1" : "0"}
-  data-folio-mindmap={mindmapEnabled ? "1" : "0"}
+  data-folio-feature-answers={answersEnabled ? "1" : "0"}
+  data-folio-feature-encrypted={encryptedEnabled ? "1" : "0"}
+  data-folio-feature-mermaid={mermaidEnabled ? "1" : "0"}
+  data-folio-feature-mindmap={mindmapEnabled ? "1" : "0"}
   data-folio-mindmap-path={mindmapWorkbenchHref}
   data-folio-page-watermark={pageWatermarkDisabled ? "0" : "1"}
-  data-folio-zoom={zoomEnabled ? "1" : "0"}
-  data-folio-lang-pref={langPrefEnabled ? "1" : "0"}
+  data-folio-feature-zoom={zoomEnabled ? "1" : "0"}
+  data-folio-feature-lang-pref={langPrefEnabled ? "1" : "0"}
   data-folio-font-manifest={fontManifestJson}
   data-label-toc={tocTitle}
   data-label-expand-all={folioT(Astro.locals, "folio.answers.expandAll")}
@@ -922,13 +922,16 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
     const el = headerRoot();
     if (!el) return;
 
-    if (el.dataset.folioMermaid === "1" && document.querySelector("[data-folio-mermaid]")) {
+    if (
+      el.dataset.folioFeatureMermaid === "1" &&
+      document.querySelector(".folio-mermaid[data-folio-mermaid]")
+    ) {
       const { initMermaidDiagrams } = await import("../lib/kit/mermaid.js");
       void initMermaidDiagrams();
     }
     initVideoFacades();
 
-    if (el.dataset.folioZoom === "1" && document.querySelector("img[data-folio-zoom]")) {
+    if (el.dataset.folioFeatureZoom === "1" && document.querySelector("img[data-folio-zoom]")) {
       const { initImageZoom } = await import("../lib/image-zoom.js");
       initImageZoom();
     }
@@ -956,7 +959,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       initFolioSelects();
     }
 
-    if (el.dataset.folioAnswers === "1") {
+    if (el.dataset.folioFeatureAnswers === "1") {
       const [{ initQuestionFolds }, { initAnswersAppendix }] = await Promise.all([
         import("../lib/question-fold.js"),
         import("../lib/answers-appendix.js"),
@@ -968,14 +971,17 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       }
     }
 
-    if (el.dataset.folioEncrypted === "1" && document.querySelector("[data-folio-encrypted]")) {
+    if (
+      el.dataset.folioFeatureEncrypted === "1" &&
+      document.querySelector(".folio-encrypted[data-folio-encrypted]")
+    ) {
       const { initEncrypted } = await import("../lib/kit/encrypted-runtime.js");
       initEncrypted();
     }
 
     if (
-      el.dataset.folioMindmap === "1" &&
-      document.querySelector("[data-folio-mindmap], [data-bu-mindmap]")
+      el.dataset.folioFeatureMindmap === "1" &&
+      document.querySelector(".folio-mm-embed[data-folio-mindmap], [data-bu-mindmap]")
     ) {
       const { initMindMaps } = await import("../lib/mindmap/mount.js");
       void initMindMaps();
@@ -994,7 +1000,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
 
   function setupAnswersToggle(): void {
     const root = headerRoot();
-    if (!root || root.dataset.folioAnswers !== "1") return;
+    if (!root || root.dataset.folioFeatureAnswers !== "1") return;
     const split = document.querySelector<HTMLElement>("[data-answers-split]");
     const btn = document.querySelector<HTMLButtonElement>("[data-answers-toggle]");
     if (!split || !btn) return;

@@ -612,7 +612,9 @@ async function transformNode(node: MdastNode, processor: UnifiedProcessorLike): 
 
 export function remarkTable(this: UnifiedProcessorLike | void) {
   const processor: UnifiedProcessorLike =
-    this && typeof this === "object" ? (this as UnifiedProcessorLike) : {};
+    this && (typeof this === "object" || typeof this === "function")
+      ? (this as UnifiedProcessorLike)
+      : {};
   return async function transform(tree: MdastNode) {
     await transformNode(tree, processor);
   };

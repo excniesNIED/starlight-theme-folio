@@ -68,34 +68,55 @@ const MINDMAP_LANG = "mindmap";
 const STRUCTURE_SET = new Set<string>(STRUCTURE_OPTIONS.map(item => item.value));
 const THEME_SET = new Set<string>(THEME_OPTIONS.map(item => item.value));
 
-let configuredRootDir = process.cwd();
-let configuredBaseUrl = "";
+interface SharedMindMapState {
+  rootDir: string;
+  baseUrl: string;
+  assets: Map<string, string>;
+}
+
+const SHARED_STATE_KEY = Symbol.for("starlight-theme-folio.mindmap-shared-state");
+
+function getSharedState(): SharedMindMapState {
+  const g = globalThis as Record<PropertyKey, unknown>;
+  let state = g[SHARED_STATE_KEY] as SharedMindMapState | undefined;
+  if (!state) {
+    state = {
+      rootDir: process.cwd(),
+      baseUrl: "",
+      assets: new Map<string, string>(),
+    };
+    g[SHARED_STATE_KEY] = state;
+  }
+  return state;
+}
 
 const resolvedDocCache = new Map<string, Promise<MindMapDocument>>();
 const emittedAssetNameCache = new WeakMap<MindMapDocument, string>();
-const emittedMindMapAssets = new Map<string, string>();
+const emittedMindMapAssets = getSharedState().assets;
 
 export function configureMindMapPaths(rootDir?: string, baseUrl?: string): void {
-  if (rootDir) configuredRootDir = path.resolve(rootDir);
+  const state = getSharedState();
+  if (rootDir) state.rootDir = path.resolve(rootDir);
   if (baseUrl !== undefined) {
     const clean = baseUrl.trim().replace(/\/+$/, "");
-    configuredBaseUrl = clean === "/" ? "" : clean;
+    state.baseUrl = clean === "/" ? "" : clean;
   }
 }
 
 export function getEmittedMindMapAssets(): ReadonlyMap<string, string> {
-  return emittedMindMapAssets;
+  return getSharedState().assets;
 }
 
 export function writeEmittedMindMapAssets(
   outDir: string,
   logger?: { info: (msg: string) => void }
 ): number {
-  if (emittedMindMapAssets.size === 0) return 0;
+  const assets = getSharedState().assets;
+  if (assets.size === 0) return 0;
   const targetDir = path.join(outDir, "mindmap-data");
   fs.mkdirSync(targetDir, { recursive: true });
   let count = 0;
-  for (const [fileName, payload] of emittedMindMapAssets.entries()) {
+  for (const [fileName, payload] of assets.entries()) {
     fs.writeFileSync(path.join(targetDir, fileName), payload, "utf8");
     count += 1;
   }
@@ -104,11 +125,11 @@ export function writeEmittedMindMapAssets(
 }
 
 function getMindMapDir(rootDir?: string): string {
-  return path.resolve(rootDir ?? configuredRootDir, "src", "content", "mindmaps");
+  return path.resolve(rootDir ?? getSharedState().rootDir, "src", "content", "mindmaps");
 }
 
 function normalizeBasePrefix(baseUrl?: string): string {
-  const raw = (baseUrl ?? configuredBaseUrl).trim().replace(/\/+$/, "");
+  const raw = (baseUrl ?? getSharedState().baseUrl).trim().replace(/\/+$/, "");
   return raw === "/" ? "" : raw;
 }
 

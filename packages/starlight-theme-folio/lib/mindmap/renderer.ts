@@ -1158,7 +1158,7 @@ export function buildStandaloneSvg(
       : "";
 
   return [
-    `<svg xmlns="${SVG_NS}" viewBox="${vx} ${vy} ${vw} ${vh}" width="${vw}" height="${vh}" style="font-family: ${BODY_FONT_STACK}">`,
+    `<svg xmlns="${SVG_NS}" viewBox="${vx} ${vy} ${vw} ${vh}" width="${vw}" height="${vh}" style="font-family: ${escapeXml(BODY_FONT_STACK)}">`,
     titleTag,
     `<defs>${defs}</defs>`,
     gridBg,

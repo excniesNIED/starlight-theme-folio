@@ -7,10 +7,18 @@ interface Props {
   password?: string;
   scope?: string;
   hint?: string;
+  /** True when wrapping the entire page via frontmatter `contentPassword` (hides TOC until unlocked). */
+  pageGate?: boolean;
   labels?: Partial<EncryptedGateLabels>;
 }
 
-const { password: passwordProp, scope: scopeProp, hint, labels: userLabels } = Astro.props;
+const {
+  password: passwordProp,
+  scope: scopeProp,
+  hint,
+  pageGate = false,
+  labels: userLabels,
+} = Astro.props;
 
 let entry: { id?: string; data?: Record<string, unknown> } | undefined;
 try {
@@ -45,7 +53,12 @@ const payload = await encryptProtectedContent(rawHtml, password, scope, "text/ht
 const payloadJson = JSON.stringify(payload).replaceAll("<", "\\u003c");
 ---
 
-<div class="folio-encrypted not-content" data-folio-encrypted data-folio-encrypted-scope={scope}>
+<div
+  class="folio-encrypted not-content"
+  data-folio-encrypted
+  data-folio-encrypted-page={pageGate ? "" : undefined}
+  data-folio-encrypted-scope={scope}
+>
   <script type="application/json" data-folio-encrypted-payload set:html={payloadJson} />
   <Fragment set:html={encryptedGate({ hint, labels })} />
   <div class="folio-encrypted-content folio-prose-slot" data-folio-encrypted-content hidden></div>

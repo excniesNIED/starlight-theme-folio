@@ -54,6 +54,30 @@ function collect(dir = ROOT, out = []) {
 }
 
 /** 掩码：front matter、围栏代码块、多行 JSX 模板属性、行内代码、数学公式、HTML/JSX 标签、URL。 */
+function scanJsxTagLine(line, state) {
+  for (let idx = 0; idx < line.length; idx++) {
+    const ch = line[idx];
+    if (state.quote) {
+      if (ch === "\\" && idx + 1 < line.length) {
+        idx++;
+        continue;
+      }
+      if (ch === state.quote) state.quote = "";
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      state.quote = ch;
+    } else if (ch === "{") {
+      state.braceDepth++;
+    } else if (ch === "}") {
+      state.braceDepth = Math.max(0, state.braceDepth - 1);
+    } else if (ch === ">" && state.braceDepth === 0) {
+      state.inTag = false;
+      return;
+    }
+  }
+}
+
 function mask(text, isMdx) {
   const lines = text.split("\n");
   let inFence = false;
@@ -61,7 +85,7 @@ function mask(text, isMdx) {
   let inFrontMatter = lines[0]?.trim() === "---";
   let inDisplayMath = false;
   let inJsxTemplateProp = false;
-  let inJsxTag = false;
+  const jsxTagState = { inTag: false, braceDepth: 0, quote: "" };
   const out = [];
 
   for (let i = 0; i < lines.length; i++) {
@@ -111,22 +135,30 @@ function mask(text, isMdx) {
         out.push("");
         continue;
       }
-      // Multiline JSX template-literal prop (e.g. code={`...`}, markdown={`...`})
-      if (/\b[a-zA-Z_][\w-]*\s*=\s*\{\s*`/.test(line) && !/`\s*\}/.test(line)) {
+      // Multiline JSX template-literal prop or expression (e.g. code={`...`}, {`...`})
+      if (
+        (/\b[a-zA-Z_][\w-]*\s*=\s*\{\s*`/.test(line) || /^\s*\{\s*`/.test(line)) &&
+        !/`\s*\}/.test(line)
+      ) {
         inJsxTemplateProp = true;
         out.push("");
         continue;
       }
-      // Multiline JSX opening tag spanning lines (e.g. <RichTable\n  caption="..."\n>)
-      if (inJsxTag) {
-        if (line.includes(">")) inJsxTag = false;
+      // Multiline JSX opening tag spanning lines (tracks quotes & { ... } so `Array<string>` never ends tag early)
+      if (jsxTagState.inTag) {
+        scanJsxTagLine(line, jsxTagState);
         out.push("");
         continue;
       }
-      if (/^\s*<[A-Za-z][A-Za-z0-9._-]*(\s|$)/.test(line) && !line.includes(">")) {
-        inJsxTag = true;
-        out.push("");
-        continue;
+      if (/^\s*<[A-Za-z][A-Za-z0-9._-]*(\s|$)/.test(line)) {
+        jsxTagState.inTag = true;
+        jsxTagState.braceDepth = 0;
+        jsxTagState.quote = "";
+        scanJsxTagLine(line, jsxTagState);
+        if (jsxTagState.inTag) {
+          out.push("");
+          continue;
+        }
       }
     }
 

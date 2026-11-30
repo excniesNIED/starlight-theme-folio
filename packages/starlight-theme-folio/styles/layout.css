@@ -254,9 +254,9 @@ html:is([data-folio-layout="no-toc"], [data-folio-layout="clean"], [data-folio-l
   }
 }
 
-/* Hide TOC on locked encrypted pages until unlocked */
-html:has([data-folio-encrypted]):not(.content-unlocked) .right-sidebar-panel,
-html:has([data-folio-encrypted]):not(.content-unlocked) #starlight__mobile-toc {
+/* Hide TOC on locked full-page encrypted docs until unlocked */
+html:has([data-folio-encrypted-page]):not(.content-unlocked) .right-sidebar-panel,
+html:has([data-folio-encrypted-page]):not(.content-unlocked) #starlight__mobile-toc {
   visibility: hidden;
   pointer-events: none;
 }

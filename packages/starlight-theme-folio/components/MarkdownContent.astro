@@ -53,7 +53,7 @@ const encryptedLabels = password
     <div class="folio-qfold-scope" data-fold-question-headings>
       <Default>
         {password ? (
-          <EncryptedContent password={password} labels={encryptedLabels}>
+          <EncryptedContent password={password} pageGate labels={encryptedLabels}>
             <slot />
           </EncryptedContent>
         ) : (
@@ -64,7 +64,7 @@ const encryptedLabels = password
   ) : (
     <Default>
       {password ? (
-        <EncryptedContent password={password} labels={encryptedLabels}>
+        <EncryptedContent password={password} pageGate labels={encryptedLabels}>
           <slot />
         </EncryptedContent>
       ) : (

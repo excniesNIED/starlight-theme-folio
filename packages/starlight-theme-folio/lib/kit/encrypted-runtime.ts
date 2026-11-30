@@ -14,7 +14,7 @@ import {
   type ProtectedPayload,
 } from "./protected-content";
 
-const ROOT_SELECTOR = "[data-folio-encrypted]";
+const ROOT_SELECTOR = ".folio-encrypted[data-folio-encrypted]";
 
 function showError(error: HTMLElement | null): void {
   if (error) error.hidden = false;

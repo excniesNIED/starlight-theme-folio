@@ -235,44 +235,42 @@ async function rasterizeSvgToCanvasOnce(
     formulaAsPlainText
   );
 
-  const svgBlob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
-  const svgUrl = URL.createObjectURL(svgBlob);
+  // Use a base64 `data:image/svg+xml` URL instead of `blob:` URL so Chromium & Firefox
+  // do NOT taint the `<canvas>` when the SVG contains `<foreignObject>` MathML formulas!
+  const svgBytes = new TextEncoder().encode(svgMarkup);
+  const svgUrl = `data:image/svg+xml;base64,${uint8ToBase64(svgBytes)}`;
 
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error("SVG rasterization load failed"));
-      el.src = svgUrl;
-    });
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error("SVG rasterization load failed"));
+    el.src = svgUrl;
+  });
 
-    const maxSourceEdge = Math.max(width, height, 1);
-    const dpr = Math.min(targetDpr, MAX_RASTER_EDGE / maxSourceEdge);
-    const canvasW = Math.max(1, Math.round(width * dpr));
-    const canvasH = Math.max(1, Math.round(height * dpr));
+  const maxSourceEdge = Math.max(width, height, 1);
+  const dpr = Math.min(targetDpr, MAX_RASTER_EDGE / maxSourceEdge);
+  const canvasW = Math.max(1, Math.round(width * dpr));
+  const canvasH = Math.max(1, Math.round(height * dpr));
 
-    const canvas = document.createElement("canvas");
-    canvas.width = canvasW;
-    canvas.height = canvasH;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      throw new Error("Canvas 2D context unavailable");
-    }
-
-    if (opaqueBackground) {
-      ctx.fillStyle = theme.background || "#ffffff";
-      ctx.fillRect(0, 0, canvasW, canvasH);
-    }
-
-    ctx.drawImage(img, 0, 0, canvasW, canvasH);
-
-    if (watermark && watermark.targets.mindmapExport) {
-      drawCanvasWatermark(ctx, width, height, dpr, watermark, theme.mode);
-    }
-    return canvas;
-  } finally {
-    URL.revokeObjectURL(svgUrl);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvasW;
+  canvas.height = canvasH;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Canvas 2D context unavailable");
   }
+
+  if (opaqueBackground) {
+    ctx.fillStyle = theme.background || "#ffffff";
+    ctx.fillRect(0, 0, canvasW, canvasH);
+  }
+
+  ctx.drawImage(img, 0, 0, canvasW, canvasH);
+
+  if (watermark && watermark.targets.mindmapExport) {
+    drawCanvasWatermark(ctx, width, height, dpr, watermark, theme.mode);
+  }
+  return canvas;
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Blob> {

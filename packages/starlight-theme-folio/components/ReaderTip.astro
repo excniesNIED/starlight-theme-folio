@@ -213,7 +213,7 @@ const closeLabel = folioT(Astro.locals, "folio.tip.close");
         if (!onlyIf) return true;
         const target = document.querySelector(onlyIf);
         if (!target) return false;
-        return !target.closest("[data-folio-encrypted]");
+        return !target.closest(".folio-encrypted[data-folio-encrypted]");
       };
 
       const sync = () => {
@@ -233,7 +233,7 @@ const closeLabel = folioT(Astro.locals, "folio.tip.close");
 
       sync();
       window.addEventListener("resize", sync);
-      if (onlyIf && document.querySelector("[data-folio-encrypted]")) {
+      if (onlyIf && document.querySelector(".folio-encrypted[data-folio-encrypted]")) {
         document.addEventListener("folio:content-unlocked", sync, { once: true });
       }
 
