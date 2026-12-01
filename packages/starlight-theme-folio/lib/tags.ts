@@ -14,6 +14,7 @@ export interface ArchiveTagDoc {
     description?: string;
     draft?: boolean;
     unlisted?: boolean;
+    template?: string;
     pubDatetime?: Date | string;
     modDatetime?: Date | string;
     tags?: string[];
@@ -62,9 +63,10 @@ export function filterDocsForFeed<T extends ArchiveTagDoc>(
   return sortDocsByDateDesc(
     docs.filter(entry => {
       if (entry.data.draft === true || entry.data.unlisted === true) return false;
+      if (entry.data.template === "splash") return false;
       const { locale, strippedId } = resolveLocaleFromDocId(entry.id, options.site);
       if (locale.code !== options.localeCode) return false;
-      if (!strippedId) return false;
+      if (!strippedId || strippedId === "index") return false;
       if (prefix && strippedId !== prefix && !strippedId.startsWith(`${prefix}/`)) return false;
       const firstSeg = strippedId.split("/")[0] ?? "";
       if (skip.has(firstSeg)) return false;

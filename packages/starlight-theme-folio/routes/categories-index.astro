@@ -40,6 +40,7 @@ type CategoryDoc = {
     title: string;
     draft?: boolean;
     unlisted?: boolean;
+    template?: string;
     pubDatetime?: Date | string;
   };
 };
@@ -53,9 +54,10 @@ const pubTime = (raw?: Date | string): number => {
 const allDocs = ((await getCollection("docs")) as CategoryDoc[])
   .filter(entry => {
     const data = entry.data;
-    if (data.draft === true || data.unlisted === true) return false;
+    if (data.draft === true || data.unlisted === true || data.template === "splash") return false;
     const { locale, strippedId } = resolveLocaleFromDocId(entry.id, folioConfig.site);
     if (locale.code !== localeCtx.code) return false;
+    if (!strippedId || strippedId === "index") return false;
     if (contentPrefix && !strippedId.startsWith(`${contentPrefix}/`)) return false;
     const first = strippedId.split("/")[0] ?? "";
     if (skip.has(first)) return false;
