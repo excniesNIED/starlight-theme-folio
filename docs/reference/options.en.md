@@ -389,7 +389,7 @@ export default defineConfig({
 
 - With an empty `nav`, the header displays only the site title and utility controls; non-empty entries render in order with automatic locale prefixing and `translations`.
 - `footer` uses a 2×2 desktop grid (links / copyright on the left, socials / analytics stats on the right), stacks cleanly on narrow screens, and hides automatically when printing.
-- `footer.analytics` provides native, configuration-driven Umami integration: tracking scripts inject after `window.load` during browser idle, while `/api/share/:slug` counters perform a **single-shot fetch on page entry** (`cacheTtlMs` defaults to `0` with zero background polling for performance), enforce a 6s timeout, and suppress both scripts and API calls when `localStorage["umami.disabled"] === "1"`. The footer displays total views and past-hour visitors by default.
+- `footer.analytics` provides native, configuration-driven Umami integration: `scheduleFolioAnalytics` shares idle script injection across `Footer.astro` and `FullscreenShell.astro` (honoring `localStorage["umami.disabled"] === "1"`), interactive workbenches can report query-bearing virtual pageviews via `trackFolioPageview` (with automatic deduplication and load-time queue flushing), and `/api/share/:slug` counters perform a **single-shot fetch on page entry** (`cacheTtlMs` defaults to `0` with zero background polling for performance). The footer displays `Views` and `Online` (past-hour visitors) by default.
 
 | `footer` key | Type | Default | Purpose |
 | --- | --- | --- | --- |

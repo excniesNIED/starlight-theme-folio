@@ -62,8 +62,10 @@
 - **TOC**：默认 `tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 4 }`；排除 `_top` 合成根；H2→H4 跳档时 5px 列留白不补悬空线；`tocCompact` 非法值静默忽略。
 - **ThemeSelect & ReaderPrefs**：四色纸墨主题（`gray` / `green` / `cream` / `dark` + `system`）+ 12 档 Shiki 代码主题预设（默认 `folio`）；中文 / 西文字体独立切换，随包字体仅允许 `.woff2`；字号与块间距滑块默认值对齐（行高 `2.05`、块距 `1.3em`）。
 - **分类 / 归档 / 标签 / 搜索**：多级分类树由站点配置提供，分类页与 sidebar 同源消费；`/archives`、`/tags`、`/tags/[tag]` 按配置按需注入且严格按 locale 隔离；`/search` 页保留 Pagefind 1.6 独立页并带请求 token 防旧结果覆盖；所有聚合页设 `pagefind: false`。
-- **`FullscreenShell` 与思维导图（MindMap）**：独立全屏壳 `FullscreenShell.astro` 同步站点四色主题、字体、细滚动条与按需 MathML 样式，适配 `100dvh` 与 iOS 安全区。思维导图支持 ```` ```mindmap ```` 围栏与 `<MindMap />` 及可选 `/mindmap` 工作台；所有导入与导出器按需动态 `import()`；严格执行 MathML 白名单净化、URL 协议白名单、ZIP 解压上限与嵌套深度上限；独立 SVG / Raster / PDF / 离线 HTML 导出必须内联外链图、按需内嵌 Base64 字体与 MathML 样式并保持与预览一致的水印。
-- **统计与性能**：Umami 追踪脚本（`script.js` → `recorder.js`）空闲单次延迟注入并尊重 `umami.disabled="1"`；页脚公开统计数字在进入页面一刻立即单次拉取（总浏览量 + 最近一小时访问人数），不做后台轮询，不受 `umami.disabled` 屏蔽。
+- **`FullscreenShell` 与思维导图（MindMap）**：独立全屏壳 `FullscreenShell.astro` 同步站点四色主题、字体、细滚动条与按需 MathML 样式，适配 `100dvh` 与 iOS 安全区，并复用统一统计入口 `scheduleFolioAnalytics` 上报访问。思维导图支持 ```` ```mindmap ```` 围栏与 `<MindMap />` 及可选 `/mindmap` 工作台（切换结构 / 主题 / 导入 / 重置时通过 `trackFolioPageview` 上报带 Query 的虚拟 PV）；所有导入与导出器按需动态 `import()`；严格执行 MathML 白名单净化、URL 协议白名单、ZIP 解压上限与嵌套深度上限；独立 SVG / Raster / PDF / 离线 HTML 导出必须内联外链图、按需内嵌 Base64 字体与 MathML 样式并保持与预览一致的水印。
+- **统计、虚拟 PV 与内容导出降级**：
+  - Umami 追踪脚本（`script.js` → `recorder.js`）通过 `lib/umami-stats.ts` 的 `scheduleFolioAnalytics` 在 `Footer.astro` 与 `FullscreenShell.astro` 统一空闲单次延迟注入，尊重 `umami.disabled="1"`；页脚公开统计数字在进入页面一刻立即单次拉取（文案「浏览量 / 在线」，英文 `Views / Online`），不做后台轮询，不受 `umami.disabled` 屏蔽。交互工作台在 `history.replaceState` 切换筛选 / 视图状态后调用 `trackFolioPageview(url, title)` 上报虚拟页面浏览（初始化不上报、自动与首屏及切页去重、脚本未就绪时入队冲洗）。
+  - MDX 内容导出统一走 `build/mdx-degrade.ts`（零外部依赖单遍词法扫描，跳过围栏代码块、行内代码与 LaTeX 数学公式，将 30 个 Kit JSX 组件降级为纯正 Markdown）：`/raw/[...id].md` 对 `.mdx` 保留 front matter 与 `<details data-answer>` 后再算 ETag；`llms*.txt` 与 MCP 语料经 `cleanMarkdownBody` 复用同一引擎并展开折叠块。
 
 ## 6. 公式、性能与构建规范（强约束）
 

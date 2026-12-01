@@ -14,8 +14,8 @@
   - 自动注入 `/robots.txt`（附 `Sitemap:`）与零依赖 `/rss.xml`（并在 `<head>` 声明 RSS autodiscovery）；若站点已自带对应静态文件或页面路由，自动跳过不冲突。
   - `unlisted: true` 自动输出 `noindex, nofollow`；可选配置 `keywords` 与多引擎站点验证（`google` / `baidu` / `bing` / `yandex`）。
 - **按需开启的 GEO 能力（`geo.*`）**：
-  - `geo.rawMarkdown`（默认 `false`）：注入 `/raw/[...id].md` 路由，输出 RFC 8288 `<link rel="alternate" type="text/markdown">`，并在 `PageTitle` 解锁「复制 / 下载 Markdown」与「问问 AI（在 AI 中阅读 / 在 Agent 中打开）」分裂操作菜单。
-  - `geo.llms`（默认 `false`）：构建完成钩子生成 `dist/llms.txt`、`dist/llms-full.txt` 及按顶级分类切片的 `dist/llms/{category}.txt`。
+  - `geo.rawMarkdown`（默认 `false`）：注入 `/raw/[...id].md` 路由（对 `.mdx` 源文件自动经 `build/mdx-degrade.ts` 降级为纯正 Markdown 后再计算 ETag 与摘要，保留 front matter 与 `<details data-answer>`），输出 RFC 8288 `<link rel="alternate" type="text/markdown">`，并在 `PageTitle` 解锁「复制 / 下载 Markdown」与「问问 AI（在 AI 中阅读 / 在 Agent 中打开）」分裂操作菜单。
+  - `geo.llms`（默认 `false`）：构建完成钩子生成 `dist/llms.txt`、`dist/llms-full.txt` 及按顶级分类切片的 `dist/llms/{category}.txt`（经 `cleanMarkdownBody` 复用 `degradeMdxBody` 降级 MDX 组件并展开折叠答案）。
   - `geo.mcp`（默认 `false`）：在 `PageTitle` 的 Agent 选项卡底部展示「没有你的 Agent？用 MCP」（指向 `docHref`，默认 `/use-mcp`），并在配置 `outDir` 时输出具名导出的 `catalog.js` 与 `bodies.js` 供开发者自建函数使用（详见 [`../user/mcp-deployment.md`](../user/mcp-deployment.md)）。
 
 ## 对外契约

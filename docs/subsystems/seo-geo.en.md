@@ -14,8 +14,8 @@ English | [中文](seo-geo.md)
   - Auto-injected `/robots.txt` (with `Sitemap:`) and zero-dependency `/rss.xml` (plus `<link rel="alternate" type="application/rss+xml">`); skips injection automatically if the site already defines its own file or page route.
   - Automatic `noindex, nofollow` for `unlisted: true` pages, plus optional `keywords` and verification tags (`google`, `baidu`, `bing`, `yandex`).
 - **Opt-in GEO (`geo.*`)**:
-  - `geo.rawMarkdown` (default `false`): injects `/raw/[...id].md`, emits RFC 8288 `<link rel="alternate" type="text/markdown">`, and enables Copy/Download Markdown + "Ask AI" (Read in AI / Open in Agent) in `PageTitle`.
-  - `geo.llms` (default `false`): emits `dist/llms.txt`, `dist/llms-full.txt`, and per-top-level-category `dist/llms/{category}.txt` in `astro:build:done`.
+  - `geo.rawMarkdown` (default `false`): injects `/raw/[...id].md` (automatically degrading `.mdx` sources into clean standard Markdown via `build/mdx-degrade.ts` before computing `ETag` and digest while preserving front matter and `<details data-answer>`), emits RFC 8288 `<link rel="alternate" type="text/markdown">`, and enables Copy/Download Markdown + "Ask AI" (Read in AI / Open in Agent) in `PageTitle`.
+  - `geo.llms` (default `false`): emits `dist/llms.txt`, `dist/llms-full.txt`, and per-top-level-category `dist/llms/{category}.txt` in `astro:build:done` (reusing `degradeMdxBody` through `cleanMarkdownBody` to degrade JSX components and expand collapsible answers).
   - `geo.mcp` (default `false`): adds the "Don't see your Agent? Use MCP" link (targeting `docHref`, default `/use-mcp`) inside the PageTitle Agent tab, and when `outDir` is configured emits named-export `catalog.js` and `bodies.js` for developer-hosted functions (see [`../user/mcp-deployment.en.md`](../user/mcp-deployment.en.md)).
 
 ## Public contract

@@ -389,7 +389,7 @@ export default defineConfig({
 
 - `nav` 为空时顶栏仅显示站点标题与工具控件；非空时按数组顺序渲染并自动本地化 `href` 与 `translations`。
 - `footer` 在桌面端采用 2×2 网格（左列上方导航 / 下方版权，右列上方社交图标 / 下方访问量），移动端自动堆叠，打印时整体隐藏。
-- `footer.analytics` 将 Umami 统计接入沉淀为主题原生能力：追踪脚本在 `window.load` 之后的空闲时段注入，`/api/share/:slug` 访问量查询在**进入页面时单次拉取**（`cacheTtlMs` 默认 `0`，不设任何后台定时轮询以保障性能），支持 6s 超时并在 `localStorage["umami.disabled"] === "1"` 时同时拦截脚本与接口请求。页脚默认展示「总浏览量」与「最近一小时访问人数」。
+- `footer.analytics` 将 Umami 统计接入沉淀为主题原生能力：追踪脚本经 `scheduleFolioAnalytics` 在 `Footer.astro` 与 `FullscreenShell.astro` 共用空闲单次注入（尊重 `localStorage["umami.disabled"] === "1"`），交互工作台可通过 `trackFolioPageview` 上报带 Query 的虚拟页面浏览（自动去重并在 `script.js` 就绪后冲洗）；`/api/share/:slug` 访问量查询在**进入页面时单次拉取**（`cacheTtlMs` 默认 `0`，不设任何后台定时轮询以保障性能），页脚默认展示「浏览量」（`Views`）与「在线」（`Online`，最近一小时访客数）。
 
 | `footer` 键 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
