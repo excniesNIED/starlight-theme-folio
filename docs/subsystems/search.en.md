@@ -1,6 +1,6 @@
 # Search
 
-> Status: planned. `search: 'page'` injects the standalone search page; `native` falls back to Starlight's built-in search.
+> Status: finalized. `search: 'page'` injects the standalone search page; `native` falls back to Starlight's built-in search.
 
 English | [中文](search.md)
 

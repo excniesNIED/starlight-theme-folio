@@ -1,0 +1,13 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: src/content/docs/examples/components.mdx
+sections:
+  s0:
+    zh: "da1bb5a8de100d3c"
+    en: "da1bb5a8de100d3c"
+  s1:
+    zh: "e342e834b05df29d"
+    en: "3253404127bdbbd0"
+  s2:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"

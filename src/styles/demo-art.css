@@ -1,0 +1,23 @@
+/* Anthropic-style editorial illustration tokens (demo branch only).
+   Dark mode darkens ONLY the opaque field by ~10 lightness points;
+   ivory carrier (#FAF9F5) and near-black ink (#141413) never invert. */
+
+:root {
+  --art-carrier: #faf9f5;
+  --art-ink: #141413;
+  --art-terracotta: #d97757;
+  --art-cactus: #bcd1ca;
+  --art-heather: #cbcadb;
+  --art-oat: #e3dacc;
+  --art-sky: #6a9bcc;
+  --art-sage: #c9d3b8;
+}
+
+:root[data-mode="dark"] {
+  --art-terracotta: #b0573b;
+  --art-cactus: #8ba89f;
+  --art-heather: #9a98b2;
+  --art-oat: #b8ad9b;
+  --art-sky: #517da8;
+  --art-sage: #96a384;
+}

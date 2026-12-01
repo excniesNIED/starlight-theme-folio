@@ -4,31 +4,33 @@
 
 English | [中文](index.md)
 
-## Current state
+## Branch roles
 
-The repository only holds the minimal Astro + Starlight scaffold: `astro.config.mjs`, `src/content.config.ts`, and one home page. Theme source, `packages/starlight-theme-folio/`, and demo content are not in place yet. Implementation order is in [`../ROADMAP.en.md`](../ROADMAP.en.md).
+- **`main` branch**: holds the publishable package `packages/starlight-theme-folio/`, bilingual framework docs in `docs/`, zero-dependency gates in `scripts/`, and CI workflows.
+- **`demo` branch**: derived from `main`, consumes the package via workspace dependency, and holds the demo Astro app (`astro.config.mjs`, `src/`, `public/`), illustrations, examples, and demo-only footer analytics; never copies or forks theme source.
 
 ## Workflow
 
-1. Decide where the change belongs: theme source, demo site, docs, or build scripts.
-2. Make the change and update the documentation triplet (Chinese, English, record).
-3. Run the gates in [`testing.en.md`](testing.en.md).
-4. Commit with Conventional Commits; one commit does one thing.
+1. Decide where the change belongs: theme source and docs go to `main`, demo-only work goes to `demo`.
+2. Update the matching documentation triplet (Chinese, English, `.i18n.yaml`) alongside code changes.
+3. Run the verification gates in [`testing.en.md`](testing.en.md) for your branch.
+4. Split commits by feature or module using Conventional Commits.
 
 ## Common commands
 
 ```bash
 bun install
-bunx astro build
-bunx astro check
-node scripts/i18n-check.mjs --check
+bun run check
+bun run lint
+bun run format:check
+bun run check:docs
 ```
 
-`bun run build` still points at BrushUp's site pipeline and has not been rewritten; verify with `bunx astro build`.
+On the `demo` branch, additionally run `bunx astro build` and `bunx astro check` to validate the full demo site and Pagefind index.
 
 ## Boundaries
 
 - **Theme source**: goes to `packages/starlight-theme-folio/`, assembled by the plugin entry.
-- **Demo site**: goes to `docs/`, with original content only — no private articles or screenshots.
+- **Demo site**: lives exclusively on the `demo` branch (`astro.config.mjs` and `src/`), consuming the workspace package and `docs/` with original content only.
 - **Documentation**: goes to `docs/{user,develop,reference,subsystems}` and follows the i18n contract.
-- **Build scripts**: go to `scripts/`, prefer zero dependencies; justify any new dependency in the commit message.
+- **Gate scripts**: go to `scripts/`, preferring zero dependencies; justify any new dependency in the commit message.

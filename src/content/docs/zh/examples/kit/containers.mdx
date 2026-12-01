@@ -1,0 +1,238 @@
+---
+title: 交互容器与访问门控
+description: Tabs、Accordion、Steps、EncryptedContent 与 McpExample 组件指南，覆盖偏好同步、键盘导航与前端解密。
+pubDatetime: 2026-11-24T11:00:00Z
+tags: [组件, kit, 标签页, 手风琴, mcp]
+printable: true
+---
+
+import {
+  Accordion,
+  AccordionItem,
+  EncryptedContent,
+  McpExample,
+  PropsTable,
+  SelectDropdown,
+  Steps,
+  TabItem,
+  Tabs,
+} from "starlight-theme-folio/kit";
+
+## 概览
+
+交互容器用于在零前端框架开销的前提下组织高密度文档内容：`Tabs` 支持跨区域 `syncKey` 同步切换，`Accordion` 组织折叠问答，`Steps` 呈现编号流程，`EncryptedContent` 基于 Web Crypto AES-256-GCM 保护静态片段，`McpExample` 以等高锁定垂直轮播演示 AI Agent 提问示例。
+
+## 最小示例
+
+### 同步标签页（`Tabs` / `TabItem`）
+
+<Tabs syncKey="kit-demo-pkg-zh">
+  <TabItem label="Bun">执行 `bun install` 与 `bun run dev`。</TabItem>
+  <TabItem label="pnpm" icon="approve-check">执行 `pnpm install` 与 `pnpm dev`。</TabItem>
+  <TabItem label="npm">执行 `npm install` 与 `npm run dev`。</TabItem>
+</Tabs>
+
+```mdx
+import { Tabs, TabItem } from "starlight-theme-folio/kit";
+
+<Tabs syncKey="pkg">
+  <TabItem label="Bun">执行 `bun install`。</TabItem>
+  <TabItem label="pnpm">执行 `pnpm install`。</TabItem>
+</Tabs>
+```
+
+### 自定义下拉框（`SelectDropdown`）
+
+<SelectDropdown
+  id="kit-demo-select-zh"
+  ariaLabel="表格显示预设"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "自适应折行" },
+    { value: "full", label: "拉伸铺满" },
+    { value: "scroll", label: "左右滑动" },
+  ]}
+/>
+
+```mdx
+import { SelectDropdown } from "starlight-theme-folio/kit";
+
+<SelectDropdown
+  ariaLabel="显示模式"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "自适应折行" },
+    { value: "full", label: "拉伸铺满" },
+    { value: "scroll", label: "左右滑动" },
+  ]}
+/>
+```
+
+### 折叠手风琴（`Accordion` / `AccordionItem`）
+
+<Accordion>
+  <AccordionItem title="组件库是否依赖 React 或 Vue？">
+    不依赖。全部组件均编译为静态 Astro HTML 与轻量原生脚本。
+  </AccordionItem>
+  <AccordionItem title="打印导出时容器内容是否可读？" open>
+    可读。打印样式保留清晰描边，并避免内容块在分页处被拦腰截断。
+  </AccordionItem>
+</Accordion>
+
+```mdx
+import { Accordion, AccordionItem } from "starlight-theme-folio/kit";
+
+<Accordion>
+  <AccordionItem title="常见问题" open>
+    基于原生折叠元素构建的清晰说明内容。
+  </AccordionItem>
+</Accordion>
+```
+
+### 步骤条（`Steps`）
+
+<Steps>
+1. 安装 `starlight-theme-folio`。
+2. 在 `astro.config.mjs` 中显式设置 `scopedStyleStrategy: "where"`。
+3. 在 `src/content.config.ts` 中使用 `folioSchema` 扩展 `docsSchema`。
+</Steps>
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. 安装主题依赖。
+2. 在 `astro.config.mjs` 中注册 `folio()`。
+</Steps>
+```
+
+### 加密内容块（`EncryptedContent`）
+
+输入演示密码 `folio` 即可在浏览器本地解密下方受保护内容：
+
+<EncryptedContent password="folio" scope="kit-containers-demo-zh">
+  <p>已通过浏览器原生 Web Crypto AES-256-GCM 与 PBKDF2-SHA-256 完成本地解锁。</p>
+</EncryptedContent>
+
+```mdx
+import { EncryptedContent } from "starlight-theme-folio/kit";
+
+<EncryptedContent password="folio" scope="chapter-1">
+  仅在访客输入正确密码后在浏览器本地解密展示的内容。
+</EncryptedContent>
+```
+
+### MCP 对话卡片（`McpExample`）
+
+<McpExample />
+
+```mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample
+  brand="My Docs"
+  prompts={[
+    "如何配置多级分类树与构建校验？",
+    "给出最小可用的 astro.config.mjs 配置。",
+  ]}
+/>
+```
+
+## 属性参考
+
+### `Tabs`、`Accordion`、`EncryptedContent`
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    "Tabs.syncKey": {
+      type: "string",
+      description: "可选 localStorage 键名，用于跨块同步选中标签。",
+    },
+    "TabItem.label": { type: "string", required: true, description: "标签按钮文案。" },
+    "TabItem.icon": { type: "string", description: "可选前置图标名称。" },
+    "SelectDropdown.options": {
+      type: "DropdownOption[]",
+      description: "由 `{ value, label, disabled?, hidden? }` 构成的菜单选项数组。",
+    },
+    "SelectDropdown.value": { type: "string", description: "初始选中项的 `value`。" },
+    "SelectDropdown.align": {
+      type: '"start" | "end"',
+      default: '"start"',
+      description: "固定视口弹出菜单的水平对齐方向。",
+    },
+    "SelectDropdown.compact": {
+      type: "boolean",
+      default: "false",
+      description: "用于紧凑工具栏的矮尺寸模式。",
+    },
+    "AccordionItem.title": { type: "string", required: true, description: "折叠项标题。" },
+    "AccordionItem.open": { type: "boolean", default: "false", description: "是否默认展开。" },
+    "EncryptedContent.password": {
+      type: "string",
+      description: "区块密码（省略时自动继承文章 front matter 的 `contentPassword`）。",
+    },
+    "EncryptedContent.scope": {
+      type: "string",
+      description: "会话持久化作用域，同作用域下无需重复输入密码。",
+    },
+  }}
+/>
+
+### `McpExample`
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    badge: { type: "string", default: '"示例"', description: "卡片左上角状态标签。" },
+    title: {
+      type: "string",
+      default: '"在 Agent 中直接查询"',
+      description: "品牌名前的引导标题。",
+    },
+    brand: {
+      type: "string",
+      default: "站点标题",
+      description: "高亮展示的项目名（默认取 `geo.mcp.siteName` 或站点标题）。",
+    },
+    docUrl: {
+      type: "string",
+      description: "可选显式覆盖 MCP 文档 URL（默认由 `site` 推导绝对地址 `https://<域名>/raw/use-mcp.md`）。",
+    },
+    intro: {
+      type: "string",
+      description: "第一行等宽项目或 MCP 文档上下文。",
+    },
+    prompts: {
+      type: "string[]",
+      description: "第二行轮播展示的示例问题列表（仅作展示，不进入剪贴板）。",
+    },
+    modelLabel: {
+      type: "string",
+      default: '"DeepSeek-V4.1-Flash"',
+      description: "工具条中展示的模型名称。",
+    },
+    modelTier: { type: "string", default: '"Max"', description: "模型名称右侧的型号徽标。" },
+    protectedContent: {
+      type: "boolean",
+      description: "是否在复制提示词附加受保护约束；省略时自动根据 `copyable: false` 或显式 `printable: false` 判定。",
+    },
+    copyText: {
+      type: "string",
+      description: "可选显式复制文本；省略时始终复制固定两行（绝对站点域名 + 可替换占位符）。",
+    },
+  }}
+/>
+
+## 可访问性说明
+
+- `Tabs` 遵循 WAI-ARIA `tablist` / `tab` / `tabpanel` 规范，支持左右方向键、`Home` 与 `End` 切换，并配合 `.tab-glider` 滑动指示器提供清晰视觉反馈。
+- `AccordionItem` 基于原生 `<details>` / `<summary>`，即使禁用 JavaScript 仍可正常展开阅读。
+- `EncryptedContent` 提供语义化表单标签、密码可见性切换按钮以及 `role="alert"` 错误提示。
+- `McpExample` 在系统开启 `prefers-reduced-motion: reduce` 时静止展示首条问题，并通过 CSS Grid `1 / 1` 锁定轮播区高度，切换过程绝不推动工具条。
+
+## 常见错误
+
+- **忘记在 `astro.config.mjs` 开启 `encrypted: true`**：未开启时主题不会打包客户端解密脚本，导致 `EncryptedContent` 表单点击无效。
+- **把普通 FAQ 写成裸 `<details>`**：Folio 的 `check:answers` 门禁将 `<details>` 约定留给 `<details data-answer>`；普通折叠说明请使用 `<Accordion>` 与 `<AccordionItem>`。
+- **在 `<Steps>` 内传入无序列表**：`<Steps>` 需要单个顶级有序列表（`1. ... 2. ...`）来生成编号圆标。

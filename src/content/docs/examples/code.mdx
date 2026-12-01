@@ -1,0 +1,102 @@
+---
+title: Code Blocks & 12 Zero-JS Shiki Themes
+description: 12 palette-aligned and curated Shiki code themes switched via CSS with zero client JS, Expressive Code line numbers, collapsible sections, and styled/plain split copy button.
+pubDatetime: 2026-11-29T00:00:00Z
+tags: [code, shiki, expressive-code, themes]
+printable: true
+---
+
+import { Callout, CodeBlock } from "starlight-theme-folio/kit";
+
+Starlight Folio pairs **Shiki + Expressive Code** with a build-time semantic token theme (`styles/code-themes.css`). Open the **Theme menu** or **Reading settings** in the header bar to switch among **12 code highlight themes**—defaulting to `folio` (calibrated to `palette.css` across Gray, Green, Cream, and Dark) plus 11 curated Shiki presets (`github`, `vitesse`, `catppuccin`, `tokyo-night`, `one-dark-pro`, `dracula`, `nord`, `rose-pine`, `everforest`, `kanagawa`, `solarized`)—with **0 KB client re-highlighting JS**.
+
+<Callout type="tip" title="Split Copy Button (Styled vs Plain)">
+  Click the main copy icon on any Expressive Code frame to copy immediately, or open the split chevron beside it to toggle between **Copy with styles** (rich HTML/RTF formatting for Word, Notion, and Docs) and **Copy plain text**.
+</Callout>
+
+## TypeScript with Line Numbers
+
+```ts title="astro.config.mjs" showLineNumbers
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://folio.hxcn.dev",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "Starlight Folio",
+      plugins: [
+        folio({
+          print: true,
+          answers: true,
+          mindmap: true,
+          watermark: { title: "Starlight Folio", description: "https://folio.hxcn.dev" },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+## Collapsible Sections
+
+```ts title="reader-prefs.ts" collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+## Cross-Language Semantic Token Preview
+
+```rust title="cache_policy.rs" showLineNumbers
+#[derive(Debug, Clone, Copy)]
+pub enum CacheTier {
+    ImmutableAsset, // /_astro/*, /fonts/*, /mindmap-data/*
+    DerivedCorpus,  // /llms*, /raw/*, /pagefind/*
+    HtmlDocument,   // /docs/*, /examples/*, /
+}
+
+pub fn header_value(tier: CacheTier) -> &'static str {
+    match tier {
+        CacheTier::ImmutableAsset => "public, max-age=31536000, immutable",
+        CacheTier::DerivedCorpus => "public, max-age=86400, stale-while-revalidate=604800",
+        CacheTier::HtmlDocument => "public, max-age=300, stale-while-revalidate=86400",
+    }
+}
+```
+
+```python title="hybrid_score.py"
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Candidate:
+    slug: str
+    url_sim: float
+    idf_tags: float
+    category_depth: float
+    recency: float
+
+def score(c: Candidate) -> float:
+    """Weighted hybrid recommender matching Folio's build-time scorer."""
+    return 0.40 * c.url_sim + 0.30 * c.idf_tags + 0.20 * c.category_depth + 0.10 * c.recency
+```
+
+## Multi-File Tabbed CodeBlock
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>

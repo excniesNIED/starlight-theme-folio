@@ -1,0 +1,72 @@
+---
+title: Kit Components
+description: Categorized guides for all 30 zero-framework MDX components shipped in starlight-theme-folio/kit.
+pubDatetime: 2026-11-28T00:00:00Z
+tags: [components, kit]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+## Component Families
+
+All 30 Folio Kit components are imported from `starlight-theme-folio/kit` and organized into focused guides—each with minimal runnable examples, a complete `PropsTable`, accessibility notes, and common pitfalls:
+
+<CardGrid>
+  <LinkCard
+    title="Cards & Inline Elements"
+    href="/examples/kit/cards/"
+    description="LinkCard (with icons), CardGrid, Badge (incl. ink), Icon, Kbd, and Preview for inline status cues and structured grids."
+  />
+  <LinkCard
+    title="Interactive Containers & Gates"
+    href="/examples/kit/containers/"
+    description="Tabs (#hash linking), TabItem, SelectDropdown, Accordion, AccordionItem, Steps, EncryptedContent, and McpExample."
+  />
+  <LinkCard
+    title="RichTable, Columns & Nesting"
+    href="/examples/kit/rich-layout/"
+    description="RichTable, Row, Cell, pure-Markdown table DSL, Columns, Column, Callout, Card, and arbitrary container nesting."
+  />
+  <LinkCard
+    title="MindMap & Fullscreen Workbench"
+    href="/examples/mindmap/"
+    description="Pure-SVG MindMap embeds, Markdown mindmap fences, 14 layouts, unified watermarks, and preview-faithful exports."
+  />
+  <LinkCard
+    title="Media & Repository Cards"
+    href="/examples/kit/media/"
+    description="GitHubCard, BilibiliCard, BilibiliVideo, and YouTubeVideo with half-width CSS Grid pairing."
+  />
+  <LinkCard
+    title="Code, File Trees & API Tables"
+    href="/examples/kit/code-and-files/"
+    description="CodeBlock (single, multi-tab, compact), FileTree, and PropsTable for technical docs."
+  />
+  <LinkCard
+    title="Timeline"
+    href="/examples/kit/timeline/"
+    description="Horizontal and vertical milestones with fit toggle, fullscreen inspection, and print parity."
+  />
+</CardGrid>
+
+## Quick Import
+
+```mdx
+import {
+  Callout,
+  Card,
+  CardGrid,
+  Cell,
+  CodeBlock,
+  Column,
+  Columns,
+  LinkCard,
+  MindMap,
+  RichTable,
+  Row,
+  Tabs,
+  TabItem,
+  Timeline,
+} from "starlight-theme-folio/kit";
+```

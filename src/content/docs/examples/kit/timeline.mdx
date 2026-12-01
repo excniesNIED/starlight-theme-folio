@@ -1,0 +1,129 @@
+---
+title: Timeline
+description: Interactive horizontal and vertical Timeline component with fit/scroll toggle, fullscreen inspection, Markdown export, and print-aligned layout.
+pubDatetime: 2026-11-24T12:00:00Z
+tags: [components, kit, timeline, roadmap]
+printable: true
+---
+
+import { PropsTable, Timeline } from "starlight-theme-folio/kit";
+
+## Overview
+
+`Timeline` renders milestones with a continuous spine, year labels above the axis, centered nodes, and aligned editorial cards. Screen, fullscreen, and print views share one set of geometric tokens—horizontal tracks scroll smoothly on narrow screens, vertical mode adapts for dense descriptions, and the toolbar hides automatically in print export.
+
+## Minimal Examples
+
+### Horizontal Milestones (Interactive Toolbar)
+
+Use the four toolbar actions to switch between horizontal and vertical layouts, toggle fit-to-width vs. natural scroll, inspect in fullscreen, or copy the timeline as Markdown:
+
+<Timeline
+  label="Folio architecture milestones"
+  items={[
+    {
+      year: "Step 1",
+      title: "Palette & Fonts",
+      description: "Four paper-and-ink schemes plus unicode-range isolated CJK and Latin stacks.",
+    },
+    {
+      year: "Step 2",
+      title: "Chrome & TOC",
+      description: "Zero-reflow BlockToc, unified 8px header controls, and mobile header pill.",
+    },
+    {
+      year: "Step 3",
+      title: "SEO & GEO",
+      description: "JSON-LD, raw Markdown exports, llms.txt corpora, and visitor MCP guide.",
+    },
+    {
+      year: "Step 4",
+      title: "Print & Build",
+      description: "Dedicated print typography layer, content-driven answers, and prose perf patch.",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release milestones"
+  items={[
+    { year: "2026 Q1", title: "Core Theme", description: "Palettes, fonts, and reader settings." },
+    { year: "2026 Q2", title: "Print & Kit", description: "White-paper print shell and 22 Kit components." },
+  ]}
+/>
+```
+
+### Vertical Layout Mode
+
+Set `layout="vertical"` when entries include longer explanations or when placing timelines inside narrower columns:
+
+<Timeline
+  label="Vertical release flow"
+  layout="vertical"
+  items={[
+    {
+      year: "0.1.0",
+      title: "Theme Extraction",
+      description: "Separated starlight-theme-folio into a publishable workspace package with zero demo coupling.",
+    },
+    {
+      year: "0.1.1",
+      title: "Accessibility & Print Polish",
+      description: "Added touch-ready abbreviation popovers, full-viewport lightbox sizing, and shared print typography tokens.",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release flow"
+  layout="vertical"
+  items={[
+    { year: "0.1.0", title: "Extraction", description: "Standalone workspace package." },
+  ]}
+/>
+```
+
+## Props Reference
+
+<PropsTable
+  type={{
+    items: {
+      type: "{ year: string; title: string; description?: string }[]",
+      required: true,
+      description: "Ordered milestone items rendered along the timeline spine.",
+    },
+    label: {
+      type: "string",
+      description: "Accessible landmark label (`aria-label`) for the timeline region.",
+    },
+    layout: {
+      type: '"horizontal" | "vertical"',
+      default: '"horizontal"',
+      description: "Initial orientation; visitors can toggle dynamically from the toolbar.",
+    },
+    fit: {
+      type: "boolean",
+      default: "false",
+      description: "Compress horizontal columns to fit container width without scrolling.",
+    },
+  }}
+/>
+
+## Accessibility Notes
+
+- Renders as a semantic `<ol>` inside `<section aria-label={label}>` with list markers visually replaced by the timeline spine so assistive technologies preserve milestone order and count.
+- All four toolbar controls expose localized `aria-label` / `title` text, keyboard focus rings, and `aria-pressed` state for orientation, fit, and fullscreen toggles.
+- Fullscreen mode falls back smoothly to a fixed overlay on iOS Safari where the native Fullscreen API is restricted, and closes cleanly via `Escape`.
+- Print stylesheets hide the toolbar automatically and apply `break-inside: avoid` per milestone item.
+
+## Common Pitfalls
+
+- **Omitting `label`**: without a descriptive `label`, screen readers announce an unnamed section; always describe what the timeline represents.
+- **Overcrowding horizontal cards with multi-paragraph essays**: for long prose per milestone, set `layout="vertical"` initially so cards remain comfortable to scan without wide horizontal scrolling.
+- **Assuming `items` can be empty**: pass at least two milestones for a meaningful timeline axis.

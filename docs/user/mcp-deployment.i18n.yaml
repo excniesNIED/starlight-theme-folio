@@ -1,0 +1,58 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: docs/user/mcp-deployment.en.md
+sections:
+  s0:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    zh: "c60a8c39f0d276c7"
+    en: "ee2363ec0d93a433"
+  s2:
+    zh: "1b6a6d82b870a191"
+    en: "4cd5e82f055e19f8"
+  s3:
+    zh: "126b763f34c56209"
+    en: "7c419de34fbc6d65"
+  s4:
+    zh: "8814154f71942db2"
+    en: "da68245a685d7c26"
+  s5:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s6:
+    zh: "83c9f931dc2491a6"
+    en: "f721848531eafa25"
+  s7:
+    zh: "fa5d2b7956309ac9"
+    en: "71cf8ff26cca2db4"
+  s8:
+    zh: "d2fffbe5a4fddc3a"
+    en: "fe88eb5f6c3badf9"
+  s9:
+    zh: "380473686f152401"
+    en: "83edb8cb9d4abd2b"
+  s10:
+    zh: "05740b6a6deb7325"
+    en: "f1372c74acc2d965"
+  s11:
+    zh: "28786d2e4a5009a1"
+    en: "26f044854deffeaa"
+  s12:
+    zh: "7010e9c0b9e01dee"
+    en: "90ccf275ddff3a2f"
+  s13:
+    zh: "1a389592ec61731c"
+    en: "01faa222bf0c72bf"
+  s14:
+    zh: "b333bfc5e8d7d2f2"
+    en: "414ddddd9f4ed409"
+  s15:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s16:
+    zh: "1ce73e438fef5493"
+    en: "9058e9a1500046a9"
+  s17:
+    zh: "ecffc2e8153edecc"
+    en: "c349b825faeba4b4"

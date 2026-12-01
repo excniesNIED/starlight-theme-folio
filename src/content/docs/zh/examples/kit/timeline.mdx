@@ -1,0 +1,130 @@
+---
+title: 时间线
+description: 支持横向与纵向切换、适应宽度、全屏检视、复制 Markdown 与打印同源版式的 Timeline 组件指南。
+pubDatetime: 2026-11-24T12:00:00Z
+tags: [组件, kit, 时间线, 路线图]
+printable: true
+---
+
+import { PropsTable, Timeline } from "starlight-theme-folio/kit";
+
+## 概览
+
+`Timeline` 以连续主轴、轴上方年份、居中圆点节点与对齐卡片呈现阶段里程碑。屏幕、全屏与打印三端共享同一套几何令牌：横向模式在窄屏下平滑滚动且保持主轴连续，纵向模式适配长说明文本，打印导出时自动隐藏工具栏并防止单条里程碑跨页断裂。
+
+## 最小示例
+
+### 横向里程碑（交互工具栏）
+
+使用右上角四枚工具栏按钮即可切换横纵向排布、切换适应宽度与自然滚动、进入全屏查看，或将整条时间线复制为 Markdown：
+
+<Timeline
+  label="Folio 架构演进"
+  items={[
+    {
+      year: "阶段 1",
+      title: "配色与字体",
+      description: "四档纸墨配色方案与严格按 unicode-range 隔离的中西文字体栈。",
+    },
+    {
+      year: "阶段 2",
+      title: "框架与目录",
+      description: "零回流 BlockToc、统一 8px 顶栏控件与移动端滚动目录胶囊。",
+    },
+    {
+      year: "阶段 3",
+      title: "SEO 与 GEO",
+      description: "JSON-LD 结构化数据、原始 Markdown 导出、llms.txt 语料与 MCP 接入指南。",
+    },
+    {
+      year: "阶段 4",
+      title: "打印与构建",
+      description: "打印专用字体角色层、内容驱动折叠答案模式与正文选择器优化补丁。",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="版本里程碑"
+  items={[
+    { year: "2026 Q1", title: "核心主题", description: "纸墨配色、字体切换与阅读设置。" },
+    { year: "2026 Q2", title: "打印与组件库", description: "独立白纸打印壳与 22 个 Kit 组件。" },
+  ]}
+/>
+```
+
+### 纵向排布模式
+
+当每条里程碑包含较长说明，或位于较窄栏位时，可默认使用 `layout="vertical"`：
+
+<Timeline
+  label="纵向演进记录"
+  layout="vertical"
+  items={[
+    {
+      year: "0.1.0",
+      title: "独立主题包抽离",
+      description: "将 starlight-theme-folio 抽离为可发布的 workspace 主题包，与演示站彻底解耦。",
+    },
+    {
+      year: "0.1.1",
+      title: "无障碍与打印打磨",
+      description: "新增触屏缩写浮层、全视口约束灯箱与打印专用字体角色令牌。",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="演进记录"
+  layout="vertical"
+  items={[
+    { year: "0.1.0", title: "主题抽离", description: "独立 workspace 主题包。" },
+  ]}
+/>
+```
+
+## 属性参考
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    items: {
+      type: "{ year: string; title: string; description?: string }[]",
+      required: true,
+      description: "沿时间轴顺序渲染的里程碑条目数组。",
+    },
+    label: {
+      type: "string",
+      description: "时间线区域的无障碍地标名称（`aria-label`）。",
+    },
+    layout: {
+      type: '"horizontal" | "vertical"',
+      default: '"horizontal"',
+      description: "初始排布方向；访客可随时通过工具栏切换。",
+    },
+    fit: {
+      type: "boolean",
+      default: "false",
+      description: "横向模式下将所有节点压缩适应容器宽度。",
+    },
+  }}
+/>
+
+## 可访问性说明
+
+- 组件内部保持 `<section aria-label={label}>` 与语义 `<ol>` 结构，仅在视觉上替换为时间主轴，辅助技术仍能准确读出顺序与条目数。
+- 四枚工具栏按钮均带双语 `aria-label` / `title`、可见焦点环，以及方向、适应宽度与全屏状态的 `aria-pressed` 指示。
+- 在不支持原生 Fullscreen API 的 iOS Safari 上自动降级为固定全屏浮层，并支持 `Escape` 键退出。
+- 打印样式自动隐藏工具栏，并对单条里程碑施加 `break-inside: avoid`。
+
+## 常见错误
+
+- **遗漏 `label` 参数**：缺少有意义的 `label` 会让屏幕阅读器只播报匿名区域，建议明确写明时间线主题。
+- **在横向卡片中塞入多段长文**：每条说明超过两三句时建议默认设为 `layout="vertical"`，阅读更轻松。
+- **传入空数组或单条数据**：时间轴至少建议提供两条及以上里程碑以呈现完整主轴关系。

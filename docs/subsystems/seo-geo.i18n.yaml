@@ -1,0 +1,25 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: docs/subsystems/seo-geo.en.md
+sections:
+  s0:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    zh: "de290b2a83771512"
+    en: "74d8fca31097cb1e"
+  s2:
+    zh: "28121dd77f4f70af"
+    en: "938cceb9ed27cbe7"
+  s3:
+    zh: "f432b5f833667875"
+    en: "a601e56bef0504bf"
+  s4:
+    zh: "fec035bca712ab35"
+    en: "3d3e4b503cd8a61f"
+  s5:
+    zh: "f6f00331566e922c"
+    en: "36fcf54cfd450c35"
+  s6:
+    zh: "dfa3f5405e9e6b28"
+    en: "a960d6b4d7e0bc69"

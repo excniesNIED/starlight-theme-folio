@@ -82,7 +82,7 @@ foo.i18n.yaml   Consistency record, generated
 - Regenerate records with `bun run i18n:write`; never edit `.i18n.yaml` by hand.
 - Both sides must match in section count, heading order, list structure, and code blocks.
 - Each file links to its counterpart right after the H1.
-- `AGENTS.md`, `docs/AGENTS.md`, and `CONTRIBUTING.md` are single-language files and are exempt.
+- `AGENTS.md`, `docs/AGENTS.md`, `CONTRIBUTING.md`, `THIRD-PARTY-LICENSES.md`, and files under `.github/`, `.changeset/`, and `packages/` are single-language files and are exempt.
 - `bun run check:docs` enforces the pairing, Chinese typography, and answer leak rules.
 
 ## Code rules
@@ -118,7 +118,7 @@ Releases are currently on hold. When they resume:
 2. Merge to `main`; CI builds the package and the demo.
 3. Publish with `npm publish`; `main` is the only source of the published package.
 4. Deploy the demo from the `demo` branch.
-5. Submit the theme to the Starlight themes list once screenshots are ready.
+5. Submit the theme to the Starlight themes list once showcase screenshots are ready (`1280×720` PNG pairs named `<name>-light.png` and `<name>-dark.png`).
 
 ## Code of conduct
 

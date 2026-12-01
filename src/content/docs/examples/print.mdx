@@ -1,0 +1,42 @@
+---
+title: Print Export
+description: Standalone /print/[...slug] shell with unified watermarks, screen theme sync, full-width tables, and pure white-paper PDF output.
+pubDatetime: 2026-11-28T00:00:00Z
+tags: [print, pdf, watermark]
+printable: true
+---
+
+import { Steps } from "starlight-theme-folio/kit";
+
+This page has `printable: true` in frontmatter. Click the **Print page** button above to open the standalone print shell at `/print/examples/print/?noprint=1`.
+
+## What the print shell provides
+
+<Steps>
+1. Screen preview syncs with your active Folio theme and CJK/Latin font choices.
+2. Adjust font size, paragraph spacing, 1–2 columns, 3-tier print image sizing (`compact` / `auto` / `full`), and answer modes (inline expanded, questions only, or separate appendix page with optional MCQ tables).
+3. Exporting to PDF eagerly loads lazy images before `window.print()`, forces pure white paper and black ink, removes off-screen `content-visibility`, and hides interactive toolbars.
+</Steps>
+
+:::tip[Print callouts & highlights]
+CelestPlume callouts and <mark class="folio-mark folio-mark--yellow">paper-safe</mark> <mark class="folio-mark folio-mark--purple">8-color</mark> ==highlights== share identical visual structure between screen and white-paper PDF export.
+:::
+
+| Print Option | Modes | Persistence |
+| --- | --- | --- |
+| Columns | 1 col (`column-count: auto`) / 2 cols | URL `?cols=` |
+| Image size | Compact / Balanced / Full width | `folio-print-img-size` + `?img=` |
+| Answers | Open / Collapsed / Appendix / Hidden | `folio-answers-default` + `?answers=` |
+
+![Starlight Folio mark](/favicon.svg)
+
+### Sample print question
+
+Which media query enforces white paper and black ink on export?
+
+<details data-answer>
+<summary>Show answer</summary>
+
+`@media print` inside Folio's standalone print stylesheet resets all surface tokens to `#ffffff` and ink tokens to `#000000`.
+
+</details>

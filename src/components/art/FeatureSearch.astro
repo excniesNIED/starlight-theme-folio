@@ -1,0 +1,38 @@
+---
+import "../../styles/demo-art.css";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg
+  class:list={["folio-art", className]}
+  viewBox="0 0 160 160"
+  width="160"
+  height="160"
+  fill="none"
+  role="img"
+  aria-label="Magnifying lens over a multi-level category tree"
+  data-svg-keep
+>
+  <rect width="160" height="160" rx="14" fill="var(--art-terracotta)"></rect>
+  <path
+    d="M24 28C56 18 110 20 136 30C142 62 140 108 134 134C100 142 52 140 26 132C18 100 18 58 24 28Z"
+    fill="var(--art-carrier)"></path>
+  <circle cx="68" cy="70" r="22" stroke="var(--art-ink)" stroke-width="3.6" stroke-linecap="round"
+  ></circle>
+  <path d="M84 86L104 106" stroke="var(--art-ink)" stroke-width="3.6" stroke-linecap="round"></path>
+  <path
+    d="M96 48H122M102 64H122M102 80H118"
+    stroke="var(--art-ink)"
+    stroke-width="2.4"
+    stroke-linecap="round"></path>
+  <path d="M44 114H86M56 70H80" stroke="var(--art-ink)" stroke-width="1.5" stroke-linecap="round"
+  ></path>
+  <circle cx="96" cy="64" r="2.6" fill="var(--art-ink)"></circle>
+  <circle cx="96" cy="80" r="2.6" fill="var(--art-ink)"></circle>
+  <circle cx="116" cy="112" r="2.8" fill="var(--art-ink)"></circle>
+</svg>

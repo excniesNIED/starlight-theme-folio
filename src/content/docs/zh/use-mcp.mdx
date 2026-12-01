@@ -1,0 +1,99 @@
+---
+title: MCP 接入
+description: 将 Starlight Folio 文档站接入支持 MCP 的 AI Agent，或参考 12 种托管平台指南自建 /mcp 端点。
+pubDatetime: 2026-11-24T00:00:00Z
+tags: [mcp, geo, ai]
+printable: true
+---
+
+import { CodeBlock, McpExample } from "starlight-theme-folio/kit";
+
+<McpExample
+  prompts={[
+    "如何启用独立的中西文字体切换与按需切片加载？",
+    "怎样配置折叠答案开关与独立白纸打印页？",
+    "在 Cloudflare、EdgeOne 或 Coolify 上如何自建 /mcp 端点？",
+  ]}
+/>
+
+## 预留的 `/use-mcp` 访客接入页
+
+当站点在 `astro.config.mjs` 中同时开启 `geo.rawMarkdown: true` 与 `geo.mcp` 时，每篇文档标题右侧的 **问问 AI → 在 Agent 中打开** 菜单底部会自动展示「没有你的 Agent？用 MCP」，并自动指向当前语言的 `/use-mcp` 页面（英文 `/use-mcp`，中文 `/zh/use-mcp`）。
+
+由于 MCP 的 Streamable HTTP 端点依赖服务端函数或常驻容器，主题包仅在构建期生成干净语料（`catalog.js` 与 `bodies.js`），运行期端点由站点按实际托管平台自行部署。
+
+> 想为自己的站点部署 `/mcp`？请查阅覆盖 12 种平台（Cloudflare、Vercel、Netlify、腾讯云 EdgeOne、DigitalOcean App Platform、Render、Fly.io、Railway、AWS Amplify、Coolify、Dokku、GitHub Pages）的完整实战指南：[MCP 自建部署与接入指南](/zh/docs/user/mcp-deployment/)。
+
+## 四个只读工具
+
+| 工具 | 作用 | 参数 |
+| --- | --- | --- |
+| `search_posts` | 按关键词检索标题、摘要、标签与正文（空格分隔多词须全部命中） | `query`（必填）、`category`、`limit` |
+| `get_post` | 取回单篇文档的原始 Markdown（受限页仅返回访问政策） | `id`（`docId`、站内路径或 slug） |
+| `list_categories` | 列出分类树与各分类下的文章数 | `category`（可选，筛选子树） |
+| `get_llms_index` | 返回完整的 `/llms.txt` 站点索引 | 无 |
+
+## 客户端配置示例
+
+将下方示例中的 `https://docs.example.com/mcp` 替换为你实际部署的端点地址。
+
+### Claude Code
+
+<CodeBlock
+  lang="bash"
+  filename="终端"
+  code={`claude mcp add --transport http folio-docs https://docs.example.com/mcp\nclaude mcp list`}
+/>
+
+### Cursor / Trae / Cline
+
+<CodeBlock
+  lang="json"
+  filename="~/.cursor/mcp.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### VS Code
+
+<CodeBlock
+  lang="json"
+  filename=".vscode/mcp.json"
+  code={`{\n  "servers": {\n    "folio-docs": {\n      "type": "http",\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Antigravity（桌面 IDE / `agy` CLI）
+
+<CodeBlock
+  lang="json"
+  filename="~/.gemini/config/mcp_config.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "disabled": false,\n      "serverUrl": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Codex / opencode / Copilot CLI
+
+<CodeBlock
+  tabs={[
+    {
+      label: "Codex",
+      lang: "bash",
+      code: "codex mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "opencode",
+      lang: "bash",
+      code: "opencode mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "Copilot CLI",
+      lang: "bash",
+      code: "copilot mcp add --transport http folio-docs https://docs.example.com/mcp",
+    },
+  ]}
+/>
+
+## 本站已启用的 GEO 静态入口
+
+- 站点索引：[`/llms.txt`](/llms.txt)
+- 全文导出：[`/llms-full.txt`](/llms-full.txt)
+- 本页原始 Markdown：[`/raw/zh/use-mcp.md`](/raw/zh/use-mcp.md)
+- 开发者自建部署指南：[MCP 自建部署与接入指南](/zh/docs/user/mcp-deployment/)

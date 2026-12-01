@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main, demo]
+  pull_request:
+    branches: [main, demo]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run check
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Format check
+        run: bun run format:check
+
+      - name: Documentation gates
+        run: bun run check:docs
+
+      - name: Icon integrity gate
+        run: bun run check:icons
+
+      - name: Verify npm tarball manifest
+        working-directory: packages/starlight-theme-folio
+        run: npm pack --dry-run
+
+      - name: Build demo site (demo branch)
+        if: hashFiles('astro.config.mjs') != ''
+        run: bunx astro build

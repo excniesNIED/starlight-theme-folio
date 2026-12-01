@@ -1,0 +1,37 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: src/content/docs/examples/kit/rich-layout.mdx
+sections:
+  s0:
+    zh: "bf64580b93bb010c"
+    en: "bf64580b93bb010c"
+  s1:
+    zh: "e966c3aecd953913"
+    en: "f7b9809dfbc48878"
+  s2:
+    zh: "57965fc4c38f0436"
+    en: "34b354c92055fcf2"
+  s3:
+    zh: "870f7603547b63c1"
+    en: "9b600154c68b894b"
+  s4:
+    zh: "2b26d8fde2a74193"
+    en: "005ff141421b3503"
+  s5:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s6:
+    zh: "132ef9c0beacd6a5"
+    en: "9316de834e34f0d8"
+  s7:
+    zh: "eaf15bbffb03bd77"
+    en: "a02f3adfcc696467"
+  s8:
+    zh: "a092e7ceae32ad84"
+    en: "325c23caa8e35b9d"
+  s9:
+    zh: "0142af8277a0a398"
+    en: "9bae4b94ca8fc606"
+  s10:
+    zh: "80652788c4d1f971"
+    en: "e3192d0db916b20e"

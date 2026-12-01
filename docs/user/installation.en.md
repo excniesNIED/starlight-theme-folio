@@ -1,60 +1,115 @@
 # Installation
 
+> Wire Starlight Folio into an Astro 7 and Starlight 0.43+ site in minutes, including package manager commands, plugin setup, and front matter schema extension.
+
 English | [中文](installation.md)
 
 ## Prerequisites
 
 - Astro 7.x and `@astrojs/starlight` 0.43.x or newer (below `<1`).
-- Node 22 or newer; Bun or npm both work.
+- Node 22.23.4 or newer, or Bun 1.2 or newer; works with `bun`, `pnpm`, and `npm`.
+- Set `scopedStyleStrategy: "where"` explicitly in `astro.config.mjs` so theme stylesheet specificity aligns with Starlight 0.43.
 
-## Install
+## Install the package
 
-The package is not published yet. Until release, install from this repository to verify:
+<!-- folio-code-tabs -->
 
-```bash
-bun add ./packages/starlight-theme-folio
-```
-
-After release, switch to:
-
-```bash
+```bash title="bun"
 bun add starlight-theme-folio
 ```
 
-## Content collection
+```bash title="pnpm"
+pnpm add starlight-theme-folio
+```
 
-Starlight needs the docs collection. Create or update `src/content.config.ts`:
+```bash title="npm"
+npm install starlight-theme-folio
+```
+
+<!-- /folio-code-tabs -->
+
+> **Local workspace note**: When testing directly inside this monorepo before npm publication, temporarily install with `bun add ./packages/starlight-theme-folio` and switch back to the published package name above after release.
+
+## Minimal configuration
+
+Register `folio()` inside `starlight({ plugins: [...] })` in `astro.config.mjs` and enable `scopedStyleStrategy: "where"`:
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [folio()],
+    }),
+  ],
+});
+```
+
+See [`../reference/options.en.md`](../reference/options.en.md) for opt-in capabilities including printing, standalone search, multi-level categories, fonts, footer analytics, and SEO / GEO.
+
+## Content collection and schema extension
+
+Starlight requires the `docs` collection. Front matter fields such as `tocCompact`, `printable`, `copyable`, `cover`, `foldQuestionHeadings`, and `contentPassword` are provided by `starlight-theme-folio/schema`; without extending `docsSchema`, Astro silently strips them.
+
+Create or update `src/content.config.ts`:
 
 ```ts
 import { defineCollection } from "astro:content";
 import { docsLoader } from "@astrojs/starlight/loaders";
 import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
 
 export const collections = {
-  docs: defineCollection({ loader: docsLoader(), schema: docsSchema() }),
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
 };
 ```
 
-## Wire the theme and the schema extension
+## Subpath overview
 
-Fields such as `tocCompact`, `printable`, `copyable`, and `cover` come from the theme's `./schema`. Without it those fields are stripped silently:
-
-```ts
-import { folioSchema } from "starlight-theme-folio/schema";
-
-schema: docsSchema({ extend: folioSchema }),
-```
+| Entrypoint | Purpose |
+| --- | --- |
+| `starlight-theme-folio` | Default Starlight plugin export and option types |
+| `starlight-theme-folio/schema` | Front matter schema extension `folioSchema` |
+| `starlight-theme-folio/kit` | Barrel export for all 30 MDX components (`RichTable`, `Columns`, `Callout`, `Card`, `MindMap`, `CardGrid`, `CodeBlock`, `Timeline`, etc.) |
+| `starlight-theme-folio/answers` | Answer detection and end-of-page appendix helpers |
+| `starlight-theme-folio/print` | Print route and route-conflict check helpers |
+| `starlight-theme-folio/categories` | Multi-level category tree and sidebar builder |
+| `starlight-theme-folio/locale` | Shared locale resolution helper for injected routes, search, and 404 |
+| `starlight-theme-folio/i18n` | Bilingual UI label helpers `folioT` and `getFolioLabels` |
+| `starlight-theme-folio/build` | Build helpers (OG cards, SVGO, `llms.txt`, MCP corpus, and prose perf patch) |
 
 ## Verify locally
 
-Build once after installing. The print and search entries are injected routes, so a passing build also proves there is no route conflict:
+Run type-checking and a production build after wiring the plugin. `/search`, `/print`, and `/categories` are added through `injectRoute`, so a clean build confirms there are no route collisions:
 
-```bash
-bunx astro build
+<!-- folio-code-tabs -->
+
+```bash title="bun"
+bunx astro check && bunx astro build
 ```
+
+```bash title="pnpm"
+pnpm exec astro check && pnpm exec astro build
+```
+
+```bash title="npm"
+npx astro check && npx astro build
+```
+
+<!-- /folio-code-tabs -->
 
 ## Troubleshooting
 
-- **TOC compaction does nothing**: `docsSchema` is not extended with `folioSchema`.
-- **No language switcher**: the site does not declare multiple locales; the theme reuses Starlight's built-in `LanguageSelect`.
-- **Peer conflict**: raise `@astrojs/starlight` to 0.43 or newer, or downgrade the theme.
+- **TOC compaction or print toggle does nothing**: `docsSchema` is missing `{ extend: folioSchema }`.
+- **No language switcher in the header**: the site only declares a single locale in `starlight({ locales })`.
+- **Unexpected CSS specificity**: `scopedStyleStrategy: "where"` is missing from `astro.config.mjs`.
+- **Peer dependency conflict**: upgrade `astro` to 7.x and `@astrojs/starlight` to 0.43 or newer.

@@ -1,0 +1,57 @@
+---
+title: 思维导图引擎、全屏工作台与统一水印
+description: 纯 SVG 思维导图嵌入、Markdown 思维导图围栏、/zh/mindmap/ 全屏工作台、14 种布局与带统一水印的全格式保真导出。
+pubDatetime: 2026-12-01T00:00:00Z
+tags: [思维导图, 全屏, 水印, svg, 导出]
+printable: true
+---
+
+import { Callout, LinkCard, MindMap } from "starlight-theme-folio/kit";
+
+Starlight Folio 内置**纯 SVG 思维导图引擎**，配合 `FullscreenShell.astro` 驱动独立 `/zh/mindmap/` 全屏工作台，并由**统一水印渲染内核**（`lib/watermark.ts`）确保实时预览、`/print/` 白纸打印、导出 SVG、PNG、透明 PNG、JPG、PDF、矢量 PDF 与离线交互 HTML 在几何与视觉上严格一致。
+
+<LinkCard
+  title="打开独立全屏思维导图工作台"
+  description="支持节点内联编辑、14 种布局切换、XMind / FreeMind / OPML / Draw.io / Markdown 导入及带统一水印的全格式导出。"
+  href="/zh/mindmap/"
+  icon="columns"
+/>
+
+## 1. 富节点 `<MindMap />` 嵌入（公式、代码、图片、子导图与水印）
+
+下方导图从 `src/content/mindmaps/folio-architecture-zh.json` 载入，在构建期自动完成 KaTeX MathML 渲染与 Shiki 代码着色，包含图片节点、嵌套子导图、概要括号、外框、跨节点关联线、自由节点及站点统一水印（`Starlight Folio` + `https://folio.hxcn.dev`）。按住 **Ctrl + 滚轮** 可在页内缩放，或点击工具栏的**全屏**与**导出**按钮：
+
+<MindMap src="folio-architecture-zh" height="540px" />
+
+<Callout type="tip" title="预览与导出严格保真">
+  导出 SVG、PNG、透明 PNG、JPG、PDF 或离线 HTML 时，引擎会自动内嵌 `Latin Modern Math` 与 `Folio Maple Mono` 字体、MathML 样式、代码块 `<clipPath>` 裁切、内联 `data:` 图片以及与实时预览完全一致的水印几何；离线 HTML 内置的**导出 SVG** 按钮同样完整保留统一水印。
+</Callout>
+
+## 2. 纯 Markdown ` ```mindmap ` 代码围栏
+
+无需引入任何 JSX 组件，在 `.md` 与 `.mdx` 中通用。Folio 在 `astro dev` 通过内存 Vite 中间件提供数据，在 `astro build` 直接写入 `dist/mindmap-data/`，彻底避免污染 `public/` 目录：
+
+```mindmap structure="logic-right" height="320px"
+# 文档工程流
+## 写作阶段
+### Markdown 与 MDX
+### RichTable 与 ```table DSL
+### 原生 MathML 公式
+## 质量门禁（六项）
+### check:i18n 与 check:cjk
+### check:answers 与 check:icons
+### check:select 与 check:desc
+## 交付发布
+### 分层 CDN _headers
+### 白纸 /print/ 与统一水印
+### 离线交互 HTML 导图导出
+```
+
+## 3. 支持的布局与导入导出格式
+
+| 类别 | 内置能力 |
+| --- | --- |
+| **14 种布局** | 双向思维导图、向右/向左逻辑图、向下/向上组织架构图、向右/向左树状图、水平/垂直时间轴、向左/向右鱼骨图、向右/向左大括号图、放射状导图 |
+| **导入格式** | JSON（`folio-mindmap-v1`）、Markdown 大纲、XMind（带 ZIP 炸弹防护的 `.xmind`）、FreeMind（`.mm`）、OPML、Mermaid mindmap、Draw.io（`.drawio`）、缩进纯文本 |
+| **导出格式** | SVG（内嵌字体 + MathML 样式 + 水印）、PNG（2× DPR）、透明 PNG、JPG、光栅 PDF、矢量打印 PDF、自包含离线交互 HTML、JSON、Markdown、XMind、FreeMind、OPML、Mermaid、Draw.io、纯文本 |
+| **统一水印** | 在 `astro.config.mjs` 一次配置 `title`、`description`、亮暗色值、透明度、旋转角度、字体与平铺策略，与 `/print/` 严格共用 |

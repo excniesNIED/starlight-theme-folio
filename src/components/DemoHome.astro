@@ -1,0 +1,722 @@
+---
+import { getCollection } from "astro:content";
+import folioConfig from "virtual:starlight-theme-folio/config";
+import { CodeBlock } from "starlight-theme-folio/kit";
+import CategoryCard from "starlight-theme-folio/components/CategoryCard.astro";
+import PostRows from "starlight-theme-folio/components/PostRows.astro";
+import { getFolioLabels } from "starlight-theme-folio/i18n";
+import {
+  collectDuplicateTransitionNames,
+  getTopLevelCategories,
+  isAncestorOrSelf,
+  resolveCategoryFromId,
+  resolveCategoryName,
+  resolveDeepestCategoryName,
+  slugifySegment,
+} from "starlight-theme-folio/categories";
+import {
+  getLocaleContextByCode,
+  localizePath,
+  normalizeBaseUrl,
+  resolveLocaleFromDocId,
+} from "starlight-theme-folio/locale";
+import HeroSheets from "./art/HeroSheets.astro";
+import FeatureTheme from "./art/FeatureTheme.astro";
+import FeatureReading from "./art/FeatureReading.astro";
+import FeatureAnswers from "./art/FeatureAnswers.astro";
+import FeatureKit from "./art/FeatureKit.astro";
+import FeatureSearch from "./art/FeatureSearch.astro";
+import FeatureGeo from "./art/FeatureGeo.astro";
+
+interface Props {
+  locale: "en" | "zh";
+}
+
+const { locale } = Astro.props;
+const isZh = locale === "zh";
+const lang = isZh ? "zh-CN" : "en";
+const prefix = isZh ? "/zh" : "";
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+const localeCtx = getLocaleContextByCode(isZh ? "zh" : "root", folioConfig.site);
+const labels = getFolioLabels(lang);
+
+type DemoDoc = {
+  id: string;
+  body?: string;
+  data: {
+    title: string;
+    description?: string;
+    draft?: boolean;
+    unlisted?: boolean;
+    template?: string;
+    pubDatetime?: Date | string;
+    tags?: string[];
+  };
+};
+
+const pubTime = (raw?: Date | string): number => {
+  if (!raw) return 0;
+  const t = raw instanceof Date ? raw.getTime() : Date.parse(String(raw));
+  return Number.isFinite(t) ? t : 0;
+};
+
+const compact = (n: number): string => {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
+  return String(n);
+};
+
+const allDocs = ((await getCollection("docs")) as DemoDoc[])
+  .filter(entry => {
+    if (entry.data.draft === true || entry.data.unlisted === true) return false;
+    if (entry.data.template === "splash") return false;
+    const { locale: docLoc, strippedId } = resolveLocaleFromDocId(entry.id, folioConfig.site);
+    if (docLoc.code !== localeCtx.code) return false;
+    if (!strippedId || strippedId === "index") return false;
+    return true;
+  })
+  .sort((a, b) => {
+    const dt = pubTime(b.data.pubDatetime) - pubTime(a.data.pubDatetime);
+    if (dt !== 0) return dt;
+    return a.id.localeCompare(b.id);
+  });
+
+const tagCount = new Set(allDocs.flatMap(d => d.data.tags ?? [])).size;
+const charCount = allDocs.reduce(
+  (sum, d) => sum + ((d.body ?? "").replace(/\s+/g, "").length || 0),
+  0
+);
+
+const catConfig = folioConfig.categories;
+const tree = catConfig ? catConfig.tree : [];
+const contentPrefix = catConfig ? catConfig.contentPrefix : "";
+const catBasePath = localizePath(
+  catConfig ? catConfig.basePath : "/categories",
+  localeCtx,
+  folioConfig.site,
+  baseUrl
+).replace(/\/+$/, "");
+
+const topCats = getTopLevelCategories(tree);
+const categoryCards = topCats
+  .map(cat => {
+    const matching = allDocs.filter(doc => {
+      const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
+      return isAncestorOrSelf(
+        cat.path,
+        resolveCategoryFromId(tree, strippedId, contentPrefix).path
+      );
+    });
+    const subcats = cat.children
+      .map(child => {
+        const subPath = `${cat.path}/${slugifySegment(child.path)}`;
+        const count = allDocs.filter(doc => {
+          const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
+          return isAncestorOrSelf(
+            subPath,
+            resolveCategoryFromId(tree, strippedId, contentPrefix).path
+          );
+        }).length;
+        return {
+          name: resolveCategoryName(child, lang),
+          href: `${catBasePath}/${subPath}/`,
+          count,
+        };
+      })
+      .filter(s => s.count > 0);
+
+    return {
+      name: resolveCategoryName(cat, lang),
+      href: `${catBasePath}/${cat.path}/`,
+      totalCount: matching.length,
+      subcats,
+      posts: matching.map(doc => ({
+        href: `${baseUrl}/${doc.id.replace(/\/index$/, "")}/`,
+        title: doc.data.title,
+      })),
+      subcatsCountLabel: labels["folio.categories.subcatsCount"].replace(
+        "{count}",
+        String(subcats.length)
+      ),
+      pagesCountLabel: labels["folio.categories.pagesCount"].replace(
+        "{count}",
+        String(matching.length)
+      ),
+    };
+  })
+  .filter(card => card.totalCount > 0);
+
+const recentPosts = allDocs
+  .filter(d => pubTime(d.data.pubDatetime) > 0)
+  .slice(0, 10)
+  .map(doc => {
+    const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
+    return {
+      id: doc.id,
+      href: `${baseUrl}/${doc.id.replace(/\/index$/, "")}/`,
+      title: doc.data.title,
+      description: doc.data.description,
+      pubDatetime: doc.data.pubDatetime,
+      categoryName: resolveDeepestCategoryName(tree, strippedId, lang, contentPrefix),
+    };
+  });
+
+const duplicateMorphs = collectDuplicateTransitionNames([
+  ...categoryCards.flatMap(card => [
+    card.href,
+    ...(card.subcats.length > 0
+      ? card.subcats.slice(0, 8).map(s => s.href)
+      : card.posts.slice(0, 4).map(p => p.href)),
+  ]),
+  ...recentPosts.map(p => p.href),
+]);
+
+const stats = isZh
+  ? [
+      { value: compact(allDocs.length), label: "总文档" },
+      { value: compact(categoryCards.length), label: "主分类" },
+      { value: compact(tagCount), label: "总标签" },
+      { value: "30", label: "Kit 组件" },
+      { value: compact(charCount), label: "总字数" },
+    ]
+  : [
+      { value: compact(allDocs.length), label: "Docs" },
+      { value: compact(categoryCards.length), label: "Categories" },
+      { value: compact(tagCount), label: "Tags" },
+      { value: "30", label: "Kit Components" },
+      { value: compact(charCount), label: "Characters" },
+    ];
+
+const installTabs = [
+  { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+  { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+  { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+];
+
+const copy = isZh
+  ? {
+      title: "纸墨配色阅读主题，与高性能文档框架",
+      lead: "面向 Astro 7 与 Starlight 0.43+ 的阅读型高性能文档框架：融合四档纸墨配色、12 套零 JS Shiki 代码高亮主题、6 中 3 西码位隔离字体、零 JS 原生 MathML、纯 SVG 思维导图工作台、统一水印与白纸打印、30 个零框架 MDX 组件及 SEO / GEO / MCP 能力。",
+      primaryCta: "浏览交互示例",
+      tertiaryCta: "阅读文档",
+      installTitle: "快速安装",
+      featuresTitle: "核心能力与工程优化",
+      featuresLead:
+        "从零 JS 原生 MathML 与 CSS 语义代码高亮，到异步思维导图与分层 CDN 缓存，默认把客户端开销压到最低。",
+      categoriesTitle: "分类导航",
+      categoriesLead: "按文档、示例与子主题构建多级分类树；支持构建期未分类门禁与共享卡片视觉。",
+      categoriesCta: "分类总览",
+      recentTitle: "最近更新",
+      recentLead: "按发布时间倒序展示最新示例与架构文档，支持按时间归档与标签筛选。",
+      archivesCta: "查看归档",
+      tagsCta: "全部标签",
+      features: [
+        {
+          id: "theme",
+          title: "四档纸墨 + 12 套零 JS 代码主题",
+          desc: "灰、绿、米、深四套纸墨色阶，搭配默认对齐 palette.css 的 folio 与 11 套 Shiki 代码主题，纯 CSS 变量切换零客户端重渲染，支持分裂复制按钮。",
+          href: `${prefix}/examples/code/`,
+        },
+        {
+          id: "reading",
+          title: "阅读设置、独立字体与零 JS MathML",
+          desc: "按需切换栏位、宽度、三态表格、6 中 3 西码位隔离字体，默认零 JS 原生 MathML 与内置 Latin Modern Math WOFF2，首屏零外部请求。",
+          href: `${prefix}/examples/fonts/`,
+        },
+        {
+          id: "answers",
+          title: "折叠答案、白纸打印与统一水印",
+          desc: "顶栏三态答案开关与文末分表，独立白纸黑字打印壳支持全宽表格与三档图幅，并与思维导图全格式导出共享可配置水印内核。",
+          href: `${prefix}/examples/print/`,
+        },
+        {
+          id: "kit",
+          title: "30 个 MDX 组件、富表格与嵌套",
+          desc: "涵盖 RichTable、```table DSL、Columns、Callout、Card、Tabs（#hash 直达）、SelectDropdown 与任意容器嵌套，全站零原生 select。",
+          href: `${prefix}/examples/kit/rich-layout/`,
+        },
+        {
+          id: "search",
+          title: "纯 SVG 思维导图与多级检索",
+          desc: "内置 14 种布局的 /mindmap 全屏工作台与保真 SVG/PNG/PDF/离线 HTML 导出，配合 Pagefind 1.6 独立分类搜索与 404 URL 强预测。",
+          href: `${prefix}/examples/mindmap/`,
+        },
+        {
+          id: "geo",
+          title: "SEO、GEO、MCP 与单次统计页脚",
+          desc: "默认 JSON-LD、/raw/*.md、问问 AI、llms.txt 与 12 平台 MCP 语料；页脚单次拉取 Umami 统计、无后台轮询，并附带分层 CDN 缓存头。",
+          href: `${prefix}/about/`,
+        },
+      ],
+    }
+  : {
+      title: "Paper-and-ink reading, engineered for performance",
+      lead: "A Starlight 0.43+ documentation framework pairing calm paper-and-ink reading—four palettes, 12 zero-JS Shiki code themes, unicode-isolated 6 CJK + 3 Latin fonts, white-paper print, and unified watermarks—with zero-JS native MathML, a pure-SVG MindMap workbench, 30 zero-framework MDX components, and built-in SEO/GEO/MCP.",
+      primaryCta: "Explore examples",
+      tertiaryCta: "Read the docs",
+      installTitle: "Quick install",
+      featuresTitle: "Capabilities & performance engineering",
+      featuresLead:
+        "From zero-JS native MathML and CSS-driven code themes to async MindMap hydration and tiered CDN headers, client overhead stays minimal by default.",
+      categoriesTitle: "Browse by category",
+      categoriesLead:
+        "Multi-level category trees with build-time uncategorized guards, localized labels, and adaptive masonry cards.",
+      categoriesCta: "All categories",
+      recentTitle: "Recent updates",
+      recentLead:
+        "Latest showcases and documentation updates in reverse chronological order, backed by /archives and /tags.",
+      archivesCta: "View archives",
+      tagsCta: "All tags",
+      features: [
+        {
+          id: "theme",
+          title: "4 palettes + 12 zero-JS code themes",
+          desc: "Gray, Green, Cream, and warm charcoal Dark paired with the palette-aligned folio default plus 11 Shiki themes switched purely via CSS and a styled/plain split copy button.",
+          href: `${prefix}/examples/code/`,
+        },
+        {
+          id: "reading",
+          title: "Reader controls, fonts & 0-JS MathML",
+          desc: "Persist columns, width, 3-state tables, and unicode-isolated 6 CJK + 3 Latin fonts alongside zero-JS native MathML with bundled Latin Modern Math WOFF2.",
+          href: `${prefix}/examples/fonts/`,
+        },
+        {
+          id: "answers",
+          title: "Answers, white-paper print & watermarks",
+          desc: "Three-state header answer toggles, appendix tables, and standalone white-paper PDF print sharing one configurable watermark kernel with MindMap exports.",
+          href: `${prefix}/examples/print/`,
+        },
+        {
+          id: "kit",
+          title: "30 Kit components & rich nesting",
+          desc: "RichTable, ```table DSL, Columns, Callout, Card, #hash-linked Tabs, SelectDropdown, and arbitrary container nesting with zero native select elements.",
+          href: `${prefix}/examples/kit/rich-layout/`,
+        },
+        {
+          id: "search",
+          title: "Pure-SVG MindMap & Pagefind 1.6",
+          desc: "14-layout /mindmap fullscreen workbench with preview-faithful SVG/PNG/PDF/offline HTML export, locale-isolated search, and 404 URL prediction.",
+          href: `${prefix}/examples/mindmap/`,
+        },
+        {
+          id: "geo",
+          title: "SEO, GEO, MCP & single-shot stats",
+          desc: "JSON-LD, /raw/*.md, Ask AI split menus, llms.txt, 12-platform MCP docs, tiered CDN _headers, and single-shot on-entry Umami footer stats with zero polling.",
+          href: `${prefix}/about/`,
+        },
+      ],
+    };
+---
+
+<div class="demo-home not-content">
+  <section class="demo-hero">
+    <div class="demo-hero-copy">
+      <h1 class="demo-title">{copy.title}</h1>
+      <p class="demo-lead">{copy.lead}</p>
+      <div class="demo-actions">
+        <a class="demo-btn demo-btn-primary" href={`${prefix}/examples/`}>{copy.primaryCta}</a>
+        <a class="demo-btn demo-btn-secondary" href={`${prefix}/docs/user/`}>{copy.tertiaryCta}</a>
+      </div>
+      <div class="demo-install-wrap" aria-label={copy.installTitle}>
+        <CodeBlock compact tabs={installTabs} class="demo-install-code" />
+      </div>
+      <dl class="demo-hero-stats">
+        {
+          stats.map(stat => (
+            <div class="demo-stat">
+              <dt>{stat.label}</dt>
+              <dd>{stat.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+    <div class="demo-hero-art">
+      <HeroSheets class="demo-hero-svg" />
+    </div>
+  </section>
+
+  <section class="demo-section" aria-labelledby="demo-features-heading">
+    <div class="demo-section-head">
+      <h2 id="demo-features-heading" class="demo-section-title">{copy.featuresTitle}</h2>
+      <p class="demo-section-lead">{copy.featuresLead}</p>
+    </div>
+    <div class="demo-feature-grid">
+      {
+        copy.features.map(item => (
+          <a class="demo-feature-card folio-card-surface" href={item.href}>
+            <div class="demo-feature-art">
+              {item.id === "theme" && <FeatureTheme class="demo-feature-svg" />}
+              {item.id === "reading" && <FeatureReading class="demo-feature-svg" />}
+              {item.id === "answers" && <FeatureAnswers class="demo-feature-svg" />}
+              {item.id === "kit" && <FeatureKit class="demo-feature-svg" />}
+              {item.id === "search" && <FeatureSearch class="demo-feature-svg" />}
+              {item.id === "geo" && <FeatureGeo class="demo-feature-svg" />}
+            </div>
+            <div class="demo-feature-body">
+              <h3>{item.title}</h3>
+              <p>{item.desc}</p>
+            </div>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  {
+    categoryCards.length > 0 && (
+      <section class="demo-section" aria-labelledby="demo-categories-heading">
+        <div class="demo-section-head demo-section-head--row">
+          <div>
+            <h2 id="demo-categories-heading" class="demo-section-title">
+              {copy.categoriesTitle}
+            </h2>
+            <p class="demo-section-lead">{copy.categoriesLead}</p>
+          </div>
+          <a class="demo-btn demo-btn-secondary demo-section-link" href={`${prefix}/categories/`}>
+            {copy.categoriesCta}
+          </a>
+        </div>
+        <div class="demo-cats-grid">
+          {categoryCards.map(card => (
+            <CategoryCard
+              name={card.name}
+              href={card.href}
+              totalCount={card.totalCount}
+              subcats={card.subcats}
+              posts={card.posts}
+              subcatsCountLabel={card.subcatsCountLabel}
+              pagesCountLabel={card.pagesCountLabel}
+              browseLabel={labels["folio.categories.browseAll"]}
+              skipMorph={duplicateMorphs}
+            />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    recentPosts.length > 0 && (
+      <section class="demo-section" id="recent" aria-labelledby="demo-recent-heading">
+        <div class="demo-section-head demo-section-head--row">
+          <div>
+            <h2 id="demo-recent-heading" class="demo-section-title">
+              {copy.recentTitle}
+            </h2>
+            <p class="demo-section-lead">{copy.recentLead}</p>
+          </div>
+          <div class="demo-section-actions">
+            <a class="demo-btn demo-btn-secondary demo-section-link" href={`${prefix}/tags/`}>
+              {copy.tagsCta}
+            </a>
+            <a class="demo-btn demo-btn-secondary demo-section-link" href={`${prefix}/archives/`}>
+              {copy.archivesCta}
+            </a>
+          </div>
+        </div>
+        <PostRows
+          posts={recentPosts}
+          showCategory
+          latest
+          latestLabel={labels["folio.postRows.latest"]}
+          undatedLabel={labels["folio.postRows.undated"]}
+          morph
+          skipMorph={duplicateMorphs}
+          lang={lang}
+        />
+      </section>
+    )
+  }
+</div>
+
+<style>
+  :global(main:has(.demo-home) > .content-panel:not(:has(.demo-home))) {
+    display: none;
+  }
+
+  .demo-home {
+    display: flex;
+    flex-direction: column;
+    gap: 3.5rem;
+    padding-block: 1rem 2.5rem;
+  }
+
+  .demo-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (min-width: 56rem) {
+    .demo-hero {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr);
+      gap: 3rem;
+      align-items: center;
+    }
+  }
+
+  .demo-hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.2rem;
+    min-width: 0;
+  }
+
+  .demo-title {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--sl-color-white);
+  }
+
+  .demo-lead {
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    color: var(--sl-color-gray-2);
+  }
+
+  .demo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin: 0;
+  }
+
+  .demo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.55rem 1.15rem;
+    border-radius: var(--folio-radius-md, 8px);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none !important;
+    transition:
+      opacity 150ms ease,
+      border-color 150ms ease,
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+
+  .demo-btn-primary {
+    background: var(--sl-color-bg-accent, var(--sl-color-text-accent));
+    color: var(--sl-color-text-invert, #fff);
+    border: 1px solid transparent;
+  }
+
+  .demo-btn-primary:hover {
+    opacity: 0.88;
+  }
+
+  .demo-btn-secondary {
+    background: var(--sl-color-bg);
+    color: var(--sl-color-fg);
+    border: 1px solid var(--sl-color-gray-5);
+  }
+
+  .demo-btn-secondary:hover {
+    border-color: var(--sl-color-text-accent);
+    color: var(--sl-color-text-accent);
+  }
+
+  .demo-install-wrap {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Stats strip matching BrushUp hero-stats geometry */
+  .demo-hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    width: 100%;
+    margin: 0.25rem 0 0;
+    overflow: hidden;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-lg, 12px);
+    background: var(--sl-color-gray-5);
+  }
+
+  @media (min-width: 40rem) {
+    .demo-hero-stats {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  .demo-stat {
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 0.65rem 0.8rem;
+    background: var(--sl-color-gray-6);
+  }
+
+  .demo-stat dd {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    color: var(--sl-color-white);
+  }
+
+  .demo-stat dt {
+    margin-bottom: 0.1rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+
+  .demo-hero-art {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .demo-hero-svg {
+    width: 100%;
+    max-width: 32rem;
+    height: auto;
+    display: block;
+    border-radius: var(--folio-radius-xl, 16px);
+  }
+
+  .demo-section-head {
+    margin-block-end: 1.25rem;
+  }
+
+  .demo-section-head--row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+  }
+
+  .demo-section-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .demo-section-link {
+    white-space: nowrap;
+  }
+
+  .demo-section-title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+
+  .demo-section-lead {
+    max-width: 44rem;
+    margin: 0.35rem 0 0;
+    font-size: var(--sl-text-sm);
+    line-height: 1.7;
+    color: var(--sl-color-gray-3);
+  }
+
+  .demo-feature-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .demo-feature-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .demo-feature-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .demo-feature-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 1rem;
+    text-decoration: none !important;
+    color: inherit;
+    transition:
+      border-color 150ms ease,
+      color 150ms ease;
+  }
+
+  .demo-feature-card:hover {
+    border-color: var(--sl-color-text-accent);
+  }
+
+  .demo-feature-card:hover .demo-feature-body h3 {
+    color: var(--sl-color-text-accent);
+  }
+
+  .demo-feature-card:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+    border-color: var(--sl-color-text-accent);
+  }
+
+  .demo-feature-art {
+    display: flex;
+  }
+
+  .demo-feature-svg {
+    width: 4.5rem;
+    height: 4.5rem;
+    display: block;
+    border-radius: var(--folio-radius-md, 8px);
+  }
+
+  .demo-feature-body h3 {
+    margin: 0 0 0.4rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--sl-color-white);
+    transition: color 150ms ease;
+  }
+
+  .demo-feature-body p {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: var(--sl-color-gray-3);
+  }
+
+  .demo-cats-grid {
+    column-count: 1;
+    column-gap: 1rem;
+    padding: 2px 2px 0.25rem;
+    margin-inline: -2px;
+  }
+
+  .demo-cats-grid > :global(*) {
+    inline-size: 100%;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    margin-block-end: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .demo-cats-grid {
+      column-count: 2;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .demo-cats-grid {
+      column-count: 3;
+    }
+  }
+</style>

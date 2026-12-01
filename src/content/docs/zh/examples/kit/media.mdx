@@ -1,0 +1,121 @@
+---
+title: 媒体与仓库卡片
+description: GitHubCard、BilibiliCard、BilibiliVideo 与 YouTubeVideo 组件指南，涵盖 CSS Grid 半宽自动编组与零首屏请求视频占位。
+pubDatetime: 2026-11-24T11:30:00Z
+tags: [组件, kit, 媒体, github, 视频]
+printable: true
+---
+
+import {
+  BilibiliCard,
+  BilibiliVideo,
+  CardGrid,
+  GitHubCard,
+  PropsTable,
+  YouTubeVideo,
+} from "starlight-theme-folio/kit";
+
+## 概览
+
+媒体与仓库卡片用于在文档中展示 GitHub 仓库与 Bilibili / YouTube 视频，且首屏零第三方 iframe 请求。卡片支持 `layout="half"`（无论组件间是否有空行均由 `rehypeCardGrid` 自动编组为双列 CSS Grid）、`layout="center"` 与 `layout="full"` 三种版式。
+
+## 最小示例
+
+### 半宽双列卡片（`layout="half"` 自动编组）
+
+无空行连续书写：
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+
+带空行分隔书写（三张卡片按 2 + 1 折行，末行不拉伸变形）：
+
+<GitHubCard owner="withastro" repo="docs" layout="half" />
+
+<GitHubCard owner="withastro" repo="compiler" layout="half" />
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="half" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+```
+
+### 显式 `<CardGrid>`、通栏与居中卡片
+
+<CardGrid>
+  <GitHubCard owner="vercel" repo="ai" layout="full" />
+  <BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
+</CardGrid>
+
+通栏（`layout="full"`）与默认居中（`layout="center"`）：
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
+<GitHubCard owner="vercel" repo="ai" />
+
+```mdx
+import { BilibiliCard, GitHubCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
+<GitHubCard owner="vercel" repo="ai" />
+```
+
+### 点击加载视频占位播放器
+
+在访客点击播放前不加载任何第三方脚本或 iframe：
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili 视频占位播放器示例" />
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube 无 Cookie 占位播放器示例" />
+
+```mdx
+import { BilibiliVideo, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili 演示" />
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube 演示" />
+```
+
+## 属性参考
+
+### `GitHubCard` 与 `BilibiliCard`
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    "GitHubCard.owner": { type: "string", required: true, description: "GitHub 组织名或用户名。" },
+    "GitHubCard.repo": { type: "string", required: true, description: "GitHub 仓库名称。" },
+    "BilibiliCard.bvid": { type: "string", required: true, description: "Bilibili 视频 BV 号。" },
+    layout: {
+      type: '"center" | "full" | "half"',
+      default: '"center"',
+      description: "宽度模式；连续的 `half` 卡片自动编组为双列 CSS Grid。",
+    },
+    title: { type: "string", description: "可选静态标题覆写。" },
+    description: { type: "string", description: "可选静态简介覆写。" },
+  }}
+/>
+
+### `BilibiliVideo` 与 `YouTubeVideo`
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    "BilibiliVideo.bvid": { type: "string", required: true, description: "Bilibili 视频 BV 号。" },
+    "YouTubeVideo.id": { type: "string", required: true, description: "YouTube 11 位视频 ID。" },
+    title: { type: "string", required: true, description: "无障碍占位按钮与 iframe 标题。" },
+    page: { type: "number", default: "1", description: "Bilibili 多 P 视频分集序号。" },
+  }}
+/>
+
+## 可访问性说明
+
+- `BilibiliVideo` 与 `YouTubeVideo` 在激活前渲染语义 `<button>` 占位并携带完整 `title` 名称，键盘聚焦清晰且绝不自动播放干扰阅读。
+- YouTube 播放器固定使用 `youtube-nocookie.com` 域名以减少第三方 Cookie。
+- 打印样式为每张卡片设置 `break-inside: avoid`，避免导出 PDF 时卡片跨页断裂。
+
+## 常见错误
+
+- **把 `layout="half"` 卡片包进额外 `<div>`**：`rehypeCardGrid` 按相邻同级节点自动编组；若需手动编排请直接配合 `<CardGrid>` 与 `layout="full"`。
+- **视频占位遗漏 `title`**：屏幕阅读器依赖 `title` 播报播放按钮与延迟注入的 `<iframe>` 用途。
+- **误以为首屏未渲染播放器是异常**：占位模式刻意延迟到点击后才创建 iframe，以保障首屏加载性能。

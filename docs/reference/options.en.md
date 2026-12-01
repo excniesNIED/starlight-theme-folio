@@ -1,128 +1,576 @@
-# Options
+# Options reference
 
-> Status column: `settled` means the contract is fixed and ships with the package; `planned` means not implemented yet. Actual availability follows the phases in [`../ROADMAP.en.md`](../ROADMAP.en.md).
+> Complete configuration reference for `starlight-theme-folio`, including runnable minimal and full setups plus copy-pasteable `astro.config.mjs` snippets for each subsystem.
 
 English | [中文](options.md)
 
-## Top level
+## Top-level options
 
-| Option | Type | Default | Status | Purpose |
-| --- | --- | --- | --- | --- |
-| `accents` | `Array<'gray' \| 'green' \| 'cream' \| 'dark'>` | all four | settled | Entries visible in ThemeSelect |
-| `prefs` | `boolean` | `true` | settled | Reader settings panel |
-| `answers` | `boolean` | `false` | settled | Answer styling and the three-state toggle |
-| `print` | `boolean` | `false` | settled | Injects `/print/...` |
-| `search` | `'page' \| 'modal' \| 'native'` | `'page'` | settled | Standalone page / modal / native Starlight search |
-| `categories` | `false \| { tree: CategoryNode[] }` | `false` | planned | Multi-level category pages and sidebar grouping |
-| `fonts` | `object` | see below | planned | Chinese and Western font switching, woff2 only |
-| `nav` | `Array<{ href: string; label: string }>` | `[]` | settled | Header entries; empty falls back to the sidebar |
-| `langPref` | `boolean` | `false` | settled | Redirect by explicit user choice |
-| `markdown` | `object` | all on | settled | Switches for the four Markdown plugins |
-| `build` | `object` | all off | planned | Build enhancements, see below |
-| `perf` | `object` | see below | planned | Large-document optimisations |
+| Option | Type | Default | Purpose and example |
+| --- | --- | --- | --- |
+| `accents` | `Array<'gray' \| 'green' \| 'cream' \| 'dark'>` | all four | Visible paper-and-ink schemes in ThemeSelect; [example](#appearance-and-reader-settings) |
+| `prefs` | `boolean` | `true` | Reader settings panel (width, columns, header, fonts, size, spacing); [example](#appearance-and-reader-settings) |
+| `answers` | `boolean` | `false` | Answer folding styles, header 3-state toggle, and appendix tables; [example](#answer-folding-and-print) |
+| `print` | `boolean` | `false` | Injects standalone white-paper `/print/[...slug]` route; [example](#answer-folding-and-print) |
+| `watermark` | `false \| FolioWatermarkOptions` | `false` | Unified configurable watermark (title, description, colors, fonts, opacity, angle, tiling, and per-target toggles) shared across print, MindMap preview, and all exports; [example](#watermark-and-mindmap) |
+| `encrypted` | `boolean` | `false` | Enables client AES-256-GCM unlock runtime for `EncryptedContent`; [example](#full-configuration) |
+| `search` | `'page' \| 'native'` | `'page'` | Standalone `/search` page with category tree filters or native search; [example](#search) |
+| `categories` | `false \| FolioCategoriesOptions` | `false` | Multi-level category pages, sidebar grouping, and build validation; [example](#categories) |
+| `archives` | `boolean \| FolioArchivesOptions` | `false` | Opt-in chronological `/archives` route grouped by year and month; [example](#categories) |
+| `tags` | `boolean \| FolioTagsOptions` | `false` | Opt-in `/tags` index cloud and `/tags/[tag]` detail pages; [example](#categories) |
+| `mindmap` | `boolean \| FolioMindmapOptions` | `false` | Opt-in standalone `/mindmap` pure-SVG MindMap workbench built on `FullscreenShell`; [example](#watermark-and-mindmap) |
+| `fonts` | `FontsUserConfig` | Heiti + Latin mono | Independent CJK/Latin registry (sliced CDN or local woff2); [example](#fonts) |
+| `nav` | `FolioNavItem[]` | `[]` | Top-bar links with per-locale `translations`; [example](#navigation-and-footer) |
+| `footer` | `FolioFooterOptions` | see below | 2×2 footer (links, copyright, socials, deferred Umami stats, related posts); [example](#navigation-and-footer) |
+| `langPref` | `boolean` | `false` | Redirects only after an explicit user language selection; [example](#language-preference) |
+| `markdown` | `FolioMarkdownOptions` | all on | Switches for Markdown remark/rehype extensions; [example](#markdown-extensions) |
+| `build` | `FolioBuildOptions` | see below | OG cards, data-store externalizer, and SVGO pass; [example](#build-enhancements) |
+| `perf` | `FolioPerfOptions` | see below | Large-document rendering optimizations; [example](#large-document-performance) |
+| `seo` | `FolioSeoOptions` | core on | Head SEO, JSON-LD, `/robots.txt`, and `/rss.xml`; [example](#seo) |
+| `geo` | `FolioGeoOptions` | opt-in | `/raw/*.md`, Ask AI split menu, `llms.txt`, and MCP corpus; [example](#geo) |
 
-## Appearance
+## Minimal configuration
 
-- `accents` only controls visible entries; it does not change colour values. `system` is always first.
-- Colours come from `--folio-*` design tokens, see [`tokens.en.md`](tokens.en.md).
+Two files are all it takes to activate the theme: attach `folio()` under `starlight({ plugins })` in `astro.config.mjs`, and extend `docsSchema` with `folioSchema` in `src/content.config.ts`.
 
-## Reader settings
+`astro.config.mjs`:
 
-With `prefs` on, the panel exposes content width, visible columns, font-size steps, and paragraph spacing; preferences persist in localStorage across pages.
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
 
-## Answer folding
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [folio()],
+    }),
+  ],
+});
+```
 
-With `answers` on: `<details data-answer>` gains the shared outline and spacing, and the header shows a three-state toggle (collapsed / expanded / hidden). Content must follow that contract.
+`src/content.config.ts` (`schema` extension; see [Front matter extensions](#front-matter-extensions)):
 
-## Print
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
 
-With `print` on, the print route is injected. The screen preview follows the theme; exported PDFs stay black on white. A site that already owns `/print` fails the build.
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+[Back to top-level table](#top-level-options)
+
+## Full configuration
+
+Combine every opt-in subsystem in a production documentation site:
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import { unified } from "@astrojs/markdown-remark";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  markdown: {
+    processor: unified({}),
+  },
+  integrations: [
+    starlight({
+      title: "My Docs",
+      defaultLocale: "root",
+      locales: {
+        root: { label: "English", lang: "en" },
+        zh: { label: "简体中文", lang: "zh-CN" },
+      },
+      plugins: [
+        folio({
+          accents: ["gray", "green", "cream", "dark"],
+          prefs: true,
+          answers: true,
+          print: true,
+          watermark: {
+            title: "My Docs",
+            description: "https://docs.example.com",
+          },
+          encrypted: true,
+          search: "page",
+          archives: true,
+          tags: true,
+          mindmap: true,
+          langPref: true,
+          nav: [
+            { href: "/docs/", label: "Docs", translations: { "zh-CN": "文档" } },
+            { href: "/categories/", label: "Categories", translations: { "zh-CN": "分类" } },
+          ],
+          categories: {
+            basePath: "/categories",
+            onUncategorized: "error",
+            tree: [
+              {
+                name: "Guides",
+                translations: { "zh-CN": "指南" },
+                path: "guides",
+              },
+            ],
+          },
+          footer: {
+            copyright: "Copyright © 2026 My Docs. All rights reserved.",
+            links: [
+              { href: "/", label: "Home", translations: { "zh-CN": "首页" }, icon: "home" },
+              {
+                href: "/categories/",
+                label: "Categories",
+                translations: { "zh-CN": "分类" },
+                icon: "categories",
+              },
+            ],
+            socials: [
+              { href: "https://github.com/example/docs", label: "GitHub", icon: "github" },
+              { href: "mailto:hello@example.com", label: "Email", icon: "mail", external: false },
+            ],
+            relatedPosts: { limit: 6 },
+            rss: true,
+            sitemap: true,
+            analytics: {
+              websiteId: "00000000-0000-0000-0000-000000000000",
+              shareUrl: "https://analytics.example.com/share/your-share-slug",
+              scripts: ["https://analytics.example.com/script.js"],
+            },
+          },
+          seo: {
+            dedupTitle: true,
+            ogMeta: true,
+            jsonLd: { organizationName: "My Docs" },
+            robots: true,
+            rss: true,
+          },
+          geo: {
+            rawMarkdown: true,
+            llms: { siteName: "My Docs" },
+            mcp: { docHref: "/use-mcp" },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Back to top-level table](#top-level-options)
+
+## Appearance and reader settings
+
+- `accents` chooses which paper-and-ink schemes appear in `ThemeSelect` (`system` is always first); the menu also exposes 12 zero-JS Shiki code themes (defaulting to the palette-aligned `folio` theme plus 11 curated Shiki presets) synchronized with ReaderPrefs, and every popover site-wide uses smooth position/size transitions. Color tokens live in [`tokens.en.md`](tokens.en.md).
+- `prefs` enables the header reader-settings popover (width, visible columns, header area, 3-state table display, CJK/Latin fonts, code highlight theme, font size, and paragraph gap), persisted in `localStorage`.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          accents: ["gray", "cream", "dark"],
+          prefs: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Back to top-level table](#top-level-options)
+
+## Answer folding and print
+
+- `answers: true` styles `<details data-answer>` blocks, adds the header three-state toggle (collapsed / expanded / hidden), and exposes the four-state default plus end-of-page appendix controls in ReaderPrefs.
+- `print: true` injects the standalone `/print/[...slug]` shell. The "Answers in print" settings section renders only when the document actually contains collapsible answers; screen preview follows active theme and fonts while PDF export stays black ink on white paper.
+- If a site already owns `/print`, startup fails immediately with a conflict error.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "Course Notes",
+      plugins: [
+        folio({
+          answers: true,
+          print: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+Add `printable: true` in front matter on any document that should expose the print trigger (requires `folioSchema`).
+
+[Back to top-level table](#top-level-options)
+
+## Watermark and MindMap
+
+- `watermark` drives `/print/` preview & PDF, live MindMap viewports, exported SVG, PNG / transparent PNG / JPG / PDF, and offline interactive HTML (including its in-viewer Export SVG) from one unified rendering kernel. Supports `title`, `description`, `layout` (`'auto' | 'center' | 'tile'`), `angle` (default `-28`), `color` / `darkColor`, `opacity` / `darkOpacity`, `titleFont` / `descriptionFont`, `titleSize` / `descriptionSize`, `gapX` / `gapY`, and per-surface `targets`; individual pages can opt out via `watermark: false` in front matter.
+- `mindmap: true` (or `{ basePath: '/mindmap' }`) injects the standalone fullscreen MindMap workbench built on `FullscreenShell`, sharing the 14-layout engine and export suite with ```` ```mindmap ```` fences and `<MindMap />`.
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://folio.hxcn.dev",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+[Back to top-level table](#top-level-options)
 
 ## Search
 
-`search: 'page'` injects a standalone `/search` page (Pagefind, category multi-select, mobile folding). `'native'` falls back to Starlight's built-in search; `'modal'` keeps the dialog implementation but is not enabled by default.
+- `search: "page"` (default) injects the standalone `/search` page powered by Pagefind 1.6 with per-locale instances, hierarchical multi-select OR category filters, and section-level `sub_results`.
+- `search: "native"` falls back to Starlight's built-in search modal.
 
-## Navigation
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
 
-With an empty `nav`, the header only shows the site title, search, and theme controls. A non-empty array renders in order and highlights by `href` prefix.
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          search: "page",
+        }),
+      ],
+    }),
+  ],
+});
+```
 
-## Language
+[Back to top-level table](#top-level-options)
 
-With `langPref: true`, a language the user has chosen redirects when the current path disagrees; without a choice nothing moves. Redirecting by IP or `Accept-Language` is forbidden.
+## Categories
+
+`categories` drives `/categories` index and branch pages, JSON-LD breadcrumbs, and the search filter tree. Resolution strips locale prefixes (such as `zh/`) before longest-prefix path matching so Pagefind index keys stay language-neutral while labels localize cleanly.
+
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `tree` | `FolioCategoryNode[]` | required | Multi-level tree of `{ path, name, translations?, children? }` |
+| `basePath` | `string` | `'/categories'` | Route prefix for injected category pages |
+| `contentPrefix` | `string` | `''` | Optional leading doc-ID segment to strip (e.g. `'posts'`) |
+| `skipTopLevel` | `string[]` | `[]` | Top-level segments excluded from uncategorized checks |
+| `onUncategorized` | `'off' \| 'warn' \| 'error'` | `'warn'` | Build-time behavior when an eligible doc matches no tree node |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          categories: {
+            basePath: "/categories",
+            onUncategorized: "error",
+            tree: [
+              {
+                name: "Documentation",
+                translations: { "zh-CN": "文档" },
+                path: "docs",
+                children: [
+                  { name: "Guides", translations: { "zh-CN": "指南" }, path: "user" },
+                  { name: "Reference", translations: { "zh-CN": "参考" }, path: "reference" },
+                ],
+              },
+              {
+                name: "Examples",
+                translations: { "zh-CN": "示例" },
+                path: "examples",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Back to top-level table](#top-level-options)
 
 ## Fonts
 
-The two groups are chosen independently and combine into the body stack; the default is `{ cjk: 'song', latin: 'serif' }`. The controls live in the "Fonts" group of the palette panel.
+CJK and Latin choices are isolated by strict `unicode-range` descriptors: switching Latin never alters CJK glyphs or CJK punctuation, and switching CJK never changes Latin characters. The default `{ cjk: "hei", latin: "mono" }` is resolved via explicit default fields (never by array index) and makes zero external font requests; built-in CJK WebFonts (`wen-kai`, `zhi-song`, `xi-hei`, `maple-cn`) inject on-demand `cn-font-split` sliced CSS (`font-display: swap`) only when selected, falling back to each family's fallback stack and logging a console warning if loading fails.
 
-| Group | id | Source |
+| Group | `id` | Default source (panel order) |
 | --- | --- | --- |
-| Chinese | `song` | System Song (`Songti SC` / `SimSun` / `Noto Serif CJK SC`) |
-| Chinese | `zhi-song` | LXGW Neo ZhiSong woff2 with a Song fallback |
-| Chinese | `hei` | System Hei (`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`) |
-| Chinese | `maple-cn` | Maple CN woff2 with a Hei fallback |
-| Chinese | `wen-kai` | LXGW WenKai woff2 with a Kai fallback |
-| Western | `serif` | System serif (`Georgia` / `Times New Roman`) |
-| Western | `sans` | System sans (`-apple-system` / `Segoe UI` / `Roboto`) |
-| Western | `mono` | Maple Mono woff2 with `ui-monospace` |
+| Chinese | `hei` | System Hei (`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`), default, zero requests |
+| Chinese | `song` | System Song (`Songti SC` / `SimSun` / `Noto Serif CJK SC`), zero requests |
+| Chinese | `wen-kai` | LXGW WenKai sliced CDN + Kai fallback |
+| Chinese | `zhi-song` | LXGW Neo ZhiSong sliced CDN + Song fallback |
+| Chinese | `xi-hei` | LXGW Neo XiHei sliced CDN + Hei fallback |
+| Chinese | `maple-cn` | Maple CN sliced CDN + Mono/Hei fallback |
+| Western | `mono` | `Folio Maple Mono` (bundled woff2, strict Latin `unicode-range`), default |
+| Western | `sans` | `Folio Latin Sans` (strict Latin `unicode-range`) |
+| Western | `serif` | `Folio Latin Serif` (strict Latin `unicode-range`) |
 
-```ts
-folio({
-  fonts: {
-    default: { cjk: "song", latin: "serif" },
-    cjk: [
-      { id: "song", label: "宋体", stack: "'Songti SC', 'SimSun', serif" },
-      { id: "zhi-song", label: "霞鹜新致宋", stack: "'Folio ZhiSong', 'Songti SC', serif", woff2: "assets/fonts/zhi-song.woff2" },
-    ],
-  },
+Register local `.woff2` files or remote sliced `stylesheet` URLs:
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          fonts: {
+            default: { cjk: "hei", latin: "mono" },
+            cjk: [
+              { id: "hei", label: "Heiti", stack: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" },
+              {
+                id: "xi-hei",
+                label: "LXGW Neo XiHei",
+                family: "LXGW Neo XiHei",
+                stylesheet: "https://fontsapi.zeoseven.com/19/main/result.css",
+                stack: "'LXGW Neo XiHei', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
 });
 ```
 
-- `woff2` must be a `.woff2` path or startup fails; omit it to use `stack` only.
-- System stacks cost zero bytes; bundled faces download only when selected; preload the Latin mono face only.
-- Code and kbd stay mono and ignore the Western choice.
+- Every custom WebFont `family` must supply either valid `.woff2` files or a `stylesheet` URL, or startup fails immediately.
+- Code blocks and `<kbd>` stay on `--folio-font-mono` regardless of the Western body choice.
 
-## Markdown
+[Back to top-level table](#top-level-options)
+
+## Navigation and footer
+
+- With an empty `nav`, the header displays only the site title and utility controls; non-empty entries render in order with automatic locale prefixing and `translations`.
+- `footer` uses a 2×2 desktop grid (links / copyright on the left, socials / analytics stats on the right), stacks cleanly on narrow screens, and hides automatically when printing.
+- `footer.analytics` provides native, configuration-driven Umami integration: `scheduleFolioAnalytics` shares idle script injection across `Footer.astro` and `FullscreenShell.astro` (honoring `localStorage["umami.disabled"] === "1"`), interactive workbenches can report query-bearing virtual pageviews via `trackFolioPageview` (with automatic deduplication and load-time queue flushing), and `/api/share/:slug` counters perform a **single-shot fetch on page entry** (`cacheTtlMs` defaults to `0` with zero background polling for performance). The footer displays `Views` and `Online` (past-hour visitors) by default.
+
+| `footer` key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `copyright` | `string` | — | Explicit copyright notice string (with dynamic year sync) |
+| `brand` | `{ label: string; href?: string }` | — | Renders copyright icon + dynamic year + brand when `copyright` is omitted |
+| `poweredBy` | `boolean \| { label: string; href?: string }` | `false` | Optionally appends a "Powered by …" attribution link after the copyright notice |
+| `links` | `FolioFooterLink[]` | `[]` | Top-left navigation links with optional `icon` and `translations` |
+| `socials` | `FolioFooterLink[]` | `[]` | Top-right social links (90 bundled icons including `github`, `x`, `qq`, `bilibili`, `mail`, `copyright`) |
+| `relatedPosts` | `boolean \| { limit?: number; pathAliases?: Record<string, string> }` | `{ limit: 6, pathAliases: {} }` | Hybrid-scored 2-column related cards (defaults to 6 items) and optional legacy path aliases for 404 URL prediction |
+| `rss` / `sitemap` | `boolean` | `false` | Appends RSS and sitemap links to footer navigation |
+| `analytics` | `false \| FolioFooterAnalyticsOptions` | `false` | Umami script injection and single-shot on-entry views/past-hour counters (`shareUrl`, `websiteId`, `scripts`, `showViews`, `showOnline`, `cacheTtlMs`) |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          footer: {
+            copyright: "Copyright © 2026 My Docs. All rights reserved.",
+            links: [
+              { href: "/", label: "Home", translations: { "zh-CN": "首页" }, icon: "home" },
+              {
+                href: "/categories/",
+                label: "Categories",
+                translations: { "zh-CN": "分类" },
+                icon: "categories",
+              },
+            ],
+            socials: [
+              { href: "https://github.com/example/docs", label: "GitHub", icon: "github" },
+              { href: "mailto:hello@example.com", label: "Email", icon: "mail", external: false },
+            ],
+            relatedPosts: { limit: 6 },
+            rss: true,
+            sitemap: true,
+            analytics: {
+              websiteId: "00000000-0000-0000-0000-000000000000",
+              shareUrl: "https://analytics.example.com/share/your-share-slug",
+              scripts: ["https://analytics.example.com/script.js"],
+              showViews: true,
+              showOnline: true,
+              cacheTtlMs: 0,
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Back to top-level table](#top-level-options)
+
+## Language preference
+
+With `langPref: true`, redirection occurs only when the visitor previously chose a language via the switcher (`localStorage["folio-lang"]`) and lands on a mismatched locale prefix. First visits never redirect by IP or `Accept-Language`.
+
+[Back to top-level table](#top-level-options)
+
+## Markdown extensions
 
 | Key | Default | Purpose |
 | --- | --- | --- |
-| `includes` | `true` | `<!-- @include: file{10-25} -->` fragment inclusion |
-| `marker` | `true` | `==highlight=={.variant}` with five variants |
-| `abbreviations` | `true` | `*[SSR]: server-side rendering` becomes an `abbr` |
-| `imageZoom` | `true` | Click-to-zoom for content images |
+| `includes` | `true` | `<!-- @include: file{10-25} -->` and `#region` snippet inclusion |
+| `marker` | `true` | `==highlight=={.variant}` across 8 highlighter hues plus semantic aliases (`info`, `tip`, `note` → purple, `caution`/`warn`, `danger`; bare defaults to `orange`) |
+| `abbreviations` | `true` | `*[SSR]: Server-Side Rendering` rendered as touch/keyboard/hover accessible `<abbr>` |
+| `imageZoom` | `true` | Click-and-keyboard image lightbox (automatically skips tiny inline icons) |
+| `figureMath` | `true` | Inline math inside `<figcaption>` and `<svg><text>` |
+| `mermaid` | `true` | Mermaid fence transform and interactive pan/zoom renderer |
+| `mindmap` | `true` | Pure-HAST ```` ```mindmap ```` fence transform (works in `.md` and `.mdx`, loads JSON on demand with zero `public/` pollution) |
+| `tableLayout` | `true` | Smart table wrapper (`.folio-table-wrap`), fit/fixed/dense layout sizing, and `<wbr>` break hints paired with ReaderPrefs 3-state table display |
+| `richTable` | `true` | Pure-HAST ```` ```table ```` block-level multi-column DSL supporting code blocks, math, lists, and cell spans |
 
-All four depend on `remark-directive`; turning one off does not pull in the others.
+Two structural transforms are always active: automatic CSS Grid grouping for 2+ adjacent `layout="half"` cards (`rehypeCardGrid`) and `<!-- folio-code-tabs -->` multi-tab fenced code blocks in plain Markdown (`remarkCodeTabs`).
+
+[Back to top-level table](#top-level-options)
 
 ## Build enhancements
 
-```ts
-folio({
-  build: {
-    og: { outDir: "dist/og", scale: 0.75, concurrency: 8, fonts: [] },
-    prosePerfPatch: false,
-    dataStore: "auto",
-    optimizeSvg: false,
-  },
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `og` | `false \| FolioOgOptions` | `false` | Parallel OG card rendering after build (`scale` defaults to `0.75`) |
+| `dataStore` | `'auto' \| 'externalize' \| 'off'` | `'auto'` | Oversized data-store externalization strategy |
+| `optimizeSvg` | `boolean` | `false` | Runs SVGO over inline content SVGs after build |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          build: {
+            og: { outDir: "dist/og", scale: 0.75, concurrency: 4, fonts: [] },
+            dataStore: "auto",
+            optimizeSvg: false,
+          },
+        }),
+      ],
+    }),
+  ],
 });
 ```
 
-| Key | Type | Default | Purpose |
-| --- | --- | --- | --- |
-| `og` | `false \| object` | `false` | Parallel share-image rendering after build; `scale` defaults to `0.75` |
-| `prosePerfPatch` | `boolean` | `false` | Replaces three Starlight prose selectors; a missing source only warns |
-| `dataStore` | `'auto' \| 'externalize' \| 'off'` | `'auto'` | Strategy for the oversized data-store |
-| `optimizeSvg` | `boolean` | `false` | Runs SVGO over inline content SVGs after build |
+`og` requires optional peer dependencies `satori`, `sharp`, and `@resvg/resvg-js`; `optimizeSvg` requires `svgo`. Missing packages emit a clear warning and skip cleanly without breaking the build.
 
-`og` needs `satori`, `sharp`, and `@resvg/resvg-js`; `optimizeSvg` needs `svgo`. Missing packages produce a readable error and skip that step without blocking the rest of the build.
+[Back to top-level table](#top-level-options)
 
-## Large documents
+## Large-document performance
 
 | Key | Type | Default | Purpose |
 | --- | --- | --- | --- |
-| `prosePatch` | `'off' \| 'warn' \| 'apply'` | `'warn'` | Replace three Starlight prose selectors; only `apply` rewrites CSS |
-| `contentVisibility` | `boolean` | `true` | `content-visibility` for off-screen blocks, screen only |
+| `prosePatch` | `'off' \| 'warn' \| 'apply'` | `'warn'` | Replaces three expensive Starlight prose selectors; only `'apply'` rewrites CSS |
+| `contentVisibility` | `boolean` | `true` | Enables `content-visibility` on off-screen blocks (screen only) |
 | `headingLinks` | `boolean` | `false` | Heading anchor SVGs |
-| `katexOutput` | `'html' \| 'htmlAndMathml'` | `'html'` | Formula output layer |
-| `imageAttrs` | `boolean` | `true` | Injects `decoding` and `loading` |
+| `katexOutput` | `'mathml' \| 'html' \| 'htmlAndMathml'` | `'mathml'` | Formula output layer: defaults to native MathML with bundled Latin Modern Math WOFF2 (zero KaTeX CSS overhead) |
+| `imageAttrs` | `boolean` | `true` | Injects `decoding` and `loading` attributes |
 
-- No site data is read and no threshold is hardcoded; every key can be disabled on its own.
-- A selector mismatch only warns and skips; it never blocks the build.
+[Back to top-level table](#top-level-options)
+
+## SEO
+
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `dedupTitle` | `boolean` | `true` | Strips redundant `\| SiteTitle` suffixes when page title matches site title |
+| `homeTitle` | `string` | — | Optional custom `<title>` for the homepage |
+| `ogMeta` | `boolean` | `true` | Emits `og:image:type`, `alt`, `secure_url`, and `twitter:image:alt` |
+| `defaultOgImage` | `string` | — | Site fallback OG image when no `ogImage` or generated card exists |
+| `jsonLd` | `boolean \| FolioJsonLdOptions` | `true` | Emits `Organization + WebSite + Blog` on home and `BlogPosting + BreadcrumbList` on docs |
+| `chinaSocialMeta` | `boolean` | `true` | Emits `itemprop`, `qq:*`, `weibo:*`, and `bdapp:*` sharing tags |
+| `robots` | `boolean \| { extraRules?: string[] }` | `true` | Injects `/robots.txt` (skipped automatically if the site defines one) |
+| `rss` | `boolean \| FolioRssOptions` | `true` | Injects zero-dependency `/rss.xml` and RSS autodiscovery (skipped if defined) |
+| `noindexUnlisted` | `boolean` | `true` | Emits `noindex, nofollow` on `unlisted: true` pages |
+| `keywords` | `string \| string[]` | — | Optional `<meta name="keywords">` |
+| `verification` | `{ google?, baidu?, bing?, yandex? }` | `{}` | Search engine site verification tags |
+
+[Back to top-level table](#top-level-options)
+
+## GEO
+
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `rawMarkdown` | `boolean` | `false` | Opt-in `/raw/[...id].md`, `rel="alternate" type="text/markdown"`, and PageTitle Copy Markdown / Ask AI split button |
+| `llms` | `boolean \| FolioLlmsOptions` | `false` | Build-time generation of `dist/llms.txt`, `dist/llms-full.txt`, and `dist/llms/{category}.txt` |
+| `mcp` | `boolean \| FolioMcpOptions` | `false` | Opt-in Agent tab MCP link (`docHref` default `/use-mcp`) and `catalog.js` / `bodies.js` emission when `outDir` is set (see [`../user/mcp-deployment.en.md`](../user/mcp-deployment.en.md)) |
+| `author` | `{ name?, email?, url?, github? }` | `{}` | Author contact metadata for restricted notices and `llms.txt` |
+| `restrictedPolicy` | `string` | — | Custom policy notice for `copyable: false && printable: false` pages |
+| `restrictedPolicySummary` | `string[]` | — | Top-level policy bullet list for `llms.txt` exports |
+
+[Back to top-level table](#top-level-options)
+
+## Front matter extensions
+
+Attach `docsSchema({ extend: folioSchema })` to enable these optional fields (setup snippet in [Minimal configuration](#minimal-configuration)):
+
+| Field | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `tocCompact` | `[number, number]` | — | `[level, every N]` collapses consecutive same-level TOC entries (`0` = deepest) |
+| `printable` | `boolean` | — | `true` emits `/print/...` and shows the print trigger; explicit `false` appends the protected-content guard to Ask AI and MCP prompts (omitted stays an ordinary doc) |
+| `watermark` | `boolean` | — | Set `false` to suppress the global watermark on this page's print view |
+| `copyable` | `boolean` | `true` | Allows copying prose and exporting raw Markdown (`false` enables selection/copy guard and appends the protected-content guard to Ask AI and MCP prompts) |
+| `aiReadHref` | `string` | — | Overrides the URL passed to Ask AI prompts |
+| `cover` | `image \| string` | — | Full-width Notion-style cover banner above the title |
+| `contentPassword` | `string` | — | Enables build-time content encryption with `encrypted: true` |
+| `foldQuestionHeadings` | `boolean` | `false` | Enables folding sections under matching question headings |
+| `tags` | `string[]` | `[]` | Page tags, also used for related recommendations |
+| `pubDatetime` | `Date` | — | Publication date for sidebar and category sorting |
+| `modDatetime` | `Date \| null` | — | Last modified timestamp |
+| `unlisted` | `boolean` | `false` | Hides the page from sidebar, categories, RSS, and related posts, and emits `noindex` |
+
+[Back to top-level table](#top-level-options)

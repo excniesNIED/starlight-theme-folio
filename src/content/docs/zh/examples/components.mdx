@@ -1,0 +1,72 @@
+---
+title: 组件库
+description: Starlight Folio 全部 30 个零框架 MDX 组件的分类索引与实战指南。
+pubDatetime: 2026-11-28T00:00:00Z
+tags: [组件, kit]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+## 按组件族浏览
+
+全部 30 个 Folio Kit 组件均从 `starlight-theme-folio/kit` 统一导出，并按用途拆分为多篇独立指南——每篇均提供最小可运行示例、完整 `PropsTable` 参数表、可访问性说明与常见错误排查：
+
+<CardGrid>
+  <LinkCard
+    title="内容卡片与内联元素"
+    href="/zh/examples/kit/cards/"
+    description="LinkCard（支持图标）、CardGrid、Badge（含 ink 墨色）、Icon、Kbd 与 Preview，覆盖行内状态提示与双列卡片网格。"
+  />
+  <LinkCard
+    title="交互容器与访问门控"
+    href="/zh/examples/kit/containers/"
+    description="Tabs（支持 #hash 直达）、TabItem、SelectDropdown、Accordion、AccordionItem、Steps、EncryptedContent 与 McpExample。"
+  />
+  <LinkCard
+    title="富表格、分栏与任意嵌套"
+    href="/zh/examples/kit/rich-layout/"
+    description="RichTable、Row、Cell、纯 Markdown table DSL、Columns、Column、Callout、Card 与任意容器嵌套。"
+  />
+  <LinkCard
+    title="思维导图与全屏工作台"
+    href="/zh/examples/mindmap/"
+    description="纯 SVG MindMap 嵌入、Markdown 思维导图围栏、14 种布局、统一水印与全格式保真导出。"
+  />
+  <LinkCard
+    title="媒体与仓库卡片"
+    href="/zh/examples/kit/media/"
+    description="GitHubCard、BilibiliCard、BilibiliVideo 与 YouTubeVideo，支持半宽自动网格与占位加载。"
+  />
+  <LinkCard
+    title="代码块、文件树与属性表"
+    href="/zh/examples/kit/code-and-files/"
+    description="CodeBlock（单块、多标签、紧凑形态）、FileTree 与 PropsTable 技术文档组件。"
+  />
+  <LinkCard
+    title="时间线"
+    href="/zh/examples/kit/timeline/"
+    description="支持横纵切换、适应宽度、全屏检视与打印同源版式的 Timeline 里程碑组件。"
+  />
+</CardGrid>
+
+## 快速引入
+
+```mdx
+import {
+  Callout,
+  Card,
+  CardGrid,
+  Cell,
+  CodeBlock,
+  Column,
+  Columns,
+  LinkCard,
+  MindMap,
+  RichTable,
+  Row,
+  Tabs,
+  TabItem,
+  Timeline,
+} from "starlight-theme-folio/kit";
+```

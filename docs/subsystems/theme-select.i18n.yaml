@@ -1,0 +1,31 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: docs/subsystems/theme-select.en.md
+sections:
+  s0:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    zh: "bb9716edd22b1796"
+    en: "ce870f045dc1a5da"
+  s2:
+    zh: "5b9c3985150177f3"
+    en: "7f2629b963b77773"
+  s3:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s4:
+    zh: "72cebd62bc7f4060"
+    en: "97472d516b20aeaf"
+  s5:
+    zh: "fe8a93539254cdfd"
+    en: "ca807fcbecddd969"
+  s6:
+    zh: "a0e3006ddd4e50e6"
+    en: "75ba9580d458a052"
+  s7:
+    zh: "d5ffb3f2dbdf7e71"
+    en: "f8971caacd786387"
+  s8:
+    zh: "363f2b551f75712b"
+    en: "c01f0fff72b5a8ea"

@@ -1,58 +1,53 @@
 {
-  "name": "starlight-theme-folio",
+  "name": "starlight-theme-folio-monorepo",
+  "private": true,
   "type": "module",
-  "version": "7.0.0",
   "engines": {
     "node": ">=22.23.4"
   },
   "packageManager": "bun@1.4.4",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "build:mindmap-runtime": "node scripts/build-mindmap-html-runtime.mjs",
     "check": "astro check",
     "i18n:write": "node scripts/i18n-check.mjs --write",
     "check:i18n": "node scripts/i18n-check.mjs --check",
     "check:cjk": "node scripts/check-cjk.mjs",
     "check:answers": "node scripts/check-answers.mjs",
-    "check:docs": "node scripts/i18n-check.mjs --check && node scripts/check-cjk.mjs && node scripts/check-answers.mjs",
+    "check:icons": "node scripts/check-icons.mjs",
+    "check:select": "node scripts/check-select.mjs",
+    "check:desc": "node scripts/check-descriptions.mjs",
+    "check:docs": "node scripts/i18n-check.mjs --check && node scripts/check-cjk.mjs && node scripts/check-answers.mjs && node scripts/check-icons.mjs && node scripts/check-select.mjs && node scripts/check-descriptions.mjs",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
     "lint": "eslint ."
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "^7.3.9",
-    "@astrojs/rss": "^4.0.19",
-    "@astrojs/starlight": "^0.43.1",
-    "@modelcontextprotocol/server": "^2.4.0",
-    "@resvg/resvg-js": "^2.6.2",
-    "astro": "^7.4.12",
-    "dayjs": "^1.11.23",
-    "katex": "^0.17.0",
-    "lodash.kebabcase": "^4.1.1",
-    "mermaid": "^11.17.2",
-    "rehype-katex": "^7.0.1",
-    "remark-math": "^6.0.0",
-    "satori": "^0.26.0",
-    "sharp": "^0.35.5",
-    "slugify": "^1.6.9",
-    "zod": "^4.6.7"
+    "starlight-theme-folio": "workspace:*"
   },
   "overrides": {
     "pagefind": "1.6.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@astrojs/markdown-remark": "^7.3.9",
     "@astrojs/sitemap": "^3.7.5",
-    "@types/lodash.kebabcase": "^4.1.9",
+    "@astrojs/starlight": "^0.43.1",
+    "@types/node": "^22.19.17",
     "@typescript-eslint/parser": "^8.73.0",
+    "astro": "^7.4.12",
     "eslint": "^10.15.0",
     "eslint-plugin-astro": "^1.7.0",
     "pagefind": "1.6.0",
     "prettier": "3.8.3",
     "prettier-plugin-astro": "0.14.1",
-    "svgo": "^4.1.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "zod": "^4.6.7"
   },
   "patchedDependencies": {
     "vfile-location@5.0.3": "patches/vfile-location@5.0.3.patch"

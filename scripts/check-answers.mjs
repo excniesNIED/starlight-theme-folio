@@ -50,7 +50,8 @@ for (const file of files) {
     const probe = line.replace(/`[^`]*`/g, "");
 
     if (/<details\b/.test(probe)) {
-      if (!/data-answer/.test(probe)) problems.push(`${rel}:${idx + 1} 裸 <details>，需加 data-answer`);
+      if (!/data-answer/.test(probe))
+        problems.push(`${rel}:${idx + 1} 裸 <details>，需加 data-answer`);
       inDetails = !/<\/details>/.test(probe);
       return;
     }

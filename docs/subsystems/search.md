@@ -1,6 +1,6 @@
 # 搜索
 
-> 状态：计划。`search: 'page'` 时注入独立搜索页；`native` 回退 Starlight 内置搜索。
+> 状态：已定。`search: 'page'` 时注入独立搜索页；`native` 回退 Starlight 内置搜索。
 
 [English](search.en.md) | 中文
 

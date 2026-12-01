@@ -12,6 +12,7 @@ import starlight from "@astrojs/starlight";
 import folio from "starlight-theme-folio";
 
 export default defineConfig({
+  scopedStyleStrategy: "where",
   integrations: [
     starlight({
       title: "Docs",
@@ -26,14 +27,17 @@ export default defineConfig({
 | 分组 | 关键项 | 作用 |
 | --- | --- | --- |
 | 外观 | `accents` | 四档配色：gray / green / cream / dark |
-| 阅读设置 | `prefs` | 宽度、栏位、字号、段落间距 |
-| 折叠答案 | `answers` | `data-answer` 样式与顶栏三态按钮 |
-| 打印 | `print` | 注入 `/print/...` 路由 |
-| 搜索 | `search` | `page`（默认）/ `modal` / `native` |
-| 导航 | `nav` | 顶栏条目；缺省沿用 Starlight sidebar |
+| 阅读设置 | `prefs` | 宽度、栏位、顶部区域、字体、字号、段落间距 |
+| 折叠答案 | `answers` | `data-answer` 样式、顶栏三态按钮与文末汇总 |
+| 打印 | `print` | 注入 `/print/[...slug]` 路由 |
+| 加密 | `encrypted` | 按需挂载 `EncryptedContent` 客户端解锁脚本 |
+| 搜索 | `search` | `page`（默认）或 `native` |
+| 分类 | `categories` | 多级分类树、分类页与 sidebar 分组 |
+| 导航与页脚 | `nav` / `footer` | 顶栏条目与页脚版权、导航、社交槽位 |
 | 语言 | `langPref` | 仅按用户显式选择重定向 |
-| Markdown | `markdown` | include / 高亮 / 缩写 / 图片放大 |
-| 构建增强 | `build` | OG、正文 CSS 补丁、SVG 优化 |
+| Markdown | `markdown` | include / 高亮 / 缩写 / 图片放大 / 图注公式 / Mermaid |
+| 超大文档 | `perf` | 正文补丁、`content-visibility`、KaTeX 输出与图片属性 |
+| 构建增强 | `build` | OG 分享图、data-store 外置与正文 SVG 优化 |
 
 ## 多语言
 
@@ -52,7 +56,7 @@ starlight({
 
 ## 字体
 
-中文与西文分开选，入口在调色板面板的「字体」分组；默认 `{ cjk: 'song', latin: 'serif' }`。随包字体必须是 woff2：
+中文与西文分开选，入口在阅读设置面板的“字体”分组；默认 `{ cjk: 'song', latin: 'serif' }`。随包字体必须是 woff2：
 
 ```ts
 folio({
@@ -68,20 +72,28 @@ folio({
 - 代码块与 kbd 恒用等宽，不跟随西文选择。
 - 每个 `woff2` 路径都必须以 `.woff2` 结尾，否则启动报错。
 
-## 构建增强
+## 构建增强与超大文档
 
-三个开关默认关闭，按需开启：
+按需开启大文档正文补丁与构建后处理：
 
 ```ts
 folio({
+  perf: {
+    prosePatch: "apply",
+    contentVisibility: true,
+    headingLinks: false,
+    katexOutput: "html",
+    imageAttrs: true,
+  },
   build: {
-    og: { outDir: "dist/og", scale: 0.75, concurrency: 8 },
-    prosePerfPatch: true,
+    og: { outDir: "dist/og", scale: 0.75, concurrency: 4 },
+    dataStore: "auto",
     optimizeSvg: true,
   },
 });
 ```
 
-## 路由与冲突
+## 包装组件与路由冲突
 
-`/search` 与 `/print/...` 由 `injectRoute` 注入。站点已有同名路由时构建会报错，不会静默覆盖；先改名或关掉对应开关。
+- 如需在页脚追加站点自有统计脚本（例如演示站的延迟追踪），在 `starlight({ components: { Footer: "./src/components/SiteFooter.astro" } })` 中包装 `starlight-theme-folio/components/Footer.astro`；主题默认不覆写用户已声明的组件槽位。
+- `/search`、`/print/[...slug]` 与 `/categories` 由 `injectRoute` 注入。站点已有同名路由时构建会报错，不会静默覆盖；先改名或关掉对应开关。

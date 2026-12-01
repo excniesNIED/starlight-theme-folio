@@ -1,0 +1,22 @@
+---
+title: 字体切换
+description: 独立组合中西文字体栈，同时保持代码块与按键提示始终等宽。
+pubDatetime: 2026-11-25T00:00:00Z
+tags: [字体, 排版]
+printable: true
+---
+
+打开顶栏右侧的**阅读设置**，即可独立切换**中文**与**西文**字体下拉框。偏好会自动保存在 `localStorage`（`folio-font-cjk` 与 `folio-font-latin`）中，并在独立打印页保持同步。
+
+## 中西文混排样例
+
+纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰：Paper-and-ink typography pairs crisp Latin letterforms with balanced Chinese cadence.
+
+## 代码块始终等宽
+
+无论西文正文选择**衬线**、**无衬线**还是**等宽**，代码块与行内代码始终锁定 `--folio-font-mono`（Maple Mono Normal NL）：
+
+```ts
+const stack = "var(--folio-font-latin), var(--folio-font-cjk), sans-serif";
+const code = "var(--folio-font-mono)";
+```

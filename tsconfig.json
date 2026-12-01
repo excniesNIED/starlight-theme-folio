@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "allowJs": true,
+    "types": ["node"]
+  },
+  "include": [
+    ".astro/types.d.ts",
+    "scripts/starlight-env.d.ts",
+    "astro.config.mjs",
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "src/**/*.astro",
+    "packages/starlight-theme-folio/**/*.ts",
+    "packages/starlight-theme-folio/**/*.d.ts",
+    "packages/starlight-theme-folio/**/*.astro"
+  ],
+  "exclude": ["node_modules", "dist", ".astro"]
+}

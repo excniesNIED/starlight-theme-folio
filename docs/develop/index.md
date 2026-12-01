@@ -4,31 +4,33 @@
 
 [English](index.en.md) | 中文
 
-## 当前状态
+## 分支定位
 
-仓库里只有 Astro + Starlight 的最小脚手架：`astro.config.mjs`、`src/content.config.ts`、一篇首页。主题源码、`packages/starlight-theme-folio/` 与演示站内容都还没铺。实施顺序见 [`../ROADMAP.md`](../ROADMAP.md)。
+- **`main` 分支**：承载可发布主题包 `packages/starlight-theme-folio/`、框架文档三件套 `docs/`、零依赖门禁脚本 `scripts/` 与 CI 配置。
+- **`demo` 分支**：基于 `main` 派生，通过 workspace 依赖消费主包，承载演示站 Astro 应用（`astro.config.mjs`、`src/`、`public/`）、插画、示例页与演示站页脚统计；不复制也不单独修改主题源码。
 
 ## 工作流
 
-1. 确认改动归属：主题源码 / 演示站 / 文档 / 构建脚本。
-2. 改代码，同步补文档三件套（中文 + 英文 + 记录）。
-3. 跑 [`testing.md`](testing.md) 的验证门。
-4. 按约定式提交，一次提交只做一件事。
+1. 确认改动归属：主题源码与文档落 `main`，演示站专属改动落 `demo`。
+2. 改代码时同步更新对应文档三件套（中文 + 英文 + `.i18n.yaml`）。
+3. 按分支运行 [`testing.md`](testing.md) 的验证门。
+4. 按约定式提交按模块拆分，一次提交只做一件事。
 
 ## 常用命令
 
 ```bash
 bun install
-bunx astro build
-bunx astro check
-node scripts/i18n-check.mjs --check
+bun run check
+bun run lint
+bun run format:check
+bun run check:docs
 ```
 
-`bun run build` 仍是 BrushUp 的站点构建链，尚未改写；验证用 `bunx astro build`。
+在 `demo` 分支上额外运行 `bunx astro build` 与 `bunx astro check` 验证完整演示站与 Pagefind 搜索索引。
 
 ## 分工边界
 
 - **主题源码**：进 `packages/starlight-theme-folio/`，由插件入口统一装配。
-- **演示站**：进 `docs/`，只放自写内容，不放私有文章与截图。
+- **演示站**：只在 `demo` 分支的 `astro.config.mjs` 与 `src/` 维护，消费主包与 `docs/` 文档，不放私有文章与截图。
 - **文档**：进 `docs/{user,develop,reference,subsystems}`，按 i18n 契约配对。
-- **构建脚本**：进 `scripts/`，零依赖优先；新增依赖需在提交说明写理由。
+- **门禁脚本**：进 `scripts/`，零依赖优先；新增依赖需在提交说明写理由。

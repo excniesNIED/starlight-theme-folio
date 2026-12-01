@@ -1,0 +1,105 @@
+---
+title: About Starlight Folio
+description: Paper-and-ink reading ergonomics, high-performance engineering architecture, links, and privacy notes for Starlight Folio.
+pubDatetime: 2026-12-01T00:00:00Z
+tags: [about, architecture, performance]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+## What Starlight Folio Is
+
+**Starlight Folio** is a **paper-and-ink reading theme and high-performance documentation framework** built for Astro 7 and Starlight 0.43+. Instead of choosing between calm long-form typography and industrial-grade documentation throughput, Folio delivers both in a zero-framework package designed for multi-hundred-page handbooks, course repositories, and technical specs.
+
+Every visual surface—from four low-glare paper palettes and unicode-isolated fonts to pure-SVG mind maps and white-paper PDF printouts—is engineered to stay legible after hours of reading while keeping client JavaScript near zero.
+
+## High-Performance Engineering Highlights
+
+| Pillar | Engineering Strategy | Practical Impact |
+| --- | --- | --- |
+| **0-JS MathML Formulas** | Defaults `perf.katexOutput` to `"mathml"` with bundled `Latin Modern Math` WOFF2 (`styles/mathml.css`) | Eliminates `katex.min.css` and client math JS overhead; excludes annotation bloat from Pagefind |
+| **12 Zero-JS Shiki Code Themes** | Semantic build-time token palette mapped through `styles/code-themes.css` (`folio` default + 11 presets) | Instant theme switching in `ThemeSelect` and `ReaderPrefs` with zero client re-highlighting |
+| **Large-Document CSS & TOC** | `perf.prosePatch: "apply"`, screen-only `content-visibility: auto`, zero-reflow `BlockToc` + `tocCompact` | Keeps 1,000+ heading documents smooth to scroll without style recalculation spikes |
+| **Unicode-Isolated On-Demand Fonts** | Heiti + bundled Maple Mono default; 4 CJK WebFonts via `cn-font-split` sliced stylesheets | Zero external font requests on first paint; CJK and Latin glyphs never clobber each other |
+| **Pure-SVG MindMap Engine** | Async `/mindmap-data/*.json` hydration, dynamic `import()` for exporters, in-memory Vite middleware | Zero `public/` repo pollution, preview-faithful vector/raster/offline-HTML exports with unified watermarks |
+| **Tiered CDN Cache Headers** | `public/_headers` splits immutable `/_astro/*`, `/fonts/*`, `/mindmap-data/*` from short-TTL HTML | High CDN cache-hit rates without stale document pages after deploys |
+| **Single-Shot Analytics & Virtual PVs** | Umami counters fetch once immediately on page entry (`cacheTtlMs: 0`) with zero background polling; `FullscreenShell` and interactive workbenches share idle loading and `trackFolioPageview` | Displays `Views` and `Online` (past-hour visitors) with zero recurring timers while tracking query-based workbench views |
+
+## Reading & Content Architecture
+
+- **Four paper-and-ink schemes**: Gray, Green, Cream, and warm charcoal Dark (`#161512`) plus `system` syncing and diagonal View Transition sweeps.
+- **30 zero-framework Kit components**: `RichTable`, `Row`, `Cell`, `Columns`, `Column`, `Callout`, `Card`, `MindMap`, `SelectDropdown`, `Tabs` (with `#hash` direct linking), `Accordion`, `Steps`, `Timeline`, `FileTree`, `EncryptedContent`, and more with arbitrary nesting.
+- **Unified configurable watermark**: configure `title`, `description`, colors, fonts, opacity, angle, and tiling once to watermark `/print/`, live MindMap canvases, SVG/PNG/JPG/PDF exports, and offline HTML viewers consistently.
+- **AI-native GEO & MCP**: built-in `/raw/*.md` with zero-dependency MDX-to-Markdown degradation, Ask AI split menus, `llms.txt` / `llms-full.txt` / `llms/{category}.txt`, and MCP corpus emission backed by a 12-platform deployment guide.
+
+## Links & Community
+
+### Explore This Demo
+
+<CardGrid>
+  <LinkCard
+    href="/docs/user/"
+    title="Documentation"
+    description="Installation, options reference, design tokens, and subsystem contracts."
+    icon="book-open"
+  />
+  <LinkCard
+    href="/examples/"
+    title="Interactive Examples"
+    description="Live showcases for typography, 12 code themes, RichTable nesting, print, and MindMap."
+    icon="sparkle"
+  />
+  <LinkCard
+    href="/mindmap/"
+    title="MindMap Workbench"
+    description="Fullscreen pure-SVG MindMap editor with 14 layouts and multi-format exports."
+    icon="columns"
+  />
+  <LinkCard
+    href="/archives/"
+    title="Archives & Tags"
+    description="Chronological timeline and topic index generated directly from content metadata."
+    icon="categories"
+  />
+</CardGrid>
+
+### Project & Contact
+
+<CardGrid>
+  <LinkCard
+    href="https://github.com/excniesNIED/starlight-theme-folio"
+    title="GitHub Repository"
+    description="Source code, issue tracker, and MIT-licensed Starlight Folio theme package."
+    icon="github"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="https://x.com/excniesHXCN"
+    title="X"
+    description="Release updates, design notes, and Starlight engineering tips."
+    icon="x"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="https://space.bilibili.com/3494377156511978"
+    title="Bilibili"
+    description="Walkthroughs and technical demos."
+    icon="bilibili"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="mailto:hxcn@cnies.org"
+    title="Email"
+    description="Reach out for bug reports, licensing questions, or collaboration."
+    icon="mail"
+  />
+</CardGrid>
+
+## Privacy & Licensing
+
+- **License**: `starlight-theme-folio` is open-source under the **MIT License**. All bundled fonts (`Maple Mono NL`, `Latin Modern Math`), icons (`Lucide`, `LobeHub`), and third-party dependencies are documented in `THIRD-PARTY-LICENSES.md`.
+- **Analytics**: this demo site uses self-hosted Umami (`analytics.hxcn.dev`) to display aggregate `Views` and `Online` (past-hour visitors) via a single request on page entry with zero ad trackers or personal data collection. Setting `localStorage["umami.disabled"] = "1"` disables tracking scripts and virtual pageview reporting immediately.

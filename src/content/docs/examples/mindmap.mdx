@@ -1,0 +1,57 @@
+---
+title: MindMap Engine, FullscreenShell & Unified Watermarks
+description: Pure-SVG MindMap embeds, Markdown mindmap fences, /mindmap fullscreen workbench, 14 layouts, and preview-faithful exports with unified watermarks.
+pubDatetime: 2026-12-01T00:00:00Z
+tags: [mindmap, fullscreen, watermark, svg, export]
+printable: true
+---
+
+import { Callout, LinkCard, MindMap } from "starlight-theme-folio/kit";
+
+Starlight Folio ships a **pure-SVG MindMap engine** with zero third-party mind-map runtime bloat, paired with `FullscreenShell.astro` for standalone `/mindmap/` authoring and a **unified watermark kernel** (`lib/watermark.ts`) that guarantees visual parity across live preview, `/print/`, SVG, PNG, transparent PNG, JPG, PDF, vector PDF, and offline interactive HTML.
+
+<LinkCard
+  title="Open Standalone Fullscreen MindMap Workbench"
+  description="Edit nodes inline, switch across 14 layouts, import XMind / FreeMind / OPML / Draw.io / Markdown, and export with unified watermarks."
+  href="/mindmap/"
+  icon="columns"
+/>
+
+## 1. Rich `<MindMap />` Embed (MathML, Code, Image, Nested Sub-Map & Watermark)
+
+The embedded map below loads from `src/content/mindmaps/folio-architecture.json` with build-time KaTeX MathML, Shiki token highlighting, an inlined image node, a nested sub-map, summary bracket, boundary frame, cross-node relation, floating node, and the site watermark (`Starlight Folio` + `https://folio.hxcn.dev`). Use **Ctrl + Wheel** to zoom inline, or click **Fullscreen** / **Export** in the toolbar:
+
+<MindMap src="folio-architecture" height="540px" />
+
+<Callout type="tip" title="Preview = Export Fidelity">
+  Exporting SVG, PNG, transparent PNG, JPG, PDF, or offline HTML automatically embeds `Latin Modern Math` and `Folio Maple Mono` fonts, MathML CSS rules, `<clipPath>` code-block frames, inlined `data:` images, and the exact same watermark geometry shown on screen. Even the offline HTML's built-in **Export SVG** button preserves the unified watermark.
+</Callout>
+
+## 2. Pure-Markdown ` ```mindmap ` Fence
+
+Works identically in `.md` and `.mdx` without importing any JSX components. Folio stores pre-hydrated JSON payloads in memory during `astro dev` and writes them directly into `dist/mindmap-data/` on build—zero `public/` repository pollution:
+
+```mindmap structure="logic-right" height="320px"
+# Writing Workflow
+## Authoring
+### Markdown & MDX
+### RichTable & ```table DSL
+### MathML Formulas
+## Verification (6 Gates)
+### check:i18n & check:cjk
+### check:answers & check:icons
+### check:select & check:desc
+## Delivery
+### Tiered CDN _headers
+### White-Paper /print/ + Watermark
+### Offline HTML MindMap Export
+```
+
+## 3. Supported Layouts & Formats
+
+| Category | Built-in Capabilities |
+| --- | --- |
+| **14 Layouts** | Bidirectional MindMap, Logic Right/Left, Org Down/Up, Tree Right/Left, Timeline Horizontal/Vertical, Fishbone Left/Right, Brace Right/Left, Radial |
+| **Import Formats** | JSON (`folio-mindmap-v1`), Markdown outline, XMind (`.xmind` ZIP with bomb guards), FreeMind (`.mm`), OPML, Mermaid mindmap, Draw.io (`.drawio`), Plain indented text |
+| **Export Formats** | SVG (embedded fonts + MathML CSS + watermark), PNG (2× DPR), Transparent PNG, JPG, Raster PDF, Vector Print PDF, Self-contained Offline Interactive HTML, JSON, Markdown, XMind, FreeMind, OPML, Mermaid, Draw.io, Text |
+| **Unified Watermark** | Single configuration in `astro.config.mjs` (`title`, `description`, colors, opacity, angle, fonts, tiling, per-target toggles) shared with `/print/` |

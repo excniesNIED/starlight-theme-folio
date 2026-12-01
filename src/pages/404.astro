@@ -1,0 +1,177 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import folioConfig from "virtual:starlight-theme-folio/config";
+import {
+  buildNotFoundLocaleManifest,
+  folioT,
+  localizePath,
+  normalizeBaseUrl,
+  resolveLocaleFromAstro,
+} from "starlight-theme-folio";
+import RelatedPosts from "starlight-theme-folio/components/RelatedPosts.astro";
+import EmptySheets from "../components/art/EmptySheets.astro";
+
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
+const title = folioT(Astro.locals, "folio.notFound.title", localeCtx.lang);
+const description = folioT(Astro.locals, "folio.notFound.description", localeCtx.lang);
+const homeLabel = folioT(Astro.locals, "folio.notFound.home", localeCtx.lang);
+const searchLabel = folioT(Astro.locals, "folio.notFound.search", localeCtx.lang);
+const homeHref = localizePath("/", localeCtx, folioConfig.site, baseUrl);
+const searchHref = localizePath("/search", localeCtx, folioConfig.site, baseUrl);
+const localeManifestJson = JSON.stringify(
+  buildNotFoundLocaleManifest(folioConfig, baseUrl, localeCtx.code)
+).replace(/</g, "\\u003c");
+---
+
+<StarlightPage
+  frontmatter={{
+    title,
+    description,
+    template: "splash",
+    pagefind: false,
+  }}
+>
+  <div class="demo-404 not-content" data-folio-404-root>
+    <div class="demo-404-hero">
+      <EmptySheets class="demo-404-svg" />
+      <p class="demo-404-code" aria-hidden="true">404</p>
+      <h2 data-folio-404-title>{title}</h2>
+      <p class="demo-404-desc" data-folio-404-desc>{description}</p>
+      <div class="demo-404-actions">
+        <a class="demo-404-btn demo-404-btn-primary" href={homeHref} data-folio-404-home>
+          {homeLabel}
+        </a>
+        <a class="demo-404-btn" href={searchHref} data-folio-404-search>
+          {searchLabel}
+        </a>
+      </div>
+    </div>
+
+    <div class="demo-404-related">
+      <RelatedPosts context="notFound" />
+    </div>
+
+    <script type="application/json" data-folio-404-manifest set:html={localeManifestJson} />
+  </div>
+</StarlightPage>
+
+<script>
+  import {
+    syncNotFoundLocale,
+    type NotFoundLocaleManifest,
+  } from "starlight-theme-folio/lib/not-found-locale.js";
+
+  function bootNotFoundLocale(): void {
+    const el = document.querySelector<HTMLScriptElement>("script[data-folio-404-manifest]");
+    if (!el?.textContent) return;
+    try {
+      const manifest = JSON.parse(el.textContent) as NotFoundLocaleManifest;
+      syncNotFoundLocale(manifest);
+    } catch {
+      // Preserve SSR fallback labels if manifest cannot be parsed.
+    }
+  }
+
+  bootNotFoundLocale();
+  document.addEventListener("astro:page-load", bootNotFoundLocale);
+</script>
+
+<style>
+  .demo-404 {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding-block: 2.5rem 2rem;
+  }
+
+  .demo-404-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.85rem;
+  }
+
+  .demo-404-svg {
+    width: 10rem;
+    height: 10rem;
+    border-radius: var(--folio-radius-xl, 16px);
+  }
+
+  .demo-404-code {
+    margin: 0;
+    font-family: var(--folio-font-mono, monospace);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--sl-color-gray-3);
+  }
+
+  .demo-404-hero h2 {
+    margin: 0;
+    font-size: clamp(1.4rem, 3vw, 1.85rem);
+    color: var(--sl-color-white);
+  }
+
+  .demo-404-desc {
+    margin: 0;
+    max-width: 32rem;
+    line-height: 1.65;
+    color: var(--sl-color-gray-2);
+  }
+
+  .demo-404-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+
+  .demo-404-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.55rem 1.1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: var(--folio-radius-md, 8px);
+    background: transparent;
+    color: var(--sl-color-fg);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition:
+      border-color 150ms ease,
+      color 150ms ease,
+      opacity 150ms ease;
+  }
+
+  .demo-404-btn:hover,
+  .demo-404-btn:focus-visible {
+    border-color: var(--sl-color-text-accent);
+    color: var(--sl-color-text-accent);
+  }
+
+  .demo-404-btn-primary {
+    border-color: transparent;
+    background: var(--sl-color-text-accent);
+    color: var(--sl-color-text-invert, #fff);
+  }
+
+  .demo-404-btn-primary:hover,
+  .demo-404-btn-primary:focus-visible {
+    border-color: transparent;
+    color: var(--sl-color-text-invert, #fff);
+    opacity: 0.9;
+  }
+
+  .demo-404-btn:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+
+  .demo-404-related {
+    width: 100%;
+  }
+</style>
