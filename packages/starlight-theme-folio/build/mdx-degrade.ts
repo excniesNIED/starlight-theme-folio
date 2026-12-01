@@ -655,6 +655,16 @@ interface NormalizedTableRow {
   cells: Array<{ props: JsxProps; degraded: DegradedCell }>;
 }
 
+function unwrapJsxCodeBody(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+    const inner = trimmed.slice(1, -1).trim();
+    const evaluated = evalJsExpr(inner);
+    if (typeof evaluated === "string") return evaluated;
+  }
+  return raw;
+}
+
 function degradeRichTableCellContent(cell: ParsedChildElement, ctx: DegradeContext): DegradedCell {
   const codeProp = cell.props.code;
   const codeTextProp = cell.props.codeText;
@@ -662,7 +672,9 @@ function degradeRichTableCellContent(cell: ParsedChildElement, ctx: DegradeConte
   if (codeProp !== undefined && codeProp !== false) {
     const lang = typeof codeProp === "string" ? codeProp : "";
     const rawCode =
-      codeTextProp !== undefined ? String(codeTextProp) : stripTags(dedentBlock(cell.body));
+      codeTextProp !== undefined
+        ? String(codeTextProp)
+        : unwrapJsxCodeBody(stripTags(dedentBlock(cell.body)));
     return { isCode: true, lang, codeTitle, rawCode };
   }
   const inner = degradeSegment(dedentBlock(cell.body), ctx).trim();
@@ -917,13 +929,17 @@ function degradeMindMap(props: JsxProps, ctx: DegradeContext): string {
   const src = strProp(props, "src").trim();
   if (src) {
     const clean = src.replace(/^\/+/, "");
+    const withJson = clean.endsWith(".json") ? clean : `${clean}.json`;
     const mindmapBase = path.isAbsolute(ctx.mindmapDataDir)
       ? ctx.mindmapDataDir
       : path.join(ctx.rootDir, ctx.mindmapDataDir);
     const candidates = [
       path.join(mindmapBase, clean),
+      path.join(mindmapBase, withJson),
       path.join(ctx.rootDir, "public", clean),
+      path.join(ctx.rootDir, "public", withJson),
       path.join(ctx.rootDir, clean),
+      path.join(ctx.rootDir, withJson),
     ];
     for (const candidate of candidates) {
       try {
@@ -1027,8 +1043,20 @@ function degradeFileTree(body: string): string {
 }
 
 function degradeMcpExample(props: JsxProps, ctx: DegradeContext): string {
-  const text = stripTags(strProp(props, "text")).trim();
+  const brand = stripTags(strProp(props, "brand")).trim();
   const label = stripTags(strProp(props, "label")).trim();
+  const text = stripTags(strProp(props, "text")).trim();
+  const prompts = Array.isArray(props.prompts)
+    ? props.prompts.map(p => stripTags(p).trim()).filter(Boolean)
+    : [];
+
+  if (prompts.length > 0) {
+    const title =
+      label ||
+      (brand ? (ctx.isZh ? `${brand} MCP 示例提示词` : `${brand} MCP Prompt Examples`) : "");
+    const lines = prompts.map(p => `- ${p}`);
+    return title ? `**${title}**\n\n${lines.join("\n")}` : lines.join("\n");
+  }
   if (!text) return "";
   const heading = label ? `**${label}**\n\n` : "";
   const prefix = ctx.isZh ? "> MCP 示例提示词：" : "> MCP prompt example: ";
