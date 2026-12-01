@@ -97,6 +97,30 @@ export function clearPopoverPlaced(menu: HTMLElement): void {
   delete menu.dataset.folioScrolling;
 }
 
+/**
+ * Immediately settles any running FLIP bounds animation or CSS enter/exit transition on `el`
+ * and its ancestor `[data-folio-popover]` containers so nested `position: fixed` popups
+ * measure and anchor against the real viewport rather than a mid-transition transform.
+ */
+export function flushPopoverAnimations(el: HTMLElement): void {
+  let cur: HTMLElement | null = el;
+  while (cur) {
+    if (cur.hasAttribute("data-folio-popover")) {
+      activeAnimations.get(cur)?.();
+      if (typeof cur.getAnimations === "function") {
+        for (const anim of cur.getAnimations()) {
+          try {
+            anim.finish();
+          } catch {
+            // Ignore non-finishable CSS animations
+          }
+        }
+      }
+    }
+    cur = cur.parentElement;
+  }
+}
+
 const scrollTimers = new WeakMap<HTMLElement, number>();
 
 export function markPopoverScrolling(menu: HTMLElement): void {

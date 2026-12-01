@@ -231,10 +231,12 @@ html.theme-transition::view-transition-old(root) {
   }
 }
 
-/* Site-wide smooth popover open/close, flip, and collapsible section transitions */
+/* Site-wide smooth popover open/close, flip, and collapsible section transitions.
+ * Resting state MUST use `transform: none` so open popovers never trap `position: fixed`
+ * descendants (such as `<SelectDropdown>` menus inside `ReaderPrefs`) in a local containing block. */
 [data-folio-popover] {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
   transform-origin: var(--folio-pop-origin, top right);
   transition:
     opacity 160ms var(--folio-ease-out),

@@ -908,6 +908,7 @@ const codeThemeOptions = FOLIO_CODE_THEMES.map(theme => ({
     z-index: 40;
     inline-size: min(21rem, calc(100vw - 1.5rem));
     max-block-size: calc(100dvh - var(--sl-nav-height, 4rem) - 1.25rem);
+    overflow-x: hidden;
     overflow-y: auto;
     padding: 0.9rem 1rem;
     border: 1px solid var(--sl-color-gray-5);
@@ -1057,17 +1058,18 @@ const codeThemeOptions = FOLIO_CODE_THEMES.map(theme => ({
   .folio-prefs-ticks {
     display: flex;
     justify-content: space-between;
-    gap: 2px;
+    gap: 0;
   }
 
   .folio-prefs-tick {
     margin: 0 !important;
-    padding: 0 2px;
+    padding: 0;
     border: 0;
     background: transparent;
     color: var(--sl-color-gray-3);
-    font-size: 0.68rem;
+    font-size: 0.65rem;
     font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
     cursor: pointer;
   }
 

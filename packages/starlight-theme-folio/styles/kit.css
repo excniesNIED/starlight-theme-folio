@@ -1827,8 +1827,6 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
 
 .folio-card-grid > .kit-card-layout,
 .folio-card-grid > * {
-  display: inline-block;
-  vertical-align: top;
   margin: 0 0 0.75rem !important;
   inline-size: 100% !important;
   max-width: 100% !important;

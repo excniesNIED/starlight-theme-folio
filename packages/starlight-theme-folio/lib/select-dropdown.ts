@@ -1,6 +1,7 @@
 import {
   animatePopoverBounds,
   clearPopoverPlaced,
+  flushPopoverAnimations,
   markPopoverPlaced,
   markPopoverScrolling,
   notifyPopoverOpen,
@@ -51,6 +52,41 @@ function getVisibleOptions(menu: HTMLElement): HTMLButtonElement[] {
   );
 }
 
+function scrollOptionIntoMenu(menu: HTMLElement, option: HTMLElement): void {
+  const optTop = option.offsetTop;
+  const optBottom = optTop + option.offsetHeight;
+  const viewTop = menu.scrollTop;
+  const viewBottom = viewTop + menu.clientHeight;
+  if (optTop < viewTop) {
+    menu.scrollTop = optTop;
+  } else if (optBottom > viewBottom) {
+    menu.scrollTop = optBottom - menu.clientHeight;
+  }
+}
+
+function findFixedContainingBlockOffset(menu: HTMLElement): { x: number; y: number } {
+  let cur = menu.parentElement;
+  while (cur && cur !== document.documentElement) {
+    const cs = getComputedStyle(cur);
+    const hasTransform =
+      (cs.transform && cs.transform !== "none") ||
+      (cs.translate && cs.translate !== "none") ||
+      (cs.scale && cs.scale !== "none") ||
+      (cs.rotate && cs.rotate !== "none");
+    const hasEffect =
+      (cs.filter && cs.filter !== "none") ||
+      (cs.backdropFilter && cs.backdropFilter !== "none") ||
+      (cs.perspective && cs.perspective !== "none");
+    const hasContain = Boolean(cs.contain && /(layout|paint|strict|content)/.test(cs.contain));
+    if (hasTransform || hasEffect || hasContain) {
+      const rect = cur.getBoundingClientRect();
+      return { x: rect.left + cur.clientLeft, y: rect.top + cur.clientTop };
+    }
+    cur = cur.parentElement;
+  }
+  return { x: 0, y: 0 };
+}
+
 function positionMenu(trigger: HTMLElement, menu: HTMLElement, isScrolling = false): void {
   if (isScrolling) markPopoverScrolling(menu);
 
@@ -61,7 +97,8 @@ function positionMenu(trigger: HTMLElement, menu: HTMLElement, isScrolling = fal
   menu.style.minWidth = `${minW}px`;
   menu.style.maxBlockSize = "";
 
-  const mRect = menu.getBoundingClientRect();
+  const cb = findFixedContainingBlockOffset(menu);
+  const mWidth = menu.offsetWidth || menu.getBoundingClientRect().width || minW;
   const vw = document.documentElement.clientWidth || window.innerWidth;
   const vh = document.documentElement.clientHeight || window.innerHeight;
   const gap = 5;
@@ -85,11 +122,11 @@ function positionMenu(trigger: HTMLElement, menu: HTMLElement, isScrolling = fal
     top = tRect.bottom + gap;
   }
 
-  let left = menu.dataset.align === "end" ? tRect.right - mRect.width : tRect.left;
-  left = Math.max(margin, Math.min(vw - mRect.width - margin, left));
+  let left = menu.dataset.align === "end" ? tRect.right - mWidth : tRect.left;
+  left = Math.max(margin, Math.min(vw - mWidth - margin, left));
 
-  menu.style.top = `${Math.round(top)}px`;
-  menu.style.left = `${Math.round(left)}px`;
+  menu.style.top = `${Math.round(top - cb.y)}px`;
+  menu.style.left = `${Math.round(left - cb.x)}px`;
 }
 
 export function closeFolioSelect(root: Element | null, restoreFocus = false): void {
@@ -123,6 +160,7 @@ export function openFolioSelect(
   if (trigger.disabled) return;
   closeAllFolioSelects(parts.root);
   notifyPopoverOpen(parts.root);
+  flushPopoverAnimations(parts.root);
   clearPopoverPlaced(menu);
   menu.hidden = false;
   trigger.setAttribute("aria-expanded", "true");
@@ -144,8 +182,10 @@ export function openFolioSelect(
   } else {
     target = visible[0];
   }
-  target?.scrollIntoView({ block: "nearest" });
-  target?.focus();
+  if (target) {
+    scrollOptionIntoMenu(menu, target);
+    target.focus({ preventScroll: true });
+  }
 }
 
 function attachGlobalListeners(): void {
@@ -439,21 +479,31 @@ export function initFolioSelects(scope: ParentNode = document): HTMLElement[] {
       if (e.key === "ArrowDown") {
         e.preventDefault();
         const next = visible[(idx + 1) % visible.length];
-        next?.scrollIntoView({ block: "nearest" });
-        next?.focus();
+        if (next) {
+          scrollOptionIntoMenu(parts.menu, next);
+          next.focus({ preventScroll: true });
+        }
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         const prev = visible[(idx - 1 + visible.length) % visible.length];
-        prev?.scrollIntoView({ block: "nearest" });
-        prev?.focus();
+        if (prev) {
+          scrollOptionIntoMenu(parts.menu, prev);
+          prev.focus({ preventScroll: true });
+        }
       } else if (e.key === "Home") {
         e.preventDefault();
-        visible[0]?.scrollIntoView({ block: "nearest" });
-        visible[0]?.focus();
+        const first = visible[0];
+        if (first) {
+          scrollOptionIntoMenu(parts.menu, first);
+          first.focus({ preventScroll: true });
+        }
       } else if (e.key === "End") {
         e.preventDefault();
-        visible[visible.length - 1]?.scrollIntoView({ block: "nearest" });
-        visible[visible.length - 1]?.focus();
+        const last = visible[visible.length - 1];
+        if (last) {
+          scrollOptionIntoMenu(parts.menu, last);
+          last.focus({ preventScroll: true });
+        }
       } else if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();

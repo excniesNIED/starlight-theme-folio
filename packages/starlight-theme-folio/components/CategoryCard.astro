@@ -55,6 +55,27 @@ const entries = isSub
   ? subcats.slice(0, 8).map(sub => ({ href: sub.href, label: sub.name }))
   : posts.slice(0, 4).map(post => ({ href: post.href, label: post.title }));
 const titleMorph = morphFor(href);
+
+/** Splits a count label like "共 25 篇文章" or "25 pages" into aligned grid segments. */
+function splitCountLabel(raw?: string): { prefix: string; num: string; suffix: string } | null {
+  if (!raw) return null;
+  const match = /^(.*?)(\d+)(.*)$/.exec(raw.trim());
+  if (!match) return null;
+  return {
+    prefix: match[1].trim(),
+    num: match[2],
+    suffix: match[3].trim(),
+  };
+}
+
+const subcatsCountParts = splitCountLabel(subcatsCountLabel);
+const pagesCountParts = splitCountLabel(pagesCountLabel);
+const hasAlignedCountGrid = Boolean(
+  subcatsCountParts &&
+  pagesCountParts &&
+  Boolean(subcatsCountParts.prefix) === Boolean(pagesCountParts.prefix)
+);
+const hasCountPrefix = Boolean(subcatsCountParts?.prefix || pagesCountParts?.prefix);
 ---
 
 <article class="folio-cat-card not-content">
@@ -69,10 +90,35 @@ const titleMorph = morphFor(href);
     <div class="folio-cat-card__count">
       {
         subcatsCountLabel && pagesCountLabel ? (
-          <>
-            <span>{subcatsCountLabel}</span>
-            <span>{pagesCountLabel}</span>
-          </>
+          hasAlignedCountGrid && subcatsCountParts && pagesCountParts ? (
+            <>
+              <span
+                class:list={[
+                  "folio-cat-card__count-line",
+                  !hasCountPrefix && "folio-cat-card__count-line--no-prefix",
+                ]}
+              >
+                {hasCountPrefix && <i>{subcatsCountParts.prefix}</i>}
+                <b>{subcatsCountParts.num}</b>
+                <i>{subcatsCountParts.suffix}</i>
+              </span>
+              <span
+                class:list={[
+                  "folio-cat-card__count-line",
+                  !hasCountPrefix && "folio-cat-card__count-line--no-prefix",
+                ]}
+              >
+                {hasCountPrefix && <i>{pagesCountParts.prefix}</i>}
+                <b>{pagesCountParts.num}</b>
+                <i>{pagesCountParts.suffix}</i>
+              </span>
+            </>
+          ) : (
+            <>
+              <span>{subcatsCountLabel}</span>
+              <span>{pagesCountLabel}</span>
+            </>
+          )
         ) : (
           countLabel && <span>{countLabel}</span>
         )
@@ -174,6 +220,33 @@ const titleMorph = morphFor(href);
     color: var(--sl-color-gray-3);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+
+  /* 3-column micro-grid matching BrushUp: prefix / centered number / suffix */
+  .folio-cat-card__count-line {
+    display: inline-grid;
+    grid-template-columns: auto 1.75em auto;
+    column-gap: 0.25em;
+    justify-items: start;
+  }
+
+  .folio-cat-card__count-line--no-prefix {
+    grid-template-columns: auto auto;
+    column-gap: 0.3em;
+  }
+
+  .folio-cat-card__count-line i {
+    font-style: normal;
+  }
+
+  .folio-cat-card__count-line b {
+    font-weight: inherit;
+    justify-self: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .folio-cat-card__count-line--no-prefix b {
+    justify-self: end;
   }
 
   .folio-cat-card__entries {

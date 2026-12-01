@@ -575,8 +575,6 @@ body:has(#print-root) {
 
 .print-doc-body .folio-card-grid > *,
 .print-doc-body .folio-card-grid > .kit-card-layout {
-  display: inline-block;
-  vertical-align: top;
   margin: 0 0 0.75rem;
   inline-size: 100%;
   max-width: 100%;
