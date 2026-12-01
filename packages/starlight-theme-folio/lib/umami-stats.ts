@@ -1,15 +1,20 @@
 /**
- * Umami tracking & footer counter runtime for Starlight Folio.
+ * Umami tracking, virtual pageview reporting, and footer counter runtime for Starlight Folio.
  *
- * Lifecycle & performance guarantees:
- * - Tracking scripts (`script.js`, `recorder.js`, etc.) are injected at most once
- *   per session after `window.load` + browser idle (`requestIdleCallback` with
- *   `setTimeout` fallback), preserving configured script order and honoring
+ * Lifecycle & performance guarantees (aligned with BrushUp `1625bd1` & `d724e0f`):
+ * - Shared script loader (`scheduleFolioAnalytics`) is used by both `Footer.astro` and
+ *   standalone shells (`FullscreenShell.astro`), injecting tracking scripts (`script.js`,
+ *   `recorder.js`, etc.) at most once per session after `window.load` + browser idle
+ *   (`requestIdleCallback` with `setTimeout` fallback) while honoring
  *   `localStorage.getItem("umami.disabled") === "1"`.
- * - Footer counters (total views + past-hour visitors) fetch **once immediately**
+ * - Virtual pageview reporting (`trackFolioPageview`) captures query-parameter state changes
+ *   after `history.replaceState` (e.g. MindMap workbench structure/theme switching),
+ *   auto-deduplicating against initial load and `astro:page-load` and flushing queued hits
+ *   once `script.js` finishes idle loading.
+ * - Footer counters (Views + Online / past-hour visitors) fetch **once immediately**
  *   upon entering a page and NEVER poll or dynamically refresh afterward.
- * - `umami.disabled === "1"` only suppresses tracking script injection; public
- *   read-only footer counters still render cleanly.
+ * - `umami.disabled === "1"` only suppresses tracking script injection and virtual pageview
+ *   reporting; public read-only footer counters still render cleanly.
  * - Idempotent single-mount lifecycle prevents double-mount abort races across
  *   initial load and Astro View Transitions (`astro:page-load` / `astro:before-swap`).
  * - Umami v2 (`{ value }`) and v3 (bare number) response compatibility, falling
@@ -18,6 +23,7 @@
 
 type UmamiShareResponse = {
   shareId?: unknown;
+  shareType?: unknown;
   websiteId?: unknown;
   token?: unknown;
 };
@@ -25,6 +31,23 @@ type UmamiShareResponse = {
 type UmamiStatsResponse = {
   pageviews?: unknown;
   visitors?: unknown;
+};
+
+type UmamiPayload = Record<string, unknown>;
+
+type UmamiApi = {
+  track: {
+    (payload?: UmamiPayload | ((props: UmamiPayload) => UmamiPayload)): void;
+    (eventName: string, eventData?: Record<string, string | number | boolean>): void;
+  };
+};
+
+type FolioUmamiWindow = Window & {
+  umami?: UmamiApi;
+  __folioUmamiLastUrl?: string;
+  __folioUmamiPendingPageview?: { url: string; title: string } | null;
+  __folioUmamiPageLoadBound?: boolean;
+  requestIdleCallback?: (cb: IdleRequestCallback, opts?: IdleRequestOptions) => number;
 };
 
 interface CachedStats {
@@ -37,7 +60,6 @@ const ROOT_SELECTOR = "[data-folio-analytics]";
 const PAGEVIEWS_SELECTOR = "[data-umami-pageviews]";
 const ONLINE_SELECTOR = "[data-umami-online]";
 const HOUR_MS = 60 * 60 * 1000;
-const FETCH_TIMEOUT_MS = 12_000;
 const IDLE_TIMEOUT_MS = 2_000;
 const FALLBACK_DELAY_MS = 1_200;
 const PLACEHOLDER = "—";
@@ -54,6 +76,59 @@ export function isAnalyticsDisabled(): boolean {
     return window.localStorage.getItem("umami.disabled") === "1";
   } catch {
     return false;
+  }
+}
+
+function currentLocationUrl(): string {
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+function normalizeTrackUrl(url?: string): string {
+  if (!url) return currentLocationUrl();
+  try {
+    const parsed = new URL(url, window.location.origin);
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return url;
+  }
+}
+
+function sendPageviewNow(url: string, title: string): boolean {
+  const w = window as FolioUmamiWindow;
+  const tracker = w.umami;
+  if (!tracker || typeof tracker.track !== "function") return false;
+  if (w.__folioUmamiLastUrl === url) return true;
+  w.__folioUmamiLastUrl = url;
+  tracker.track(props => ({
+    ...props,
+    url,
+    title,
+  }));
+  return true;
+}
+
+/**
+ * Reports a virtual pageview (including query string) to Umami — solves interactive
+ * state updates via `history.replaceState` that Umami's auto-tracker does not observe.
+ *
+ * - Auto-deduplicates against initial page load and ClientRouter `astro:page-load`.
+ * - Queues the latest virtual PV if `script.js` has not yet finished idle-loading,
+ *   and flushes it upon `script.js` load.
+ * - No-op when `localStorage.getItem("umami.disabled") === "1"`.
+ */
+export function trackFolioPageview(url?: string, title?: string): void {
+  if (typeof window === "undefined" || isAnalyticsDisabled()) return;
+  const w = window as FolioUmamiWindow;
+  const targetUrl = normalizeTrackUrl(url);
+  const targetTitle = title ?? document.title;
+
+  if (w.__folioUmamiLastUrl === undefined) {
+    w.__folioUmamiLastUrl = currentLocationUrl();
+  }
+  if (targetUrl === w.__folioUmamiLastUrl) return;
+
+  if (!sendPageviewNow(targetUrl, targetTitle)) {
+    w.__folioUmamiPendingPageview = { url: targetUrl, title: targetTitle };
   }
 }
 
@@ -155,6 +230,7 @@ function parseScripts(raw: string | undefined): string[] {
 
 function injectTrackingScripts(scripts: string[], websiteId: string): void {
   if (scripts.length === 0 || isAnalyticsDisabled()) return;
+  const w = window as FolioUmamiWindow;
 
   for (const src of scripts) {
     const alreadyPresent = Array.from(document.scripts).some(
@@ -169,16 +245,37 @@ function injectTrackingScripts(scripts: string[], websiteId: string): void {
     if (websiteId) {
       script.dataset.websiteId = websiteId;
     }
+    if (src.endsWith("/script.js") || src.includes("/script.js?")) {
+      script.addEventListener("load", () => {
+        // Umami script.js automatically records the current URL on ready; sync baseline first
+        // to avoid double-counting the initial pageview, then flush any pending virtual PV.
+        w.__folioUmamiLastUrl = currentLocationUrl();
+        const pending = w.__folioUmamiPendingPageview;
+        w.__folioUmamiPendingPageview = null;
+        if (pending && pending.url !== w.__folioUmamiLastUrl) {
+          sendPageviewNow(pending.url, pending.title);
+        }
+      });
+    }
     document.head.appendChild(script);
   }
 }
 
 /**
- * Schedule deferred tracking script injection once per browser session.
- * Intentionally decoupled from View Transitions so rapid navigations never cancel
- * tracker initialization.
+ * Shared deferred Umami script loader for both `Footer.astro` and standalone shells
+ * (`FullscreenShell.astro`, custom tools). Schedules injection once per browser session
+ * after `window.load` + idle, honors `umami.disabled === "1"`, and keeps the virtual
+ * pageview deduplication baseline synced across `astro:page-load`.
  */
-function scheduleTrackingScriptsOnce(scripts: string[], websiteId: string): void {
+export function scheduleFolioAnalytics(scripts: string[], websiteId = ""): void {
+  if (typeof window === "undefined") return;
+  const w = window as FolioUmamiWindow;
+  if (!w.__folioUmamiPageLoadBound) {
+    w.__folioUmamiPageLoadBound = true;
+    document.addEventListener("astro:page-load", () => {
+      w.__folioUmamiLastUrl = currentLocationUrl();
+    });
+  }
   if (scripts.length === 0 || isAnalyticsDisabled()) return;
 
   const pending = scripts.filter(src => {
@@ -195,11 +292,10 @@ function scheduleTrackingScriptsOnce(scripts: string[], websiteId: string): void
     return true;
   });
 
-  if (pending.length === 0) return;
-
-  const w = window as Window & {
-    requestIdleCallback?: (cb: IdleRequestCallback, opts?: IdleRequestOptions) => number;
-  };
+  if (pending.length === 0) {
+    w.__folioUmamiLastUrl ??= currentLocationUrl();
+    return;
+  }
 
   const runInject = () => {
     injectTrackingScripts(pending, websiteId);
@@ -249,7 +345,7 @@ export function mountFolioFooterAnalytics(root: HTMLElement): () => void {
 
   // 1. Schedule deferred tracking scripts once (honors umami.disabled="1").
   if (scripts.length > 0 && (configuredWebsiteId || !shareSlug)) {
-    scheduleTrackingScriptsOnce(scripts, configuredWebsiteId);
+    scheduleFolioAnalytics(scripts, configuredWebsiteId);
   }
 
   // 2. Fetch public read-only stats once immediately on page entry (no polling).
@@ -278,17 +374,11 @@ export function mountFolioFooterAnalytics(root: HTMLElement): () => void {
   }
 
   const controller = new AbortController();
-  let timedOut = false;
-  let fetchTimeoutId: number | undefined;
 
   const run = async () => {
     if (controller.signal.aborted || !root.isConnected) return;
 
     root.dataset.analyticsState = "loading";
-    fetchTimeoutId = window.setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, FETCH_TIMEOUT_MS);
 
     try {
       const share = await fetchJson<UmamiShareResponse>(
@@ -298,11 +388,12 @@ export function mountFolioFooterAnalytics(root: HTMLElement): () => void {
 
       const token = typeof share.token === "string" ? share.token : "";
       const shareId = typeof share.shareId === "string" ? share.shareId : "";
+      const shareType = typeof share.shareType === "number" ? share.shareType : 1;
       const resolvedWebsiteId =
         configuredWebsiteId || (typeof share.websiteId === "string" ? share.websiteId : "");
 
       if (scripts.length > 0 && !configuredWebsiteId && resolvedWebsiteId) {
-        scheduleTrackingScriptsOnce(scripts, resolvedWebsiteId);
+        scheduleFolioAnalytics(scripts, resolvedWebsiteId);
       }
 
       if (!token || !shareId || !resolvedWebsiteId) {
@@ -311,7 +402,7 @@ export function mountFolioFooterAnalytics(root: HTMLElement): () => void {
 
       const headers: HeadersInit = {
         "x-umami-share-token": token,
-        "x-umami-share-context": JSON.stringify({ shareId, shareType: 1 }),
+        "x-umami-share-context": JSON.stringify({ shareId, shareType }),
       };
 
       const now = Date.now();
@@ -359,20 +450,11 @@ export function mountFolioFooterAnalytics(root: HTMLElement): () => void {
       }
     } catch (error) {
       if (isAbortError(error) || controller.signal.aborted) {
-        if (timedOut && root.isConnected) {
-          applyCounters(PLACEHOLDER, PLACEHOLDER);
-          root.dataset.analyticsState = "timeout";
-        }
         return;
       }
       if (root.isConnected) {
         applyCounters(PLACEHOLDER, PLACEHOLDER);
         root.dataset.analyticsState = "error";
-      }
-    } finally {
-      if (fetchTimeoutId !== undefined) {
-        window.clearTimeout(fetchTimeoutId);
-        fetchTimeoutId = undefined;
       }
     }
   };
@@ -380,10 +462,6 @@ export function mountFolioFooterAnalytics(root: HTMLElement): () => void {
   void run();
 
   return () => {
-    if (fetchTimeoutId !== undefined) {
-      window.clearTimeout(fetchTimeoutId);
-      fetchTimeoutId = undefined;
-    }
     controller.abort();
   };
 }

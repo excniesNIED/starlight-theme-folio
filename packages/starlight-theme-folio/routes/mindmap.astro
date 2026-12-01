@@ -18,6 +18,11 @@ const pageTitle = isZh ? `思维导图工作台 | ${siteTitle}` : `Mind Map Work
 const pageDescription = isZh
   ? `${siteTitle} 全屏思维导图编辑器与查看器：支持 14 种布局结构、主题切换、双向大纲联动、统一水印与多格式高保真导入导出。`
   : `${siteTitle} fullscreen SVG Mind Map editor and viewer: 14 layout structures, theme presets, live bi-directional outliner, unified watermark, and high-fidelity multi-format import/export.`;
+const workbenchBasePath = (folioConfig.mindmap ? folioConfig.mindmap.basePath : "/mindmap").replace(
+  /\/+$/,
+  ""
+);
+const localizedWorkbenchPath = `${baseUrl}${localeCtx.prefix ? `/${localeCtx.prefix}` : ""}${workbenchBasePath}`;
 ---
 
 <FullscreenShell
@@ -27,5 +32,5 @@ const pageDescription = isZh
   dir={localeCtx.dir}
   math={true}
 >
-  <MindMapWorkbench lang={localeCtx.lang} />
+  <MindMapWorkbench lang={localeCtx.lang} basePath={localizedWorkbenchPath} siteTitle={siteTitle} />
 </FullscreenShell>

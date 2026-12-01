@@ -5,9 +5,13 @@ import SelectDropdown from "../kit/SelectDropdown.astro";
 
 interface Props {
   lang?: string;
+  basePath?: string;
+  siteTitle?: string;
 }
 
 const lang = (Astro.props.lang ?? "en").toLowerCase();
+const basePath = (Astro.props.basePath ?? "/mindmap").replace(/\/+$/, "") || "/mindmap";
+const siteTitle = Astro.props.siteTitle ?? "Starlight Folio";
 const isZh = lang.startsWith("zh");
 const tr = (zh: string, en: string) => (isZh ? zh : en);
 
@@ -22,7 +26,12 @@ const themeDropdownOptions = THEME_OPTIONS.map(o => ({
 }));
 ---
 
-<div class="folio-mm-workbench not-content" data-mm-workbench>
+<div
+  class="folio-mm-workbench not-content"
+  data-mm-workbench
+  data-mm-base-path={basePath}
+  data-mm-site-title={siteTitle}
+>
   <header
     class="folio-mm-wb-bar"
     role="toolbar"

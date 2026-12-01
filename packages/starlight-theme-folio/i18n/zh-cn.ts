@@ -114,8 +114,8 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.related.title": "相关文章",
   "folio.footer.rss": "RSS",
   "folio.footer.sitemap": "网站地图",
-  "folio.footer.views": "总浏览量",
-  "folio.footer.online": "最近一小时访问人数",
+  "folio.footer.views": "浏览量",
+  "folio.footer.online": "在线",
 
   // Search
   "folio.search.title": "搜索",

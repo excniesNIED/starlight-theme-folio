@@ -114,7 +114,7 @@ export const en = {
   "folio.footer.rss": "RSS",
   "folio.footer.sitemap": "Sitemap",
   "folio.footer.views": "Views",
-  "folio.footer.online": "Past hour",
+  "folio.footer.online": "Online",
 
   // Search
   "folio.search.title": "Search",

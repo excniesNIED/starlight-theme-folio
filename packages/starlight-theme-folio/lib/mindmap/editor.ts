@@ -1,4 +1,5 @@
 import { getSelectValue, initFolioSelects, setSelectValue } from "../select-dropdown.js";
+import { trackFolioPageview } from "../umami-stats.js";
 import { MindMapInteractionController } from "./drag.js";
 import { HistoryStack } from "./history.js";
 import { detectMindMapLocale, getStructureLabel, getThemeLabel, mmText } from "./i18n.js";
@@ -242,6 +243,24 @@ export async function initMindMapWorkbench(): Promise<void> {
   let currentTheme: MindMapThemeTokens = resolveThemeTokens(currentDoc.theme, rootEl);
 
   const history = new HistoryStack(currentDoc, 100);
+  const workbenchBasePath = (rootEl.dataset.mmBasePath || "/mindmap").replace(/\/+$/, "");
+  const siteTitle = rootEl.dataset.mmSiteTitle || "Starlight Folio";
+
+  const trackWorkbenchView = () => {
+    const query = `?structure=${encodeURIComponent(currentDoc.structure)}&theme=${encodeURIComponent(currentDoc.theme)}`;
+    const nextUrl = `${window.location.pathname}${query}`;
+    const fallbackTitle = mmText("思维导图工作台", "Mind Map Workbench", locale);
+    const viewTitle = `${currentDoc.title || currentDoc.root.topic || fallbackTitle} | ${siteTitle}`;
+    if (
+      window.location.pathname === workbenchBasePath ||
+      window.location.pathname.startsWith(`${workbenchBasePath}/`)
+    ) {
+      const next = `${nextUrl}${window.location.hash}`;
+      const cur = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (next !== cur) window.history.replaceState(null, "", next);
+    }
+    trackFolioPageview(nextUrl, viewTitle);
+  };
 
   let toastTimer = 0;
   const showToast = (msg: string) => {
@@ -769,6 +788,7 @@ export async function initMindMapWorkbench(): Promise<void> {
       history.reset(normalized, selectedIds);
       saveEditorDraft(normalized);
       renderAll(true);
+      trackWorkbenchView();
       showToast(mmText(`已导入：${file.name}`, `Imported: ${file.name}`, locale));
     } catch {
       showToast(
@@ -790,6 +810,7 @@ export async function initMindMapWorkbench(): Promise<void> {
     history.reset(fresh, selectedIds);
     saveEditorDraft(fresh);
     renderAll(true);
+    trackWorkbenchView();
     showToast(mmText("已重置为新思维导图", "Reset to a new Mind Map", locale));
   });
 
@@ -939,6 +960,7 @@ export async function initMindMapWorkbench(): Promise<void> {
     const next = cloneDoc(currentDoc);
     next.structure = nextStructure;
     commitDoc(next, selectedIds, true);
+    trackWorkbenchView();
   });
 
   dirToggleBtn?.addEventListener("click", () => {
@@ -947,6 +969,7 @@ export async function initMindMapWorkbench(): Promise<void> {
     const next = cloneDoc(currentDoc);
     next.structure = nextStructure;
     commitDoc(next, selectedIds, true);
+    trackWorkbenchView();
   });
 
   themeSelect?.addEventListener("change", () => {
@@ -954,6 +977,7 @@ export async function initMindMapWorkbench(): Promise<void> {
     const next = cloneDoc(currentDoc);
     next.theme = nextTheme;
     commitDoc(next, selectedIds, false);
+    trackWorkbenchView();
   });
 
   searchBtn?.addEventListener("click", () => {

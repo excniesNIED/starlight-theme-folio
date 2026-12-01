@@ -69,6 +69,10 @@ const fontStylesheets = Object.fromEntries(
     .map(f => [f.id, f.stylesheet as string])
 );
 const fontManifestJson = JSON.stringify(buildFontRuntimeManifest(folioConfig.fonts));
+const analyticsCfg = folioConfig.footer.analytics;
+const analyticsScriptsJson =
+  analyticsCfg && analyticsCfg.scripts.length > 0 ? JSON.stringify(analyticsCfg.scripts) : "";
+const analyticsWebsiteId = analyticsCfg ? (analyticsCfg.websiteId ?? "") : "";
 
 const bootstrapScript = `(function () {
   var d = document.documentElement;
@@ -188,6 +192,8 @@ const bootstrapScript = `(function () {
     class:list={["folio-fullscreen-body", bodyClass]}
     data-pagefind-ignore
     data-font-manifest={fontManifestJson}
+    data-folio-shell-analytics={analyticsScriptsJson || undefined}
+    data-folio-shell-website-id={analyticsWebsiteId || undefined}
   >
     <slot name="toolbar" />
     <div class="folio-fullscreen-main">
@@ -208,6 +214,25 @@ const bootstrapScript = `(function () {
           });
         });
       })();
+    </script>
+    <script>
+      import { scheduleFolioAnalytics } from "../lib/umami-stats.js";
+
+      /* Fullscreen shells do not render Starlight Footer; schedule Umami tracking here when configured. */
+      const rawScripts = document.body.dataset.folioShellAnalytics;
+      if (rawScripts) {
+        try {
+          const scripts = JSON.parse(rawScripts) as unknown;
+          if (Array.isArray(scripts)) {
+            const valid = scripts.filter((s): s is string => typeof s === "string" && s.length > 0);
+            if (valid.length > 0) {
+              scheduleFolioAnalytics(valid, document.body.dataset.folioShellWebsiteId ?? "");
+            }
+          }
+        } catch {
+          // Ignore malformed analytics script config
+        }
+      }
     </script>
   </body>
 </html>

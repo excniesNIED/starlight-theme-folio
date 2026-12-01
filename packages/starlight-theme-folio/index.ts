@@ -68,12 +68,22 @@ export {
   animatePopoverBounds,
   clearPopoverPlaced,
   closeAllPopovers,
+  flushPopoverAnimations,
   markPopoverPlaced,
   markPopoverScrolling,
   notifyPopoverOpen,
   registerPopover,
   type ManagedPopover,
 } from "./lib/popover-manager.js";
+export {
+  extractUmamiMetric,
+  formatCompactCount,
+  initFolioFooterAnalytics,
+  isAnalyticsDisabled,
+  mountFolioFooterAnalytics,
+  scheduleFolioAnalytics,
+  trackFolioPageview,
+} from "./lib/umami-stats.js";
 export {
   closeAllFolioSelects,
   closeFolioSelect,
