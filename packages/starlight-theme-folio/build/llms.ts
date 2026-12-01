@@ -32,7 +32,9 @@ function renderGroup(
   docs: IndexedDoc[],
   siteOrigin: string,
   restrictedNotice: string,
-  authorContact: string
+  authorContact: string,
+  rootDir: string,
+  mindmapDataDir: string
 ): string[] {
   const lines: string[] = [];
   lines.push(`## ${groupName} (${docs.length})`, "");
@@ -53,7 +55,17 @@ function renderGroup(
       if (authorContact) lines.push("", `> Contact: ${authorContact}`);
       lines.push("");
     } else {
-      lines.push(demoteHeadings(cleanMarkdownBody(doc.body).trim()), "");
+      lines.push(
+        demoteHeadings(
+          cleanMarkdownBody(doc.body, {
+            siteUrl: siteOrigin,
+            lang: doc.lang,
+            rootDir,
+            mindmapDataDir,
+          }).trim()
+        ),
+        ""
+      );
     }
   }
   return lines;
@@ -97,6 +109,8 @@ export function generateLlmsFiles(
   const leftover = docs.filter(d => !order.includes(d.cata));
   if (leftover.length) groups.push({ name: "Other", docs: leftover });
 
+  const mindmapDataDir = "src/content/mindmaps";
+
   const slicesDir = path.join(outDir, "llms");
   fs.mkdirSync(slicesDir, { recursive: true });
   const slices: Array<{ file: string; name: string; count: number }> = [];
@@ -115,7 +129,15 @@ export function generateLlmsFiles(
     ];
     pushPolicyBlock(sliceLines, policySummary);
     sliceLines.push(
-      ...renderGroup(top.name, sliceDocs, siteOrigin, restrictedNotice, authorContact)
+      ...renderGroup(
+        top.name,
+        sliceDocs,
+        siteOrigin,
+        restrictedNotice,
+        authorContact,
+        rootDir,
+        mindmapDataDir
+      )
     );
     fs.writeFileSync(path.join(slicesDir, file), sliceLines.join("\n"), "utf8");
     slices.push({ file, name: top.name, count: sliceDocs.length });
@@ -212,7 +234,15 @@ export function generateLlmsFiles(
   pushPolicyBlock(fullLines, policySummary);
   for (const group of groups) {
     fullLines.push(
-      ...renderGroup(group.name, group.docs, siteOrigin, restrictedNotice, authorContact)
+      ...renderGroup(
+        group.name,
+        group.docs,
+        siteOrigin,
+        restrictedNotice,
+        authorContact,
+        rootDir,
+        mindmapDataDir
+      )
     );
   }
 

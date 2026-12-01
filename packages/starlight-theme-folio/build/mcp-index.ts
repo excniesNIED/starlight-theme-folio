@@ -116,10 +116,16 @@ export function generateMcpIndexFiles(
     llmsIndex,
   };
 
+  const mindmapDataDir = "src/content/mindmaps";
   const bodies: Record<string, string> = {};
   for (const doc of docs) {
     if (doc.restricted) continue;
-    bodies[doc.docId] = cleanMarkdownBody(doc.body).trim();
+    bodies[doc.docId] = cleanMarkdownBody(doc.body, {
+      siteUrl: siteOrigin,
+      lang: doc.lang,
+      rootDir,
+      mindmapDataDir,
+    }).trim();
   }
 
   fs.mkdirSync(outDir, { recursive: true });

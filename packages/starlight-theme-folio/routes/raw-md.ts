@@ -5,6 +5,7 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import folioConfig from "virtual:starlight-theme-folio/config";
 import { getFolioLabels } from "../i18n/index.js";
+import { degradeMdxDocument } from "../build/mdx-degrade.js";
 import { isBodyRestricted } from "../lib/ai-prompts.js";
 
 interface RawRouteProps {
@@ -128,11 +129,15 @@ export const GET: APIRoute<RawRouteProps> = async ({ props, site }) => {
   );
 
   let text = "";
+  let matchedCandidate = "";
   for (const candidate of candidates) {
     try {
       const abs = path.isAbsolute(candidate) ? candidate : path.join(process.cwd(), candidate);
       text = await readFile(abs, "utf8");
-      if (text) break;
+      if (text) {
+        matchedCandidate = candidate;
+        break;
+      }
     } catch {
       // Try next candidate path
     }
@@ -149,8 +154,21 @@ export const GET: APIRoute<RawRouteProps> = async ({ props, site }) => {
     });
   }
 
-  const digest = createHash("sha256").update(text).digest("hex");
-  return new Response(text, {
+  const isMdx =
+    matchedCandidate.toLowerCase().endsWith(".mdx") ||
+    Boolean(props.filePath && props.filePath.toLowerCase().endsWith(".mdx"));
+  const output = isMdx
+    ? degradeMdxDocument(text, {
+        unwrapDetails: false,
+        siteUrl,
+        lang: props.lang,
+        rootDir: process.cwd(),
+        mindmapDataDir: "src/content/mindmaps",
+      })
+    : text;
+
+  const digest = createHash("sha256").update(output).digest("hex");
+  return new Response(output, {
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
       ETag: `"${digest.slice(0, 16)}"`,

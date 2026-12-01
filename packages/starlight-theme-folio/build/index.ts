@@ -29,5 +29,6 @@ export {
   type FlatCategorySummary,
   type IndexedDoc,
 } from "./content-index.js";
+export { degradeMdxBody, degradeMdxDocument, type DegradeMdxOptions } from "./mdx-degrade.js";
 export { generateLlmsFiles, type GenerateLlmsResult } from "./llms.js";
 export { generateMcpIndexFiles, type GenerateMcpIndexResult } from "./mcp-index.js";

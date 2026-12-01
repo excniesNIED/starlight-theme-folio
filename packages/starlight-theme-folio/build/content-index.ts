@@ -3,6 +3,7 @@ import path from "node:path";
 import { buildCategoryIndex, resolveCategoryFromId } from "../lib/categories.js";
 import { resolveLocaleFromDocId } from "../lib/locale.js";
 import type { FolioGeoContentSource, ResolvedFolioOptions } from "../options.js";
+import { degradeMdxBody, type DegradeMdxOptions } from "./mdx-degrade.js";
 
 const SCHEDULED_MARGIN_MS = 15 * 60 * 1000;
 
@@ -12,6 +13,7 @@ export interface IndexedDoc {
   cata: string;
   slug: string;
   url: string;
+  lang: string;
   title: string;
   description: string;
   tags: string[];
@@ -82,21 +84,13 @@ export function isRestrictedFrontMatter(data: Record<string, string | string[]>)
   return data.copyable === "false" && data.printable !== "true";
 }
 
-/** Strips interactive boilerplate, expands collapsible blocks, and preserves figure captions. */
-export function cleanMarkdownBody(body: string): string {
-  let next = body;
-  next = next.replace(/<div[^>]*\bdata-collapse-controls\b[^>]*>[\s\S]*?<\/div>/g, "");
-  next = next.replace(/<summary>[\s\S]*?<\/summary>/g, "");
-  next = next.replace(/<details[^>]*>/g, "");
-  next = next.replace(/<\/details>/g, "\n");
-  next = next.replace(/^import\s.+$/gm, "");
-  next = next.replace(
-    /<figure[^>]*>[\s\S]*?<figcaption[^>]*>([\s\S]*?)<\/figcaption>[\s\S]*?<\/figure>/g,
-    "$1\n"
-  );
-  next = next.replace(/<figure[\s\S]*?<\/figure>/g, "");
-  next = next.replace(/<Timeline[\s\S]*?\/>/g, "");
-  return next;
+/** Strips interactive boilerplate, expands collapsible blocks, and degrades MDX JSX components into standard Markdown. */
+export function cleanMarkdownBody(body: string, options: DegradeMdxOptions = {}): string {
+  return degradeMdxBody(body, {
+    unwrapDetails: true,
+    unwrapFigures: true,
+    ...options,
+  });
 }
 
 /** Demotes Markdown headings by one level outside fenced code blocks. */
@@ -193,6 +187,7 @@ function scanSourceDir(
       const statDate = fs.statSync(full).mtime;
       const date = mod ?? pub ?? statDate;
 
+      const { locale, strippedId } = resolveLocaleFromDocId(docId, options.site);
       let cata = "others";
       if (options.categories) {
         const resolved = resolveCategoryFromId(
@@ -204,7 +199,6 @@ function scanSourceDir(
         );
         cata = resolved.path;
       } else {
-        const { strippedId } = resolveLocaleFromDocId(docId, options.site);
         const segs = strippedId.split("/").filter(Boolean);
         cata = segs.length > 1 ? segs[0] : "others";
       }
@@ -223,6 +217,7 @@ function scanSourceDir(
         cata,
         slug,
         url: `/${docId}/`.replace(/\/+/g, "/"),
+        lang: locale.lang,
         title,
         description,
         tags,
