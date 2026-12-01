@@ -205,7 +205,6 @@ export default defineConfig({
             { href: "/categories/", label: "Categories", translations: { "zh-CN": "分类" } },
             { href: "/archives/", label: "Archives", translations: { "zh-CN": "归档" } },
             { href: "/tags/", label: "Tags", translations: { "zh-CN": "标签" } },
-            { href: "/mindmap/", label: "MindMap", translations: { "zh-CN": "思维导图" } },
             { href: "/about/", label: "About", translations: { "zh-CN": "关于" } },
           ],
           footer: {
@@ -220,6 +219,12 @@ export default defineConfig({
                 label: "Docs",
                 translations: { "zh-CN": "文档" },
                 icon: "home",
+              },
+              {
+                href: "/examples/",
+                label: "Examples",
+                translations: { "zh-CN": "示例" },
+                icon: "sparkle",
               },
               {
                 href: "/categories/",
@@ -238,12 +243,6 @@ export default defineConfig({
                 label: "Tags",
                 translations: { "zh-CN": "标签" },
                 icon: "bookmark",
-              },
-              {
-                href: "/mindmap/",
-                label: "MindMap",
-                translations: { "zh-CN": "思维导图" },
-                icon: "sparkle",
               },
               {
                 href: "/about/",

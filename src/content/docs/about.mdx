@@ -24,14 +24,14 @@ Every visual surface—from four low-glare paper palettes and unicode-isolated f
 | **Unicode-Isolated On-Demand Fonts** | Heiti + bundled Maple Mono default; 4 CJK WebFonts via `cn-font-split` sliced stylesheets | Zero external font requests on first paint; CJK and Latin glyphs never clobber each other |
 | **Pure-SVG MindMap Engine** | Async `/mindmap-data/*.json` hydration, dynamic `import()` for exporters, in-memory Vite middleware | Zero `public/` repo pollution, preview-faithful vector/raster/offline-HTML exports with unified watermarks |
 | **Tiered CDN Cache Headers** | `public/_headers` splits immutable `/_astro/*`, `/fonts/*`, `/mindmap-data/*` from short-TTL HTML | High CDN cache-hit rates without stale document pages after deploys |
-| **Single-Shot Analytics** | Umami counters fetch once immediately on page entry (`cacheTtlMs: 0`) with zero background polling | Displays live views and past-hour visitors with zero recurring timers or idle battery drain |
+| **Single-Shot Analytics & Virtual PVs** | Umami counters fetch once immediately on page entry (`cacheTtlMs: 0`) with zero background polling; `FullscreenShell` and interactive workbenches share idle loading and `trackFolioPageview` | Displays `Views` and `Online` (past-hour visitors) with zero recurring timers while tracking query-based workbench views |
 
 ## Reading & Content Architecture
 
 - **Four paper-and-ink schemes**: Gray, Green, Cream, and warm charcoal Dark (`#161512`) plus `system` syncing and diagonal View Transition sweeps.
 - **30 zero-framework Kit components**: `RichTable`, `Row`, `Cell`, `Columns`, `Column`, `Callout`, `Card`, `MindMap`, `SelectDropdown`, `Tabs` (with `#hash` direct linking), `Accordion`, `Steps`, `Timeline`, `FileTree`, `EncryptedContent`, and more with arbitrary nesting.
 - **Unified configurable watermark**: configure `title`, `description`, colors, fonts, opacity, angle, and tiling once to watermark `/print/`, live MindMap canvases, SVG/PNG/JPG/PDF exports, and offline HTML viewers consistently.
-- **AI-native GEO & MCP**: built-in `/raw/*.md`, Ask AI split menus, `llms.txt` / `llms-full.txt` / `llms/{category}.txt`, and MCP corpus emission backed by a 12-platform deployment guide.
+- **AI-native GEO & MCP**: built-in `/raw/*.md` with zero-dependency MDX-to-Markdown degradation, Ask AI split menus, `llms.txt` / `llms-full.txt` / `llms/{category}.txt`, and MCP corpus emission backed by a 12-platform deployment guide.
 
 ## Links & Community
 
@@ -102,4 +102,4 @@ Every visual surface—from four low-glare paper palettes and unicode-isolated f
 ## Privacy & Licensing
 
 - **License**: `starlight-theme-folio` is open-source under the **MIT License**. All bundled fonts (`Maple Mono NL`, `Latin Modern Math`), icons (`Lucide`, `LobeHub`), and third-party dependencies are documented in `THIRD-PARTY-LICENSES.md`.
-- **Analytics**: this demo site uses self-hosted Umami (`analytics.hxcn.dev`) to report aggregate pageviews and past-hour visitors via a single request on page entry with zero ad trackers or personal data collection. Setting `localStorage["umami.disabled"] = "1"` disables both scripts and counters immediately.
+- **Analytics**: this demo site uses self-hosted Umami (`analytics.hxcn.dev`) to display aggregate `Views` and `Online` (past-hour visitors) via a single request on page entry with zero ad trackers or personal data collection. Setting `localStorage["umami.disabled"] = "1"` disables tracking scripts and virtual pageview reporting immediately.

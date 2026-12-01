@@ -33,8 +33,8 @@ tags: [变更记录, 版本]
   - 新增按需开启的 `/archives` 时间归档、`/tags` 与 `/tags/[tag]` 标签页、`PostRows` 吸顶日期与竖线分栏列表、多级 `/categories` 与构建期 `onUncategorized` 校验、按语言隔离的 Pagefind 1.6 `/search`、双语 `/about` 关于页，以及 404 URL 强预测（`lib/url-prediction.ts`、「最可能」`ink` 徽标与 `pathAliases`）。
   - 构建 `<details data-answer>` 折叠答案、顶栏三态开关、文末参考答案汇总，以及具备打印前自动图片解码等待（`waitForPrintImages`）、全宽打印表格、三档打印图幅（`compact` / `auto` / `full`）与路由冲突检测的独立白纸打印壳 `/print/[...slug]`。
 - **SEO、GEO、MCP、入页单次 Umami 统计与六条质量门禁**：
-  - 默认启用 Head SEO、JSON-LD、`/robots.txt` 与 `/rss.xml`；按需开启 `/raw/[...id].md`、标题区「问问 AI」分裂菜单、`llms.txt` 系列、配套 12 平台自建指南的 MCP 语料（`catalog.js` / `bodies.js`）与受保护正文 AI/MCP 提示词守卫（`lib/ai-prompts.ts`）。
-  - 新增 `footer.analytics`，支持入页单次拉取 Umami 统计（`cacheTtlMs: 0`，无后台定时轮询，展示总浏览量与最近一小时访问人数）、空闲时段注入脚本与 `localStorage["umami.disabled"] === "1"` 静默退出。
+  - 默认启用 Head SEO、JSON-LD、`/robots.txt` 与 `/rss.xml`；按需开启 `/raw/[...id].md`（内置零依赖 `build/mdx-degrade.ts` 将 `.mdx` 组件降级为标准 Markdown 并复用于 `llms*.txt` 与 MCP）、标题区「问问 AI」分裂菜单、`llms.txt` 系列、配套 12 平台自建指南的 MCP 语料（`catalog.js` / `bodies.js`）与受保护正文 AI/MCP 提示词守卫（`lib/ai-prompts.ts`）。
+  - 新增 `footer.analytics`，支持入页单次拉取 Umami 统计（`cacheTtlMs: 0`，无后台定时轮询，展示「浏览量」与「在线」近一小时访客）、`Footer.astro` 与 `FullscreenShell.astro` 共用 `scheduleFolioAnalytics` 空闲注入、`trackFolioPageview` 虚拟页面浏览上报（已接入思维导图工作台）以及 `localStorage["umami.disabled"] === "1"` 静默退出。
   - 新增分层 CDN 缓存头 `public/_headers`，并在 `AGENTS.md` 固化文档与排版规范，配套六条 `check:docs` 门禁（`check:i18n`、`check:cjk`、`check:answers`、覆盖 90 枚 SVG 的 `check:icons`、`check:select` 与 `check:desc`）。
 
 ### 变更

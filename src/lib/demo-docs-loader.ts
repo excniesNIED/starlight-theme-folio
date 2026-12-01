@@ -6,6 +6,7 @@
  * stay single-sourced from `main` without duplicating Markdown files.
  */
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -13,6 +14,48 @@ import { docsLoader } from "@astrojs/starlight/loaders";
 import type { Loader, LoaderContext } from "astro/loaders";
 
 const SKIP_BASENAMES = new Set(["AGENTS.md"]);
+const FALLBACK_DOC_PUB_DATE = new Date("2026-11-22T12:00:00Z");
+
+interface GitDocDates {
+  pubDatetime: Date;
+  modDatetime?: Date;
+}
+
+/**
+ * Resolves original publish (`pubDatetime`) and latest update (`modDatetime`) dates for
+ * `docs/**` files in a single batched `git log` pass (survives rebases via author date `%aI`).
+ */
+function loadGitDocDates(rootPath: string): Map<string, GitDocDates> {
+  const map = new Map<string, GitDocDates>();
+  try {
+    const out = execFileSync("git", ["log", "--format=COMMIT:%aI", "--name-only", "--", "docs"], {
+      cwd: rootPath,
+      encoding: "utf8",
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    let currentDate: Date | null = null;
+    for (const rawLine of out.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      if (line.startsWith("COMMIT:")) {
+        const parsed = new Date(line.slice("COMMIT:".length));
+        currentDate = Number.isNaN(parsed.getTime()) ? null : parsed;
+        continue;
+      }
+      if (!currentDate || !line.startsWith("docs/")) continue;
+      const existing = map.get(line);
+      if (!existing) {
+        // git log emits newest commit first, so first encounter is modDatetime and last is pubDatetime
+        map.set(line, { pubDatetime: currentDate, modDatetime: currentDate });
+      } else {
+        existing.pubDatetime = currentDate;
+      }
+    }
+  } catch {
+    // Graceful fallback when running outside a git checkout
+  }
+  return map;
+}
 
 async function walkMarkdownFiles(dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -117,6 +160,8 @@ export function folioDemoDocsLoader(): Loader {
         return;
       }
 
+      const gitDates = loadGitDocDates(rootPath);
+
       for (const absPath of files) {
         const rel = path.relative(docsDir, absPath).replaceAll("\\", "/");
         const isEnglish = rel.endsWith(".en.md");
@@ -135,12 +180,20 @@ export function folioDemoDocsLoader(): Loader {
         const relDir = path.posix.dirname(rel);
         const rewritten = rewriteDocLinks(body, relDir === "." ? "" : relDir, isEnglish);
         const filePath = path.relative(rootPath, absPath).replaceAll("\\", "/");
+        const dates = gitDates.get(filePath);
+        const pubDatetime = dates?.pubDatetime ?? FALLBACK_DOC_PUB_DATE;
+        const modDatetime =
+          dates?.modDatetime && dates.modDatetime.getTime() !== pubDatetime.getTime()
+            ? dates.modDatetime
+            : undefined;
 
         const data = await context.parseData({
           id,
           data: {
             title,
             ...(description ? { description } : {}),
+            pubDatetime,
+            ...(modDatetime ? { modDatetime } : {}),
           },
           filePath,
         });

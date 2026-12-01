@@ -198,7 +198,6 @@ const copy = isZh
       title: "纸墨配色阅读主题，与高性能文档框架",
       lead: "面向 Astro 7 与 Starlight 0.43+ 的阅读型高性能文档框架：融合四档纸墨配色、12 套零 JS Shiki 代码高亮主题、6 中 3 西码位隔离字体、零 JS 原生 MathML、纯 SVG 思维导图工作台、统一水印与白纸打印、30 个零框架 MDX 组件及 SEO / GEO / MCP 能力。",
       primaryCta: "浏览交互示例",
-      secondaryCta: "打开思维导图",
       tertiaryCta: "阅读文档",
       installTitle: "快速安装",
       featuresTitle: "核心能力与工程优化",
@@ -254,7 +253,6 @@ const copy = isZh
       title: "Paper-and-ink reading, engineered for performance",
       lead: "A Starlight 0.43+ documentation framework pairing calm paper-and-ink reading—four palettes, 12 zero-JS Shiki code themes, unicode-isolated 6 CJK + 3 Latin fonts, white-paper print, and unified watermarks—with zero-JS native MathML, a pure-SVG MindMap workbench, 30 zero-framework MDX components, and built-in SEO/GEO/MCP.",
       primaryCta: "Explore examples",
-      secondaryCta: "Open MindMap",
       tertiaryCta: "Read the docs",
       installTitle: "Quick install",
       featuresTitle: "Capabilities & performance engineering",
@@ -317,7 +315,6 @@ const copy = isZh
       <p class="demo-lead">{copy.lead}</p>
       <div class="demo-actions">
         <a class="demo-btn demo-btn-primary" href={`${prefix}/examples/`}>{copy.primaryCta}</a>
-        <a class="demo-btn demo-btn-secondary" href={`${prefix}/mindmap/`}>{copy.secondaryCta}</a>
         <a class="demo-btn demo-btn-secondary" href={`${prefix}/docs/user/`}>{copy.tertiaryCta}</a>
       </div>
       <div class="demo-install-wrap" aria-label={copy.installTitle}>
@@ -704,8 +701,6 @@ const copy = isZh
   }
 
   .demo-cats-grid > :global(*) {
-    display: inline-block;
-    vertical-align: top;
     inline-size: 100%;
     break-inside: avoid;
     page-break-inside: avoid;
