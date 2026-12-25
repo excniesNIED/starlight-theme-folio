@@ -1,17 +1,175 @@
 ---
-import { processFileTree } from "./file-tree-processor";
+/**
+ * FileTree — directory tree supporting both classic Starlight `<ul><li>` list syntax and
+ * structured `<FileTreeFolder>` / `<FileTreeFile>` children, plus cloud download header,
+ * inline external/download action buttons and extraction-code copy badges.
+ */
+import { folioIcons, iconHref, type FolioIconName } from "../../assets/icons/index.js";
+import { folioT } from "../../i18n/index.js";
+import {
+  GENERIC_CLOUD_PROVIDER_ICON,
+  resolveCloudProvider,
+  type FileTreeDownloadLinks,
+} from "../../lib/kit/cloud-providers.js";
+import { processFileTree, processStructuredFileTree } from "./file-tree-processor.js";
 
-const fileTreeHtml = await Astro.slots.render("default");
-let dirLabel = (Astro.currentLocale ?? "").toLowerCase().startsWith("zh") ? "目录" : "Directory";
-try {
-  dirLabel = Astro.locals.t("fileTree.directory");
-} catch {
-  // Rendered outside Starlight route middleware (e.g. /print/[...slug])
+interface Props {
+  /** Accessible label for the tree (`<ul aria-label>`). */
+  label?: string;
+  /** Localized screen-reader label for directories (defaults to Starlight's `fileTree.directory`). */
+  dirLabel?: string;
+  /** Visual variant; `download` renders download action buttons and optional download header. */
+  variant?: "default" | "download";
+  /** Cloud provider id/name (e.g. `baidu`, `quark`, `pan123`, `gdrive`, `icloud`, `mega`, `onedrive`, `github`). */
+  provider?: string;
+  providerName?: string;
+  /** Custom provider icon (FolioIconName key or SVG fragment URL). */
+  providerIcon?: string;
+  /** Show download header bar when in download mode (default `true`). */
+  showHeader?: boolean;
+  /** Header title (defaults to localized `folio.filetree.downloads`). */
+  title?: string;
+  description?: string;
+  /** Provider -> download link overrides (inherited by structured child nodes). */
+  links?: FileTreeDownloadLinks;
+  class?: string;
+  /** Optional label overrides for action buttons. */
+  labels?: {
+    openLink?: string;
+    copyCode?: string;
+    downloadFrom?: string;
+  };
 }
-const html = processFileTree(fileTreeHtml, dirLabel);
+
+const {
+  label,
+  dirLabel: dirLabelProp,
+  variant: rawVariant = "default",
+  provider: rawProvider = "",
+  providerName = "",
+  providerIcon = "",
+  showHeader = true,
+  title,
+  description = "",
+  links,
+  class: className,
+  labels: customLabels,
+} = Astro.props;
+
+const isZh = (Astro.currentLocale ?? Astro.locals.starlightRoute?.lang ?? "")
+  .toLowerCase()
+  .startsWith("zh");
+
+let resolvedDirLabel = dirLabelProp || "Directory";
+if (!dirLabelProp) {
+  try {
+    resolvedDirLabel = Astro.locals.t("fileTree.directory");
+  } catch {
+    // Rendered outside Starlight route middleware (e.g. /print/[...slug]).
+  }
+}
+const treeAriaLabel = label || resolvedDirLabel;
+
+function resolveCustomIcon(input: string): string {
+  const trimmed = input.trim();
+  if (!trimmed) return "";
+  return trimmed in folioIcons ? iconHref(trimmed as FolioIconName) : trimmed;
+}
+
+const baseProvider = resolveCloudProvider(rawProvider);
+const customProviderIcon = resolveCustomIcon(providerIcon);
+const resolvedProvider = baseProvider
+  ? {
+      ...baseProvider,
+      name: providerName || baseProvider.name,
+      icon: customProviderIcon || baseProvider.icon,
+    }
+  : null;
+const variant: "default" | "download" =
+  rawVariant === "download" || Boolean(resolvedProvider) ? "download" : "default";
+const shouldShowHeader = variant === "download" && showHeader;
+const headerIcon = resolvedProvider?.icon || customProviderIcon || GENERIC_CLOUD_PROVIDER_ICON;
+const headerTitle = title || folioT(Astro.locals, "folio.filetree.downloads");
+
+const extractCodeLabel = folioT(Astro.locals, "folio.filetree.extractCode");
+const labels = {
+  openLink: customLabels?.openLink || folioT(Astro.locals, "folio.filetree.openLink"),
+  copyCode: customLabels?.copyCode || folioT(Astro.locals, "folio.filetree.copyCode"),
+  extractCodePrefix: isZh ? `${extractCodeLabel}：` : `${extractCodeLabel}: `,
+  downloadFrom: customLabels?.downloadFrom || folioT(Astro.locals, "folio.filetree.downloadFrom"),
+  downloads: folioT(Astro.locals, "folio.filetree.downloads"),
+};
+
+const rawSlotHtml = await Astro.slots.render("default");
+const isStructured = rawSlotHtml.includes("data-folio-ft-node=");
+
+const processorOptions = { variant, provider: resolvedProvider, links, labels };
+const renderedHtml = isStructured
+  ? processStructuredFileTree(rawSlotHtml, processorOptions)
+  : processFileTree(rawSlotHtml, resolvedDirLabel, processorOptions);
 ---
 
-<starlight-file-tree set:html={html} class="not-content" data-pagefind-ignore />
+<section
+  class:list={[
+    "folio-ft-wrap",
+    "not-content",
+    {
+      "is-download": variant === "download",
+      "has-header": shouldShowHeader,
+      "is-structured": isStructured,
+    },
+    className,
+  ]}
+  data-pagefind-ignore
+  data-folio-label-copied={folioT(Astro.locals, "folio.filetree.codeCopied")}
+  data-folio-label-copy-failed={folioT(Astro.locals, "folio.filetree.codeCopyFailed")}
+>
+  {
+    shouldShowHeader && (
+      <header class="folio-ft-header">
+        <div class="folio-ft-header__main">
+          <span class="folio-ft-header__icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <use href={headerIcon} />
+            </svg>
+          </span>
+          <div class="folio-ft-header__copy">
+            <p class="folio-ft-header__title">{headerTitle}</p>
+            {resolvedProvider ? (
+              <p class="folio-ft-header__subtitle">
+                <span>{resolvedProvider.name}</span>
+                <code>{resolvedProvider.alias}</code>
+              </p>
+            ) : description ? (
+              <p class="folio-ft-header__subtitle">{description}</p>
+            ) : null}
+          </div>
+        </div>
+      </header>
+    )
+  }
+
+  {
+    isStructured ? (
+      <ul class="folio-ft-tree" aria-label={treeAriaLabel} set:html={renderedHtml} />
+    ) : (
+      <starlight-file-tree set:html={renderedHtml} class="not-content" aria-label={treeAriaLabel} />
+    )
+  }
+</section>
+
+<script>
+  import { initFileTrees } from "../../lib/kit/file-tree.js";
+  initFileTrees();
+  document.addEventListener("astro:page-load", initFileTrees);
+</script>
 
 <style>
   @layer starlight.components {
@@ -93,8 +251,9 @@ const html = processFileTree(fileTreeHtml, dirLabel);
 
     starlight-file-tree :global(.tree-entry) {
       display: inline-flex;
-      align-items: flex-start;
+      align-items: center;
       flex-wrap: wrap;
+      gap: 0.25rem 0;
       max-width: calc(100% - 1rem);
     }
 
@@ -115,9 +274,9 @@ const html = processFileTree(fileTreeHtml, dirLabel);
 
     starlight-file-tree :global(.comment) {
       color: var(--sl-color-gray-3);
-      padding-inline-start: 1.625rem;
-      max-width: 24rem;
-      min-width: 12rem;
+      padding-inline-start: 1rem;
+      max-width: 28rem;
+      min-width: 0;
     }
 
     starlight-file-tree :global(.highlight) {
@@ -135,7 +294,6 @@ const html = processFileTree(fileTreeHtml, dirLabel);
       margin-inline: 0.25rem 0.375rem;
       width: 0.875rem;
       height: 0.875rem;
-      /* Prevent Firefox from cutting off edges of icons when pinch-zooming. */
       overflow: visible;
     }
 

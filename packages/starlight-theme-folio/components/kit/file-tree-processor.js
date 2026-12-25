@@ -7,56 +7,250 @@ import { toString } from "hast-util-to-string";
 import { h, s } from "hastscript";
 import { select } from "hast-util-select";
 import { toHtml } from "hast-util-to-html";
-//#region src/user-components/file-tree-processor.ts
+import { iconHref } from "../../assets/icons/index.js";
+import {
+  resolveCloudProvider,
+  resolveFileTreeDownloadLink,
+} from "../../lib/kit/cloud-providers.js";
+
+//#region Starlight classic list processor (enhanced with external links & cloud download)
 const folderIcon = makeSVGIcon(Icons["seti:folder"]);
 const defaultFileIcon = makeSVGIcon(Icons["seti:default"]);
+
+const DEFAULT_LABELS = {
+  openLink: "Open link",
+  copyCode: "Copy extraction code",
+  extractCodePrefix: "Code: ",
+  downloadFrom: "Download from {provider}",
+  downloads: "Cloud downloads",
+};
+
+function resolveLabels(options) {
+  const incoming = options.labels ?? {};
+  return {
+    openLink: incoming.openLink || DEFAULT_LABELS.openLink,
+    copyCode: incoming.copyCode || DEFAULT_LABELS.copyCode,
+    extractCodePrefix: incoming.extractCodePrefix || DEFAULT_LABELS.extractCodePrefix,
+    downloadFrom: incoming.downloadFrom || DEFAULT_LABELS.downloadFrom,
+    downloads: incoming.downloads || DEFAULT_LABELS.downloads,
+  };
+}
+
+function makeUseIcon(href, className = "folio-ft-svg-icon") {
+  return s(
+    "svg",
+    {
+      class: className,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.9",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+    },
+    [s("use", { href })]
+  );
+}
+
+function isExternalHref(href) {
+  return /^https?:\/\//i.test((href || "").trim());
+}
+
+function makeActionButton({ href, target, isDownload, providerName, labels }) {
+  if (!href) return null;
+  const resolvedTarget = target || (isExternalHref(href) ? "_blank" : "");
+  const sharedProps = {
+    type: "button",
+    "data-folio-ft-open-href": href,
+    ...(resolvedTarget ? { "data-folio-ft-open-target": resolvedTarget } : {}),
+  };
+  if (isDownload) {
+    const downloadLabel = labels.downloadFrom.replace(
+      "{provider}",
+      providerName || labels.downloads
+    );
+    return h(
+      "button",
+      {
+        ...sharedProps,
+        class: "folio-ft-link-btn folio-ft-download-btn",
+        "aria-label": downloadLabel,
+        title: downloadLabel,
+      },
+      [makeUseIcon(iconHref("download"), "folio-ft-link-icon")]
+    );
+  }
+  return h(
+    "button",
+    {
+      ...sharedProps,
+      class: "folio-ft-link-btn",
+      "aria-label": labels.openLink,
+      title: href,
+    },
+    [makeUseIcon(iconHref("external-link"), "folio-ft-link-icon")]
+  );
+}
+
+function makeExtractionCodeButton(code, labels) {
+  if (!code) return null;
+  return h(
+    "button",
+    {
+      type: "button",
+      class: "folio-ft-copy-code",
+      "data-folio-ft-copy-code": code,
+      "aria-label": `${labels.copyCode} ${code}`,
+      title: `${labels.copyCode} ${code}`,
+    },
+    [h("span", { class: "folio-ft-copy-badge" }, `${labels.extractCodePrefix}${code}`)]
+  );
+}
+
+const CODE_PATTERN = /(?:\[)?提取码\s*[:：]\s*([A-Za-z0-9_-]{2,32})(?:\])?/;
+
 /**
- * Process the HTML for a file tree to create the necessary markup for each file and directory
- * including icons.
- * @param html Inner HTML passed to the `<FileTree>` component.
- * @param directoryLabel The localized label for a directory.
- * @returns The processed HTML for the file tree.
+ * Extract optional extraction code like "提取码：abcd" or "[提取码: abcd]" from comment nodes.
+ * Also checks HTML comment nodes (`<!-- 提取码: abcd -->`).
  */
-function processFileTree(html, directoryLabel) {
+function extractCodeFromCommentNodes(commentNodes) {
+  let extractionCode = "";
+  const cleaned = [];
+  for (const node of commentNodes) {
+    const value =
+      typeof node === "string"
+        ? node
+        : node?.type === "text" || node?.type === "comment"
+          ? node.value
+          : "";
+    if (value) {
+      const match = value.match(CODE_PATTERN);
+      if (match && !extractionCode) {
+        extractionCode = match[1];
+        const rest = value.replace(CODE_PATTERN, "").trim();
+        if (rest) {
+          if (typeof node === "string") cleaned.push(rest);
+          else if (node.type === "text") cleaned.push({ ...node, value: rest });
+        }
+        continue;
+      }
+      if (node?.type === "comment") continue;
+    }
+    cleaned.push(node);
+  }
+  return { extractionCode, commentNodes: cleaned };
+}
+
+/**
+ * Process the HTML for a classic list-based `<FileTree>` component.
+ * Supports Starlight's Markdown list syntax plus inline `<a href>` and extraction codes.
+ * @param {string} html Inner HTML passed to `<FileTree>`.
+ * @param {string} directoryLabel Localized label for a directory (screen-reader text).
+ * @param {{ variant?: 'default' | 'download'; provider?: any; labels?: Record<string, string> }} [options]
+ * @returns {string}
+ */
+function processFileTree(html, directoryLabel, options = {}) {
+  const labels = resolveLabels(options);
+  const provider = options.provider ?? null;
+  const isDownloadVariant = options.variant === "download" || Boolean(provider);
   const tree = htmlToHast(html, { fragment: true });
   validateFileTree(tree);
   visit(tree, "element", node => {
     node.children = node.children.filter(
-      child => child.type === "comment" || child.type !== "text" || !/^\n+$/.test(child.value)
+      child => child.type !== "text" || !/^\n+$/.test(child.value)
     );
     if (node.tagName !== "li") return CONTINUE;
-    const [firstChild, ...otherChildren] = node.children;
+    const [rawFirstChild, ...restChildren] = node.children;
+    let firstChild = rawFirstChild;
+    let linkHref = "";
+    let linkTarget = "";
     const comment = [];
+
     if (firstChild?.type === "text") {
       const [filename, ...fragments] = firstChild.value.split(" ");
       firstChild.value = filename || "";
       if (fragments.join(" ").trim().length > 0) comment.push(fragments.join(" "));
+    } else if (firstChild?.type === "element" && firstChild.tagName === "a") {
+      linkHref = typeof firstChild.properties?.href === "string" ? firstChild.properties.href : "";
+      linkTarget =
+        typeof firstChild.properties?.target === "string" ? firstChild.properties.target : "";
+      firstChild = makeText(toString(firstChild));
     }
-    const subTreeIndex = otherChildren.findIndex(
+
+    const subTreeIndex = restChildren.findIndex(
       child => child.type === "element" && child.tagName === "ul"
     );
     const commentNodes =
-      subTreeIndex > -1 ? otherChildren.slice(0, subTreeIndex) : [...otherChildren];
-    otherChildren.splice(0, subTreeIndex > -1 ? subTreeIndex : otherChildren.length);
+      subTreeIndex > -1 ? restChildren.slice(0, subTreeIndex) : [...restChildren];
+    const tailChildren = restChildren.slice(subTreeIndex > -1 ? subTreeIndex : restChildren.length);
+
+    // Inline `<a href>` inside the comment area also becomes the row's action button.
+    if (!linkHref) {
+      const anchorIdx = commentNodes.findIndex(
+        child =>
+          child?.type === "element" &&
+          child.tagName === "a" &&
+          typeof child.properties?.href === "string"
+      );
+      if (anchorIdx !== -1) {
+        const anchor = commentNodes[anchorIdx];
+        linkHref = String(anchor.properties.href);
+        linkTarget = typeof anchor.properties?.target === "string" ? anchor.properties.target : "";
+        commentNodes.splice(anchorIdx, 1);
+      }
+    }
+
     comment.push(...commentNodes);
-    const firstChildTextContent = firstChild ? toString(firstChild) : "";
+    const { extractionCode, commentNodes: cleanedComment } = extractCodeFromCommentNodes(comment);
+    cleanedComment.push(...tailChildren);
+
+    const firstChildTextContent = firstChild ? toString(firstChild).trim() : "";
     const isDirectory =
       /\/\s*$/.test(firstChildTextContent) ||
-      otherChildren.some(child => child.type === "element" && child.tagName === "ul");
+      cleanedComment.some(child => child.type === "element" && child.tagName === "ul");
+    const hasSubtree = cleanedComment.some(
+      child => child.type === "element" && child.tagName === "ul"
+    );
+    const otherChildren = hasSubtree
+      ? cleanedComment.filter(c => c.type === "element" && c.tagName === "ul")
+      : [];
+    const inlineComment = hasSubtree
+      ? cleanedComment.filter(c => !(c.type === "element" && c.tagName === "ul"))
+      : cleanedComment;
+
     const isPlaceholder = /^\s*(\.{3}|…)\s*$/.test(firstChildTextContent);
     const isHighlighted = firstChild?.type === "element" && firstChild.tagName === "strong";
     const icon = h("span", isDirectory ? folderIcon : getFileIcon(firstChildTextContent));
     if (isDirectory) icon.children.unshift(h("span", { class: "sr-only" }, directoryLabel));
     node.properties.class = isDirectory ? "directory" : "file";
     if (isPlaceholder) node.properties.class += " empty";
+
     const treeEntryChildren = [
       h("span", { class: isHighlighted ? "highlight" : "" }, [
         isPlaceholder ? null : icon,
         firstChild,
       ]),
     ];
-    if (comment.length > 0)
-      treeEntryChildren.push(makeText(" "), h("span", { class: "comment" }, ...comment));
+    if (inlineComment.length > 0) {
+      treeEntryChildren.push(makeText(" "), h("span", { class: "comment" }, ...inlineComment));
+    }
+
+    const actions = [];
+    const codeBtn = makeExtractionCodeButton(extractionCode, labels);
+    if (codeBtn) actions.push(codeBtn);
+    const actionBtn = makeActionButton({
+      href: linkHref,
+      target: linkTarget,
+      isDownload: isDownloadVariant && Boolean(linkHref),
+      providerName: provider?.name || "",
+      labels,
+    });
+    if (actionBtn) actions.push(actionBtn);
+    if (actions.length > 0) {
+      treeEntryChildren.push(h("span", { class: "folio-ft-inline-actions" }, actions));
+    }
+
     const treeEntry = h("span", { class: "tree-entry" }, ...treeEntryChildren);
     if (isDirectory) {
       const hasContents = otherChildren.length > 0;
@@ -73,13 +267,133 @@ function processFileTree(html, directoryLabel) {
   });
   return toHtml(tree);
 }
+
+/**
+ * Process declarative `<FileTreeFolder>` / `<FileTreeFile>` slot HTML at build time:
+ * resolves inherited `variant` / `provider` / `links`, injects action/meta nodes,
+ * sets `--folio-ft-depth`, and removes build-time `data-folio-ft-meta` payloads.
+ */
+function processStructuredFileTree(html, options = {}) {
+  const labels = resolveLabels(options);
+  const rootVariant =
+    options.variant === "download" || Boolean(options.provider) ? "download" : "default";
+  const rootProvider = options.provider ?? null;
+  const rootLinks = options.links ?? null;
+  const tree = htmlToHast(html, { fragment: true });
+
+  function walkNodes(children, depth, inheritedProvider, inheritedLinks) {
+    if (!Array.isArray(children)) return;
+    for (const node of children) {
+      if (!node || node.type !== "element") continue;
+      const nodeType = node.properties?.dataFolioFtNode;
+      if (nodeType === "folder" || nodeType === "file") {
+        const rawMeta = node.properties?.dataFolioFtMeta;
+        let meta = {};
+        if (typeof rawMeta === "string" && rawMeta) {
+          try {
+            meta = JSON.parse(rawMeta);
+          } catch {
+            meta = {};
+          }
+        }
+        delete node.properties.dataFolioFtMeta;
+        delete node.properties.dataFolioFtNode;
+
+        const prevStyle = typeof node.properties.style === "string" ? node.properties.style : "";
+        node.properties.style = `${prevStyle ? `${prevStyle.replace(/;?\s*$/, ";")}` : ""}--folio-ft-depth:${depth}`;
+
+        const itemProvider = resolveCloudProvider(meta.provider) ?? inheritedProvider;
+        const itemLinks = meta.links ?? inheritedLinks;
+        const linkOverride = resolveFileTreeDownloadLink(itemProvider, itemLinks);
+        const resolvedHref = linkOverride ? (linkOverride.href ?? "") : meta.href || "";
+        const resolvedCode = linkOverride?.extractionCode ?? meta.extractionCode ?? "";
+        const resolvedSize = linkOverride?.size ?? meta.size ?? "";
+        const resolvedBadge = meta.badge ?? "";
+        const resolvedDesc = linkOverride?.description ?? meta.description ?? "";
+        const resolvedTarget = linkOverride?.target || meta.target || "";
+        const isDownload = rootVariant === "download" && Boolean(resolvedHref);
+        const providerLabel = itemProvider?.name || "";
+
+        const bodyEl = findDescendantByDataAttr(node, "dataFolioFtBody");
+        if (bodyEl) {
+          delete bodyEl.properties.dataFolioFtBody;
+          const headlineEl = findDescendantByDataAttr(bodyEl, "dataFolioFtHeadline");
+          if (headlineEl) {
+            delete headlineEl.properties.dataFolioFtHeadline;
+            const labelEl = findDescendantByDataAttr(headlineEl, "dataFolioFtLabel");
+            if (labelEl) {
+              delete labelEl.properties.dataFolioFtLabel;
+              if (resolvedBadge) {
+                labelEl.children.push(h("span", { class: "folio-ft-badge" }, resolvedBadge));
+              }
+              if (resolvedSize) {
+                labelEl.children.push(h("span", { class: "folio-ft-size" }, resolvedSize));
+              }
+            }
+            const actionBtn = makeActionButton({
+              href: resolvedHref,
+              target: resolvedTarget,
+              isDownload,
+              providerName: providerLabel,
+              labels,
+            });
+            if (actionBtn) {
+              headlineEl.children.push(h("span", { class: "folio-ft-actions" }, [actionBtn]));
+            }
+          }
+
+          if (resolvedDesc || resolvedCode) {
+            const metaChildren = [];
+            if (resolvedDesc) {
+              metaChildren.push(
+                h("span", { class: "folio-ft-desc", title: resolvedDesc }, resolvedDesc)
+              );
+            }
+            const codeBtn = makeExtractionCodeButton(resolvedCode, labels);
+            if (codeBtn) metaChildren.push(codeBtn);
+            bodyEl.children.push(h("span", { class: "folio-ft-meta" }, metaChildren));
+          }
+        }
+
+        if (nodeType === "folder") {
+          const groupEl = findDescendantByDataAttr(node, "dataFolioFtGroup");
+          if (groupEl) {
+            delete groupEl.properties.dataFolioFtGroup;
+            walkNodes(groupEl.children, depth + 1, itemProvider, itemLinks);
+          }
+        }
+      } else {
+        walkNodes(node.children, depth, inheritedProvider, inheritedLinks);
+      }
+    }
+  }
+
+  walkNodes(tree.children, 0, rootProvider, rootLinks);
+  return toHtml(tree);
+}
+
+function findDescendantByDataAttr(root, attrName) {
+  if (!root || !Array.isArray(root.children)) return null;
+  for (const child of root.children) {
+    if (!child || child.type !== "element") continue;
+    if (attrName in (child.properties ?? {})) return child;
+    if (child.properties?.dataFolioFtNode) continue;
+    const found = findDescendantByDataAttr(child, attrName);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** Return inline HTML string for a Seti file icon matching `fileName`. */
+function getFileIconHtml(fileName) {
+  return toHtml(getFileIcon(fileName));
+}
+
 /** Make a text node with the pass string as its contents. */
 function makeText(value = "") {
-  return {
-    type: "text",
-    value,
-  };
+  return { type: "text", value };
 }
+
 /** Make a node containing an SVG icon from the passed HTML string. */
 function makeSVGIcon(svgString) {
   return s(
@@ -91,38 +405,30 @@ function makeSVGIcon(svgString) {
       "aria-hidden": "true",
       viewBox: "0 0 24 24",
     },
-    htmlToHast(svgString, {
-      fragment: true,
-      space: "svg",
-    }).children
+    htmlToHast(svgString, { fragment: true, space: "svg" }).children
   );
 }
+
 /** Return the icon for a file based on its file name. */
 function getFileIcon(fileName) {
   const name = getFileIconName(fileName);
   if (!name) return defaultFileIcon;
-  if (name in Icons) {
-    const path = Icons[name];
-    return makeSVGIcon(path);
-  }
+  if (name in Icons) return makeSVGIcon(Icons[name]);
   return defaultFileIcon;
 }
+
 /** Return the icon name for a file based on its file name. */
 function getFileIconName(fileName) {
   let icon = definitions.files[fileName];
   if (icon) return icon;
   icon = getFileIconTypeFromExtension(fileName);
   if (icon) return icon;
-  for (const [partial, partialIcon] of Object.entries(definitions.partials))
+  for (const [partial, partialIcon] of Object.entries(definitions.partials)) {
     if (fileName.includes(partial)) return partialIcon;
+  }
   return icon;
 }
-/**
- * Get an icon from a file name based on its extension.
- * Note that an extension in Seti is everything after a dot, so `README.md` would be `.md` and
- * `name.with.dots` will try to look for an icon for `.with.dots` and then `.dots` if the first one
- * is not found.
- */
+
 function getFileIconTypeFromExtension(fileName) {
   const firstDotIndex = fileName.indexOf(".");
   if (firstDotIndex === -1) return;
@@ -135,6 +441,7 @@ function getFileIconTypeFromExtension(fileName) {
     extension = extension.slice(nextDotIndex);
   }
 }
+
 /** Validate that the user provided HTML for a file tree is valid. */
 function validateFileTree(tree) {
   const rootElements = tree.children.filter(isElementNode);
@@ -156,10 +463,11 @@ function validateFileTree(tree) {
       "The `<FileTree>` component expects its content to be an unordered list with at least one list item."
     );
 }
+
 function isElementNode(node) {
   return node.type === "element";
 }
-/** Throw a validation error for a file tree linking to the documentation. */
+
 function throwFileTreeValidationError(message) {
   throw new AstroError(
     message,
@@ -167,4 +475,5 @@ function throwFileTreeValidationError(message) {
   );
 }
 //#endregion
-export { processFileTree };
+
+export { processFileTree, processStructuredFileTree, getFileIconHtml };

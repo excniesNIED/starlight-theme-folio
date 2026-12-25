@@ -73,3 +73,20 @@ const encryptedLabels = password
     </Default>
   )
 }
+
+<script>
+  import folioConfig from "virtual:starlight-theme-folio/config";
+  import { initFolioKitEnhancements } from "../lib/kit/enhance-init.js";
+  import { initFolioMathFallback } from "../lib/kit/mathml-fallback.js";
+
+  function bootFolioContentRuntimes(): void {
+    initFolioKitEnhancements();
+    if (folioConfig.compat.mathmlFallback) {
+      // katex itself is dynamically imported inside initFolioMathFallback only on browsers lacking MathMLElement.
+      void initFolioMathFallback();
+    }
+  }
+
+  bootFolioContentRuntimes();
+  document.addEventListener("astro:page-load", bootFolioContentRuntimes);
+</script>

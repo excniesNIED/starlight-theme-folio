@@ -62,5 +62,5 @@ export function needsKatexStylesheet(
  * Detects whether a document or print page needs the MindMap stylesheet (`mindmap.css`).
  */
 export function needsMindmapStylesheet(renderedOrRaw: string): boolean {
-  return /(?:data-folio-mindmap|data-bu-mindmap|<MindMap\b|```mindmap\b)/.test(renderedOrRaw);
+  return /(?:data-folio-mindmap|<MindMap\b|```mindmap\b)/.test(renderedOrRaw);
 }

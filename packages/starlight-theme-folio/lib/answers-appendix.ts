@@ -12,6 +12,10 @@
 import { getFolioLabels } from "../i18n/index.js";
 import { ANSWER_BLOCK_SELECTOR } from "./answers-detect.js";
 import {
+  extractObjectiveKeyFromDetails,
+  normalizeObjectiveKey as normalizeObjectiveKeyCore,
+} from "./kit/objective-answer.js";
+import {
   PREFS_EVENT,
   readAnswers,
   readPrintAutoMcq,
@@ -104,10 +108,24 @@ function getAnswerText(details: HTMLElement): string {
   return parts.join(" ");
 }
 
+function localizeJudgeKey(key: string, isZh: boolean): string {
+  const truthy = key === "正确" || key === "True";
+  return isZh ? (truthy ? "正确" : "错误") : truthy ? "True" : "False";
+}
+
 export function normalizeObjectiveKey(
   raw: string,
   isZh = false
 ): { key: string; kind: "judge" | "single" | "multi" | null } {
+  const core = normalizeObjectiveKeyCore(raw);
+  if (core.kind === "judge") {
+    return { key: localizeJudgeKey(core.key, isZh), kind: "judge" };
+  }
+  if (core.kind === "single" || core.kind === "multi") {
+    return core;
+  }
+
+  // Fallback for English `Answer:` labels and non-standard single-key layouts.
   let s = String(raw || "")
     .replace(/\u00a0/g, " ")
     .replace(/[*_~`]+/g, "")
@@ -117,26 +135,18 @@ export function normalizeObjectiveKey(
   s = s.replace(/^(?:(?:参考)?答案|Answer)\s*[:：]\s*/i, "");
   s = s.replace(/^[-•·]\s*/, "");
 
-  const judge =
-    s.match(/^(正确|错误|对|错|是|否|√|×|✔|✘|T|F|True|False)\b/i) ||
-    s.match(/^(正确|错误|对|错)(?=[。．.!！\s]|$)/);
+  const judge = s.match(/^(正确|错误|对|错|是|否|T|F|True|False)\b/i);
   if (judge) {
     const rawVal = judge[1];
     const jl = rawVal.toLowerCase();
     const truthy =
-      jl === "t" ||
-      jl === "true" ||
-      rawVal === "√" ||
-      rawVal === "✔" ||
-      rawVal === "正确" ||
-      rawVal === "对" ||
-      rawVal === "是";
+      jl === "t" || jl === "true" || rawVal === "正确" || rawVal === "对" || rawVal === "是";
     return { key: isZh ? (truthy ? "正确" : "错误") : truthy ? "True" : "False", kind: "judge" };
   }
 
-  const multiSep = s.match(/^([A-Ga-g])(?:\s*[,，、/|\s]\s*([A-Ga-g])){1,7}\b/);
+  const multiSep = s.match(/^([A-Ga-g])(?:\s*[,，、/|\s]\s*([A-Ga-g])){1,7}(?![A-Za-z0-9])/);
   if (multiSep) {
-    const letters = (s.match(/[A-Ga-g]/g) || []).slice(0, 8).map(x => x.toUpperCase());
+    const letters = (multiSep[0].match(/[A-Ga-g]/g) || []).slice(0, 8).map(x => x.toUpperCase());
     const uniq = Array.from(new Set(letters));
     const key = uniq.join("");
     return { key, kind: key.length > 1 ? "multi" : "single" };
@@ -184,8 +194,14 @@ export function collectAnswerItems(container: ParentNode, isZh: boolean): Answer
     const label = findQuestionLabel(details, i + 1);
     const answer = getAnswerText(details);
     const num = extractQuestionNumber(label, i + 1);
-    const type = classifyItem(label, answer, isZh);
-    const norm = normalizeObjectiveKey(answer, isZh);
+    const extracted = extractObjectiveKeyFromDetails(details);
+    const norm =
+      extracted.kind === "judge" && extracted.key
+        ? { key: localizeJudgeKey(extracted.key, isZh), kind: "judge" as const }
+        : extracted.key
+          ? extracted
+          : normalizeObjectiveKey(answer, isZh);
+    const type = classifyItem(label, norm.key || answer, isZh);
     return { num, label, answer, key: norm.key || answer, type };
   });
 }
