@@ -638,7 +638,7 @@ const bootstrapScript = `(function () {
       initPrintShell();
       void initMermaidDiagrams();
       initVideoFacades();
-      if (document.querySelector("[data-folio-mindmap], [data-bu-mindmap]")) {
+      if (document.querySelector("[data-folio-mindmap]")) {
         void import("../lib/mindmap/mount.js").then(({ initMindMaps }) =>
           initMindMaps({ printMode: true })
         );
@@ -1149,6 +1149,7 @@ const bootstrapScript = `(function () {
   }
 
   .print-doc-body details[data-answer],
+  .print-doc-body .folio-table-box,
   .print-doc-body .folio-table-wrap,
   .print-doc-body table {
     break-inside: auto;
@@ -1624,6 +1625,15 @@ const bootstrapScript = `(function () {
       background: transparent !important;
     }
 
+    .print-doc-body .folio-table-box {
+      box-sizing: border-box !important;
+      container-type: normal !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      box-shadow: none !important;
+    }
+
     /* All print tables span full column width with collapsed cell borders to avoid clipped right borders */
     .print-doc-body .folio-table-wrap > table,
     .print-doc-body table:not(.print-answers-table) {
@@ -1642,7 +1652,10 @@ const bootstrapScript = `(function () {
       border: 1px solid var(--pp-border, #999999) !important;
     }
 
-    .print-doc-body .folio-table-wrap [style*="nowrap"] {
+    .print-doc-body .folio-table-wrap [style*="nowrap"],
+    .print-doc-body .folio-table-box table :is(th, td)[data-folio-nowrap],
+    .print-doc-body .folio-table-box table [style*="nowrap"],
+    .print-doc-body .folio-table-box table [style*="white-space"] {
       white-space: normal !important;
     }
 
