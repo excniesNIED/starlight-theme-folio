@@ -1,3 +1,49 @@
+import _360Browser from "./360-browser.svg?url";
+import archive from "./archive.svg?url";
+import audioLoop from "./audio-loop.svg?url";
+import audioLoopOne from "./audio-loop-one.svg?url";
+import audioMusic from "./audio-music.svg?url";
+import audioPause from "./audio-pause.svg?url";
+import audioPlay from "./audio-play.svg?url";
+import audioVolHigh from "./audio-vol-high.svg?url";
+import audioVolLow from "./audio-vol-low.svg?url";
+import audioVolMute from "./audio-vol-mute.svg?url";
+import baidu from "./baidu.svg?url";
+import brave from "./brave.svg?url";
+import browser from "./browser.svg?url";
+import chrome from "./chrome.svg?url";
+import circleCheck from "./circle-check.svg?url";
+import circleX from "./circle-x.svg?url";
+import cloudGdrive from "./cloud-gdrive.svg?url";
+import cloudIcloud from "./cloud-icloud.svg?url";
+import cloudMega from "./cloud-mega.svg?url";
+import cloudOnedrive from "./cloud-onedrive.svg?url";
+import edge from "./edge.svg?url";
+import externalLink from "./external-link.svg?url";
+import firefox from "./firefox.svg?url";
+import folder from "./folder.svg?url";
+import folderOpen from "./folder-open.svg?url";
+import globe from "./globe.svg?url";
+import helium from "./helium.svg?url";
+import ie from "./ie.svg?url";
+import kbdBackspace from "./kbd-backspace.svg?url";
+import kbdCapslock from "./kbd-capslock.svg?url";
+import kbdCommand from "./kbd-command.svg?url";
+import kbdControl from "./kbd-control.svg?url";
+import kbdEnter from "./kbd-enter.svg?url";
+import kbdOption from "./kbd-option.svg?url";
+import kbdShift from "./kbd-shift.svg?url";
+import kbdSuper from "./kbd-super.svg?url";
+import kbdTab from "./kbd-tab.svg?url";
+import kbdWindows from "./kbd-windows.svg?url";
+import pan123 from "./pan123.svg?url";
+import prompt from "./prompt.svg?url";
+import qqBrowser from "./qq-browser.svg?url";
+import quark from "./quark.svg?url";
+import safari from "./safari.svg?url";
+import supermium from "./supermium.svg?url";
+import vivaldi from "./vivaldi.svg?url";
+import wechatBrowser from "./wechat-browser.svg?url";
 import aiClaude from "./ai-claude.svg?url";
 import aiClaudecode from "./ai-claudecode.svg?url";
 import aiCodex from "./ai-codex.svg?url";
@@ -180,6 +226,52 @@ export const folioIcons = {
   tag,
   user,
   x,
+  "kbd-backspace": kbdBackspace,
+  "kbd-capslock": kbdCapslock,
+  "kbd-command": kbdCommand,
+  "kbd-control": kbdControl,
+  "kbd-enter": kbdEnter,
+  "kbd-option": kbdOption,
+  "kbd-shift": kbdShift,
+  "kbd-super": kbdSuper,
+  "kbd-tab": kbdTab,
+  "kbd-windows": kbdWindows,
+  globe: globe,
+  "circle-check": circleCheck,
+  "circle-x": circleX,
+  "folder-open": folderOpen,
+  folder: folder,
+  "external-link": externalLink,
+  prompt: prompt,
+  baidu: baidu,
+  pan123: pan123,
+  quark: quark,
+  "cloud-gdrive": cloudGdrive,
+  "cloud-icloud": cloudIcloud,
+  "cloud-mega": cloudMega,
+  "cloud-onedrive": cloudOnedrive,
+  archive: archive,
+  browser: browser,
+  chrome: chrome,
+  edge: edge,
+  firefox: firefox,
+  safari: safari,
+  brave: brave,
+  vivaldi: vivaldi,
+  "360-browser": _360Browser,
+  helium: helium,
+  supermium: supermium,
+  ie: ie,
+  "qq-browser": qqBrowser,
+  "wechat-browser": wechatBrowser,
+  "audio-music": audioMusic,
+  "audio-play": audioPlay,
+  "audio-pause": audioPause,
+  "audio-vol-high": audioVolHigh,
+  "audio-vol-low": audioVolLow,
+  "audio-vol-mute": audioVolMute,
+  "audio-loop": audioLoop,
+  "audio-loop-one": audioLoopOne,
 } as const;
 
 export type FolioIconName = keyof typeof folioIcons;
