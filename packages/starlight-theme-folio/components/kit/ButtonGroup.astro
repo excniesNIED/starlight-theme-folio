@@ -1,0 +1,15 @@
+---
+/**
+ * ButtonGroup — single outer frame with fixed hairline dividers for related action buttons.
+ * Buttons are controls, not prose, so no `.folio-prose-slot` is applied.
+ */
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<div class={`folio-btn-group not-content ${className ?? ""}`.trim()} role="group">
+  <slot />
+</div>

@@ -603,6 +603,22 @@ export function initFolioCodeCopy(): void {
       const target = event.target;
       if (!(target instanceof Element)) return;
 
+      // 0. CopyPrompt block copy button (plain text only, in-place check icon flash)
+      const promptBtn = target.closest<HTMLButtonElement>("[data-folio-copy-prompt]");
+      if (promptBtn) {
+        const promptRoot = promptBtn.closest<HTMLElement>(".folio-copy-prompt");
+        const textEl = promptRoot?.querySelector<HTMLElement>(".folio-copy-prompt-text");
+        const plainText = textEl?.textContent ?? promptRoot?.dataset.folioPromptText ?? "";
+        if (textEl || plainText) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          void copyCodePlain(plainText).then(ok => {
+            if (ok) flashCopyButton(promptBtn);
+          });
+        }
+        return;
+      }
+
       // 1. Split caret menu toggle
       const caret = target.closest<HTMLButtonElement>("[data-folio-copy-caret]");
       if (caret) {

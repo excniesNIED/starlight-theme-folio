@@ -1,0 +1,60 @@
+---
+/**
+ * FuseButton — delayed-confirm action button with a pure CSS countdown ring.
+ * First click arms the fuse; clicking again during countdown or Escape cancels (undo).
+ * Dispatches `folio:fuse-confirm` (`bubbles: true`, `detail: { id }`) when the countdown completes.
+ */
+import { folioT } from "../../i18n/index.js";
+
+interface Props {
+  label: string;
+  /** Fuse duration in seconds (default 5, clamped >= 1). */
+  seconds?: number;
+  variant?: "default" | "danger";
+  /** Brief label shown after confirmation (omitted: restore idle immediately). */
+  doneLabel?: string;
+  undoLabel?: string;
+  id?: string;
+  class?: string;
+  type?: "button" | "submit";
+}
+
+const {
+  label,
+  seconds: rawSeconds = 5,
+  variant = "danger",
+  doneLabel,
+  undoLabel,
+  id,
+  class: className,
+  type = "button",
+} = Astro.props;
+
+const seconds = Math.max(1, Number(rawSeconds) || 5);
+const resolvedUndoLabel = undoLabel ?? folioT(Astro.locals, "folio.fuse.undo");
+---
+
+<button
+  type={type}
+  id={id}
+  class:list={[
+    "folio-q-btn",
+    "folio-fuse-btn",
+    "not-content",
+    variant === "danger" && "is-danger",
+    className,
+  ]}
+  data-folio-fuse=""
+  data-folio-fuse-seconds={String(seconds)}
+  data-folio-fuse-done={doneLabel}
+  data-folio-fuse-undo={resolvedUndoLabel}
+>
+  <span class="folio-fuse-label">{label}</span>
+</button>
+
+<script>
+  import { initFuseButtons } from "../../lib/kit/fuse-button.js";
+
+  initFuseButtons();
+  document.addEventListener("astro:page-load", () => initFuseButtons());
+</script>

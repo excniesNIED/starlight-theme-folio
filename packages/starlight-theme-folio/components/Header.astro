@@ -949,7 +949,9 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       const { initCodeBlocks } = await import("../lib/kit/code-block.js");
       initCodeBlocks();
       initSlidingIndicators();
-    } else if (document.querySelector(".expressive-code, [data-folio-cell-code]")) {
+    } else if (
+      document.querySelector(".expressive-code, [data-folio-cell-code], [data-folio-copy-prompt]")
+    ) {
       const { initFolioCodeCopy } = await import("../lib/kit/code-copy.js");
       initFolioCodeCopy();
     }
@@ -981,7 +983,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
 
     if (
       el.dataset.folioFeatureMindmap === "1" &&
-      document.querySelector(".folio-mm-embed[data-folio-mindmap], [data-bu-mindmap]")
+      document.querySelector(".folio-mm-embed[data-folio-mindmap]")
     ) {
       const { initMindMaps } = await import("../lib/mindmap/mount.js");
       void initMindMaps();
