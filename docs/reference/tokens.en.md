@@ -38,6 +38,30 @@ The four accent schemes switch through `html[data-theme]` and map onto `--sl-col
 | `--folio-doc-line-height` | `2.05` | Default prose line height |
 | `--folio-doc-block-gap` | `1.3em` | Paragraph gap step (preset index `5`) |
 
+## Shadow, pill border, and text-link hover tokens
+
+Pills and cards share one set of paper-and-ink shadow tokens defined on `:root` (dark default) and `:root[data-mode="light"]`:
+
+| Variable | Dark default (`:root`) | Light schemes (`:root[data-mode="light"]`) | Purpose |
+| --- | --- | --- | --- |
+| `--folio-pill-border` | `var(--sl-color-gray-5)` | `var(--sl-color-gray-5)` (derived from light-scheme gray scale) | Pill and category-card border color (`CategoryCard` tiles, tag capsules) |
+| `--folio-pill-shadow` | `0 1px 2px hsla(40, 20%, 4%, 0.35)` | `0 1px 2px hsla(40, 20%, 20%, 0.08)` | Lightweight pill/button shadow: standalone buttons (`.folio-q-btn`), `ButtonGroup` (`.folio-btn-group`), and category capsules |
+| `--folio-card-shadow` | `var(--folio-pill-shadow)` | `var(--folio-pill-shadow)` (inherits the light override) | Alias for card-surface elevation shared by card containers and collapsibles |
+
+`--folio-card-shadow` applies to:
+
+- Kit cards and containers: `.folio-card` (`Card`, `LayerCard`, etc.), link cards (`a.folio-github-card`, `a.folio-bili-card`, and `LinkCard`'s `.sl-link-card`), accordion items `.kit-accordion-item`, card surfaces, and `CategoryCard` / `CategorySubTree` tiles.
+- Callouts and folding answers: `.folio-callout` in `styles/callout.css` (alongside Starlight `aside` callouts) and answer blocks in `styles/answers.css`.
+- Content lists and navigation cards: row cards in `PostRows.astro`, prev/next pagination `.pagination-links` (`styles/chrome.css`), the related-posts panel `.folio-related__card` (`RelatedPosts.astro`), and the 404 category grid card `.folio-404-cats__grid-card`.
+- Inside `ButtonGroup`, each child button's own shadow is explicitly cleared (`box-shadow: none !important`) so only the outer group frame casts `--folio-pill-shadow`.
+- **Print removes all shadows**: under `@media print`, `.folio-card`, `.folio-callout`, `.kit-accordion-item`, link cards, answer blocks, `.folio-q-btn` and `.folio-btn-group`, `.pagination-links`, `.folio-related__card`, `.folio-404-cats__grid-card`, and `.folio-table-box` table wrappers all force `box-shadow: none !important`.
+
+Plain-text link hover convention (`styles/chrome.css`): text navigation and TOC links on `:hover` receive the accent ink `color: var(--sl-color-text-accent)` plus a dashed underline `text-decoration-line: underline; text-decoration-style: dashed; text-underline-offset: 4px` with a `transparent` background.
+
+- Covered selectors: `.folio-site-nav a`, `.sidebar-content a`, non-active `.folio-toc-item` and `.folio-htoc-list a`, `a.folio-footer-link`, and `a.folio-footer-brand`.
+- Card-style links (related posts `.folio-related__link`, 404 category links `.folio-404-cats__link`) apply that same dashed underline (4px offset) only to the inner text span `.folio-related__name` / `.folio-404-cats__name`, never to the outer card box.
+- **Exclusions**: current-page links (`[aria-current="page"]` or `.current`), active TOC items (`[data-folio-active="true"]` / `[aria-current="true"]`), buttons and icon buttons, pills/badges, and inline icon links never receive this plain-text hover treatment. Customize by overriding color tokens such as `--folio-accent` rather than breaking the shared dashed style or 4px offset.
+
 ## Illustration
 
 | Variable | Default | Purpose |
@@ -75,8 +99,8 @@ Illustrations follow a three-layer geometric convention: a full-bleed `--art-fie
 | `html[data-folio-drawer]` | `yes` | Enables native desktop popover drawer when sidebar is hidden |
 | `html[data-folio-mobile-nav]` | `open` | Mobile (`<50rem`) drawer open state (bypasses iOS Safari Popover quirks) |
 | `html[data-folio-table]` | `wrap` / `full` / `scroll` | Prose 3-state table display mode (default `wrap`) |
-| `html[data-folio-font-cjk]` | `hei` / `song` / `wen-kai` / `zhi-song` / `xi-hei` / `maple-cn` | Chinese font (default `hei`) |
-| `html[data-folio-font-latin]` | `mono` / `sans` / `serif` | Western font (default `mono`) |
+| `html[data-folio-font-cjk]` | `hei` / `song` / `kai` / `fangsong` / `smiley` / `wen-kai` / `sarasa` / `siyuanhei` / `siyuansong` / `zhi-song` / `xi-hei` / `maple-cn` | Chinese font, 12 choices (default `hei`) |
+| `html[data-folio-font-latin]` | `mono` / `sans` / `serif` / `inter` / `geist` / `jetbrains` / `firamono` / `sourceserif` | Western font, 8 choices (default `mono`) |
 | `html.answers-hidden` | boolean class | Hides answer bodies |
 | `html.folio-sidebar-collapsed` | boolean class | Desktop sidebar collapsed state |
 

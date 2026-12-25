@@ -22,18 +22,30 @@ English | [中文](repo-map.md)
 │   ├── reference/
 │   └── subsystems/
 ├── packages/starlight-theme-folio/
-│   ├── package.json        # exports: "." / "./schema" / "./kit" / "./answers" / "./print" / "./categories" / "./build" / "./locale" / "./i18n"
-│   ├── index.ts            # plugin entry
-│   ├── options.ts          # option schema and validation
+│   ├── package.json        # exports: "." / "./schema" / "./kit" / "./answers" / "./print" / "./categories" / "./build" / "./locale" / "./i18n" (+ wildcard subpaths)
+│   ├── index.ts            # plugin entry, integration hooks, root barrel exports (links / toast / smooth-details / compat)
+│   ├── options.ts          # FolioUserOptions types and resolveFolioOptions defaults (links, adsense, compat, groups, llms/mcp)
 │   ├── schema.ts           # front matter extensions
 │   ├── i18n/               # en and zh-CN UI dictionaries
-│   ├── assets/             # 61 icons/*.svg, Maple Mono, and Latin Modern Math woff2
-│   ├── styles/             # palette / fonts / base / scrollbar / layout / chrome / callout / doc-prose / mathml / select-dropdown / kit / answers / print
-│   ├── lib/                # reader-prefs / fonts / toc / mobile-nav / select-dropdown / related / url-prediction / answers / categories / ai-prompts / locale / kit
-│   ├── markdown/           # remark / rehype plugins (including table-layout & 8-color marker)
-│   ├── build/              # prose-patch / data-store / optimize-svg / og / llms / mcp-index
-│   ├── components/         # Starlight overrides (incl. PageFrame, MobileMenuToggle, PostRows) and 22 Kit components
-│   └── routes/             # injected /search, /print, /categories, /raw, /robots.txt, /rss.xml
+│   ├── assets/             # 136 icons/*.svg, Maple Mono, and Latin Modern Math woff2
+│   ├── styles/             # theme CSS: palette / fonts / base / layout / chrome / doc-prose / callout / mathml / select-dropdown /
+│   │                       # kit / kit-base / kit-new / kit-buttons / kit-enhance / file-tree / answers / tables / toast /
+│   │                       # sidebar-lazy / browser-notice / print / mindmap / scrollbar
+│   ├── lib/                # core helpers: reader-prefs / fonts / toc / mobile-nav / select-dropdown / related / url-prediction /
+│   │                       # answers / categories / ai-prompts / locale / tags / watermark / umami-stats / popover-manager /
+│   │                       # links (external & shortcut entries) / table-layout / sidebar-data / sidebar-client / seo-meta /
+│   │                       # browser-detector / browser-downloads / browser-notice
+│   │   ├── mindmap/        # MindMap layouts and SVG / raster / PDF / offline-HTML exporters
+│   │   └── kit/            # Kit client controllers & plugins: remark-prompt / audio-player / fuse-button / cloud-providers /
+│   │                       # file-tree / card-grid / toast / smooth-details / objective-answer / enhance-init / mathml-fallback
+│   ├── markdown/           # remark / rehype plugins (index.ts incl. remarkPrompt, includes, marker, table-layout, card-grid, mermaid, mindmap)
+│   ├── build/              # prose-patch / data-store / optimize-svg / og / llms / mcp-index / content-index / mdx-degrade /
+│   │                       # color-mix-fallback / compat-vite / legacy-layer-css / mcp-server
+│   ├── components/         # 26 Starlight override .astro files (incl. Head, Footer, PageFrame, Sidebar, MarkdownContent, BrowserNotice)
+│   │   └── kit/            # 37 Kit components (incl. AudioPlayer, LayerCard, CopyPrompt, FuseButton, ButtonGroup, FileTreeFolder, FileTreeFile)
+│   ├── print/              # print subpath helpers
+│   └── routes/             # injected routes: search / print / categories-index / categories-branch / archives / tags-* / mindmap /
+│                           # raw-md / robots.txt / rss.xml / mcp / sidebar-data.json
 └── scripts/                # zero-dependency docs, icon, and content gates
 ```
 
