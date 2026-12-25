@@ -14,6 +14,7 @@ import { rehypeImageAttrs } from "./rehype-image-attrs.js";
 import { rehypeFigureMath } from "./rehype-figure-math.js";
 import { rehypeTableLayout } from "./rehype-table-layout.js";
 import { rehypeCardGrid } from "./rehype-card-grid.js";
+import { rehypeMathmlAlign } from "./rehype-mathml-align.js";
 
 export {
   remarkIncludes,
@@ -29,6 +30,7 @@ export {
   rehypeFigureMath,
   rehypeTableLayout,
   rehypeCardGrid,
+  rehypeMathmlAlign,
 };
 
 export interface FolioMarkdownPluginSet {
@@ -62,6 +64,7 @@ export function createFolioMarkdownPlugins(
   }
   if (options.markdown.tableLayout) rehypePlugins.push(rehypeTableLayout);
   rehypePlugins.push([rehypeKatex, { strict: false, output: options.perf.katexOutput }]);
+  if (options.perf.katexOutput !== "html") rehypePlugins.push(rehypeMathmlAlign);
   if (options.perf.imageAttrs) rehypePlugins.push(rehypeImageAttrs);
   if (options.markdown.imageZoom) rehypePlugins.push(rehypeImageZoom);
   rehypePlugins.push(rehypeCardGrid);

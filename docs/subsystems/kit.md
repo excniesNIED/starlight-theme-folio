@@ -118,11 +118,11 @@ player?.addEventListener("folio:audio-track", (event) => {
 
 | 属性 | 类型与默认值 | 说明 |
 | --- | --- | --- |
-| `text` | `string`（必填） | 要展示的提示词纯文本，原样放入 `.folio-copy-prompt-text` 段落，不解析内部 Markdown |
+| `text` | `string`（必填） | 要展示的提示词纯文本，按空行拆分为多个 `<p class="folio-copy-prompt-p">` 放入 `.folio-copy-prompt-text` 容器（段内换行保留），不解析内部 Markdown |
 | `label` | `string`，默认 `"Prompt"` | 头部标题文字（旁侧带提示词图标） |
 | `copyable` | `boolean`，默认 `true` | 是否渲染右上角复制按钮；按钮默认始终可见，点击复制纯文本并原地切换对勾反馈 |
 
-配套的 ```` ```prompt ```` 围栏由 `remark-prompt` 编译为与 `<CopyPrompt>` 完全相同的 DOM 结构（纯 mdast `data.hName` / `data.hProperties` / `data.hChildren` 输出，`.md` 与 `.mdx` 均可用，无需 `rehype-raw`）。围栏元信息支持 `label="..."` 或 `title="..."`（引号包裹或裸值均可）覆写默认标签 `"Prompt"`；围栏输出始终带复制按钮，复制行为由共享的 `lib/kit/code-copy.ts` 统一代理。
+配套的 ```` ```prompt ```` 围栏由 `remark-prompt` 编译为与 `<CopyPrompt>` 完全相同的 DOM 结构（纯 mdast `data.hName` / `data.hProperties` / `data.hChildren` 输出，`.md` 与 `.mdx` 均可用，无需 `rehype-raw`）。围栏元信息支持 `label="..."` 或 `title="..."`（引号包裹或裸值均可）覆写默认标签 `"Prompt"`；围栏输出始终带复制按钮。卡片字号与段落间距绑定阅读设置的 `--folio-doc-font-size` 与 `--folio-doc-block-gap`（打印壳固定纸面字号与 1.65 行高）；点击复制由共享的 `lib/kit/code-copy.ts` 通过 `lib/kit/prompt-text.ts` 的 `extractPromptPlainText` 将各段文本以 `\n\n` 拼接，与视觉段落一一对应。
 
 ```prompt label="Code review prompt"
 Review the following diff for correctness, edge cases, and missing tests.

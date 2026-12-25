@@ -13,7 +13,7 @@
 - **智能表格排版（`tableLayout`）与块级表格 DSL（`richTable`）**：`rehype-table-layout` 将正文 Markdown 表格包裹为 `.folio-table-box > .folio-table-wrap`，将 `<RichTable>`、`` ```table `` 围栏与带 `data-*` 属性的原生表格统一为 `.folio-table-box > .folio-rich-table-wrap > table.folio-rich-table`；三者共享 `lib/table-layout.ts` 构建期列宽求解器与窄容器四档查询（详见下文「统一表格列宽求解器」）。`remark-table` 将 ````` ```table ````` 围栏编译为纯 HAST 富内容网格表格（`.md` / `.mdx` 通用），单元格内支持完整块级 Markdown、公式与代码。
 - **提示词围栏（`prompt`）**：`remark-prompt` 将 ```` ```prompt ```` 围栏编译为与 `<CopyPrompt>` 完全相同的卡片 DOM，正文纯文本保留并提供一键复制按钮（详见下文「提示词围栏」）。
 - **思维导图围栏（`mindmap`）**：`remark-mindmap` 将 ```` ```mindmap ```` 围栏编译为纯 HAST 占位容器，导图数据在内存暂存并按需由 dev 中间件或构建产物 `/mindmap-data/*.json` 提供，零 `public/` 污染且兼容 `.md` / `.mdx`。
-- **超大文档与数学插件**：`rehype-image-attrs` 注入 `decoding="async"` 与次图起 `loading="lazy"`；`rehype-figure-math` 渲染 `<figcaption>` 与 `<svg><text>` 内的 `$...$` 公式；`remark-mermaid` 转换 Mermaid 代码块并在隐藏标签页切换时响应 `folio:container-reveal` 自动重渲染。
+- **超大文档与数学插件**：`rehype-image-attrs` 注入 `decoding="async"` 与次图起 `loading="lazy"`；`rehype-figure-math` 渲染 `<figcaption>` 与 `<svg><text>` 内的 `$...$` 公式；`rehype-mathml-align` 紧跟 `rehype-katex` 运行（`perf.katexOutput` 非 `"html"` 时挂载），为 `<mtable>` 写入短 class 并由 `styles/mathml.css` 还原 MathML Core 忽略的 `columnalign`、`columnspacing` 与 `rowspacing`（覆盖普通公式、`rehype-figure-math` 产出的原始 HTML 节点与表格单元格公式）；`remark-mermaid` 转换 Mermaid 代码块并在隐藏标签页切换时响应 `folio:container-reveal` 自动重渲染。
 - **卡片网格自动分组（`rehype-card-grid`）**：始终追加且无独立开关，将连续出现的 `layout="half"` 卡片（`GitHubCard`、`BilibiliCard`、`LinkCard` 或带 `.kit-card-layout.half` 的组件，含段落内相邻的 `mdxJsxTextElement` 节点）自动包入 `<div class="folio-card-grid not-content">`，行为保持不变；显式 `<CardGrid flow="row">` 的行优先等距排布由客户端 `initCardGrids` 另行处理，不改动该插件逻辑。
 - **提示框与代码高亮**：通过 `styles/callout.css` 统一 Starlight `aside` 与 `<Callout>` 风格；通过语义化 Shiki 主题和 `styles/code-themes.css` 提供 12 套零 JS 切换代码主题，并配合 `@expressive-code/plugin-line-numbers`、`@expressive-code/plugin-collapsible-sections` 与分裂复制按钮（带格式 Word/RTF 与纯文本模式）。
 
@@ -69,7 +69,7 @@ GFM Markdown 表格、原生 HTML/MDX `<table>`、`<RichTable>` 与 ````` ```tab
 
 `markdown.prompt`（默认 `true`）启用 `lib/kit/remark-prompt.ts` 的 `remarkPrompt` 插件（从 `markdown/index.ts` 导出）：
 
-- 语言标记为 `prompt` 的围栏（不区分大小写）被替换为与 `<CopyPrompt>` 一致的 `<figure class="folio-copy-prompt folio-code not-content">` 结构，包含头部图标、`label` 文本与 `[data-folio-copy-prompt]` 复制按钮。输出为纯 mdast `data.hName` 树，正文作为纯文本节点输出（围栏内的 Markdown 记号不会被二次解析），在 `.md` 与 `.mdx` 中均无需 `rehype-raw`。
+- 语言标记为 `prompt` 的围栏（不区分大小写）被替换为与 `<CopyPrompt>` 一致的 `<figure class="folio-copy-prompt folio-code not-content">` 结构，包含头部图标、`label` 文本与 `[data-folio-copy-prompt]` 复制按钮。输出为纯 mdast `data.hName` 树，正文按空行拆分为多个 `<p class="folio-copy-prompt-p">` 置于 `<div class="folio-copy-prompt-text">` 内，每段内容作为纯文本节点输出（围栏内的 Markdown 记号不会被二次解析），在 `.md` 与 `.mdx` 中均无需 `rehype-raw`。
 - 围栏 meta 支持 `label="..."` 或 `title="..."`（双引号、单引号或裸值）指定标题，缺省回退到插件默认 `label`（`"Prompt"`）。插件选项还支持自定义默认 `label` 与按钮无障碍标签 `copyLabel`（默认 `"Copy prompt"`）。
 - 围栏始终输出复制按钮；客户端点击复制纯文本并原地切换对勾由 `lib/kit/code-copy.ts` 的全局委托统一处理（组件版 `<CopyPrompt>` 可用 `copyable={false}` 关闭按钮，围栏版不提供关闭参数）。
 
@@ -99,7 +99,7 @@ Translate the following Markdown into concise technical Chinese, preserving all 
 
 - **`@include` 目标缺失或越界**：构建期报错提示具体源文件路径与目标路径，防止输出空白片段。
 - **`==` 误命中公式或代码**：`remark-marker` 必须跳过围栏代码、行内代码与数学节点。
-- **KaTeX 与表格管线顺序**：`rehype-figure-math` 与 `rehype-table-layout` 必须排在 `rehype-katex` 之前，否则 `<figcaption>` 内公式不会被渲染，或表格宽度估算被 KaTeX 展开后的 DOM 干扰。
+- **KaTeX 与表格管线顺序**：`rehype-figure-math` 与 `rehype-table-layout` 必须排在 `rehype-katex` 之前，否则 `<figcaption>` 内公式不会被渲染，或表格宽度估算被 KaTeX 展开后的 DOM 干扰；`rehype-mathml-align` 则必须排在 `rehype-katex` 之后，否则拿不到已展开的 `<mtable>` 节点。
 - **错误选择 `scroll` 模式排查窄屏换行**：在 `html[data-folio-table="scroll"]` 下窄容器列宽规则本就停用，若期望窄容器内自动压缩列宽，应切回 `wrap` 或 `full` 并检查表格是否带显式 `nowrap` / `layout="scroll"` 退出标记。
 
 ## 验收

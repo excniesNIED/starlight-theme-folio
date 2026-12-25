@@ -430,6 +430,12 @@ body:has(#print-root) {
   background: var(--sl-color-gray-7);
 }
 
+.print-doc-body .folio-copy-prompt-text {
+  background: #ffffff;
+  font-size: var(--print-font-size, 12pt);
+  line-height: 1.65;
+}
+
 .print-doc-body img {
   max-width: 100%;
   height: auto;

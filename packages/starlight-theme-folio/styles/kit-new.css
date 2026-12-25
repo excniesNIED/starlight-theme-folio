@@ -50,6 +50,7 @@
 .folio-copy-prompt {
   box-sizing: border-box;
   max-inline-size: 100%;
+  margin-block: var(--folio-doc-block-gap, var(--print-block-gap, 1.3em));
   margin-inline: 0;
   break-inside: avoid;
 }
@@ -86,10 +87,18 @@
   padding: 0.75rem 1rem;
   background: var(--sl-color-bg);
   color: var(--sl-color-gray-2);
-  font-size: 0.875rem;
-  line-height: 1.65;
-  white-space: pre-wrap;
+  font-size: var(--folio-doc-font-size, var(--print-font-size, 12pt));
+  line-height: 1.85;
   overflow-wrap: anywhere;
+}
+
+.folio-copy-prompt-text > .folio-copy-prompt-p {
+  margin: 0 !important;
+  white-space: pre-wrap;
+}
+
+.folio-copy-prompt-text > .folio-copy-prompt-p + .folio-copy-prompt-p {
+  margin-top: var(--folio-doc-block-gap, var(--print-block-gap, 1.3em)) !important;
 }
 
 @media print {

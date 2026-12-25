@@ -10,6 +10,7 @@
 import { h } from "hastscript";
 import { fromHtml } from "hast-util-from-html";
 import { toHtml } from "hast-util-to-html";
+import { splitPromptParagraphs } from "./prompt-text.js";
 // Build-time markdown plugins run inside Astro's config bundler where small `?url` SVG
 // imports get inlined as data: URIs (breaking `<use href="...#i">`). Inline raw SVG markup
 // directly (with `id="i"` stripped so DOM ids never collide) instead of sprite URLs.
@@ -93,7 +94,13 @@ export function buildCopyPromptHast(text: string, options: RemarkPromptOptions =
         ]
       ),
     ]),
-    h("p", { className: ["folio-copy-prompt-text"] }, [text]),
+    h(
+      "div",
+      { className: ["folio-copy-prompt-text"] },
+      splitPromptParagraphs(text).map(para =>
+        h("p", { className: ["folio-copy-prompt-p"] }, [para])
+      )
+    ),
   ]);
 }
 

@@ -4,6 +4,7 @@
  */
 import { iconHref } from "../../assets/icons/index.js";
 import { folioT } from "../../i18n/index.js";
+import { splitPromptParagraphs } from "../../lib/kit/prompt-text.js";
 
 interface Props {
   text: string;
@@ -13,6 +14,7 @@ interface Props {
 
 const { text, label = "Prompt", copyable = true } = Astro.props;
 const copyLabel = folioT(Astro.locals, "folio.prompt.copy");
+const paragraphs = splitPromptParagraphs(text);
 ---
 
 <figure class="folio-copy-prompt folio-code not-content">
@@ -53,5 +55,7 @@ const copyLabel = folioT(Astro.locals, "folio.prompt.copy");
       )
     }
   </figcaption>
-  <p class="folio-copy-prompt-text">{text}</p>
+  <div class="folio-copy-prompt-text">
+    {paragraphs.map(para => <p class="folio-copy-prompt-p">{para}</p>)}
+  </div>
 </figure>

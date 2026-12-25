@@ -118,11 +118,11 @@ player?.addEventListener("folio:audio-track", (event) => {
 
 | Prop | Type & default | Description |
 | --- | --- | --- |
-| `text` | `string` (required) | Prompt plain text rendered verbatim inside `.folio-copy-prompt-text`; Markdown inside `text` is not parsed |
+| `text` | `string` (required) | Prompt plain text split on blank lines into `<p class="folio-copy-prompt-p">` paragraphs inside `.folio-copy-prompt-text` (intra-paragraph line breaks preserved); Markdown inside `text` is not parsed |
 | `label` | `string`, default `"Prompt"` | Header label text (paired with the prompt icon) |
 | `copyable` | `boolean`, default `true` | Whether to render the top-right copy button. The button is visible by default; clicking copies plain text and swaps in a check icon in place |
 
-The matching ```` ```prompt ```` fence is compiled by `remark-prompt` into the exact same DOM as `<CopyPrompt>` (pure mdast `data.hName` / `data.hProperties` / `data.hChildren` nodes, working in `.md` and `.mdx` without `rehype-raw`). Fence meta supports `label="..."` or `title="..."` (quoted or bare values) to override the default `"Prompt"` label. Fences always include the copy button, handled by the shared `lib/kit/code-copy.ts` delegated handler.
+The matching ```` ```prompt ```` fence is compiled by `remark-prompt` into the exact same DOM as `<CopyPrompt>` (pure mdast `data.hName` / `data.hProperties` / `data.hChildren` nodes, working in `.md` and `.mdx` without `rehype-raw`). Fence meta supports `label="..."` or `title="..."` (quoted or bare values) to override the default `"Prompt"` label. Fences always include the copy button. Card font size and paragraph spacing bind to the reader preferences `--folio-doc-font-size` and `--folio-doc-block-gap` (the print shell pins paper font size and 1.65 line height); on click, the shared `lib/kit/code-copy.ts` handler uses `extractPromptPlainText` from `lib/kit/prompt-text.ts` to join paragraph texts with `\n\n`.
 
 ```prompt label="Code review prompt"
 Review the following diff for correctness, edge cases, and missing tests.
