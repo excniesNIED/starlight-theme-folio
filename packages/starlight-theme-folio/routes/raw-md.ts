@@ -8,7 +8,7 @@ import { getFolioLabels } from "../i18n/index.js";
 import { degradeMdxDocument } from "../build/mdx-degrade.js";
 import { isBodyRestricted } from "../lib/ai-prompts.js";
 
-interface RawRouteProps {
+export interface RawRouteProps {
   docId: string;
   filePath?: string;
   body?: string;
@@ -21,7 +21,7 @@ interface RawRouteProps {
 function detectLang(docId: string): string {
   const firstSeg = docId.split("/")[0] ?? "";
   const locales = folioConfig.site.locales;
-  if (firstSeg && Object.hasOwn(locales, firstSeg)) {
+  if (firstSeg && Object.prototype.hasOwnProperty.call(locales, firstSeg)) {
     return locales[firstSeg].lang ?? firstSeg;
   }
   const rootLoc = locales.root;
@@ -101,21 +101,13 @@ export async function getStaticPaths() {
   return paths;
 }
 
-export const GET: APIRoute<RawRouteProps> = async ({ props, site }) => {
-  const siteUrl = (site ?? new URL("https://example.com/")).href;
+export const prerender = true;
 
-  if (props.restricted) {
-    const notice = restrictedNotice(props.title, props.url, siteUrl, props.lang);
-    const digest = createHash("sha256").update(notice).digest("hex");
-    return new Response(notice, {
-      headers: {
-        "Content-Type": "text/markdown; charset=utf-8",
-        ETag: `"${digest.slice(0, 16)}"`,
-        "X-Content-Digest": `sha256-${digest}`,
-      },
-    });
-  }
-
+/** Loads raw Markdown text (degrading MDX components, keeping `<details data-answer>`). */
+export async function loadRawMarkdownText(
+  props: RawRouteProps,
+  siteUrl: string
+): Promise<{ status: 200 | 404; text: string }> {
   const candidates = [
     props.filePath,
     props.filePath?.replace(/\.mdx?$/, ".md"),
@@ -148,10 +140,10 @@ export const GET: APIRoute<RawRouteProps> = async ({ props, site }) => {
   }
 
   if (!text) {
-    return new Response(`Raw Markdown source unavailable for ${props.docId}.\n`, {
+    return {
       status: 404,
-      headers: { "Content-Type": "text/plain; charset=utf-8" },
-    });
+      text: `Raw Markdown source unavailable for ${props.docId}.\n`,
+    };
   }
 
   const isMdx =
@@ -166,7 +158,32 @@ export const GET: APIRoute<RawRouteProps> = async ({ props, site }) => {
         mindmapDataDir: "src/content/mindmaps",
       })
     : text;
+  return { status: 200, text: output };
+}
 
+export const GET: APIRoute<RawRouteProps> = async ({ props, site }) => {
+  const siteUrl = (site ?? new URL("https://example.com/")).href;
+
+  if (props.restricted) {
+    const notice = restrictedNotice(props.title, props.url, siteUrl, props.lang);
+    const digest = createHash("sha256").update(notice).digest("hex");
+    return new Response(notice, {
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        ETag: `"${digest.slice(0, 16)}"`,
+        "X-Content-Digest": `sha256-${digest}`,
+      },
+    });
+  }
+
+  const result = await loadRawMarkdownText(props, siteUrl);
+  if (result.status === 404) {
+    return new Response(result.text, {
+      status: 404,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
+  const output = result.text;
   const digest = createHash("sha256").update(output).digest("hex");
   return new Response(output, {
     headers: {

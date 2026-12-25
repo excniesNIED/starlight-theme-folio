@@ -1,0 +1,109 @@
+---
+/**
+ * BrowserNotice — legacy-browser and in-app WebView compatibility notice host.
+ *
+ * Renders localized labels and SVG sprite `<template>` icon sources consumed by
+ * `lib/browser-notice.ts` to build a `<dialog>` imperatively (avoiding duplicate
+ * dialogs across ClientRouter swaps). Also renders a CSS-gated fallback badge
+ * (`@supports not (color: color-mix(...))`) so legacy browsers can open help.
+ */
+import folioConfig from "virtual:starlight-theme-folio/config";
+import { folioT } from "../i18n/index.js";
+import { iconHref, type FolioIconName } from "../assets/icons/index.js";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+const enabled = folioConfig.compat.browserNotice;
+
+const routeLang = Astro.locals.starlightRoute?.lang;
+const currentLocale = Astro.currentLocale;
+const lang = routeLang || currentLocale || "en";
+const isZh = lang.toLowerCase().startsWith("zh");
+
+const iconTemplates: Array<{ key: string; icon: FolioIconName }> = [
+  { key: "browser", icon: "browser" },
+  { key: "chrome", icon: "chrome" },
+  { key: "edge", icon: "edge" },
+  { key: "firefox", icon: "firefox" },
+  { key: "safari", icon: "safari" },
+  { key: "brave", icon: "brave" },
+  { key: "vivaldi", icon: "vivaldi" },
+  { key: "360-browser", icon: "360-browser" },
+  { key: "helium", icon: "helium" },
+  { key: "supermium", icon: "supermium" },
+  { key: "ie", icon: "ie" },
+  { key: "qq-browser", icon: "qq-browser" },
+  { key: "wechat-browser", icon: "wechat-browser" },
+  { key: "download", icon: "download" },
+  { key: "close", icon: "x" },
+];
+
+const titleLabel = folioT(Astro.locals, "folio.browser.title", lang);
+---
+
+{
+  enabled && (
+    <div
+      class:list={["folio-browser-notice", "not-content", className]}
+      data-folio-browser-notice-root
+      data-lang={isZh ? "zh" : "en"}
+      data-label-title={titleLabel}
+      data-label-in-app-title={folioT(Astro.locals, "folio.browser.inAppTitle", lang)}
+      data-label-body={folioT(Astro.locals, "folio.browser.body", lang)}
+      data-label-in-app-body={folioT(Astro.locals, "folio.browser.inAppBody", lang)}
+      data-label-downloads={folioT(Astro.locals, "folio.browser.downloads", lang)}
+      data-label-copy-url={folioT(Astro.locals, "folio.browser.copyUrl", lang)}
+      data-label-copied={folioT(Astro.locals, "folio.browser.copied", lang)}
+      data-label-dismiss={folioT(Astro.locals, "folio.browser.dismiss", lang)}
+      data-label-never-remind={folioT(Astro.locals, "folio.browser.neverRemind", lang)}
+      data-label-close={folioT(Astro.locals, "folio.toast.close", lang)}
+    >
+      {iconTemplates.map(({ key, icon }) => (
+        <template data-folio-browser-icon={key}>
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <use href={iconHref(icon)} />
+          </svg>
+        </template>
+      ))}
+      <button type="button" class="folio-browser-fallback" data-folio-browser-fallback>
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <use href={iconHref("browser")} />
+        </svg>
+        <span>{titleLabel}</span>
+      </button>
+    </div>
+  )
+}
+
+<script>
+  import { initFolioBrowserNotice } from "../lib/browser-notice.js";
+
+  const cleanups = new Map<HTMLElement, () => void>();
+
+  function mountRoots() {
+    for (const [el, cleanup] of cleanups) {
+      if (!el.isConnected) {
+        cleanup();
+        cleanups.delete(el);
+      }
+    }
+    for (const root of document.querySelectorAll<HTMLElement>("[data-folio-browser-notice-root]")) {
+      if (!cleanups.has(root)) {
+        cleanups.set(root, initFolioBrowserNotice(root));
+      }
+    }
+  }
+
+  function removeStrayDialogs() {
+    document
+      .querySelectorAll("dialog[data-folio-browser-dialog], [data-folio-browser-backdrop]")
+      .forEach(el => el.remove());
+  }
+
+  document.addEventListener("astro:before-swap", removeStrayDialogs);
+  document.addEventListener("astro:page-load", mountRoots);
+  mountRoots();
+</script>

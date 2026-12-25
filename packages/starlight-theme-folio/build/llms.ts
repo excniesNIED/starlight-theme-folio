@@ -19,6 +19,132 @@ export interface GenerateLlmsResult {
   llmsFullPath: string;
 }
 
+export interface LlmsSlicePlanEntry {
+  /** Relative `.txt` file path under `llms/`, or `""` for a plain (non-emitted) group header. */
+  file: string;
+  name: string;
+  count: number;
+  bytes: number;
+  depth: number;
+  fullPath: string;
+  /** Rendered slice content (empty string for group headers). */
+  content: string;
+}
+
+const MAX_SLICE_DEPTH = 32;
+
+/**
+ * Plans per-category `.txt` slices. When `maxSliceBytes > 0`, slices exceeding the byte budget
+ * with child categories are split recursively into non-overlapping subtree shards; the split
+ * parent itself is represented as a plain group header (`file === ""`). Direct posts on a split
+ * parent go into their own `<fullPath>.txt` shard (disjoint from every child subtree).
+ */
+export function planLlmsSlices(
+  topLevels: FlatCategorySummary[],
+  allCategories: FlatCategorySummary[],
+  docs: IndexedDoc[],
+  maxSliceBytes: number,
+  renderSlice: (nodeName: string, sliceDocs: IndexedDoc[]) => string,
+  warn?: (message: string) => void
+): LlmsSlicePlanEntry[] {
+  const plan: LlmsSlicePlanEntry[] = [];
+
+  const pushShard = (
+    node: FlatCategorySummary,
+    sliceDocs: IndexedDoc[],
+    depth: number,
+    file: string
+  ): void => {
+    const content = renderSlice(node.name, sliceDocs);
+    const bytes = Buffer.byteLength(content, "utf8");
+    plan.push({
+      file,
+      name: node.name,
+      count: sliceDocs.length,
+      bytes,
+      depth,
+      fullPath: node.fullPath,
+      content,
+    });
+  };
+
+  const emitNode = (node: FlatCategorySummary, depth: number) => {
+    const sliceDocs = docs.filter(
+      d => d.cata === node.fullPath || d.cata.startsWith(`${node.fullPath}/`)
+    );
+    if (!sliceDocs.length) return;
+
+    const rendered = renderSlice(node.name, sliceDocs);
+    const bytes = Buffer.byteLength(rendered, "utf8");
+    const children = allCategories.filter(c => c.parent === node.fullPath);
+
+    if (
+      maxSliceBytes <= 0 ||
+      bytes <= maxSliceBytes ||
+      !children.length ||
+      depth >= MAX_SLICE_DEPTH
+    ) {
+      const file = depth === 1 ? `${node.path}.txt` : `${node.fullPath}.txt`;
+      plan.push({
+        file,
+        name: node.name,
+        count: sliceDocs.length,
+        bytes,
+        depth,
+        fullPath: node.fullPath,
+        content: rendered,
+      });
+      if (maxSliceBytes > 0 && bytes > maxSliceBytes) {
+        warn?.(
+          `[folio/llms] Slice llms/${file} is ${bytes} bytes (${(bytes / 1024 / 1024).toFixed(2)} MB), exceeding maxSliceBytes=${maxSliceBytes} with no child categories to split further.`
+        );
+      }
+      return;
+    }
+
+    plan.push({
+      file: "",
+      name: node.name,
+      count: sliceDocs.length,
+      bytes,
+      depth,
+      fullPath: node.fullPath,
+      content: "",
+    });
+    const direct = sliceDocs.filter(d => d.cata === node.fullPath);
+    if (direct.length) {
+      pushShard(node, direct, depth, `${node.fullPath}.txt`);
+    }
+    for (const child of children) emitNode(child, depth + 1);
+  };
+
+  for (const top of topLevels) emitNode(top, 1);
+  return plan;
+}
+
+/**
+ * Removes stale `.txt` slice files previously written under `slicesDir` (which are not in
+ * `keepFiles`), pruning empty subdirectories while never touching non-`.txt` files.
+ */
+function cleanStaleSliceFiles(slicesDir: string, keepFiles: Set<string>): void {
+  if (!fs.existsSync(slicesDir)) return;
+
+  const visit = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        visit(full);
+        if (fs.readdirSync(full).length === 0) fs.rmdirSync(full);
+      } else if (entry.isFile() && entry.name.endsWith(".txt")) {
+        const rel = path.relative(slicesDir, full).split(path.sep).join("/");
+        if (!keepFiles.has(rel)) fs.unlinkSync(full);
+      }
+    }
+  };
+
+  visit(slicesDir);
+}
+
 const isoDate = (d: Date): string => d.toISOString().slice(0, 10);
 
 function pushPolicyBlock(lines: string[], summary: string[]): void {
@@ -72,15 +198,19 @@ function renderGroup(
 }
 
 /**
- * Generates `/llms.txt`, `/llms-full.txt`, and per-top-level-category `/llms/{category}.txt`
+ * Generates `/llms.txt`, optional `/llms-full.txt`, and per-category `/llms/{category}.txt`
  * into the built `outDir` (typically `dist/`).
+ *
+ * `mcpServedUrl` optionally supplies a live MCP Streamable HTTP endpoint URL to advertise when
+ * `geo.mcp` is served dynamically without an explicit `geo.mcp.endpoint` override.
  */
 export function generateLlmsFiles(
   rootDir: string,
   outDir: string,
   siteUrl: string,
   options: ResolvedFolioOptions,
-  logger?: BuildLogger
+  logger?: BuildLogger,
+  mcpServedUrl?: string
 ): GenerateLlmsResult | null {
   const llmsCfg = options.geo.llms;
   if (!llmsCfg) return null;
@@ -93,44 +223,24 @@ export function generateLlmsFiles(
   const docs = collectIndexedDocs(rootDir, options, llmsCfg.contentPrefix, llmsCfg.extraSources);
   const generatedAt = isoDate(new Date());
   const { notice: restrictedNotice, summary: policySummary } = resolveRestrictedPolicy(options);
+  const includeFull = llmsCfg.full !== false;
+  const maxSliceBytes = llmsCfg.maxSliceBytes ?? 0;
 
   const author = options.geo.author;
   const authorContact = [author.email, author.github, author.url].filter(Boolean).join(" · ");
 
-  const order = categories.map(c => c.fullPath);
-  const byPath = new Map<string, FlatCategorySummary>(categories.map(c => [c.fullPath, c]));
-  const groups: Array<{ name: string; docs: IndexedDoc[] }> = [];
-  for (const fullPath of order) {
-    const matched = docs.filter(d => d.cata === fullPath);
-    if (matched.length) {
-      groups.push({ name: byPath.get(fullPath)?.name ?? fullPath, docs: matched });
-    }
-  }
-  const leftover = docs.filter(d => !order.includes(d.cata));
-  if (leftover.length) groups.push({ name: "Other", docs: leftover });
-
   const mindmapDataDir = "src/content/mindmaps";
-
-  const slicesDir = path.join(outDir, "llms");
-  fs.mkdirSync(slicesDir, { recursive: true });
-  const slices: Array<{ file: string; name: string; count: number }> = [];
-
-  for (const top of topLevels) {
-    const sliceDocs = docs.filter(
-      d => d.cata === top.fullPath || d.cata.startsWith(`${top.fullPath}/`)
-    );
-    if (!sliceDocs.length) continue;
-    const file = `${top.path}.txt`;
+  const renderSlice = (name: string, sliceDocs: IndexedDoc[]): string => {
     const sliceLines: string[] = [
-      `# ${siteName} — ${top.name}`,
+      `# ${siteName} — ${name}`,
       "",
-      `> Full export of published documents under "${top.name}" on ${siteOrigin}/ (generated ${generatedAt}). Collapsible answer blocks are expanded; restricted entries omit body text.`,
+      `> Full export of published documents under "${name}" on ${siteOrigin}/ (generated ${generatedAt}). Collapsible answer blocks are expanded; restricted entries omit body text.`,
       "",
     ];
     pushPolicyBlock(sliceLines, policySummary);
     sliceLines.push(
       ...renderGroup(
-        top.name,
+        name,
         sliceDocs,
         siteOrigin,
         restrictedNotice,
@@ -139,9 +249,25 @@ export function generateLlmsFiles(
         mindmapDataDir
       )
     );
-    fs.writeFileSync(path.join(slicesDir, file), sliceLines.join("\n"), "utf8");
-    slices.push({ file, name: top.name, count: sliceDocs.length });
+    return sliceLines.join("\n");
+  };
+
+  const slicesDir = path.join(outDir, "llms");
+  fs.mkdirSync(slicesDir, { recursive: true });
+  const plan = planLlmsSlices(topLevels, categories, docs, maxSliceBytes, renderSlice, msg =>
+    logger?.warn(msg)
+  );
+
+  const keepFiles = new Set<string>();
+  for (const entry of plan) {
+    if (!entry.file) continue;
+    const target = path.join(slicesDir, entry.file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, entry.content, "utf8");
+    keepFiles.add(entry.file);
   }
+  cleanStaleSliceFiles(slicesDir, keepFiles);
+  const emittedSliceCount = keepFiles.size;
 
   const indexLines: string[] = [`# ${siteName}`, "", `> ${tagline}`, ""];
   if (llmsCfg.summary) {
@@ -162,12 +288,14 @@ export function generateLlmsFiles(
     );
   }
   if (options.geo.mcp) {
-    const mcpEndpoint = options.geo.mcp.endpoint ?? `${siteOrigin}/mcp`;
-    const mcpDocUrl = `${siteOrigin}${options.geo.mcp.docHref}`;
-    indexLines.push(
-      `MCP-compatible agents can connect to \`${mcpEndpoint}\` (Streamable HTTP, read-only tools: \`search_posts\`, \`get_post\`, \`list_categories\`, \`get_llms_index\`). Connection guide: ${mcpDocUrl}`,
-      ""
-    );
+    const mcpEndpoint = options.geo.mcp.endpoint?.trim() || mcpServedUrl?.trim() || "";
+    if (mcpEndpoint) {
+      const mcpDocUrl = `${siteOrigin}${options.geo.mcp.docHref}`;
+      indexLines.push(
+        `MCP-compatible agents can connect to \`${mcpEndpoint}\` (Streamable HTTP, read-only tools: \`search_posts\`, \`get_post\`, \`list_categories\`, \`get_llms_index\`). Connection guide: ${mcpDocUrl}`,
+        ""
+      );
+    }
   }
 
   pushPolicyBlock(indexLines, policySummary);
@@ -217,51 +345,82 @@ export function generateLlmsFiles(
   }
 
   indexLines.push("## Full Exports", "");
-  indexLines.push(`- [llms-full.txt](${siteOrigin}/llms-full.txt) — Complete document export`);
-  for (const slice of slices) {
+  if (includeFull) {
+    indexLines.push(`- [llms-full.txt](${siteOrigin}/llms-full.txt) — Complete document export`);
+  } else if (plan.length) {
     indexLines.push(
-      `- [llms/${slice.file}](${siteOrigin}/llms/${slice.file}) — ${slice.name} (${slice.count} docs)`
+      "Full content is exported in the per-category slices listed below (each document appears in exactly one `.txt` file):"
+    );
+  } else {
+    indexLines.push(`- [llms.txt](${siteOrigin}/llms.txt) — Site index and document links`);
+  }
+  if (plan.length) indexLines.push("");
+  for (const entry of plan) {
+    const indent = "  ".repeat(Math.max(0, entry.depth - 1));
+    if (!entry.file) {
+      indexLines.push(`${indent}- ${entry.name} (${entry.count} docs)`);
+      continue;
+    }
+    indexLines.push(
+      `${indent}- [llms/${entry.file}](${siteOrigin}/llms/${entry.file}) — ${entry.name} (${entry.count} docs)`
     );
   }
   indexLines.push("");
 
-  const fullLines: string[] = [
-    `# ${siteName} — Full Export`,
-    "",
-    `> Full text export of published documents on ${siteOrigin}/ (generated ${generatedAt}). Collapsible answer blocks are expanded; restricted entries omit body text.`,
-    "",
-  ];
-  pushPolicyBlock(fullLines, policySummary);
-  for (const group of groups) {
-    fullLines.push(
-      ...renderGroup(
-        group.name,
-        group.docs,
-        siteOrigin,
-        restrictedNotice,
-        authorContact,
-        rootDir,
-        mindmapDataDir
-      )
-    );
-  }
-
   const llmsTxtPath = path.join(outDir, "llms.txt");
   const llmsFullPath = path.join(outDir, "llms-full.txt");
   const llmsTxt = indexLines.join("\n");
-  const llmsFull = fullLines.join("\n");
 
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(llmsTxtPath, llmsTxt, "utf8");
-  fs.writeFileSync(llmsFullPath, llmsFull, "utf8");
+
+  if (includeFull) {
+    const order = categories.map(c => c.fullPath);
+    const byPath = new Map<string, FlatCategorySummary>(categories.map(c => [c.fullPath, c]));
+    const groups: Array<{ name: string; docs: IndexedDoc[] }> = [];
+    for (const fullPath of order) {
+      const matched = docs.filter(d => d.cata === fullPath);
+      if (matched.length) {
+        groups.push({ name: byPath.get(fullPath)?.name ?? fullPath, docs: matched });
+      }
+    }
+    const leftover = docs.filter(d => !order.includes(d.cata));
+    if (leftover.length) groups.push({ name: "Other", docs: leftover });
+
+    const fullLines: string[] = [
+      `# ${siteName} — Full Export`,
+      "",
+      `> Full text export of published documents on ${siteOrigin}/ (generated ${generatedAt}). Collapsible answer blocks are expanded; restricted entries omit body text.`,
+      "",
+    ];
+    pushPolicyBlock(fullLines, policySummary);
+    for (const group of groups) {
+      fullLines.push(
+        ...renderGroup(
+          group.name,
+          group.docs,
+          siteOrigin,
+          restrictedNotice,
+          authorContact,
+          rootDir,
+          mindmapDataDir
+        )
+      );
+    }
+    fs.writeFileSync(llmsFullPath, fullLines.join("\n"), "utf8");
+  } else {
+    fs.rmSync(llmsFullPath, { force: true });
+  }
 
   logger?.info(
-    `[folio/llms] ${docs.length} docs → llms.txt (${(Buffer.byteLength(llmsTxt, "utf8") / 1024).toFixed(1)} KB), llms-full.txt (${(Buffer.byteLength(llmsFull, "utf8") / 1024).toFixed(1)} KB), ${slices.length} category slices`
+    includeFull
+      ? `[folio/llms] ${docs.length} docs → llms.txt (${(Buffer.byteLength(llmsTxt, "utf8") / 1024).toFixed(1)} KB), llms-full.txt (${(fs.statSync(llmsFullPath).size / 1024).toFixed(1)} KB), ${emittedSliceCount} category slice files`
+      : `[folio/llms] ${docs.length} docs → llms.txt (${(Buffer.byteLength(llmsTxt, "utf8") / 1024).toFixed(1)} KB), ${emittedSliceCount} category slice files`
   );
 
   return {
     docsCount: docs.length,
-    slicesCount: slices.length,
+    slicesCount: emittedSliceCount,
     llmsTxtPath,
     llmsFullPath,
   };
