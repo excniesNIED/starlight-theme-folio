@@ -2,28 +2,41 @@
 import { getCollection } from "astro:content";
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import folioConfig from "virtual:starlight-theme-folio/config";
-import CategoryCard from "../components/CategoryCard.astro";
+import type { ResolvedFolioLinkEntry } from "../options.js";
+import CategoryCard, {
+  type CategoryCardPost,
+  type CategoryCardSubcat,
+} from "../components/CategoryCard.astro";
 import { getFolioLabels } from "../i18n/index.js";
 import {
+  isZhLang,
   localizePath,
   normalizeBaseUrl,
+  pickLocalizedText,
   resolveLocaleFromAstro,
   resolveLocaleFromDocId,
 } from "../lib/locale.js";
 import {
   collectDuplicateTransitionNames,
+  findCategoryByPath,
   getTopLevelCategories,
   isAncestorOrSelf,
   resolveCategoryFromId,
   resolveCategoryName,
+  resolveCategoryRedirectTarget,
   slugifySegment,
+  type ResolvedCategory,
 } from "../lib/categories.js";
+import { getSubtreeCategoryLinks } from "../lib/links.js";
+import { buildCategorySeoMeta, localizedNameDelimiter } from "../lib/seo-meta.js";
 
 const catConfig = folioConfig.categories;
 const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
 const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
 const lang = localeCtx.lang;
 const labels = getFolioLabels(lang);
+const isZh = isZhLang(lang);
+const delimiter = localizedNameDelimiter(lang);
 
 const rawBasePath = catConfig ? catConfig.basePath : "/categories";
 const basePath = localizePath(rawBasePath, localeCtx, folioConfig.site, baseUrl).replace(
@@ -33,6 +46,8 @@ const basePath = localizePath(rawBasePath, localeCtx, folioConfig.site, baseUrl)
 const contentPrefix = catConfig ? catConfig.contentPrefix : "";
 const skip = new Set(catConfig ? catConfig.skipTopLevel : []);
 const tree = catConfig ? catConfig.tree : [];
+const configLinks = folioConfig.links ?? [];
+const categoryLinks = configLinks.filter(l => l.placement.category);
 
 type CategoryDoc = {
   id: string;
@@ -65,63 +80,247 @@ const allDocs = ((await getCollection("docs")) as CategoryDoc[])
   })
   .sort((a, b) => pubTime(b.data.pubDatetime) - pubTime(a.data.pubDatetime));
 
-const topCats = getTopLevelCategories(tree);
-const cards = topCats
-  .map(cat => {
-    const matching = allDocs.filter(doc => {
-      const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
-      return isAncestorOrSelf(
-        cat.path,
-        resolveCategoryFromId(tree, strippedId, contentPrefix).path
-      );
+const indexedDocs = allDocs.map(doc => {
+  const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
+  return {
+    doc,
+    catPath: resolveCategoryFromId(tree, strippedId, contentPrefix).path,
+    href: `${baseUrl}/${doc.id.replace(/\/index$/, "")}`,
+    pubTime: pubTime(doc.data.pubDatetime),
+  };
+});
+
+const shortDate = (d?: Date | string): string => {
+  if (!d) return "";
+  const t = d instanceof Date ? d : new Date(d);
+  return Number.isNaN(t.getTime()) ? "" : t.toISOString().slice(0, 10);
+};
+const linkTitle = (l: ResolvedFolioLinkEntry): string =>
+  pickLocalizedText(l.title, l.translations, localeCtx);
+
+const isInternalHref = (targetHref: string): boolean =>
+  targetHref.startsWith("/") && !/^\/\//.test(targetHref);
+
+type CardModel = {
+  name: string;
+  href: string;
+  totalCount: number;
+  subcats: CategoryCardSubcat[];
+  posts: CategoryCardPost[];
+  subcatsCountLabel: string;
+  pagesCountLabel: string;
+};
+
+function buildCardData(targetCat: ResolvedCategory, displayName?: string): CardModel {
+  const targetPath = targetCat.path;
+  const subtreeDocs = indexedDocs.filter(d => isAncestorOrSelf(targetPath, d.catPath));
+  const subtreeLinks = getSubtreeCategoryLinks(configLinks, targetPath);
+  const totalCount = subtreeDocs.length + subtreeLinks.length;
+
+  const subcats: CategoryCardSubcat[] = [];
+  for (const child of targetCat.node.children ?? []) {
+    const childPath = `${targetPath}/${slugifySegment(child.path)}`;
+    const effPath = child.redirectTo ? resolveCategoryRedirectTarget(tree, childPath) : childPath;
+    if (!effPath) continue;
+    const count =
+      indexedDocs.filter(d => isAncestorOrSelf(effPath, d.catPath)).length +
+      getSubtreeCategoryLinks(configLinks, effPath).length;
+    if (count <= 0) continue;
+    subcats.push({
+      name: resolveCategoryName(child, lang),
+      href: `${basePath}/${effPath}`,
+      count,
+      ...(child.redirectTo ? { redirect: true } : {}),
     });
-    const subcats = cat.children
-      .map(child => {
-        const subPath = `${cat.path}/${slugifySegment(child.path)}`;
-        const count = allDocs.filter(doc => {
-          const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
-          return isAncestorOrSelf(
-            subPath,
-            resolveCategoryFromId(tree, strippedId, contentPrefix).path
-          );
-        }).length;
-        return {
-          name: resolveCategoryName(child, lang),
-          href: `${basePath}/${subPath}`,
-          count,
-        };
-      })
-      .filter(s => s.count > 0);
+  }
+
+  const mergedItems: Array<{
+    href: string;
+    title: string;
+    dateLabel?: string;
+    isExternal?: boolean;
+    target?: "_blank" | "_self";
+    rel?: string;
+    pubTime: number;
+  }> = [
+    ...subtreeDocs.map(d => ({
+      href: d.href,
+      title: d.doc.data.title,
+      dateLabel: d.doc.data.pubDatetime
+        ? (() => {
+            const t = new Date(d.doc.data.pubDatetime as Date | string);
+            return Number.isNaN(t.getTime()) ? undefined : t.toISOString().slice(0, 10);
+          })()
+        : undefined,
+      pubTime: d.pubTime,
+    })),
+    ...subtreeLinks.map(l => ({
+      href: l.href,
+      title: linkTitle(l),
+      dateLabel:
+        shortDate(l.pubDatetime) || (l.isExternal ? labels["folio.links.external"] : undefined),
+      isExternal: l.isExternal,
+      target: l.target,
+      rel: l.rel,
+      pubTime: l.pubDatetime ? Date.parse(l.pubDatetime) : 0,
+    })),
+  ].sort((a, b) => b.pubTime - a.pubTime);
+
+  return {
+    name: displayName ?? resolveCategoryName(targetCat, lang),
+    href: `${basePath}/${targetPath}`,
+    totalCount,
+    subcats,
+    posts: mergedItems.map(({ pubTime: _t, ...rest }) => rest),
+    subcatsCountLabel: labels["folio.categories.subcatsCount"].replace(
+      "{count}",
+      String(subcats.length)
+    ),
+    pagesCountLabel: labels["folio.categories.pagesCount"].replace("{count}", String(totalCount)),
+  };
+}
+
+const normalizeTreePath = (raw: string): string =>
+  raw
+    .split("/")
+    .map(part => slugifySegment(part))
+    .filter(Boolean)
+    .join("/");
+
+const countUniqueInSubtrees = (paths: string[]): number => {
+  if (paths.length === 0) return 0;
+  const docCount = indexedDocs.filter(d => paths.some(p => isAncestorOrSelf(p, d.catPath))).length;
+  const linkCount = categoryLinks.filter(l =>
+    paths.some(p => l.category === p || l.category.startsWith(`${p}/`))
+  ).length;
+  return docCount + linkCount;
+};
+
+const topCats = getTopLevelCategories(tree);
+const masonryCards = topCats
+  .map(cat => {
+    const targetPath = resolveCategoryRedirectTarget(tree, cat.path);
+    if (!targetPath) return null;
+    const targetCat = findCategoryByPath(tree, targetPath);
+    if (!targetCat) return null;
+    return buildCardData(targetCat, resolveCategoryName(cat.node, lang));
+  })
+  .filter((card): card is CardModel => Boolean(card && card.totalCount > 0))
+  .filter((card, idx, arr) => arr.findIndex(c => c.href === card.href) === idx);
+
+type GroupModel = {
+  id: string;
+  title: string;
+  tiles: CardModel[];
+  upcoming: string[];
+  postCount: number;
+};
+
+const groupsConfig = catConfig ? catConfig.groups : [];
+const listedPathsByGroup: string[][] = [];
+let groupModels: GroupModel[] = [];
+
+if (groupsConfig.length > 0) {
+  groupModels = groupsConfig.map(group => {
+    const acceptedPaths: string[] = [];
+    for (const rawPath of group.categories) {
+      const norm = normalizeTreePath(rawPath);
+      if (!norm) continue;
+      if (!findCategoryByPath(tree, norm)) continue;
+      // Skip listed paths that have an ancestor already listed earlier in the same group.
+      if (acceptedPaths.some(ancestor => isAncestorOrSelf(ancestor, norm))) continue;
+      acceptedPaths.push(norm);
+    }
+    const effectivePaths = acceptedPaths.map(p => resolveCategoryRedirectTarget(tree, p) ?? p);
+    const subtreePaths = [...new Set([...acceptedPaths, ...effectivePaths])];
+    listedPathsByGroup.push(subtreePaths);
+
+    const tiles: CardModel[] = [];
+    for (const listedPath of acceptedPaths) {
+      const listedCat = findCategoryByPath(tree, listedPath);
+      const targetPath = resolveCategoryRedirectTarget(tree, listedPath);
+      if (!listedCat || !targetPath) continue;
+      const targetCat = findCategoryByPath(tree, targetPath);
+      if (!targetCat) continue;
+      const card = buildCardData(targetCat, resolveCategoryName(listedCat.node, lang));
+      if (card.totalCount === 0) continue;
+      tiles.push(card);
+    }
+    const dedupTiles = tiles.filter((t, i) => tiles.findIndex(x => x.href === t.href) === i);
+    const tileNames = new Set(dedupTiles.map(t => t.name));
+    const upcoming = (group.upcoming ?? []).filter(name => !tileNames.has(name));
 
     return {
-      name: resolveCategoryName(cat, lang),
-      href: `${basePath}/${cat.path}`,
-      totalCount: matching.length,
-      subcats,
-      posts: matching.map(doc => ({
-        href: `${baseUrl}/${doc.id.replace(/\/index$/, "")}`,
-        title: doc.data.title,
-      })),
-      subcatsCountLabel: labels["folio.categories.subcatsCount"].replace(
-        "{count}",
-        String(subcats.length)
-      ),
-      pagesCountLabel: labels["folio.categories.pagesCount"].replace(
-        "{count}",
-        String(matching.length)
-      ),
+      id: group.id,
+      title: pickLocalizedText(group.title, group.translations, localeCtx),
+      tiles: dedupTiles,
+      upcoming,
+      postCount: countUniqueInSubtrees(subtreePaths),
     };
-  })
-  .filter(card => card.totalCount > 0);
+  });
 
-const duplicateCardMorphs = collectDuplicateTransitionNames(
-  cards.flatMap(card => [
-    card.href,
-    ...(card.subcats.length > 0
-      ? card.subcats.slice(0, 8).map(s => s.href)
-      : card.posts.slice(0, 4).map(p => p.href)),
-  ])
-);
+  // Coverage fallback: non-empty top-level categories not listed (or covered as descendants) go here.
+  const allListed = listedPathsByGroup.flat();
+  const uncoveredTopPaths: string[] = [];
+  const uncoveredTiles: CardModel[] = [];
+  for (const top of topCats) {
+    const covered = allListed.some(gp => isAncestorOrSelf(gp, top.path));
+    if (covered) continue;
+    uncoveredTopPaths.push(top.path);
+    const targetPath = resolveCategoryRedirectTarget(tree, top.path);
+    if (!targetPath) continue;
+    uncoveredTopPaths.push(targetPath);
+    const targetCat = findCategoryByPath(tree, targetPath);
+    if (!targetCat) continue;
+    const card = buildCardData(targetCat, resolveCategoryName(top.node, lang));
+    if (card.totalCount > 0) uncoveredTiles.push(card);
+  }
+  if (uncoveredTiles.length > 0) {
+    groupModels.push({
+      id: "ungrouped",
+      title: labels["folio.categories.ungrouped"],
+      tiles: uncoveredTiles,
+      upcoming: [],
+      postCount: countUniqueInSubtrees(uncoveredTopPaths),
+    });
+  }
+  groupModels = groupModels.filter(g => g.tiles.length > 0 || g.upcoming.length > 0);
+}
+
+const renderedCards = groupModels.length > 0 ? groupModels.flatMap(g => g.tiles) : masonryCards;
+const morphTargets: string[] = [];
+for (const card of renderedCards) {
+  morphTargets.push(card.href);
+  if (card.subcats.length > 0) {
+    for (const sub of card.subcats) {
+      if (isInternalHref(sub.href) && !sub.isExternal && sub.target !== "_blank") {
+        morphTargets.push(sub.href);
+      }
+    }
+  } else {
+    for (const post of card.posts.slice(0, 3)) {
+      if (isInternalHref(post.href) && !post.isExternal && post.target !== "_blank") {
+        morphTargets.push(post.href);
+      }
+    }
+  }
+}
+const duplicateCardMorphs = collectDuplicateTransitionNames(morphTargets);
+
+const seoMeta = buildCategorySeoMeta({
+  labels,
+  lang,
+  categoryName: labels["folio.categories.title"],
+  count: indexedDocs.length + categoryLinks.length,
+  subcatNames:
+    groupModels.length > 0 ? groupModels.map(g => g.title) : masonryCards.map(c => c.name),
+  sampleTitles: indexedDocs.slice(0, 3).map(d => d.doc.data.title),
+});
+const pageDesc = folioConfig.seo.aggregateDescriptions
+  ? seoMeta.description
+  : labels["folio.categories.description"];
+const groupTitleId = (id: string, idx: number): string =>
+  `folio-cat-group-title-${slugifySegment(id) || idx}`;
 ---
 
 <StarlightPage
@@ -130,7 +329,7 @@ const duplicateCardMorphs = collectDuplicateTransitionNames(
   frontmatter={{
     template: "splash",
     title: labels["folio.categories.title"],
-    description: labels["folio.categories.description"],
+    description: pageDesc,
     pagefind: false,
   }}
 >
@@ -140,23 +339,83 @@ const duplicateCardMorphs = collectDuplicateTransitionNames(
       <p class="folio-cats-desc">{labels["folio.categories.description"]}</p>
     </header>
 
-    <div class="folio-cats-grid">
-      {
-        cards.map(card => (
-          <CategoryCard
-            name={card.name}
-            href={card.href}
-            totalCount={card.totalCount}
-            subcats={card.subcats}
-            posts={card.posts}
-            subcatsCountLabel={card.subcatsCountLabel}
-            pagesCountLabel={card.pagesCountLabel}
-            browseLabel={labels["folio.categories.browseAll"]}
-            skipMorph={duplicateCardMorphs}
-          />
-        ))
-      }
-    </div>
+    {
+      groupModels.length > 0 ? (
+        groupModels.map((group, idx) => {
+          const titleId = groupTitleId(group.id, idx);
+          return (
+            <section
+              class="folio-cat-group"
+              id={`group-${slugifySegment(group.id) || idx}`}
+              aria-labelledby={titleId}
+            >
+              <header class="folio-cat-group__head">
+                <h2 class="folio-cat-group__title" id={titleId}>
+                  {group.title}
+                </h2>
+                <span class="folio-cat-group__count">
+                  {group.postCount > 0
+                    ? labels["folio.categories.pagesCount"].replace(
+                        "{count}",
+                        String(group.postCount)
+                      )
+                    : labels["folio.categories.upcoming"]}
+                </span>
+              </header>
+
+              {group.tiles.length > 0 && (
+                <ul class="folio-cat-group-grid">
+                  {group.tiles.map(card => (
+                    <CategoryCard
+                      as="li"
+                      name={card.name}
+                      href={card.href}
+                      totalCount={card.totalCount}
+                      subcats={card.subcats}
+                      posts={card.posts}
+                      subcatsCountLabel={card.subcatsCountLabel}
+                      pagesCountLabel={card.pagesCountLabel}
+                      countLabel={labels["folio.categories.countUnit"]}
+                      browseLabel={labels["folio.categories.browseAll"]}
+                      moreCountLabel={labels["folio.categories.more"]}
+                      enterLabel={labels["folio.categories.enter"]}
+                      skipMorph={duplicateCardMorphs}
+                    />
+                  ))}
+                </ul>
+              )}
+
+              {group.upcoming.length > 0 && (
+                <p class="folio-cat-group-upcoming">
+                  {labels["folio.categories.upcoming"]}
+                  {isZh ? "：" : ": "}
+                  {group.upcoming.join(delimiter)}
+                </p>
+              )}
+            </section>
+          );
+        })
+      ) : (
+        <div class="folio-cats-grid">
+          {masonryCards.map(card => (
+            <CategoryCard
+              name={card.name}
+              href={card.href}
+              totalCount={card.totalCount}
+              subcats={card.subcats}
+              posts={card.posts}
+              subcatsCountLabel={card.subcatsCountLabel}
+              pagesCountLabel={card.pagesCountLabel}
+              countLabel={labels["folio.categories.countUnit"]}
+              browseLabel={labels["folio.categories.browseAll"]}
+              moreCountLabel={labels["folio.categories.more"]}
+              enterLabel={labels["folio.categories.enter"]}
+              skipMorph={duplicateCardMorphs}
+            />
+          ))}
+        </div>
+      )
+    }
   </div>
 </StarlightPage>
 
@@ -204,5 +463,49 @@ const duplicateCardMorphs = collectDuplicateTransitionNames(
     .folio-cats-grid {
       column-count: 3;
     }
+  }
+
+  .folio-cat-group + .folio-cat-group {
+    margin-block-start: 2.25rem;
+  }
+
+  .folio-cat-group__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-block-end: 0.875rem;
+    padding-block-end: 0.625rem;
+    border-block-end: 1px solid var(--sl-color-hairline);
+  }
+
+  .folio-cat-group__title {
+    margin: 0 !important;
+    font-size: var(--sl-text-2xl);
+    line-height: 1.25;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+
+  .folio-cat-group__count {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .folio-cat-group-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: 0.875rem;
+    margin: 0 !important;
+    padding: 2px;
+    list-style: none;
+  }
+
+  .folio-cat-group-upcoming {
+    margin: 0.75rem 0 0 !important;
+    color: var(--sl-color-gray-4);
+    font-size: var(--sl-text-sm);
+    line-height: 1.6;
   }
 </style>

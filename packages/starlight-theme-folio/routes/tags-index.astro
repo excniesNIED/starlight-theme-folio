@@ -5,6 +5,8 @@ import folioConfig from "virtual:starlight-theme-folio/config";
 import { getFolioLabels } from "../i18n/index.js";
 import { toTransitionName } from "../lib/categories.js";
 import { localizePath, normalizeBaseUrl, resolveLocaleFromAstro } from "../lib/locale.js";
+import { getFeedLinks } from "../lib/links.js";
+import { buildTagIndexSeoMeta } from "../lib/seo-meta.js";
 import { collectTagBuckets, filterDocsForFeed, type ArchiveTagDoc } from "../lib/tags.js";
 
 const tagsCfg = folioConfig.tags;
@@ -26,9 +28,23 @@ const docs = filterDocsForFeed((await getCollection("docs")) as ArchiveTagDoc[],
   skipTopLevel: tagsCfg ? tagsCfg.skipTopLevel : [],
 });
 
-const buckets = collectTagBuckets(docs, lang);
-const pageTitle = labels["folio.tags.title"];
-const pageDesc = labels["folio.tags.description"].replace("{count}", String(buckets.length));
+// Link entries with `placement.feed` contribute their tags to `/tags` buckets (BrushUp rule).
+const feedLinks = getFeedLinks(folioConfig.links ?? []);
+const linkTagStubs: ArchiveTagDoc[] = feedLinks.map(l => ({
+  id: `link:${l.id}`,
+  data: { title: l.title, tags: l.tags, pubDatetime: l.pubDatetime },
+}));
+const buckets = collectTagBuckets([...docs, ...linkTagStubs], lang);
+const seoMeta = buildTagIndexSeoMeta({
+  labels,
+  lang,
+  count: buckets.length,
+  tagNames: buckets.map(b => b.tag),
+});
+const pageTitle = seoMeta.title;
+const pageDesc = folioConfig.seo.aggregateDescriptions
+  ? seoMeta.description
+  : labels["folio.tags.description"].replace("{count}", String(buckets.length));
 const pageLead = labels["folio.tags.lead"].replace("{count}", String(buckets.length));
 const currentTransition = toTransitionName(Astro.url.pathname);
 
