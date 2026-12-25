@@ -13,8 +13,8 @@
  * - Lighthouse-optimal on-demand WebFonts:
  *   Default CJK (`hei`) is a zero-byte system stack and default Latin (`mono`) uses
  *   the bundled Latin-only WOFF2, so initial loads make ZERO external font requests.
- *   Remote CJK WebFonts (`wen-kai`, `zhi-song`, `xi-hei`, `maple-cn`) use
- *   `cn-font-split` unicode-range sliced stylesheets (`font-display: swap`)
+ *   Remote CJK WebFonts (`smiley`, `wen-kai`, `sarasa`, `siyuanhei`, `siyuansong`, `zhi-song`,
+ *   `xi-hei`, `maple-cn`) use `cn-font-split` unicode-range sliced stylesheets (`font-display: swap`)
  *   injected on demand only when selected.
  * - Startup resource validation:
  *   Every choice declaring a custom WebFont `family` (outside the 3 built-in Latin
@@ -102,6 +102,29 @@ export const DEFAULT_CJK_FONTS: readonly FontChoice[] = [
       '"Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "AR PL UMing CN", serif',
   },
   {
+    id: "kai",
+    label: "Kaiti (System)",
+    translations: { "zh-CN": "楷体" },
+    stack: '"Kaiti SC", "KaiTi", "STKaiti", "AR PL UKai CN", "Noto Serif CJK SC", serif',
+  },
+  {
+    id: "fangsong",
+    label: "FangSong (System)",
+    translations: { "zh-CN": "仿宋" },
+    stack: '"FangSong", "STFangsong", "FangSong_GB2312", "Noto Serif CJK SC", serif',
+  },
+  {
+    id: "smiley",
+    label: "Smiley Sans",
+    translations: { "zh-CN": "得意黑" },
+    family: "Smiley Sans Oblique",
+    stylesheet: "https://fontsapi.zeoseven.com/92/main/result.css",
+    stack:
+      '"Smiley Sans Oblique", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif',
+    fallbackStack:
+      '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif',
+  },
+  {
     id: "wen-kai",
     label: "LXGW WenKai",
     translations: { "zh-CN": "霞鹜文楷" },
@@ -109,6 +132,40 @@ export const DEFAULT_CJK_FONTS: readonly FontChoice[] = [
     stylesheet: "https://fontsapi.zeoseven.com/292/main/result.css",
     stack: '"LXGW WenKai", "Kaiti SC", "KaiTi", "STKaiti", "AR PL UKai CN", serif',
     fallbackStack: '"Kaiti SC", "KaiTi", "STKaiti", "AR PL UKai CN", serif',
+  },
+  {
+    id: "sarasa",
+    label: "Sarasa Gothic SC",
+    translations: { "zh-CN": "更纱黑体" },
+    family: "Sarasa Gothic SC",
+    stylesheet: "https://fontsapi.zeoseven.com/161/main/result.css",
+    stack:
+      '"Sarasa Gothic SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif',
+    fallbackStack:
+      '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif',
+  },
+  {
+    id: "siyuanhei",
+    label: "Noto Sans CJK",
+    translations: { "zh-CN": "思源黑体" },
+    family: "Noto Sans CJK",
+    stylesheet: "https://fontsapi.zeoseven.com/69/main/result.css",
+    weight: "250 900",
+    stack:
+      '"Noto Sans CJK", "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
+    fallbackStack:
+      '"Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
+  },
+  {
+    id: "siyuansong",
+    label: "Noto Serif CJK",
+    translations: { "zh-CN": "思源宋体" },
+    family: "Noto Serif CJK",
+    stylesheet: "https://fontsapi.zeoseven.com/285/main/result.css",
+    stack:
+      '"Noto Serif CJK", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", "AR PL UMing CN", serif',
+    fallbackStack:
+      '"Source Han Serif SC", "Songti SC", "SimSun", "STSong", "AR PL UMing CN", serif',
   },
   {
     id: "zhi-song",
@@ -167,6 +224,51 @@ export const DEFAULT_LATIN_FONTS: readonly FontChoice[] = [
     family: "Folio Latin Serif",
     stack: '"Folio Latin Serif"',
     unicodeRange: LATIN_UNICODE_RANGE,
+  },
+  {
+    id: "inter",
+    label: "Inter",
+    family: "Inter",
+    stylesheet: "https://fontsapi.zeoseven.com/gh/main/result.css",
+    stack: '"Inter"',
+    fallbackStack: '"Folio Latin Sans"',
+    weight: "100 900",
+  },
+  {
+    id: "geist",
+    label: "Geist",
+    family: "Geist",
+    woff2: "https://fontsapi.zeoseven.com/469/main.woff2",
+    stack: '"Geist"',
+    fallbackStack: '"Folio Latin Sans"',
+    weight: "100 900",
+  },
+  {
+    id: "jetbrains",
+    label: "JetBrains Mono",
+    family: "JetBrains Mono",
+    woff2: "https://fontsapi.zeoseven.com/hk/main.woff2",
+    stack: '"JetBrains Mono"',
+    fallbackStack: '"Folio Maple Mono"',
+    weight: "100 800",
+  },
+  {
+    id: "firamono",
+    label: "Fira Mono",
+    family: "Fira Mono",
+    woff2: "https://fontsapi.zeoseven.com/2325/main.woff2",
+    stack: '"Fira Mono"',
+    fallbackStack: '"Folio Maple Mono"',
+    weight: "400",
+  },
+  {
+    id: "sourceserif",
+    label: "Source Serif",
+    family: "Source Serif",
+    woff2: "https://fontsapi.zeoseven.com/2421/main.woff2",
+    stack: '"Source Serif"',
+    fallbackStack: '"Folio Latin Serif"',
+    weight: "200 900",
   },
 ];
 

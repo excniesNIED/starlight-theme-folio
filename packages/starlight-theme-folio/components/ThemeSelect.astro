@@ -204,21 +204,48 @@ const codeThemeItems = FOLIO_CODE_THEMES.map(theme => ({
   const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const darkMq = matchMedia("(prefers-color-scheme: dark)");
 
+  interface ThemeViewTransition {
+    finished: Promise<void>;
+    skipTransition?: () => void;
+  }
+
+  let activeTransition: ThemeViewTransition | null = null;
+  let transitionSeq = 0;
+
+  function abortActiveTransition(): void {
+    if (!activeTransition && !document.documentElement.classList.contains("theme-transition")) {
+      return;
+    }
+    activeTransition?.skipTransition?.();
+    activeTransition = null;
+    transitionSeq += 1;
+    document.documentElement.classList.remove("theme-transition");
+  }
+
   function runThemeTransition(apply: () => void): void {
     const startVT = (
       document as Document & {
-        startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+        startViewTransition?: (cb: () => void) => ThemeViewTransition;
       }
     ).startViewTransition;
     if (typeof startVT !== "function" || reducedMotion()) {
+      abortActiveTransition();
       apply();
       return;
     }
-    document.documentElement.classList.add("theme-transition");
+    abortActiveTransition();
+    const root = document.documentElement;
+    root.classList.add("theme-transition");
+    const seq = ++transitionSeq;
     const transition = startVT.call(document, apply);
-    transition.finished.finally(() => {
-      document.documentElement.classList.remove("theme-transition");
-    });
+    activeTransition = transition;
+    transition.finished
+      .catch(() => undefined)
+      .finally(() => {
+        if (seq !== transitionSeq) return;
+        activeTransition = null;
+        root.classList.remove("theme-transition");
+      });
   }
 
   function syncThemeMenus(): void {
@@ -400,6 +427,20 @@ const codeThemeItems = FOLIO_CODE_THEMES.map(theme => ({
   function bindGlobalThemeListeners(): void {
     if (globalBound) return;
     globalBound = true;
+
+    // Interaction always wins over the theme sweep: abort capture-phase so the next click hits real DOM.
+    document.addEventListener("pointerdown", abortActiveTransition, {
+      capture: true,
+      passive: true,
+    });
+    if (!("PointerEvent" in window)) {
+      document.addEventListener("touchstart", abortActiveTransition, {
+        capture: true,
+        passive: true,
+      });
+    }
+    document.addEventListener("keydown", abortActiveTransition, { capture: true, passive: true });
+    document.addEventListener("astro:before-preparation", abortActiveTransition);
 
     document.addEventListener("click", e => {
       const target = e.target;
