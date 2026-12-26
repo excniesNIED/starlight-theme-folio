@@ -76,6 +76,9 @@
   --folio-border: var(--sl-color-gray-5);
   --folio-accent: var(--sl-color-accent);
   --folio-accent-fg: var(--sl-color-text-invert);
+  --folio-pill-border: var(--sl-color-gray-5);
+  --folio-pill-shadow: 0 1px 2px hsla(40, 20%, 4%, 0.35);
+  --folio-card-shadow: var(--folio-pill-shadow);
 
   /* Illustration paper-and-ink fixed palette (non-inverting) */
   --folio-art-carrier: #faf9f5;
@@ -98,6 +101,7 @@
 :root[data-mode="light"] {
   color-scheme: light;
   --sl-color-text-accent: var(--sl-color-accent);
+  --folio-pill-shadow: 0 1px 2px hsla(40, 20%, 20%, 0.08);
   --sl-color-bg-nav: var(--sl-color-gray-7);
   --sl-color-bg-sidebar: var(--sl-color-bg);
   --sl-color-bg-inline-code: var(--sl-color-gray-6);

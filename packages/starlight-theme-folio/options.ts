@@ -1,4 +1,5 @@
 import { resolveFontsConfig, type FontsUserConfig, type ResolvedFontsConfig } from "./lib/fonts.js";
+import { resolveLinkEntries } from "./lib/links.js";
 import type { FolioIconName } from "./assets/icons/index.js";
 import {
   resolveWatermarkConfig,
@@ -103,6 +104,21 @@ export interface FolioCategoryNode {
   translations?: Record<string, string>;
   path: string;
   children?: FolioCategoryNode[];
+  /**
+   * Optional target category path to redirect/link to instead of rendering this
+   * category as a separate page (cycles are guarded at build time).
+   */
+  redirectTo?: string;
+}
+
+export interface FolioCategoryGroup {
+  id: string;
+  title: string;
+  translations?: Record<string, string>;
+  /** Full category paths (matching `categories.tree` paths) listed as tiles in this group. */
+  categories: string[];
+  /** Optional "upcoming / planned" placeholder names shown at the end of the group. */
+  upcoming?: string[];
 }
 
 export interface FolioCategoriesOptions {
@@ -111,12 +127,87 @@ export interface FolioCategoriesOptions {
   contentPrefix?: string;
   skipTopLevel?: string[];
   /**
+   * Optional multi-board grouping on the category index page (generalized from
+   * BrushUp's grouped `/categories` layout). When omitted, top-level masonry is used.
+   */
+  groups?: FolioCategoryGroup[];
+  /**
    * Build-time check for content pages that do not match any node in `tree`.
    * - `"warn"` (default): logs uncategorized routes during `astro build`.
    * - `"error"`: fails the build if any eligible content page is uncategorized.
    * - `"off"`: disables the check.
    */
   onUncategorized?: "off" | "warn" | "error";
+}
+
+export interface FolioLinkPlacement {
+  sidebar?: boolean;
+  category?: boolean;
+  feed?: boolean;
+}
+
+/**
+ * External or shortcut link entry attached to a category path without creating
+ * a placeholder Markdown article (generalized from BrushUp `config/links.ts`).
+ */
+export interface FolioLinkEntry {
+  id: string;
+  title: string;
+  href: string;
+  /** Full category path in `categories.tree` (e.g. `"docs/guides"`). */
+  category: string;
+  /** Site-internal redirect paths (starting with `/`) that redirect to `href`. */
+  aliases?: string[];
+  target?: "_blank" | "_self";
+  description?: string;
+  translations?: Record<string, string>;
+  pubDatetime?: string;
+  tags?: string[];
+  badge?: string;
+  placement?: FolioLinkPlacement;
+  draft?: boolean;
+}
+
+export interface ResolvedFolioLinkEntry {
+  id: string;
+  title: string;
+  href: string;
+  category: string;
+  aliases: string[];
+  isExternal: boolean;
+  target: "_blank" | "_self";
+  rel?: string;
+  description?: string;
+  translations?: Record<string, string>;
+  /** Normalized ISO date string (JSON-safe through the virtual config module). */
+  pubDatetime?: string;
+  tags: string[];
+  badge?: string;
+  placement: Required<FolioLinkPlacement>;
+}
+
+export interface FolioAdsenseOptions {
+  /** AdSense publisher ID (e.g. `"ca-pub-1234567890123456"`). */
+  client: string;
+  /** Override ad loader script URL. */
+  scriptSrc?: string;
+}
+
+export interface FolioCompatOptions {
+  /** Emit `color-mix()` and viewport unit CSS fallbacks via Vite/PostCSS (default `true`). */
+  colorMixFallback?: boolean;
+  /**
+   * Emit a separate flattened `@layer` stylesheet plus runtime polyfills for
+   * Chrome < 99 / Safari < 15.4 (default `false`; modern browsers never fetch it).
+   */
+  legacyBrowsers?: boolean;
+  /**
+   * Dynamically load KaTeX HTML on browsers lacking `MathMLElement` when KaTeX
+   * output is `"mathml"` (defaults to `legacyBrowsers` value).
+   */
+  mathmlFallback?: boolean;
+  /** Show outdated / in-app browser upgrade dialog with download links (default `false`). */
+  browserNotice?: boolean;
 }
 
 export interface FolioArchivesOptions {
@@ -152,6 +243,8 @@ export interface FolioMarkdownOptions {
   mindmap?: boolean;
   tableLayout?: boolean;
   richTable?: boolean;
+  /** Enable the ```` ```prompt ```` fenced block compiler (default `true`). */
+  prompt?: boolean;
 }
 
 export interface FolioPerfOptions {
@@ -160,6 +253,13 @@ export interface FolioPerfOptions {
   headingLinks?: boolean;
   katexOutput?: "mathml" | "html" | "htmlAndMathml";
   imageAttrs?: boolean;
+  /** Optional Astro `prefetch.defaultStrategy` override (default `undefined` leaves host config untouched). */
+  prefetchStrategy?: "tap" | "hover" | "viewport";
+  /**
+   * Externalize sidebar items to `/sidebar-data.json` and lazy-hydrate collapsed
+   * groups on expand (default `false`).
+   */
+  sidebarLazy?: boolean;
 }
 
 export interface FolioOgFontSpec {
@@ -217,6 +317,14 @@ export interface FolioSeoVerification {
 export interface FolioSeoOptions {
   dedupTitle?: boolean;
   homeTitle?: string;
+  /**
+   * Optional `<title>` template for doc pages with placeholders
+   * `{title}`, `{category}` (nearest category name), `{rootCategory}`, and `{site}`.
+   * Falls back to `{title}` behavior when omitted or category is unavailable.
+   */
+  titleTemplate?: string;
+  /** Emit richer SEO `<title>` / `description` on category, tag, and archive routes (default `true`). */
+  aggregateDescriptions?: boolean;
   ogMeta?: boolean;
   defaultOgImage?: string;
   jsonLd?: boolean | FolioJsonLdOptions;
@@ -251,6 +359,10 @@ export interface FolioLlmsOptions {
   recentLimit?: number;
   contentPrefix?: string;
   extraSources?: FolioGeoContentSource[];
+  /** Maximum slice size in bytes before recursively splitting into subcategory files (0 = unlimited). */
+  maxSliceBytes?: number;
+  /** Whether to also emit `llms-full.txt` (default `true`). */
+  full?: boolean;
 }
 
 export interface FolioMcpOptions {
@@ -262,6 +374,14 @@ export interface FolioMcpOptions {
   description?: string;
   contentPrefix?: string;
   extraSources?: FolioGeoContentSource[];
+  /** Maximum `bodies.js` byte size before splitting into `bodies-N.js` chunks (0 = single file). */
+  maxBodyChunkBytes?: number;
+  /**
+   * Inject an SSR `/mcp` Streamable HTTP endpoint backed by `/raw` bodies.
+   * Only active on `output: "server" | "hybrid"` sites (default `false`).
+   * Requires optional peer `@modelcontextprotocol/server`.
+   */
+  serve?: boolean;
 }
 
 export interface FolioGeoOptions {
@@ -287,6 +407,7 @@ export interface FolioUserOptions {
   mindmap?: boolean | FolioMindmapOptions;
   nav?: FolioNavItem[];
   footer?: FolioFooterOptions;
+  links?: FolioLinkEntry[];
   langPref?: boolean;
   fonts?: FontsUserConfig;
   markdown?: FolioMarkdownOptions;
@@ -294,11 +415,15 @@ export interface FolioUserOptions {
   build?: FolioBuildOptions;
   seo?: FolioSeoOptions;
   geo?: FolioGeoOptions;
+  adsense?: false | FolioAdsenseOptions;
+  compat?: FolioCompatOptions;
 }
 
 export interface ResolvedFolioSeoOptions {
   dedupTitle: boolean;
   homeTitle?: string;
+  titleTemplate?: string;
+  aggregateDescriptions: boolean;
   ogMeta: boolean;
   defaultOgImage?: string;
   jsonLd: false | FolioJsonLdOptions;
@@ -321,17 +446,27 @@ export interface ResolvedFolioGeoOptions {
   rawMarkdown: boolean;
   llms:
     | false
-    | (Omit<FolioLlmsOptions, "recentLimit" | "contentPrefix" | "extraSources"> & {
+    | (Omit<
+        FolioLlmsOptions,
+        "recentLimit" | "contentPrefix" | "extraSources" | "maxSliceBytes" | "full"
+      > & {
         recentLimit: number;
         contentPrefix: string;
         extraSources: FolioGeoContentSource[];
+        maxSliceBytes: number;
+        full: boolean;
       });
   mcp:
     | false
-    | (Omit<FolioMcpOptions, "docHref" | "contentPrefix" | "extraSources"> & {
+    | (Omit<
+        FolioMcpOptions,
+        "docHref" | "contentPrefix" | "extraSources" | "maxBodyChunkBytes" | "serve"
+      > & {
         docHref: string;
         contentPrefix: string;
         extraSources: FolioGeoContentSource[];
+        maxBodyChunkBytes: number;
+        serve: boolean;
       });
   author: FolioGeoAuthor;
   restrictedPolicy?: string;
@@ -351,6 +486,9 @@ export interface ResolvedFolioOptions {
   tags: false | Required<FolioTagsOptions>;
   mindmap: false | Required<FolioMindmapOptions>;
   nav: FolioNavItem[];
+  links: ResolvedFolioLinkEntry[];
+  adsense: false | { client: string; scriptSrc: string };
+  compat: Required<FolioCompatOptions>;
   footer: Required<
     Omit<FolioFooterOptions, "brand" | "copyright" | "poweredBy" | "relatedPosts" | "analytics">
   > & {
@@ -363,7 +501,9 @@ export interface ResolvedFolioOptions {
   langPref: boolean;
   fonts: ResolvedFontsConfig;
   markdown: Required<FolioMarkdownOptions>;
-  perf: Required<FolioPerfOptions>;
+  perf: Required<Omit<FolioPerfOptions, "prefetchStrategy">> & {
+    prefetchStrategy?: "tap" | "hover" | "viewport";
+  };
   build: {
     og:
       | false
@@ -489,9 +629,34 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
         basePath: (user.categories.basePath ?? "/categories").replace(/\/+$/, ""),
         contentPrefix: (user.categories.contentPrefix ?? "").replace(/^\/+|\/+$/g, ""),
         skipTopLevel: user.categories.skipTopLevel ?? [],
+        groups: user.categories.groups ?? [],
         onUncategorized: user.categories.onUncategorized ?? ("warn" as const),
       }
     : false;
+
+  const links = resolveLinkEntries(user.links ?? [], categories ? categories.tree : []);
+
+  const rawAdsense = user.adsense;
+  const adsense: ResolvedFolioOptions["adsense"] = (() => {
+    if (!rawAdsense || typeof rawAdsense !== "object") return false;
+    const client = (rawAdsense.client ?? "").trim();
+    if (!client) {
+      throw new Error("[starlight-theme-folio] `adsense.client` must be a non-empty publisher ID.");
+    }
+    return {
+      client,
+      scriptSrc:
+        rawAdsense.scriptSrc?.trim() ||
+        `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`,
+    };
+  })();
+
+  const compat: Required<FolioCompatOptions> = {
+    colorMixFallback: user.compat?.colorMixFallback ?? true,
+    legacyBrowsers: user.compat?.legacyBrowsers ?? false,
+    mathmlFallback: user.compat?.mathmlFallback ?? user.compat?.legacyBrowsers ?? false,
+    browserNotice: user.compat?.browserNotice ?? false,
+  };
 
   const defaultFeedPrefix = categories ? categories.contentPrefix : "";
   const defaultFeedSkip = categories ? categories.skipTopLevel : [];
@@ -552,6 +717,8 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
   const seo: ResolvedFolioSeoOptions = {
     dedupTitle: userSeo.dedupTitle ?? true,
     homeTitle: userSeo.homeTitle,
+    titleTemplate: userSeo.titleTemplate?.trim() || undefined,
+    aggregateDescriptions: userSeo.aggregateDescriptions ?? true,
     ogMeta: userSeo.ogMeta ?? true,
     defaultOgImage: userSeo.defaultOgImage,
     jsonLd:
@@ -607,6 +774,11 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
             ? (userGeo.llms.contentPrefix ?? "").replace(/^\/+|\/+$/g, "")
             : "",
         extraSources: typeof userGeo.llms === "object" ? (userGeo.llms.extraSources ?? []) : [],
+        maxSliceBytes:
+          typeof userGeo.llms === "object"
+            ? Math.max(0, Math.floor(userGeo.llms.maxSliceBytes ?? 0))
+            : 0,
+        full: typeof userGeo.llms === "object" ? (userGeo.llms.full ?? true) : true,
       }
     : false;
 
@@ -624,6 +796,11 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
             ? (userGeo.mcp.contentPrefix ?? "").replace(/^\/+|\/+$/g, "")
             : "",
         extraSources: typeof userGeo.mcp === "object" ? (userGeo.mcp.extraSources ?? []) : [],
+        maxBodyChunkBytes:
+          typeof userGeo.mcp === "object"
+            ? Math.max(0, Math.floor(userGeo.mcp.maxBodyChunkBytes ?? 0))
+            : 0,
+        serve: typeof userGeo.mcp === "object" ? (userGeo.mcp.serve ?? false) : false,
       }
     : false;
 
@@ -649,6 +826,9 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
     tags,
     mindmap,
     nav: user.nav ?? [],
+    links,
+    adsense,
+    compat,
     footer: {
       copyright: user.footer?.copyright,
       brand: user.footer?.brand,
@@ -703,6 +883,7 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
       mindmap: user.markdown?.mindmap ?? true,
       tableLayout: user.markdown?.tableLayout ?? true,
       richTable: user.markdown?.richTable ?? true,
+      prompt: user.markdown?.prompt ?? true,
     },
     perf: {
       prosePatch: user.perf?.prosePatch ?? "warn",
@@ -710,6 +891,8 @@ export function resolveFolioOptions(user: FolioUserOptions = {}): ResolvedFolioO
       headingLinks: user.perf?.headingLinks ?? false,
       katexOutput: user.perf?.katexOutput ?? "mathml",
       imageAttrs: user.perf?.imageAttrs ?? true,
+      prefetchStrategy: user.perf?.prefetchStrategy,
+      sidebarLazy: user.perf?.sidebarLazy ?? false,
     },
     build: {
       og,

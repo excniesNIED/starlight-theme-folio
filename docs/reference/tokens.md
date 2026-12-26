@@ -38,6 +38,30 @@
 | `--folio-doc-line-height` | `2.05` | 正文默认行高 |
 | `--folio-doc-block-gap` | `1.3em` | 段落间距档位（索引 `5`） |
 
+## 阴影、胶囊边框与纯文本链接悬停
+
+胶囊与卡片共用同一套纸面阴影令牌，在 `:root`（暗色默认）与 `:root[data-mode="light"]` 下分别定义：
+
+| 变量 | 暗色默认（`:root`） | 亮色三档（`:root[data-mode="light"]`） | 用途 |
+| --- | --- | --- | --- |
+| `--folio-pill-border` | `var(--sl-color-gray-5)` | `var(--sl-color-gray-5)`（随亮色 `--sl-color-gray-5` 派生） | 胶囊与分类卡片边框色（如 `CategoryCard` 分类瓦片、标签胶囊） |
+| `--folio-pill-shadow` | `0 1px 2px hsla(40, 20%, 4%, 0.35)` | `0 1px 2px hsla(40, 20%, 20%, 0.08)` | 胶囊与按钮级轻阴影：独立按钮（`.folio-q-btn`）、`ButtonGroup`（`.folio-btn-group`）与分类小胶囊 |
+| `--folio-card-shadow` | `var(--folio-pill-shadow)` | `var(--folio-pill-shadow)`（继承亮色覆写后的值） | 卡片级表面阴影别名，供卡片容器与折叠块统一引用 |
+
+`--folio-card-shadow` 作用范围包括：
+
+- Kit 卡片与容器：`.folio-card`（`Card`、`LayerCard` 等）、链接卡（`a.folio-github-card`、`a.folio-bili-card`、`LinkCard` 的 `.sl-link-card`）、手风琴项 `.kit-accordion-item`、`.folio-card-surface` 共享卡片基元，以及 `CategoryCard` / `CategorySubTree` 中的卡片瓦片。
+- 提示框与折叠答案：`styles/callout.css` 的 `.folio-callout`（含 Starlight `aside` 提示框）与 `styles/answers.css` 的答案块。
+- 内容列表与导航卡片：`PostRows.astro` 的行卡片、上一篇/下一篇分页框 `.pagination-links`（`styles/chrome.css`）、相关推荐面板 `.folio-related__card`（`RelatedPosts.astro`）与 404 分类卡框 `.folio-404-cats__grid-card`。
+- `ButtonGroup` 内部子按钮的独立阴影会被显式清零（`box-shadow: none !important`），只保留外层组框的 `--folio-pill-shadow`，避免阴影叠加发脏。
+- **打印去阴影**：`@media print` 下 `.folio-card`、`.folio-callout`、`.kit-accordion-item`、上述链接卡、答案块、`.folio-q-btn` 与 `.folio-btn-group`、`.pagination-links`、`.folio-related__card`、`.folio-404-cats__grid-card` 以及 `.folio-table-box` 表格框全部强制 `box-shadow: none !important`，纸面输出纯平无投影。
+
+纯文本链接悬停约定（`styles/chrome.css`）：文本型导航与目录链接在 `:hover` 时使用强调墨色 `color: var(--sl-color-text-accent)` 加虚线下划线 `text-decoration-line: underline; text-decoration-style: dashed; text-underline-offset: 4px`，背景保持 `transparent`。
+
+- 覆盖选择器：`.folio-site-nav a`、`.sidebar-content a`、非激活 `.folio-toc-item` 与 `.folio-htoc-list a`、`a.folio-footer-link`、`a.folio-footer-brand`。
+- 卡片型链接（相关推荐 `.folio-related__link`、404 分类链接 `.folio-404-cats__link`）只在悬停时对内部文字节点 `.folio-related__name` / `.folio-404-cats__name` 加同样的虚线下划线（偏移 `4px`），整卡外框不加下划线。
+- **排除范围**：当前页链接（`[aria-current="page"]` 或 `.current`）、激活态目录项（`[data-folio-active="true"]` / `[aria-current="true"]`）、按钮与图标按钮、胶囊/标签以及行内图标链接一律不套用该纯文本悬停样式。改悬停样式优先覆写 `--folio-accent` 等颜色令牌，不要破坏 `4px` 偏移与虚线线型的统一性。
+
 ## 插画
 
 | 变量 | 默认 | 用途 |
@@ -75,8 +99,8 @@
 | `html[data-folio-drawer]` | `yes` | 左栏隐藏时启用桌面原生 popover 抽屉 |
 | `html[data-folio-mobile-nav]` | `open` | 窄屏（`<50rem`）移动抽屉展开态（绕开 iOS Safari Popover 兼容问题） |
 | `html[data-folio-table]` | `wrap` / `full` / `scroll` | 正文三态表格显示模式（默认 `wrap`） |
-| `html[data-folio-font-cjk]` | `hei` / `song` / `wen-kai` / `zhi-song` / `xi-hei` / `maple-cn` | 中文字体（默认 `hei`） |
-| `html[data-folio-font-latin]` | `mono` / `sans` / `serif` | 西文字体（默认 `mono`） |
+| `html[data-folio-font-cjk]` | `hei` / `song` / `kai` / `fangsong` / `smiley` / `wen-kai` / `sarasa` / `siyuanhei` / `siyuansong` / `zhi-song` / `xi-hei` / `maple-cn` | 中文字体，共 12 档（默认 `hei`） |
+| `html[data-folio-font-latin]` | `mono` / `sans` / `serif` / `inter` / `geist` / `jetbrains` / `firamono` / `sourceserif` | 西文字体，共 8 档（默认 `mono`） |
 | `html.answers-hidden` | 布尔类 | 隐藏正文答案详情 |
 | `html.folio-sidebar-collapsed` | 布尔类 | 桌面端左侧栏收起态 |
 

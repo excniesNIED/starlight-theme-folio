@@ -1,0 +1,486 @@
+/* Unified table layout (loaded after doc-prose.css, kit.css and answers.css).
+ *
+ * Structure shared by Markdown tables, `<RichTable>`, ```table fences and native data tables:
+ *   .folio-table-box  (container: folio-table / inline-size — measures available column width)
+ *     > .folio-table-wrap | .folio-rich-table-wrap  (rounded frame + horizontal scroll)
+ *       > table
+ *
+ * Solver custom properties written at build time (`lib/table-layout.ts`):
+ * - on `<col>` (local): `--n` natural text width (em), `--f` min readable text width (em),
+ *   `--a`–`--d` tier slopes (unitless);
+ * - on the inner wrap: `--tn` sum of `--n`, `--tm` sum of `--f` floors, `--tc` column count.
+ * Derived CSS custom properties use the `--folio-t*` prefix.
+ */
+
+.folio-table-box {
+  container: folio-table / inline-size;
+  box-sizing: border-box;
+  min-width: 0;
+  margin-block: var(--folio-doc-block-gap, 1.3em);
+}
+
+.folio-table-box > :is(.folio-table-wrap, .folio-rich-table-wrap) {
+  margin-block: 0;
+}
+
+.sl-markdown-content .folio-table-box > :is(.folio-table-wrap, .folio-rich-table-wrap) {
+  margin-block: 0;
+}
+
+.folio-rich-table .folio-table-box {
+  margin-block: 0;
+}
+
+.sl-markdown-content
+  .folio-prose-slot
+  > :is(
+    p,
+    ul,
+    ol,
+    blockquote,
+    pre,
+    .expressive-code,
+    .folio-table-box,
+    .folio-table-wrap,
+    .folio-rich-table-wrap,
+    details[data-answer]
+  )
+  + :is(
+    p,
+    ul,
+    ol,
+    blockquote,
+    pre,
+    .expressive-code,
+    .folio-table-box,
+    .folio-table-wrap,
+    .folio-rich-table-wrap,
+    details[data-answer]
+  ) {
+  margin-top: 0.65em;
+}
+
+/* Collapsible answers already inset direct children; keep that inset on the outer box. */
+.sl-markdown-content
+  details[data-answer]
+  > .folio-table-box
+  > :is(.folio-table-wrap, .folio-rich-table-wrap) {
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+@media (max-width: 49.99rem) {
+  .sl-markdown-content details[data-answer] > .folio-table-box {
+    margin-inline: 0.5rem;
+  }
+}
+
+/* Convert unitless solver sums into lengths; missing vars invalidate only the consumer declaration. */
+.folio-table-box > :is(.folio-table-wrap, .folio-rich-table-wrap) {
+  --folio-tpad: 0.8;
+  --folio-tn-len: calc((var(--tn) + var(--tc) * var(--folio-tpad)) * 1em);
+  --folio-tmin: calc((var(--tm) + var(--tc) * var(--folio-tpad)) * 1em);
+}
+
+/* Keep kit.css's adaptive colgroup stretch tied to author column widths only: a colgroup
+   synthesized solely for narrow tiers carries custom properties and no width values.
+   Scoped to wide containers so these never override narrow-tier width rules. */
+@container folio-table (min-width: 41em) {
+  html:not([data-folio-table="full"]):not([data-folio-table="scroll"])
+    .folio-rich-table-wrap[data-folio-col-mode="adaptive"]:not(
+      :has(> .folio-rich-table > colgroup > col[style*="width"])
+    ) {
+    width: fit-content;
+  }
+
+  html:not([data-folio-table="full"])
+    .folio-rich-table-wrap[data-folio-col-mode="adaptive"]:not(
+      :has(> .folio-rich-table > colgroup > col[style*="width"])
+    )
+    > .folio-rich-table {
+    width: auto;
+  }
+}
+
+/* Three-state reader preference (`html[data-folio-table]`: absent/empty = wrap, `full`, `scroll`).
+   Mode controls overall table width and overflow behavior; column shares stay content-driven. */
+html:not([data-folio-table="scroll"])
+  .sl-markdown-content
+  .folio-table-box
+  .folio-table-wrap
+  [style*="nowrap"],
+html:not([data-folio-table="scroll"])
+  .sl-markdown-content
+  .folio-table-box
+  .folio-table-wrap
+  [style*="white-space"] {
+  white-space: normal !important;
+}
+
+html[data-folio-table="full"] .sl-markdown-content .folio-table-box,
+html[data-folio-table="full"] .sl-markdown-content .folio-table-box > .folio-table-wrap,
+html[data-folio-table="full"] .sl-markdown-content .folio-table-box > .folio-table-wrap > table {
+  width: 100%;
+}
+
+html[data-folio-table="scroll"] .sl-markdown-content .folio-table-box > .folio-table-wrap {
+  width: 100%;
+}
+
+html[data-folio-table="scroll"] .sl-markdown-content .folio-table-box > .folio-table-wrap > table {
+  table-layout: auto;
+  width: max-content;
+  min-width: 100%;
+  max-width: 50em;
+}
+
+/* Wide fixed tables keep their base percentages as auto-layout hints and expand to at least 50em. */
+html[data-folio-table="scroll"]
+  .sl-markdown-content
+  .folio-table-box
+  > .folio-table-wrap
+  > table.folio-table--fixed {
+  width: 100%;
+  min-width: max(100%, 50em);
+  max-width: none;
+}
+
+html[data-folio-table="scroll"]
+  .sl-markdown-content
+  .folio-table-box
+  > .folio-table-wrap
+  > table
+  thead
+  th:not(.folio-th--wrap) {
+  white-space: nowrap;
+}
+
+/* RichTable linkage (supersedes pre-container kit.css three-state rules). */
+html:is([data-folio-table="full"], [data-folio-table="scroll"])
+  .folio-rich-table-wrap:not([data-folio-layout-locked="1"]) {
+  width: 100%;
+}
+
+html[data-folio-table="full"]
+  .folio-rich-table-wrap:not([data-folio-layout-locked="1"])
+  > .folio-rich-table {
+  width: 100%;
+}
+
+html[data-folio-table="scroll"]
+  .folio-rich-table-wrap:not([data-folio-layout-locked="1"])
+  > .folio-rich-table {
+  table-layout: auto;
+  width: max-content;
+  min-width: 100%;
+  max-width: 50em;
+}
+
+html[data-folio-table="scroll"]
+  .folio-rich-table-wrap[data-folio-layout-locked="1"]
+  > .folio-rich-table[data-folio-t] {
+  min-width: min(50em, calc((var(--tn) + var(--tc) * 1.6) * 1em));
+}
+
+html[data-folio-table="scroll"]
+  .folio-rich-table-wrap:not([data-folio-col-mode="fixed"]):not([data-folio-layout="fixed"])
+  > .folio-rich-table
+  > :is(thead, tbody)
+  > tr:first-child
+  > th {
+  white-space: nowrap;
+}
+
+/* Narrow-container tiers (`lib/table-layout.ts` NARROW_TIERS = 20 / 22 / 28 / 35.5em text budgets).
+   Boundaries use prose font-size ems; table font size is prose - 2px, so boundaries slightly exceed
+   solver budgets. Tables without the tier letter in data-folio-t already fit naturally and keep
+   their wide-container layout. */
+@container folio-table (max-width: 40.99em) {
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table[data-folio-t]
+    > colgroup
+    > col {
+    --folio-tnat: calc((var(--n, 4) + var(--folio-tpad, 0.8)) * 1em);
+    --folio-tfloor: calc((var(--f, var(--n, 4)) + var(--folio-tpad, 0.8)) * 1em);
+    --folio-tcol-w: clamp(
+      var(--folio-tfloor),
+      calc(var(--folio-tnat) - var(--folio-tk, 0) * (var(--folio-tn-len) - 100cqw + 3px)),
+      var(--folio-tnat)
+    );
+  }
+
+  /* `full`: shrink table font size (down to 10px) when even min readable floors do not fit. */
+  html[data-folio-table="full"]
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table[data-folio-t] {
+    font-size: clamp(
+      10px,
+      calc((100cqw - 2px) / (var(--tm, 20) + var(--tc, 4) * var(--folio-tpad, 0.8))),
+      max(11px, calc(var(--folio-doc-font-size, 12pt) - 2px))
+    );
+  }
+
+  .folio-table-box.folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table
+    > :is(thead, tbody, tfoot)
+    > tr
+    > :is(th, td) {
+    text-wrap: balance;
+  }
+}
+
+/* Doubled box class on tier cells outranks dense/compact cell padding shorthands. */
+@container folio-table (max-width: 20.49em) {
+  .folio-table-box > :is(.folio-table-wrap, .folio-rich-table-wrap) {
+    --folio-tpad: 0.8;
+  }
+
+  .folio-table-box.folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table
+    > :is(thead, tbody, tfoot)
+    > tr
+    > :is(th, td) {
+    padding-inline: 0.36em;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap):has(> table[data-folio-t*="a"]) {
+    width: 100%;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table[data-folio-t*="a"] {
+    table-layout: fixed;
+    width: 100%;
+    min-width: var(--folio-tmin);
+    max-width: none;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table[data-folio-t*="a"]
+    > colgroup
+    > col {
+    --folio-tk: var(--a, 0);
+    width: var(--folio-tcol-w) !important;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > .folio-rich-table-wrap
+    > table[data-folio-t*="a"]
+    :is(th, td) {
+    white-space: normal !important;
+  }
+}
+
+@container folio-table (min-width: 20.5em) and (max-width: 25.99em) {
+  .folio-table-box > :is(.folio-table-wrap, .folio-rich-table-wrap) {
+    --folio-tpad: 0.8;
+  }
+
+  .folio-table-box.folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table
+    > :is(thead, tbody, tfoot)
+    > tr
+    > :is(th, td) {
+    padding-inline: 0.36em;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap):has(> table[data-folio-t*="b"]) {
+    width: 100%;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table[data-folio-t*="b"] {
+    table-layout: fixed;
+    width: 100%;
+    min-width: var(--folio-tmin);
+    max-width: none;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table[data-folio-t*="b"]
+    > colgroup
+    > col {
+    --folio-tk: var(--b, var(--a, 0));
+    width: var(--folio-tcol-w) !important;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > .folio-rich-table-wrap
+    > table[data-folio-t*="b"]
+    :is(th, td) {
+    white-space: normal !important;
+  }
+}
+
+@container folio-table (min-width: 26em) and (max-width: 32.99em) {
+  .folio-table-box > :is(.folio-table-wrap, .folio-rich-table-wrap) {
+    --folio-tpad: 0.92;
+  }
+
+  .folio-table-box.folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table
+    > :is(thead, tbody, tfoot)
+    > tr
+    > :is(th, td) {
+    padding-inline: 0.42em;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap):has(> table[data-folio-t*="c"]) {
+    width: 100%;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table[data-folio-t*="c"] {
+    table-layout: fixed;
+    width: 100%;
+    min-width: var(--folio-tmin);
+    max-width: none;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table[data-folio-t*="c"]
+    > colgroup
+    > col {
+    --folio-tk: var(--c, var(--b, var(--a, 0)));
+    width: var(--folio-tcol-w) !important;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > .folio-rich-table-wrap
+    > table[data-folio-t*="c"]
+    :is(th, td) {
+    white-space: normal !important;
+  }
+}
+
+@container folio-table (min-width: 33em) and (max-width: 40.99em) {
+  .folio-table-box > :is(.folio-table-wrap, .folio-rich-table-wrap) {
+    --folio-tpad: 1;
+  }
+
+  .folio-table-box.folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table
+    > :is(thead, tbody, tfoot)
+    > tr
+    > :is(th, td) {
+    padding-inline: 0.46em;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap):has(> table[data-folio-t*="d"]) {
+    width: 100%;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table[data-folio-t*="d"] {
+    table-layout: fixed;
+    width: 100%;
+    min-width: var(--folio-tmin);
+    max-width: none;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > :is(.folio-table-wrap, .folio-rich-table-wrap)
+    > table[data-folio-t*="d"]
+    > colgroup
+    > col {
+    --folio-tk: var(--d, var(--c, var(--b, var(--a, 0))));
+    width: var(--folio-tcol-w) !important;
+  }
+
+  html:not([data-folio-table="scroll"])
+    .folio-table-box
+    > .folio-rich-table-wrap
+    > table[data-folio-t*="d"]
+    :is(th, td) {
+    white-space: normal !important;
+  }
+}
+
+/* Standalone print shell preview: outer box never adds a second scroll frame or margin. */
+.print-doc-body .folio-table-box {
+  box-sizing: border-box;
+  width: auto;
+  max-width: 100%;
+  margin-block: 0;
+}
+
+.print-doc-body .folio-table-box > :is(.folio-table-wrap, .folio-rich-table-wrap) {
+  margin-block: 0.6em;
+}
+
+@media print {
+  html .folio-table-box {
+    container-type: normal !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+
+  html .folio-table-box > :is(.folio-table-wrap, .folio-rich-table-wrap) {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-block: 0.6em !important;
+    margin-inline: 0 !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+
+  html .folio-table-box table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    font-size: max(
+      11px,
+      calc(var(--print-font-size, var(--folio-doc-font-size, 12pt)) - 2px)
+    ) !important;
+  }
+
+  /* Discard narrow-tier col overrides so paper tables use full width and natural wrapping. */
+  html .folio-table-box table[data-folio-t] > colgroup > col {
+    width: auto !important;
+  }
+
+  html .folio-table-box :is(th, td)[data-folio-nowrap],
+  html .folio-table-box [style*="nowrap"],
+  html .folio-table-box [style*="white-space"] {
+    white-space: normal !important;
+  }
+}

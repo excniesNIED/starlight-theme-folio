@@ -8,11 +8,13 @@ import { remarkMermaid } from "./remark-mermaid.js";
 import { remarkMindmap } from "./remark-mindmap.js";
 import { remarkCodeTabs } from "./remark-code-tabs.js";
 import { remarkTable } from "./remark-table.js";
+import { remarkPrompt } from "../lib/kit/remark-prompt.js";
 import { rehypeImageZoom } from "./rehype-image-zoom.js";
 import { rehypeImageAttrs } from "./rehype-image-attrs.js";
 import { rehypeFigureMath } from "./rehype-figure-math.js";
 import { rehypeTableLayout } from "./rehype-table-layout.js";
 import { rehypeCardGrid } from "./rehype-card-grid.js";
+import { rehypeMathmlAlign } from "./rehype-mathml-align.js";
 
 export {
   remarkIncludes,
@@ -22,11 +24,13 @@ export {
   remarkMindmap,
   remarkCodeTabs,
   remarkTable,
+  remarkPrompt,
   rehypeImageZoom,
   rehypeImageAttrs,
   rehypeFigureMath,
   rehypeTableLayout,
   rehypeCardGrid,
+  rehypeMathmlAlign,
 };
 
 export interface FolioMarkdownPluginSet {
@@ -47,6 +51,7 @@ export function createFolioMarkdownPlugins(
 
   if (options.markdown.includes) remarkPlugins.push([remarkIncludes, { rootDir }]);
   if (options.markdown.richTable) remarkPlugins.push(remarkTable);
+  if (options.markdown.prompt) remarkPlugins.push(remarkPrompt);
   if (options.markdown.mermaid) remarkPlugins.push(remarkMermaid);
   if (options.markdown.mindmap) remarkPlugins.push([remarkMindmap, { rootDir, baseUrl }]);
   remarkPlugins.push(remarkCodeTabs);
@@ -59,6 +64,7 @@ export function createFolioMarkdownPlugins(
   }
   if (options.markdown.tableLayout) rehypePlugins.push(rehypeTableLayout);
   rehypePlugins.push([rehypeKatex, { strict: false, output: options.perf.katexOutput }]);
+  if (options.perf.katexOutput !== "html") rehypePlugins.push(rehypeMathmlAlign);
   if (options.perf.imageAttrs) rehypePlugins.push(rehypeImageAttrs);
   if (options.markdown.imageZoom) rehypePlugins.push(rehypeImageZoom);
   rehypePlugins.push(rehypeCardGrid);

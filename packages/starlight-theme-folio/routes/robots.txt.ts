@@ -4,6 +4,10 @@ import folioConfig from "virtual:starlight-theme-folio/config";
 export const GET: APIRoute = ({ site }) => {
   const lines = ["User-agent: *", "Allow: /"];
   const extra = folioConfig.seo.robots ? folioConfig.seo.robots.extraRules : [];
+  const basePrefix = import.meta.env.BASE_URL.replace(/\/+$/, "");
+  if (folioConfig.perf.sidebarLazy) {
+    lines.push("", `Disallow: ${basePrefix}/sidebar-data.json`);
+  }
   if (extra.length > 0) {
     lines.push("", ...extra);
   }

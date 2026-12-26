@@ -1,37 +1,51 @@
 ---
-// Kbd — 平台感知按键展示（参考 AinOfficialWiki Kbd.vue；服务端按 win 预渲染，
-// 客户端按 UA 重解析：mac 显示 ⌘/⌥/⇧，win/linux 显示 Ctrl/Alt/Shift）。
-// 用法：<Kbd keys="Ctrl+F5" /> / <Kbd keys={['Ctrl', 'Shift', 'T']} platform="mac" />
-import { resolveKbdShortcut, type KbdPlatform } from "../../lib/kit/kbd";
+// Kbd — platform-aware key display (server pre-renders `win`; `auto` re-resolves by UA on client).
+// Usage: <Kbd keys="Ctrl+F5" /> / <Kbd keyName="Mod+K" /> / <Kbd keys={['Cmd', 'Option', 'I']} platform="mac" />
+import { resolveKbdShortcut, type KbdPlatform } from "../../lib/kit/kbd.js";
 
 interface Props {
-  /** 快捷键串（+ 分隔）或按键数组，如 "Ctrl+F5" / ["Ctrl","Shift","T"] */
+  /** Shortcut string (`+` separated) or key array, e.g. "Ctrl+F5" / ["Ctrl","Shift","T"]. */
   keys?: string | string[];
-  /** 平台：auto（客户端 UA 判定）/ win / linux / mac；SSG 默认渲染 win 形态 */
+  /** Single-key or shortcut alias used when `keys` is empty (`<Kbd keyName="Win" />`). */
+  keyName?: string;
+  /** Platform: `auto` (client UA) / `win` / `linux` / `mac`; SSR default shape is `win`. */
   platform?: KbdPlatform;
-  /** 尺寸 sm / md / lg */
+  /** Size variant. */
   size?: "sm" | "md" | "lg";
-  /** 按键间分隔符 */
+  /** Separator between keys. */
   separator?: string;
 }
-const { keys = "", platform = "auto", size = "md", separator = "+" } = Astro.props;
+const { keys = "", keyName = "", platform = "auto", size = "md", separator = "+" } = Astro.props;
+const normalizedKeys = Array.isArray(keys) ? keys : keys || keyName;
 const serverPlatform: KbdPlatform = platform === "auto" ? "win" : platform;
-const tokens = resolveKbdShortcut(keys, serverPlatform);
+const tokens = normalizedKeys ? resolveKbdShortcut(normalizedKeys, serverPlatform) : [];
+const serializedKeys = Array.isArray(normalizedKeys) ? normalizedKeys.join("+") : normalizedKeys;
 ---
 
 {
   tokens.length > 0 ? (
     <span
-      class:list={["kit-kbd", `is-size-${size}`]}
-      data-kbd-keys={Array.isArray(keys) ? keys.join("+") : keys}
+      class:list={["kit-kbd", `is-size-${size}`, "not-content"]}
+      data-kbd-keys={serializedKeys}
       data-kbd-platform={platform}
       data-kbd-separator={separator}
       aria-label={tokens.map(t => t.title).join(" + ")}
     >
       {tokens.map((token, index) => (
         <>
-          <kbd class="kit-kbd-key" title={token.title}>
-            {token.display}
+          <kbd class="kit-kbd-key" title={token.title} aria-label={token.title}>
+            {token.icon && (
+              <svg
+                class="kit-kbd-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <use href={token.icon} />
+              </svg>
+            )}
+            <span>{token.display}</span>
           </kbd>
           {index < tokens.length - 1 && (
             <span class="kit-kbd-separator" aria-hidden="true">
@@ -47,20 +61,36 @@ const tokens = resolveKbdShortcut(keys, serverPlatform);
 }
 
 <script>
-  import { resolveKbdShortcut } from "../../lib/kit/kbd";
-  // auto 平台：按 UA 重解析显示形态（mac/win/linux）
+  import { resolveKbdShortcut, type KbdToken } from "../../lib/kit/kbd.js";
+
+  function escapeAttr(val: string): string {
+    return val
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function escapeHtml(val: string): string {
+    return val.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function renderToken(token: KbdToken): string {
+    const icon = token.icon
+      ? `<svg class="kit-kbd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><use href="${escapeAttr(token.icon)}"></use></svg>`
+      : "";
+    return `<kbd class="kit-kbd-key" title="${escapeAttr(token.title)}" aria-label="${escapeAttr(token.title)}">${icon}<span>${escapeHtml(token.display)}</span></kbd>`;
+  }
+
   function setupKbdPlatform() {
     document.querySelectorAll<HTMLElement>('.kit-kbd[data-kbd-platform="auto"]').forEach(el => {
       const keys = el.dataset.kbdKeys ?? "";
       const separator = el.dataset.kbdSeparator ?? "+";
       const tokens = resolveKbdShortcut(keys, "auto", navigator.userAgent);
-      const html = tokens
-        .map((t, i) =>
-          i < tokens.length - 1
-            ? `<kbd class="kit-kbd-key" title="${t.title}">${t.display}</kbd><span class="kit-kbd-separator" aria-hidden="true">${separator}</span>`
-            : `<kbd class="kit-kbd-key" title="${t.title}">${t.display}</kbd>`
-        )
-        .join("");
+      const sepHtml = `<span class="kit-kbd-separator" aria-hidden="true">${escapeHtml(separator)}</span>`;
+      const html = tokens.map(renderToken).join(sepHtml);
+      el.setAttribute("aria-label", tokens.map(t => t.title).join(" + "));
       if (el.innerHTML !== html) el.innerHTML = html;
     });
   }

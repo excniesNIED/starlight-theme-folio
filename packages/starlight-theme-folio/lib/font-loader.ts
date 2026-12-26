@@ -18,7 +18,7 @@ export function sanitizeFontId(
   registry: Record<string, FontRuntimeEntry>,
   fallback: string
 ): string {
-  if (raw && Object.hasOwn(registry, raw)) return raw;
+  if (raw && Object.prototype.hasOwnProperty.call(registry, raw)) return raw;
   return fallback;
 }
 

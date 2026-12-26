@@ -1,0 +1,1061 @@
+/* ============================================================
+ * Folio Kit additions: LayerCard, CopyPrompt, AudioPlayer
+ * Loaded after kit.css / doc-prose.css via `customCss`.
+ * ============================================================ */
+
+/* LayerCard: uses Card's existing header and `.folio-prose-slot` body. */
+.folio-layer-card {
+  container: folio-layer / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0.25rem;
+  background: var(--sl-color-gray-6);
+  max-inline-size: 100%;
+  break-inside: avoid;
+}
+
+.folio-layer-card > :is(.folio-card-head, .folio-card-body) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  flex: 0 0 100%;
+  overflow-wrap: anywhere;
+}
+
+.folio-layer-card > .folio-card-head {
+  padding: 0.45rem 0.75rem;
+  margin: 0 !important;
+  background: transparent;
+  border: 0;
+}
+
+.folio-layer-card > .folio-card-body {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: var(--folio-radius-md, 8px);
+  background: var(--sl-color-bg);
+}
+
+@media screen {
+  @container folio-layer (min-width: 28rem) {
+    .folio-layer-card--horizontal > .folio-card-head {
+      flex: 0 1 auto;
+      max-inline-size: 35%;
+    }
+    .folio-layer-card--horizontal > .folio-card-body {
+      flex: 1 1 0%;
+    }
+  }
+}
+
+/* CopyPrompt: reuses `.folio-code` + `.folio-code-toolbtn` dual-icon flash contract. */
+.folio-copy-prompt {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  margin-block: var(--folio-doc-block-gap, var(--print-block-gap, 1.3em));
+  margin-inline: 0;
+  break-inside: avoid;
+}
+
+.folio-copy-prompt-header {
+  margin: 0;
+}
+
+.folio-copy-prompt-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  line-height: 1;
+}
+
+.folio-copy-prompt-label svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.folio-copy-prompt-btn {
+  display: inline-flex;
+  margin-inline-start: auto;
+}
+
+.folio-copy-prompt-header > .folio-copy-prompt-btn:last-child {
+  margin-inline-end: 0.25rem;
+}
+
+.folio-copy-prompt-text {
+  margin: 0 !important;
+  padding: 0.75rem 1rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-gray-2);
+  font-size: var(--folio-doc-font-size, var(--print-font-size, 12pt));
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+
+.folio-copy-prompt-text > .folio-copy-prompt-p {
+  margin: 0 !important;
+  white-space: pre-wrap;
+}
+
+.folio-copy-prompt-text > .folio-copy-prompt-p + .folio-copy-prompt-p {
+  margin-top: var(--folio-doc-block-gap, var(--print-block-gap, 1.3em)) !important;
+}
+
+@media print {
+  .folio-copy-prompt-btn {
+    display: none !important;
+  }
+}
+
+/* ============================================================
+ * AudioPlayer
+ * Outer `.folio-audio` has no overflow:hidden; the rate popover is fixed on <body>.
+ * ============================================================ */
+.folio-audio,
+.folio-audio__rate-popover {
+  --folio-audio-bg: var(--sl-color-bg, #ffffff);
+  --folio-audio-surface: var(--sl-color-gray-7, #f3f1ec);
+  --folio-audio-muted-bg: var(--sl-color-gray-6, #eeece7);
+  --folio-audio-border: var(--sl-color-gray-5, #dcd9d0);
+  --folio-audio-accent: var(--sl-color-text-accent, var(--sl-color-accent, #5064a5));
+}
+
+.folio-audio {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--folio-audio-border);
+  border-radius: var(--folio-radius-lg, 12px);
+  background: var(--folio-audio-bg);
+  color: var(--sl-color-fg, #1e1d1a);
+  font-family: var(--sl-font);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  transition: border-color 180ms var(--folio-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.folio-audio:focus-within {
+  border-color: color-mix(in srgb, var(--folio-audio-accent) 45%, var(--folio-audio-border));
+}
+
+.folio-audio__main {
+  padding: 0.95rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.78rem;
+  border-radius: var(--folio-radius-lg, 12px);
+}
+
+.folio-audio__head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.folio-audio__cover {
+  position: relative;
+  flex: none;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: var(--folio-radius-md, 8px);
+  border: 1px solid var(--folio-audio-border);
+  background: color-mix(in srgb, var(--folio-audio-muted-bg) 75%, var(--folio-audio-bg));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--folio-audio-accent);
+}
+
+.folio-audio__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.folio-audio__cover-icon {
+  width: 1.45rem;
+  height: 1.45rem;
+  transition: transform 280ms var(--folio-ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.folio-audio[data-folio-playing="true"] .folio-audio__cover-icon {
+  transform: scale(1.06);
+}
+
+.folio-audio__cover-badge {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 0.75rem;
+  padding: 0.15rem 0.22rem;
+  border-radius: var(--folio-radius-xs, 4px);
+  background: color-mix(in srgb, var(--folio-audio-bg) 88%, transparent);
+  border: 1px solid var(--folio-audio-border);
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+  pointer-events: none;
+}
+
+.folio-audio[data-folio-playing="true"] .folio-audio__cover-badge {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.folio-audio__cover-badge i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--folio-audio-accent);
+  animation: folio-audio-eq 0.9s ease-in-out infinite;
+}
+
+.folio-audio__cover-badge i:nth-child(2) {
+  animation-delay: 0.2s;
+  height: 7px;
+}
+
+.folio-audio__cover-badge i:nth-child(3) {
+  animation-delay: 0.4s;
+  height: 5px;
+}
+
+@keyframes folio-audio-eq {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1.1);
+  }
+}
+
+.folio-audio__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.folio-audio__title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.folio-audio__title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--sl-color-white, #1e1d1a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folio-audio__index-pill {
+  flex: none;
+  font-family: var(--sl-font-mono);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--folio-radius-full, 9999px);
+  border: 1px solid var(--folio-audio-border);
+  background: var(--folio-audio-surface);
+  color: var(--sl-color-gray-3, #635f54);
+}
+
+.folio-audio__subtitle {
+  font-size: 0.79rem;
+  color: var(--sl-color-gray-3, #635f54);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folio-audio__subtitle[hidden],
+.folio-audio__lyric-peek[hidden] {
+  display: none !important;
+}
+
+.folio-audio__lyric-peek {
+  font-size: 0.77rem;
+  color: var(--folio-audio-accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 1.2em;
+}
+
+.folio-audio__head-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.folio-audio-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  height: 2rem;
+  min-width: 2rem;
+  margin: 0 !important;
+  padding: 0 0.45rem;
+  border: 1px solid transparent;
+  border-radius: var(--folio-radius-sm, 6px);
+  background: transparent;
+  box-shadow: none;
+  color: var(--sl-color-gray-2, #45423b);
+  font-family: var(--sl-font);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 100ms ease;
+}
+
+.folio-audio-btn[hidden] {
+  display: none !important;
+}
+
+.folio-audio-btn:hover:not(:disabled) {
+  background: var(--folio-audio-muted-bg);
+  color: var(--sl-color-white, #1e1d1a);
+}
+
+.folio-audio-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.folio-audio-btn:focus-visible {
+  outline: 2px solid var(--sl-color-accent, #5064a5);
+  outline-offset: 2px;
+}
+
+.folio-audio-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.folio-audio-btn[aria-pressed="true"],
+.folio-audio-btn[aria-expanded="true"] {
+  background: var(--sl-color-accent-low);
+  border-color: color-mix(in srgb, var(--sl-color-accent) 36%, var(--folio-audio-border));
+  color: var(--folio-audio-accent);
+}
+
+.folio-audio-btn--bordered {
+  border-color: var(--folio-audio-border);
+  background: var(--folio-audio-surface);
+}
+
+.folio-audio-btn--play {
+  width: 2.35rem;
+  height: 2.35rem;
+  padding: 0;
+  border-radius: var(--folio-radius-full, 9999px);
+  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
+  background: var(--sl-color-bg-accent, var(--sl-color-white));
+  color: var(--sl-color-text-invert, var(--sl-color-bg));
+}
+
+.folio-audio-btn--play:hover:not(:disabled) {
+  background: var(--sl-color-accent);
+  border-color: var(--sl-color-accent);
+  color: #ffffff;
+}
+
+.folio-audio-btn--play[data-folio-caching="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  border-top-color: var(--sl-color-accent);
+  animation: folio-audio-spin 0.75s linear infinite;
+}
+
+@keyframes folio-audio-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.folio-audio-btn svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.folio-audio-btn svg.is-flip {
+  transform: scaleX(-1);
+}
+
+.folio-audio-btn--play svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.folio-audio-skip {
+  font-family: var(--sl-font-mono);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  padding: 0 0.45rem;
+  border-color: var(--folio-audio-border);
+  background: var(--folio-audio-bg);
+}
+
+.folio-audio__progress-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.folio-audio__time {
+  flex: none;
+  font-family: var(--sl-font-mono);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sl-color-gray-3, #635f54);
+  min-width: 2.85rem;
+}
+
+.folio-audio__time--end {
+  text-align: right;
+}
+
+.folio-audio__scrubber {
+  position: relative;
+  flex: 1 1 auto;
+  height: 1.35rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.folio-audio__track {
+  position: relative;
+  width: 100%;
+  height: 0.36rem;
+  border-radius: var(--folio-radius-full, 9999px);
+  background: var(--folio-audio-muted-bg);
+  border: 1px solid var(--folio-audio-border);
+  overflow: hidden;
+  transition: height 120ms ease;
+}
+
+.folio-audio__scrubber:hover .folio-audio__track,
+.folio-audio__scrubber[data-folio-dragging="true"] .folio-audio__track {
+  height: 0.48rem;
+}
+
+.folio-audio__buffered {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0%;
+  background: color-mix(in srgb, var(--sl-color-accent) 24%, transparent);
+  transition: width 120ms linear;
+  pointer-events: none;
+}
+
+.folio-audio__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0%;
+  border-radius: var(--folio-radius-full, 9999px);
+  background: var(--folio-audio-accent);
+  pointer-events: none;
+}
+
+.folio-audio__thumb {
+  position: absolute;
+  left: 0%;
+  top: 50%;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: var(--folio-radius-full, 9999px);
+  background: var(--folio-audio-accent);
+  border: 2px solid var(--folio-audio-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--folio-audio-accent) 45%, transparent);
+  transform: translate(-50%, -50%) scale(0.85);
+  opacity: 0;
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
+  pointer-events: none;
+}
+
+.folio-audio__scrubber:hover .folio-audio__thumb,
+.folio-audio__scrubber:focus-visible .folio-audio__thumb,
+.folio-audio__scrubber[data-folio-dragging="true"] .folio-audio__thumb {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.folio-audio__scrubber:focus-visible {
+  outline: 2px solid var(--sl-color-accent, #5064a5);
+  outline-offset: 2px;
+  border-radius: var(--folio-radius-xs, 4px);
+}
+
+.folio-audio__hover-tip {
+  position: absolute;
+  bottom: calc(100% + 0.25rem);
+  left: 0;
+  transform: translateX(-50%);
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--folio-radius-xs, 4px);
+  background: var(--sl-color-white, #1e1d1a);
+  color: var(--sl-color-text-invert, #ffffff);
+  font-family: var(--sl-font-mono);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 100ms ease;
+}
+
+.folio-audio__scrubber:hover .folio-audio__hover-tip,
+.folio-audio__scrubber[data-folio-dragging="true"] .folio-audio__hover-tip {
+  opacity: 1;
+}
+
+.folio-audio__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.folio-audio__ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.folio-audio__volume {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.45rem 0 0.15rem;
+  height: 2rem;
+  border-radius: var(--folio-radius-sm, 6px);
+  border: 1px solid var(--folio-audio-border);
+  background: var(--folio-audio-surface);
+}
+
+.folio-audio__volume .folio-audio-btn {
+  height: 1.7rem;
+  min-width: 1.7rem;
+  border: 0;
+}
+
+.folio-audio__range-input {
+  display: block;
+  height: 1.35rem;
+  margin: 0 !important;
+  padding: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.folio-audio__range-input:focus-visible {
+  outline: none;
+}
+
+.folio-audio__range-input::-webkit-slider-runnable-track {
+  height: 0.44rem;
+  border-radius: var(--folio-radius-full, 9999px);
+  background: linear-gradient(
+    to right,
+    var(--folio-audio-accent) 0 var(--range-pct, 50%),
+    var(--folio-audio-muted-bg) var(--range-pct, 50%) 100%
+  );
+  border: 1px solid var(--folio-audio-border);
+}
+
+.folio-audio__range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 0.96rem;
+  height: 0.96rem;
+  margin-top: -0.32rem;
+  border-radius: var(--folio-radius-full, 9999px);
+  background: var(--folio-audio-accent);
+  border: 2px solid var(--folio-audio-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--folio-audio-accent) 45%, transparent);
+  transition: transform 100ms ease;
+}
+
+.folio-audio__range-input:hover::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+
+.folio-audio__range-input::-moz-range-track {
+  height: 0.44rem;
+  border-radius: var(--folio-radius-full, 9999px);
+  background: linear-gradient(
+    to right,
+    var(--folio-audio-accent) 0 var(--range-pct, 50%),
+    var(--folio-audio-muted-bg) var(--range-pct, 50%) 100%
+  );
+  border: 1px solid var(--folio-audio-border);
+}
+
+.folio-audio__range-input::-moz-range-thumb {
+  width: 0.96rem;
+  height: 0.96rem;
+  border-radius: var(--folio-radius-full, 9999px);
+  background: var(--folio-audio-accent);
+  border: 2px solid var(--folio-audio-bg);
+}
+
+.folio-audio__vol-range {
+  width: 4.5rem;
+}
+
+.folio-audio__rate-btn {
+  font-family: var(--sl-font-mono);
+  font-variant-numeric: tabular-nums;
+  min-width: 3.45rem;
+  border-color: var(--folio-audio-border);
+  background: var(--folio-audio-surface);
+}
+
+/* Fixed popover on <body> (managed by lib/popover-manager.ts). */
+.folio-audio__rate-popover {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 120;
+  width: min(23.5rem, calc(100vw - 1rem));
+  padding: 0.85rem 1rem 0.8rem;
+  border: 1px solid var(--folio-audio-border);
+  border-radius: var(--folio-radius-md, 8px);
+  background: var(--folio-audio-bg);
+  color: var(--sl-color-fg, #1e1d1a);
+  box-shadow: var(--sl-shadow-lg, 0 4px 12px rgb(0 0 0 / 0.14));
+  font-family: var(--sl-font);
+}
+
+.folio-audio__rate-popover[hidden] {
+  display: none !important;
+}
+
+.folio-audio__rate-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--sl-color-gray-2, #45423b);
+}
+
+.folio-audio__rate-pop-val {
+  font-family: var(--sl-font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--folio-audio-accent);
+}
+
+.folio-audio__rate-range {
+  width: 100%;
+  margin-bottom: 0.45rem !important;
+}
+
+.folio-audio__rate-ticks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.folio-audio__rate-tick {
+  margin: 0 !important;
+  padding: 0.24rem 0;
+  border: 1px solid var(--folio-audio-border);
+  border-radius: var(--folio-radius-xs, 4px);
+  background: var(--folio-audio-surface);
+  color: var(--sl-color-gray-2, #45423b);
+  font-family: var(--sl-font-mono);
+  font-size: 0.71rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  text-align: center;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.folio-audio__rate-tick:hover {
+  background: var(--folio-audio-muted-bg);
+  color: var(--sl-color-white, #1e1d1a);
+}
+
+.folio-audio__rate-tick[aria-checked="true"] {
+  background: var(--sl-color-accent-low);
+  border-color: var(--sl-color-accent);
+  color: var(--folio-audio-accent);
+  font-weight: 700;
+}
+
+.folio-audio__panel {
+  border-top: 1px solid var(--folio-audio-border);
+  background: color-mix(in srgb, var(--folio-audio-surface) 60%, var(--folio-audio-bg));
+}
+
+.folio-audio__panel:last-child {
+  border-bottom-left-radius: var(--folio-radius-lg, 12px);
+  border-bottom-right-radius: var(--folio-radius-lg, 12px);
+}
+
+.folio-audio__panel[hidden] {
+  display: none !important;
+}
+
+.folio-audio__panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--folio-audio-border) 65%, transparent);
+  font-size: 0.74rem;
+  color: var(--sl-color-gray-3, #635f54);
+}
+
+.folio-audio__lyrics-box {
+  position: relative;
+  height: 11.2rem;
+  overflow-y: auto;
+  padding: 0.65rem 0.75rem 2.2rem;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 12%,
+    black 88%,
+    transparent 100%
+  );
+}
+
+.folio-audio__lyric-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.42rem 0.6rem;
+  margin: 0 !important;
+  border: 0;
+  border-radius: var(--folio-radius-sm, 6px);
+  background: transparent;
+  box-shadow: none;
+  color: var(--sl-color-gray-3, #635f54);
+  font-family: var(--sl-font);
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.folio-audio__lyric-line:hover {
+  background: color-mix(in srgb, var(--folio-audio-muted-bg) 70%, transparent);
+  color: var(--sl-color-white, #1e1d1a);
+}
+
+.folio-audio__lyric-line.is-active {
+  background: color-mix(in srgb, var(--sl-color-accent-low) 75%, transparent);
+  color: var(--sl-color-white, #1e1d1a);
+  font-weight: 600;
+}
+
+.folio-audio__lyric-line.is-active .folio-audio__lyric-ts {
+  color: var(--folio-audio-accent);
+}
+
+.folio-audio__lyric-ts {
+  flex: none;
+  font-family: var(--sl-font-mono);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sl-color-gray-4, #817c6e);
+}
+
+.folio-audio__lyric-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.folio-audio__lyric-trans {
+  font-size: 0.77rem;
+  font-weight: 400;
+  color: var(--sl-color-gray-3, #635f54);
+}
+
+.folio-audio__sync-pill {
+  margin: 0 !important;
+  padding: 0.12rem 0.5rem;
+  border: 1px solid var(--folio-audio-border);
+  border-radius: var(--folio-radius-full, 9999px);
+  background: var(--folio-audio-bg);
+  color: var(--folio-audio-accent);
+  font-size: 0.71rem;
+  cursor: pointer;
+}
+
+.folio-audio__sync-pill[hidden] {
+  display: none !important;
+}
+
+.folio-audio__playlist {
+  max-height: 13.5rem;
+  overflow-y: auto;
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  scrollbar-width: thin;
+}
+
+.folio-audio__track-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  margin: 0 !important;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: var(--folio-radius-sm, 6px);
+  background: transparent;
+  box-shadow: none;
+  color: var(--sl-color-gray-2, #45423b);
+  font-family: var(--sl-font);
+  font-size: 0.83rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.folio-audio__track-item:hover {
+  background: var(--folio-audio-muted-bg);
+  color: var(--sl-color-white, #1e1d1a);
+}
+
+.folio-audio__track-item.is-current {
+  background: var(--sl-color-accent-low);
+  border-color: color-mix(in srgb, var(--sl-color-accent) 32%, var(--folio-audio-border));
+  color: var(--sl-color-white, #1e1d1a);
+}
+
+.folio-audio__track-num {
+  flex: none;
+  width: 1.4rem;
+  text-align: center;
+  font-family: var(--sl-font-mono);
+  font-size: 0.74rem;
+  color: var(--sl-color-gray-4, #817c6e);
+}
+
+.folio-audio__track-item.is-current .folio-audio__track-num {
+  color: var(--folio-audio-accent);
+  font-weight: 700;
+}
+
+.folio-audio__track-thumb {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--folio-radius-xs, 4px);
+  border: 1px solid var(--folio-audio-border);
+  background: var(--folio-audio-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sl-color-gray-3, #635f54);
+  overflow: hidden;
+}
+
+.folio-audio__track-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.folio-audio__track-thumb svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.folio-audio__track-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.folio-audio__track-name {
+  display: block;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folio-audio__track-artist {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--sl-color-gray-3, #635f54);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folio-audio__track-dur {
+  flex: none;
+  font-family: var(--sl-font-mono);
+  font-size: 0.73rem;
+  color: var(--sl-color-gray-4, #817c6e);
+}
+
+/* Compact single-track variant */
+.folio-audio--compact .folio-audio__main {
+  padding: 0.55rem 0.75rem;
+  gap: 0.45rem;
+}
+
+.folio-audio--compact .folio-audio__compact-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.folio-audio--compact .folio-audio__cover {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--folio-radius-sm, 6px);
+}
+
+.folio-audio--compact .folio-audio__cover-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.folio-audio--compact .folio-audio-btn--play {
+  width: 2rem;
+  height: 2rem;
+}
+
+.folio-audio--compact .folio-audio__scrubber {
+  flex: 1 1 7.5rem;
+  min-width: 5.5rem;
+}
+
+.folio-audio__print-meta {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-audio__cover-badge i,
+  .folio-audio-btn--play[data-folio-caching="true"]::after {
+    animation: none;
+  }
+
+  .folio-audio__lyrics-box {
+    scroll-behavior: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .folio-audio__vol-range {
+    width: 3.1rem;
+  }
+
+  .folio-audio__head {
+    align-items: flex-start;
+  }
+
+  .folio-audio__cover {
+    width: 3rem;
+    height: 3rem;
+  }
+}
+
+@media print {
+  .folio-audio {
+    border-color: #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+  }
+
+  .folio-audio__controls,
+  .folio-audio__progress-row,
+  .folio-audio__head-actions,
+  .folio-audio__cover-badge,
+  .folio-audio__lyric-peek,
+  .folio-audio__compact-row,
+  .folio-audio__sync-pill,
+  .folio-audio__rate-popover {
+    display: none !important;
+  }
+
+  .folio-audio__print-meta {
+    display: block;
+    font-size: 0.85rem;
+    color: #0f172a;
+  }
+
+  .folio-audio__lyrics-box {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    mask-image: none;
+    -webkit-mask-image: none;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .folio-audio__playlist {
+    max-height: none;
+    overflow: visible;
+  }
+}

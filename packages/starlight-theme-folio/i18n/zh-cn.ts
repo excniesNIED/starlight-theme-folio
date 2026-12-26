@@ -211,4 +211,64 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.callout.danger": "警告",
   "folio.callout.memory": "记忆助背",
   "folio.callout.accent": "重点",
+
+  // Links、分类卡片与分组
+  "folio.links.external": "外部链接",
+  "folio.links.redirectBadge": "跳转",
+  "folio.categories.more": "更多 {count} 个",
+  "folio.categories.enter": "进入分类",
+  "folio.categories.upcoming": "筹备中",
+  "folio.categories.ungrouped": "更多分类",
+  "folio.sidebar.lazyFallback": "浏览「{name}」全部文章",
+  "folio.sidebar.lazyLoading": "侧栏条目加载中……",
+
+  // Toast
+  "folio.toast.close": "关闭通知",
+
+  // AudioPlayer
+  "folio.audio.defaultTitle": "音频",
+  "folio.audio.play": "播放",
+  "folio.audio.pause": "暂停",
+  "folio.audio.prev": "上一首",
+  "folio.audio.next": "下一首",
+  "folio.audio.mute": "静音",
+  "folio.audio.unmute": "取消静音",
+  "folio.audio.rate": "播放倍速",
+  "folio.audio.loop": "循环模式",
+  "folio.audio.lyrics": "歌词",
+
+  // FuseButton 与 CopyPrompt
+  "folio.fuse.undo": "撤销",
+  "folio.prompt.copy": "复制提示词",
+  "folio.prompt.copied": "已复制",
+
+  // FileTree 外链与提取码
+  "folio.filetree.openLink": "打开链接",
+  "folio.filetree.copyCode": "复制提取码",
+  "folio.filetree.extractCode": "提取码",
+  "folio.filetree.codeCopied": "提取码已复制",
+  "folio.filetree.codeCopyFailed": "提取码复制失败",
+  "folio.filetree.downloads": "网盘下载",
+  "folio.filetree.downloadFrom": "从 {provider} 下载",
+
+  // 搜索页
+  "folio.search.lead": "输入关键词检索标题与正文，也可以按分类逐级筛选。",
+
+  // 聚合页 SEO 模板
+  "folio.seo.categoryTitle": "{name}（{count} 篇）",
+  "folio.seo.categoryDescription": "涵盖 {names} 等相关笔记、教程与参考资料。",
+  "folio.seo.tagIndexDescription": "共 {count} 个标签，涵盖 {names} 等主题。",
+
+  // 浏览器更新提示
+  "folio.browser.title": "建议升级浏览器以获得完整体验",
+  "folio.browser.inAppTitle": "请在完整浏览器中打开",
+  "folio.browser.body":
+    "本站使用了现代排版与公式特性，若样式或公式显示异常，建议升级或更换浏览器访问。",
+  "folio.browser.inAppBody":
+    "内置浏览器可能限制脚本、本地存储或下载能力。你可以复制链接后使用系统浏览器打开。",
+  "folio.browser.downloads": "推荐下载",
+  "folio.browser.copyUrl": "复制页面链接",
+  "folio.browser.copied": "已复制",
+  "folio.browser.dismiss": "暂不提醒",
+  "folio.browser.neverRemind": "不再提醒",
 };

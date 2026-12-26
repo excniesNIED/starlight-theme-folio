@@ -368,6 +368,7 @@ export function applyAll(
       : ""
   );
   setAttr(doc, "data-folio-width-control", widthControlVisible(layout, kind) ? "show" : "");
+  root.setAttribute("data-folio-prefs-ready", "1");
 
   const { wide, full } = computeWidths(layout, usableWidth, kind, viewportWidth(innerWidth), remPx);
   root.style.setProperty("--folio-w-wide", `${wide}px`);
@@ -408,6 +409,7 @@ export function applyViewport(doc: Document, innerWidth: number, remPx = 16): vo
       : ""
   );
   setAttr(doc, "data-folio-width-control", widthControlVisible(layout, kind) ? "show" : "");
+  doc.documentElement.setAttribute("data-folio-prefs-ready", "1");
   const { wide, full } = computeWidths(layout, usableWidth, kind, viewportWidth(innerWidth), remPx);
   doc.documentElement.style.setProperty("--folio-w-wide", `${wide}px`);
   doc.documentElement.style.setProperty("--folio-w-full", `${full}px`);

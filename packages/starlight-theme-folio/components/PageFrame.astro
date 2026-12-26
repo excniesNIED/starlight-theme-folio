@@ -10,6 +10,8 @@
  *   `syncDesktopDrawerPopover()` with unified `.main-frame` inert management.
  */
 import MobileMenuToggle from "virtual:starlight/components/MobileMenuToggle";
+import folioConfig from "virtual:starlight-theme-folio/config";
+import BrowserNotice from "./BrowserNotice.astro";
 
 const { hasSidebar } = Astro.locals.starlightRoute;
 ---
@@ -30,6 +32,7 @@ const { hasSidebar } = Astro.locals.starlightRoute;
   }
   <div class="main-frame"><slot /></div>
 </div>
+{folioConfig.compat.browserNotice && <BrowserNotice />}
 
 <script>
   import {

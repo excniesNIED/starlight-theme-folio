@@ -75,11 +75,16 @@ const CALLOUT_TYPE_MAP: Record<
 const KBD_TOKEN_ALIASES: Record<string, string> = {
   cmd: "Cmd",
   command: "Cmd",
+  win: "Win",
+  windows: "Win",
+  super: "Super",
+  meta: "Meta",
+  mod: "Mod",
   ctrl: "Ctrl",
   control: "Ctrl",
   alt: "Alt",
-  option: "Alt",
-  opt: "Alt",
+  option: "Option",
+  opt: "Option",
   shift: "Shift",
   enter: "Enter",
   return: "Enter",
@@ -861,7 +866,7 @@ function degradeCodeBlock(props: JsxProps, body: string, ctx: DegradeContext): s
 }
 
 function degradeKbd(props: JsxProps): string {
-  const keys = props.keys;
+  const keys = props.keys ?? props.keyName;
   const sep = strProp(props, "separator", "+");
   const rawList = Array.isArray(keys)
     ? keys.map(k => String(k).trim()).filter(Boolean)
@@ -1007,7 +1012,72 @@ function degradePropsTable(props: JsxProps, ctx: DegradeContext): string {
   return rows.join("\n");
 }
 
-function degradeFileTree(body: string): string {
+function fileNodeLinksFromProps(props: JsxProps, ctx: DegradeContext): string[] {
+  const out: string[] = [];
+  const name = stripTags(strProp(props, "name")).trim() || strProp(props, "title").trim();
+  const code = strProp(props, "extractionCode").trim();
+  const codeSuffix = code ? (ctx.isZh ? `（提取码：${code}）` : ` (code: ${code})`) : "";
+
+  const href = strProp(props, "href").trim();
+  if (href && !/^(?:data|blob):/i.test(href)) {
+    out.push(`- [${name || href}](${href})${codeSuffix}`);
+  }
+
+  const linksRaw = props.links;
+  const linksObj =
+    typeof linksRaw === "object" && linksRaw !== null
+      ? (linksRaw as Record<string, unknown>)
+      : undefined;
+  if (linksObj) {
+    for (const [provider, value] of Object.entries(linksObj)) {
+      let url = "";
+      if (typeof value === "string") url = value.trim();
+      else if (value && typeof value === "object") {
+        const rec = value as Record<string, unknown>;
+        url = String(rec.href ?? rec.url ?? "").trim();
+      }
+      if (!url || url === href || /^(?:data|blob):/i.test(url)) continue;
+      const label = name ? `${name} · ${provider}` : provider;
+      out.push(`- [${label}](${url})${codeSuffix}`);
+    }
+  }
+  return out;
+}
+
+function collectStructuredTreeLines(
+  body: string,
+  depth: number,
+  lines: string[],
+  linkBullets: string[],
+  ctx: DegradeContext
+): void {
+  const children = parseChildElements(body, ["FileTreeFolder", "FileTreeFile"]);
+  for (const child of children) {
+    const name = stripTags(strProp(child.props, "name")).trim();
+    if (name) {
+      const prefix = depth === 0 ? "" : `${"│   ".repeat(depth - 1)}├── `;
+      lines.push(`${prefix}${name}`);
+    }
+    for (const bullet of fileNodeLinksFromProps(child.props, ctx)) {
+      if (!linkBullets.includes(bullet)) linkBullets.push(bullet);
+    }
+    if (child.tagName === "FileTreeFolder" && child.body) {
+      collectStructuredTreeLines(child.body, depth + 1, lines, linkBullets, ctx);
+    }
+  }
+}
+
+function degradeFileTree(body: string, props: JsxProps = {}, ctx: DegradeContext): string {
+  if (/<FileTree(?:Folder|File)\b/.test(body)) {
+    const lines: string[] = [];
+    const linkBullets: string[] = fileNodeLinksFromProps(props, ctx);
+    collectStructuredTreeLines(body, 0, lines, linkBullets, ctx);
+    const parts: string[] = [];
+    if (lines.length) parts.push(formatCodeFence(lines.join("\n"), "text"));
+    if (linkBullets.length) parts.push(linkBullets.join("\n"));
+    return parts.join("\n\n");
+  }
+
   const tokens = body.match(/<\/?(?:ul|li)\b[^>]*>|[^<]+/gi) ?? [];
   const stack: string[] = [];
   const treeLines: string[] = [];
@@ -1038,8 +1108,45 @@ function degradeFileTree(body: string): string {
     }
   }
   flushLabel();
-  if (!treeLines.length) return formatCodeFence(stripTags(dedentBlock(body)), "text");
-  return formatCodeFence(treeLines.join("\n"), "text");
+  const extraLinks: string[] = [];
+  for (const bullet of fileNodeLinksFromProps(props, ctx)) {
+    if (!extraLinks.includes(bullet)) extraLinks.push(bullet);
+  }
+  const fence = treeLines.length
+    ? formatCodeFence(treeLines.join("\n"), "text")
+    : formatCodeFence(stripTags(dedentBlock(body)), "text");
+  return [fence, ...extraLinks].filter(Boolean).join("\n\n");
+}
+
+function degradeAudioPlayer(props: JsxProps): string {
+  const tracks: Array<{ src: string; title?: string }> = [];
+  if (Array.isArray(props.tracks)) {
+    for (const item of props.tracks) {
+      if (typeof item === "string" && item.trim()) tracks.push({ src: item.trim() });
+      else if (item && typeof item === "object") {
+        const rec = item as Record<string, unknown>;
+        const src = String(rec.src ?? "").trim();
+        if (src) tracks.push({ src, title: rec.title ? String(rec.title) : undefined });
+      }
+    }
+  }
+  if (!tracks.length && typeof props.src === "string" && props.src.trim()) {
+    tracks.push({
+      src: props.src.trim(),
+      title: typeof props.title === "string" ? props.title : undefined,
+    });
+  }
+  const lines: string[] = [];
+  const seen = new Set<string>();
+  for (const track of tracks) {
+    if (seen.has(track.src) || /^(?:data|blob):/i.test(track.src)) continue;
+    seen.add(track.src);
+    const clean = track.src.split(/[?#]/)[0] || track.src;
+    const file = clean.split("/").filter(Boolean).pop() || track.src;
+    const fallbackTitle = file.replace(/\.[^.]+$/, "") || track.src;
+    lines.push(`- [${track.title?.trim() || fallbackTitle}](${track.src})`);
+  }
+  return lines.join("\n");
 }
 
 function degradeMcpExample(props: JsxProps, ctx: DegradeContext): string {
@@ -1153,7 +1260,34 @@ function degradeComponent(
     case "PropsTable":
       return degradePropsTable(props, ctx);
     case "FileTree":
-      return degradeFileTree(rawBody);
+      return degradeFileTree(rawBody, props, ctx);
+    case "FileTreeFile": {
+      const links = fileNodeLinksFromProps(props, ctx);
+      if (links.length) return links.join("\n");
+      return stripTags(strProp(props, "name")).trim();
+    }
+    case "FileTreeFolder": {
+      const ownName = stripTags(strProp(props, "name")).trim();
+      const lines: string[] = [];
+      const linkBullets: string[] = fileNodeLinksFromProps(props, ctx);
+      if (ownName) lines.push(ownName);
+      collectStructuredTreeLines(rawBody, 1, lines, linkBullets, ctx);
+      return [lines.length ? formatCodeFence(lines.join("\n"), "text") : "", linkBullets.join("\n")]
+        .filter(Boolean)
+        .join("\n\n");
+    }
+    case "AudioPlayer":
+      return degradeAudioPlayer(props);
+    case "LayerCard":
+      return degradeCard(props, rawBody, ctx);
+    case "CopyPrompt": {
+      const text = String(props.text ?? "");
+      return text ? formatCodeFence(text, "text") : "";
+    }
+    case "FuseButton":
+      return stripTags(strProp(props, "label")).trim();
+    case "ButtonGroup":
+      return degradeSegment(dedentBlock(rawBody), ctx).trim();
     case "Preview": {
       const label = strProp(props, "label").trim();
       const inner = props.html

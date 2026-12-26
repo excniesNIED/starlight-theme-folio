@@ -1,4 +1,6 @@
-// Kbd 平台感知按键解析（移植自 AinOfficialWiki Kbd.vue 的 kbd.ts，去 Vue 化）
+// Kbd platform-aware key parsing with vector keycap icons (iconHref URLs).
+import { iconHref } from "../../assets/icons/index.js";
+
 export type KbdPlatform = "auto" | "win" | "linux" | "mac";
 export type ResolvedKbdPlatform = Exclude<KbdPlatform, "auto">;
 
@@ -6,13 +8,17 @@ export interface KbdToken {
   id: string;
   display: string;
   title: string;
+  /** External SVG fragment URL from `iconHref` (rendered via `<use href>`). */
+  icon?: string;
 }
 
-const PRETTY_TOKEN_LABELS: Record<string, { display: string; title: string }> = {
-  caps: { display: "Caps Lock", title: "Caps Lock" },
-  capslock: { display: "Caps Lock", title: "Caps Lock" },
+const PRETTY_TOKEN_LABELS: Record<string, { display: string; title: string; icon?: string }> = {
+  caps: { display: "Caps Lock", title: "Caps Lock", icon: iconHref("kbd-capslock") },
+  capslock: { display: "Caps Lock", title: "Caps Lock", icon: iconHref("kbd-capslock") },
   num: { display: "Num Lock", title: "Num Lock" },
   numlock: { display: "Num Lock", title: "Num Lock" },
+  globe: { display: "Fn", title: "Globe / Fn", icon: iconHref("globe") },
+  fn: { display: "Fn", title: "Fn", icon: iconHref("globe") },
 };
 
 function normalizeToken(raw: string): string {
@@ -47,29 +53,60 @@ export function resolveKbdToken(token: string, platform: ResolvedKbdPlatform): K
 
   if (PRETTY_TOKEN_LABELS[id]) return { id, ...PRETTY_TOKEN_LABELS[id] };
 
-  if (["meta", "cmd", "command", "win", "windows", "super"].includes(id)) {
-    if (platform === "mac") return { id: "meta", display: "⌘", title: "Command" };
-    if (platform === "win") return { id: "meta", display: "Win", title: "Windows" };
-    return { id: "meta", display: "Super", title: "Super" };
+  if (["meta", "cmd", "command", "win", "windows", "super", "mod"].includes(id)) {
+    if (platform === "mac") {
+      return { id: "meta", display: "Cmd", title: "Command", icon: iconHref("kbd-command") };
+    }
+    if (platform === "win") {
+      return { id: "meta", display: "Win", title: "Windows", icon: iconHref("kbd-windows") };
+    }
+    return { id: "meta", display: "Super", title: "Super", icon: iconHref("kbd-super") };
   }
 
   if (["ctrl", "control", "^"].includes(id)) {
-    return { id: "control", display: platform === "mac" ? "⌃" : "Ctrl", title: "Control" };
+    if (platform === "mac") {
+      return {
+        id: "control",
+        display: "Ctrl",
+        title: "Control",
+        icon: iconHref("kbd-control"),
+      };
+    }
+    return { id: "control", display: "Ctrl", title: "Control" };
   }
+
   if (["alt", "option", "opt"].includes(id)) {
+    if (platform === "mac") {
+      return { id: "alt", display: "Option", title: "Option", icon: iconHref("kbd-option") };
+    }
+    return { id: "alt", display: "Alt", title: "Alt" };
+  }
+
+  if (id === "shift") {
+    return { id: "shift", display: "Shift", title: "Shift", icon: iconHref("kbd-shift") };
+  }
+
+  if (["enter", "return"].includes(id)) {
+    return { id: "enter", display: "Enter", title: "Enter", icon: iconHref("kbd-enter") };
+  }
+
+  if (["escape", "esc"].includes(id)) return { id: "escape", display: "Esc", title: "Escape" };
+
+  if (id === "tab") {
+    return { id: "tab", display: "Tab", title: "Tab", icon: iconHref("kbd-tab") };
+  }
+
+  if (["space", "spacebar"].includes(id)) return { id: "space", display: "Space", title: "Space" };
+
+  if (id === "backspace") {
     return {
-      id: "alt",
-      display: platform === "mac" ? "⌥" : "Alt",
-      title: platform === "mac" ? "Option" : "Alt",
+      id: "backspace",
+      display: "Backspace",
+      title: "Backspace",
+      icon: iconHref("kbd-backspace"),
     };
   }
-  if (id === "shift")
-    return { id: "shift", display: platform === "mac" ? "⇧" : "Shift", title: "Shift" };
-  if (["enter", "return"].includes(id)) return { id: "enter", display: "Enter", title: "Enter" };
-  if (["escape", "esc"].includes(id)) return { id: "escape", display: "Esc", title: "Escape" };
-  if (id === "tab") return { id: "tab", display: "Tab", title: "Tab" };
-  if (["space", "spacebar"].includes(id)) return { id: "space", display: "Space", title: "Space" };
-  if (id === "backspace") return { id: "backspace", display: "⌫", title: "Backspace" };
+
   if (id === "delete" || id === "del") return { id: "delete", display: "Del", title: "Delete" };
   if (id === "home") return { id: "home", display: "Home", title: "Home" };
   if (id === "end") return { id: "end", display: "End", title: "End" };

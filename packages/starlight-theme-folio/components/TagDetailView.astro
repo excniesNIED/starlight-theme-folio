@@ -4,19 +4,35 @@
  */
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import folioConfig from "virtual:starlight-theme-folio/config";
-import PostRows from "./PostRows.astro";
+import type { ResolvedFolioLinkEntry } from "../options.js";
+import PostRows, { type PostRowItem } from "./PostRows.astro";
 import { getFolioLabels } from "../i18n/index.js";
-import { toTransitionName } from "../lib/categories.js";
-import { getLocaleContextByCode, localizePath, normalizeBaseUrl } from "../lib/locale.js";
-import { mapDocToPostRow, type ArchiveTagDoc } from "../lib/tags.js";
+import { findCategoryByPath, resolveCategoryName, toTransitionName } from "../lib/categories.js";
+import {
+  getLocaleContextByCode,
+  localizePath,
+  normalizeBaseUrl,
+  pickLocalizedText,
+} from "../lib/locale.js";
+import { getDocPubTime, mapDocToPostRow, type ArchiveTagDoc } from "../lib/tags.js";
+import { getFeedLinks } from "../lib/links.js";
+import { buildTagDetailSeoMeta } from "../lib/seo-meta.js";
 
 interface Props {
   localeCode: string;
   tag: string;
   posts: ArchiveTagDoc[];
+  /** Optional feed link entries tagged with this tag; merged chronologically into the list. */
+  links?: readonly ResolvedFolioLinkEntry[];
+  /** Convenience selector to pull tagged feed links from `folioConfig.links` by id. */
+  linkIds?: readonly string[];
+  /** SEO `<title>` override (defaults to clean `detailTitle`); visible `<h1>` stays `detailTitle`. */
+  seoTitle?: string;
+  /** SEO `<meta name="description">` override. */
+  seoDescription?: string;
 }
 
-const { localeCode, tag, posts } = Astro.props;
+const { localeCode, tag, posts, links, linkIds, seoTitle, seoDescription } = Astro.props;
 const tagsCfg = folioConfig.tags;
 const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
 const localeCtx = getLocaleContextByCode(localeCode, folioConfig.site);
@@ -28,13 +44,40 @@ const tagsIndexHref = localizePath(rawBasePath, localeCtx, folioConfig.site, bas
   /\/+$/,
   ""
 );
+const effectiveLinks: ResolvedFolioLinkEntry[] = links
+  ? [...links]
+  : linkIds
+    ? getFeedLinks(folioConfig.links ?? []).filter(l => linkIds.includes(l.id))
+    : [];
+const totalCount = posts.length + effectiveLinks.length;
 const currentTransition = toTransitionName(Astro.url.pathname);
 const detailTitle = labels["folio.tags.detailTitle"].replace("{tag}", tag);
-const detailDesc = labels["folio.tags.detailDescription"]
-  .replace("{tag}", tag)
-  .replace("{count}", String(posts.length));
-const countLabel = labels["folio.categories.pagesCount"].replace("{count}", String(posts.length));
-const rowItems = posts.map(p => mapDocToPostRow(p, baseUrl, lang, folioConfig));
+const seoMeta = buildTagDetailSeoMeta({ labels, tag, count: totalCount });
+const detailDesc = seoMeta.description;
+const countLabel = labels["folio.categories.pagesCount"].replace("{count}", String(totalCount));
+
+const linkRows: PostRowItem[] = effectiveLinks.map(l => {
+  const catNode = folioConfig.categories
+    ? findCategoryByPath(folioConfig.categories.tree, l.category)
+    : undefined;
+  return {
+    id: `link:${l.id}`,
+    href: l.href,
+    title: pickLocalizedText(l.title, l.translations, localeCtx),
+    description: l.description,
+    pubDatetime: l.pubDatetime,
+    categoryName: catNode ? resolveCategoryName(catNode.node, lang) : undefined,
+    isExternal: l.isExternal,
+    target: l.target,
+    rel: l.rel,
+    badge: l.badge,
+    undatedLabel: !l.pubDatetime && l.isExternal ? labels["folio.links.external"] : undefined,
+  };
+});
+const docRows: PostRowItem[] = posts.map(p => mapDocToPostRow(p, baseUrl, lang, folioConfig));
+const rowItems = [...docRows, ...linkRows].sort(
+  (a, b) => getDocPubTime(b.pubDatetime) - getDocPubTime(a.pubDatetime)
+);
 ---
 
 <StarlightPage
@@ -42,8 +85,8 @@ const rowItems = posts.map(p => mapDocToPostRow(p, baseUrl, lang, folioConfig));
   dir={localeCtx.dir}
   frontmatter={{
     template: "splash",
-    title: detailTitle,
-    description: detailDesc,
+    title: seoTitle ?? seoMeta.title,
+    description: seoDescription ?? detailDesc,
     pagefind: false,
   }}
 >

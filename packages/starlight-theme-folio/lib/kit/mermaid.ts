@@ -154,6 +154,19 @@ function resolveCssVar(probe: HTMLElement, name: string): string {
   return resolveColor(probe, `var(${name})`);
 }
 
+/**
+ * Pure-JS sRGB mixer equivalent to `color-mix(in srgb, a weight%, b)`.
+ * Avoids CSS `color-mix()` probes on engines without support (Chrome < 111).
+ */
+function mixColors(a: string, b: string, weight: number): string {
+  const ca = parseColor(a);
+  const cb = parseColor(b);
+  if (!ca || !cb) return "#808080";
+  const w = weight / 100;
+  const channels = [0, 1, 2].map(i => Math.round(ca[i]! * w + cb[i]! * (1 - w)));
+  return `rgb(${channels[0]}, ${channels[1]}, ${channels[2]})`;
+}
+
 interface MermaidTheme {
   [key: string]: string | boolean;
 }
@@ -175,10 +188,10 @@ function createThemeVariables(): MermaidTheme {
     const success = resolveCssVar(probe, "--folio-kit-success");
 
     // 节点底 = 淡金 16% 混卡片底；边框 = 淡金 45% 混边框（与 badge-gold 同构）
-    const nodeFill = resolveColor(probe, `color-mix(in srgb, ${gold} 16%, ${card})`);
-    const nodeBorder = resolveColor(probe, `color-mix(in srgb, ${gold} 45%, ${border})`);
-    const noteFill = resolveColor(probe, `color-mix(in srgb, ${info} 14%, ${card})`);
-    const stateFill = resolveColor(probe, `color-mix(in srgb, ${success} 14%, ${card})`);
+    const nodeFill = mixColors(gold, card, 16);
+    const nodeBorder = mixColors(gold, border, 45);
+    const noteFill = mixColors(info, card, 14);
+    const stateFill = mixColors(success, card, 14);
 
     const canvasText = readableColor(
       background,
@@ -561,13 +574,15 @@ async function openFullscreen(
 
 function extractSource(container: HTMLElement): string {
   const srcEl = container.querySelector<HTMLElement>("[data-folio-mermaid-src]");
-  if (!srcEl) return "";
-  try {
-    const parsed = JSON.parse(srcEl.textContent ?? '""');
-    return typeof parsed === "string" ? parsed : "";
-  } catch {
-    return "";
+  if (srcEl) {
+    try {
+      const parsed = JSON.parse(srcEl.textContent ?? '""');
+      if (typeof parsed === "string" && parsed) return parsed;
+    } catch {
+      // Fall back to dataset source cache below.
+    }
   }
+  return container.dataset.folioMermaidSource ?? "";
 }
 
 async function renderDiagram(
@@ -578,6 +593,7 @@ async function renderDiagram(
   const source = sourceOverride ?? deferredSources.get(container) ?? extractSource(container);
   if (!source) return;
   deferredSources.set(container, source);
+  container.dataset.folioMermaidSource = source;
 
   // Defer rendering when hidden (e.g. inside an inactive <TabItem>, collapsed <details>,
   // or locked <EncryptedContent>) to avoid Mermaid measuring 0×0 bounding boxes.

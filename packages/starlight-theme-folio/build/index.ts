@@ -30,5 +30,15 @@ export {
   type IndexedDoc,
 } from "./content-index.js";
 export { degradeMdxBody, degradeMdxDocument, type DegradeMdxOptions } from "./mdx-degrade.js";
-export { generateLlmsFiles, type GenerateLlmsResult } from "./llms.js";
-export { generateMcpIndexFiles, type GenerateMcpIndexResult } from "./mcp-index.js";
+export {
+  generateLlmsFiles,
+  planLlmsSlices,
+  type GenerateLlmsResult,
+  type LlmsSlicePlanEntry,
+} from "./llms.js";
+export {
+  generateMcpIndexFiles,
+  buildMcpBodiesFiles,
+  type GenerateMcpIndexResult,
+  type McpBodiesOutputFile,
+} from "./mcp-index.js";

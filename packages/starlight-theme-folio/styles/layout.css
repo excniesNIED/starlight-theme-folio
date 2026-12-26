@@ -165,24 +165,26 @@ html[data-folio-header="hide-title"] .content-panel:has(> .sl-container > [data-
 
 /* Column ghosting and reclamation */
 @media (min-width: 50rem) {
-  html[data-folio-ghost~="left"] .sidebar-pane {
+  /* Only reclaim columns once reader prefs have run; bare SSR HTML keeps all sidebars visible. */
+  html[data-folio-prefs-ready][data-folio-ghost~="left"] .sidebar-pane {
     visibility: hidden;
   }
 
-  html[data-folio-ghost~="right"] .right-sidebar-container {
+  html[data-folio-prefs-ready][data-folio-ghost~="right"] .right-sidebar-container {
     visibility: hidden;
   }
 
-  html:not([data-folio-columns~="left"]):not([data-folio-ghost~="left"]) .sidebar-pane {
+  html[data-folio-prefs-ready]:not([data-folio-columns~="left"]):not([data-folio-ghost~="left"])
+    .sidebar-pane {
     display: none !important;
   }
 
-  html:not([data-folio-columns~="right"]):not([data-folio-ghost~="right"])
+  html[data-folio-prefs-ready]:not([data-folio-columns~="right"]):not([data-folio-ghost~="right"])
     .right-sidebar-container {
     display: none !important;
   }
 
-  html:not([data-folio-columns~="left"]):not([data-folio-ghost~="left"]) {
+  html[data-folio-prefs-ready]:not([data-folio-columns~="left"]):not([data-folio-ghost~="left"]) {
     --sl-content-inline-start: 0px;
   }
 }
@@ -228,21 +230,21 @@ html:is([data-folio-layout="no-toc"], [data-folio-layout="clean"], [data-folio-l
 
 /* Tablet no-nav promotes right-column TOC */
 @media (min-width: 50rem) and (max-width: 71.99rem) {
-  html[data-folio-layout="no-nav"] .main-frame {
+  html[data-folio-prefs-ready][data-folio-layout="no-nav"] .main-frame {
     padding-inline-end: 15rem;
   }
 
-  html[data-folio-layout="no-nav"] .right-sidebar-container {
+  html[data-folio-prefs-ready][data-folio-layout="no-nav"] .right-sidebar-container {
     display: block !important;
     width: 15rem;
     visibility: visible !important;
   }
 
-  html[data-folio-layout="no-nav"] .right-sidebar-panel {
+  html[data-folio-prefs-ready][data-folio-layout="no-nav"] .right-sidebar-panel {
     display: block !important;
   }
 
-  html[data-folio-layout="no-nav"] .right-sidebar {
+  html[data-folio-prefs-ready][data-folio-layout="no-nav"] .right-sidebar {
     position: fixed;
     inset-block: var(--sl-nav-height) 0;
     inset-inline-end: 0;

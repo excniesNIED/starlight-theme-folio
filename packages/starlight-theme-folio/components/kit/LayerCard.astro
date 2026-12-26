@@ -1,0 +1,24 @@
+---
+/**
+ * LayerCard — layered surface built on Folio's Card: tinted outer frame + bordered inner body.
+ * Supports an optional `title` and/or `header` slot plus vertical/horizontal header orientation.
+ */
+import Card from "./Card.astro";
+
+interface Props {
+  title?: string;
+  orientation?: "vertical" | "horizontal";
+  class?: string;
+}
+
+const { title, orientation = "vertical", class: className } = Astro.props;
+const hasHeaderSlot = Astro.slots.has("header");
+---
+
+<Card
+  title={title}
+  class={`folio-layer-card folio-layer-card--${orientation}${className ? ` ${className}` : ""}`}
+>
+  {hasHeaderSlot && <slot name="header" slot="header" />}
+  <slot />
+</Card>

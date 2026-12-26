@@ -8,6 +8,13 @@
   border-radius: var(--folio-radius-lg);
   border: 1px solid var(--answer-border);
   background: transparent;
+  box-shadow: var(--folio-card-shadow, none);
+}
+
+@media print {
+  .sl-markdown-content details[data-answer] {
+    box-shadow: none !important;
+  }
 }
 
 .sl-markdown-content details[data-answer] > summary {

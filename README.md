@@ -1,6 +1,6 @@
 # Starlight Folio
 
-> 纸墨配色、长文阅读体验与高性能 Starlight 文档框架：四档纸墨配色、12 套零 JS 代码高亮主题、6 中 3 西码位隔离字体、零 JS 原生 MathML 公式、SVG 思维导图引擎、统一可配置水印、Pagefind 1.6 分类检索、白纸打印、SEO/GEO 与 30 个零框架 MDX 组件。
+> 纸墨配色、长文阅读体验与高性能 Starlight 文档框架：四档纸墨配色、12 套零 JS 代码高亮主题、12 中 8 西码位隔离字体、零 JS 原生 MathML 公式、SVG 思维导图引擎、统一可配置水印、Pagefind 1.6 分类检索、白纸打印、SEO/GEO/MCP 与 37 个零框架 MDX 组件。
 
 [English](README.en.md) | 中文
 
@@ -9,29 +9,29 @@
 ## 包含什么
 
 - **四档纸墨配色 + 12 套零 JS 代码高亮**：灰、绿、米、深四套低疲劳纸墨方案与跟随系统，搭配全站平滑位姿过渡弹层与统一激活导轨的 `ThemeSelect`；内置与 `palette.css` 对齐的默认 `folio` 主题及 11 套 Shiki 精选代码高亮主题，基于纯 CSS 变量切换，零客户端 JS 重渲染，并支持 Expressive Code 分裂复制按钮（带格式 Word/RTF 与纯文本切换）。
-- **阅读设置与独立字体切换**：正文宽度、隐藏栏位、三态表格显示、字号、行距与块间距、代码高亮主题持久化；中文六档（黑体、宋体、霞鹜文楷、霞鹜新致宋、霞鹜新晰黑、Maple CN）与西文三档（等宽、无衬线、衬线）严格按 `unicode-range` 码位隔离，默认黑体 + 等宽首屏零外部请求，中文 WebFont 按需切片加载，全站零原生 `<select>`。
-- **多级分类、归档、标签与 Pagefind 1.6 搜索**：最多三级分类树与未分类构建门禁，按需开启 `/archives` 时间归档与 `/tags` 标签索引页；独立 `/search` 页面支持按语言隔离索引与层级多选过滤。
-- **折叠答案、白纸打印与统一水印**：`<details data-answer>` 契约、顶栏三态开关、文末汇总分表，以及屏幕随主题、PDF 恒白底黑字、全宽表格、自动等待图片解码并支持三档图幅的 `/print/...` 独立打印壳；支持可配置标题、描述、颜色、字体、透明度、旋转角度与平铺策略的统一水印，覆盖打印预览、PDF、思维导图预览与全格式导出。
+- **阅读设置与 12 中 8 西字体切换**：正文宽度、隐藏栏位、三态表格显示、字号、行距与块间距、代码高亮主题持久化；中文 12 档（黑体、宋体、楷体、仿宋、得意黑、霞鹜文楷、更纱黑体、思源黑体、思源宋体、霞鹜新致宋、霞鹜新晰黑、Maple CN）与西文 8 档（`mono`、`sans`、`serif`、`inter`、`geist`、`jetbrains`、`firamono`、`sourceserif`）严格按 `unicode-range` 码位隔离，默认黑体 + 等宽首屏零外部字体请求，中文 WebFont 按需切片加载，全站零原生 `<select>`。
+- **多级分类、链接入口、归档、标签与 Pagefind 1.6 搜索**：最多三级分类树与未分类构建门禁，支持 `categories.groups` 分类首页多板块分组与 `links` 外部/快捷链接入口（挂载到分类路径而不生成占位文章），按需开启 `/archives` 与 `/tags`；独立 `/search` 页面支持按语言隔离索引与多选递归分类筛选树（含子树聚合计数与 Pagefind `any` OR 过滤）。
+- **折叠答案、白纸打印与统一水印**：`<details data-answer>` 契约、顶栏三态开关、平滑开合动画（`initSmoothDetails`）、文末汇总分表，以及屏幕随主题、PDF 恒白底黑字、全宽无阴影表格、自动等待图片解码并支持三档图幅的 `/print/...` 独立打印壳；统一可配置水印覆盖打印预览、PDF、思维导图预览与全格式导出。
 - **纯 SVG 思维导图引擎与全屏工作台**：支持 ```` ```mindmap ```` 围栏、`<MindMap />` 组件与 `/mindmap` 全屏工作台（基于 `FullscreenShell`），内置 14 种布局、节点编辑、搜索、拖拽、公式与代码节点、子导图、多格式导入导出（JSON、Markdown、XMind、FreeMind、OPML、Mermaid、Draw.io 等），以及内嵌字体与统一水印的保真 SVG、PNG、透明 PNG、JPG、PDF、矢量 PDF 与离线交互 HTML 导出。
-- **30 个零框架组件与 Markdown 扩展**：提供 `RichTable`、`Row`、`Cell`、`Columns`、`Column`、`Callout`、`Card`、`MindMap`、`Tabs`（支持 URL `#hash` 直达与嵌套显隐通知）、`Steps`、`FileTree`、`SelectDropdown`、`CardGrid`、`Timeline`、`McpExample`、`EncryptedContent` 等 30 个 MDX 组件与任意容器嵌套能力，配套 `includes`、八色高亮、```` ```table ```` DSL、智能表格排版、触屏可访问缩写、图片灯箱、图注公式与 Mermaid 扩展。
-- **高性能与超大文档工程优化**：默认零 JS 原生 MathML 公式渲染 + 内置 `Latin Modern Math` WOFF2、CDN 分层缓存策略（`_headers`）、`perf.*`（`prosePatch`、`contentVisibility`、零回流块级目录 `BlockToc` 与 `tocCompact`）与可选 `build.*`（并行 OG 分享图、`dataStore` 外置、SVGO 优化）。
-- **SEO、GEO、MCP 与单次统计页脚**：默认开启结构化 OG、JSON-LD、`/robots.txt` 与 `/rss.xml`；按需输出 `/raw/*.md`、「问问 AI」分裂按钮、`llms.txt` 系列与 12 平台自建指南配套的 MCP 语料；2×2 页脚支持入页单次拉取、无动态轮询的 Umami 统计（总浏览量与最近一小时访问人数）以及混合打分高度配对相关推荐与 404 URL 强预测。
+- **37 个零框架组件与统一表格求解**：提供 `AudioPlayer`（歌单、0.1–3.0x 倍速、LRC 双语歌词）、支持链接/提取码/网盘头部的 `FileTree` 与 `FileTreeFolder`/`FileTreeFile`、`FuseButton` 倒计时撤销与 `ButtonGroup`、`CopyPrompt` 与 ```` ```prompt ```` 围栏、`LayerCard`、`RichTable`、`Callout`、`Card`、`MindMap`、`Tabs` 等 37 个 MDX 组件；GFM、`RichTable` 与 ```` ```table ```` 共享统一列宽求解器与窄容器四档自适应；内置全局 Toast（显式 `color` 的 `addToast`）、`CardGrid` 行优先等距排布，并在 `/raw`、`llms.txt` 与 MCP 语料中自动降级为纯文本。
+- **高性能与旧浏览器兼容**：默认零 JS 原生 MathML 公式渲染 + 内置 `Latin Modern Math` WOFF2、CDN 分层缓存策略（`_headers`）、`perf.*`（`prosePatch`、`contentVisibility`、零回流块级目录 `BlockToc`、`tocCompact` 与可选 `sidebarLazy` 侧栏折叠组懒加载）与可选 `build.*`（并行 OG 分享图、`dataStore` 外置、SVGO 优化）；`compat.*` 默认输出 `color-mix()` 与 `dvh`/`svh`/`lvh` 视口单位回退，按需开启 `legacyBrowsers`（扁平 `@layer` 样式与 polyfill）、`mathmlFallback` 与 `browserNotice` 升级提示。
+- **SEO、GEO、可选 SSR `/mcp` 与单次统计页脚**：默认开启结构化 OG、JSON-LD、`/robots.txt` 与 `/rss.xml`；按需输出 `/raw/*.md`、「问问 AI」分裂按钮、`llms.txt` 系列与 MCP 语料，并可在 `output: "server" | "hybrid"` 站点开启 `geo.mcp.serve` 注入基于 `/raw` 正文的 SSR `/mcp` Streamable HTTP 端点（需可选 peer `@modelcontextprotocol/server`）；2×2 页脚支持入页单次拉取的 Umami 统计、混合打分相关推荐与 404 URL 强预测。
 
 ## 仓库结构
 
 ```text
 .
-├── AGENTS.md                        # 协作、排版与代码强制约定（中文）
-├── docs/                            # 文档（中文主文件 + 英文镜像）
-│   ├── i18n/                        # 配对契约、翻译规则、术语
-│   ├── user/                        # 安装、配置、主题用法
-│   ├── develop/                     # 仓库地图、构建与验证
-│   ├── reference/                   # 选项与 CSS token
-│   └── subsystems/                  # 子系统索引与契约
-├── packages/starlight-theme-folio/  # 主题包源码与公开导出
-├── scripts/                         # 文档与内容门禁脚本、思维导图转换 CLI
-├── THIRD-PARTY-LICENSES.md          # 第三方资产许可清单
-└── .github/workflows/               # CI、发布与 Starlight 最新版矩阵
+├── AGENTS.md                        # Collaboration, typography, and code rules (Chinese)
+├── docs/                            # Documentation (Chinese source + English mirror)
+│   ├── i18n/                        # Pairing contract, translation rules, terminology
+│   ├── user/                        # Install, configuration, usage
+│   ├── develop/                     # Repository map, build and verification
+│   ├── reference/                   # Options and CSS tokens
+│   └── subsystems/                  # Subsystem index and contracts
+├── packages/starlight-theme-folio/  # Theme package source and public exports
+├── scripts/                         # Documentation/content gates and MindMap CLI
+├── THIRD-PARTY-LICENSES.md          # Third-party asset license inventory
+└── .github/workflows/               # CI, release, and Starlight latest matrix
 ```
 
 演示站应用（`astro.config.mjs`、`src/**`、`public/**`）位于 `demo` 分支，直接消费 `packages/starlight-theme-folio/`。

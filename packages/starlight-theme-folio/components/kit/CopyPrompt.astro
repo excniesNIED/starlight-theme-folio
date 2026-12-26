@@ -1,0 +1,61 @@
+---
+/**
+ * CopyPrompt — prompt text card with a header label and an always-available plain-text copy button.
+ */
+import { iconHref } from "../../assets/icons/index.js";
+import { folioT } from "../../i18n/index.js";
+import { splitPromptParagraphs } from "../../lib/kit/prompt-text.js";
+
+interface Props {
+  text: string;
+  label?: string;
+  copyable?: boolean;
+}
+
+const { text, label = "Prompt", copyable = true } = Astro.props;
+const copyLabel = folioT(Astro.locals, "folio.prompt.copy");
+const paragraphs = splitPromptParagraphs(text);
+---
+
+<figure class="folio-copy-prompt folio-code not-content">
+  <figcaption class="folio-copy-prompt-header folio-code-header">
+    <span class="folio-copy-prompt-label">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 32 32"
+        fill="none"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <use href={iconHref("prompt")}></use>
+      </svg>
+      <span>{label}</span>
+    </span>
+    {
+      copyable && (
+        <button
+          type="button"
+          class="folio-copy-prompt-btn folio-code-toolbtn cpd-code-toolbtn"
+          data-folio-copy-prompt=""
+          aria-label={copyLabel}
+          title={copyLabel}
+        >
+          <span class="folio-code-icon-copy" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <use href={iconHref("copy")} />
+            </svg>
+          </span>
+          <span class="folio-code-icon-check" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <use href={iconHref("check")} />
+            </svg>
+          </span>
+        </button>
+      )
+    }
+  </figcaption>
+  <div class="folio-copy-prompt-text">
+    {paragraphs.map(para => <p class="folio-copy-prompt-p">{para}</p>)}
+  </div>
+</figure>
