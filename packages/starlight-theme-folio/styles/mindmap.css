@@ -1008,27 +1008,6 @@
   white-space: nowrap;
 }
 
-/* ---------- Toast ---------- */
-.folio-mm-toast {
-  position: absolute;
-  bottom: 0.75rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 35;
-  padding: 0.35rem 0.8rem;
-  border: 1px solid var(--folio-mm-border);
-  border-radius: var(--folio-radius-full, 9999px);
-  background: var(--folio-mm-surface);
-  color: var(--folio-mm-fg);
-  font-size: 0.78rem;
-  box-shadow: var(--sl-shadow-md);
-  pointer-events: none;
-}
-
-.folio-mm-toast[hidden] {
-  display: none !important;
-}
-
 /* ---------- Placeholder & error ---------- */
 .folio-mm-ph {
   display: flex;
@@ -1151,7 +1130,6 @@
   .folio-mm-drag-ghost,
   .folio-mm-drop-line,
   .folio-mm-note-popover,
-  .folio-mm-toast,
   .folio-mm-watermark {
     display: none !important;
   }

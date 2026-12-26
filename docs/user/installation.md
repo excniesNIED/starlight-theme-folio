@@ -77,9 +77,10 @@ export const collections = {
 
 | 入口 | 用途 |
 | --- | --- |
-| `starlight-theme-folio` | Starlight 插件默认导出与选项类型 |
+| `starlight-theme-folio` | Starlight 插件默认导出与选项类型，另含全局运行时辅助（`addToast`、`emitToast`、`initSmoothDetails`、`animateDetailsOpen`、`animateDetailsClose` 等） |
 | `starlight-theme-folio/schema` | front matter 字段扩展 `folioSchema` |
-| `starlight-theme-folio/kit` | 30 个 MDX 组件统一导出（含 `RichTable`、`Columns`、`Callout`、`Card`、`MindMap`、`CardGrid`、`CodeBlock`、`Timeline` 等） |
+| `starlight-theme-folio/kit` | 37 个 MDX 组件统一导出（含 `AudioPlayer`、`FileTree` / `FileTreeFolder` / `FileTreeFile`、`FuseButton`、`ButtonGroup`、`CopyPrompt`、`LayerCard`、`RichTable`、`Callout`、`Card`、`MindMap`、`CardGrid` 等） |
+| `starlight-theme-folio/lib/*` | Kit 客户端运行时子模块（如 `starlight-theme-folio/lib/kit/card-grid.ts` 的 `initCardGrids`、`lib/kit/enhance-init.ts` 的 `initFolioKitEnhancements`、`lib/kit/audio-player.ts` 与 `lib/kit/fuse-button.ts`） |
 | `starlight-theme-folio/answers` | 折叠答案检测与文末汇总辅助函数 |
 | `starlight-theme-folio/print` | 打印路由与冲突检测工具 |
 | `starlight-theme-folio/categories` | 多级分类树与侧栏生成器 |

@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import folioConfig from "virtual:starlight-theme-folio/config";
 import TagDetailView from "../components/TagDetailView.astro";
 import { getLocaleContextByCode } from "../lib/locale.js";
+import { getFeedLinks } from "../lib/links.js";
 import { collectTagBuckets, filterDocsForFeed, type ArchiveTagDoc } from "../lib/tags.js";
 
 export async function getStaticPaths() {
@@ -17,13 +18,18 @@ export async function getStaticPaths() {
     contentPrefix: tagsCfg.contentPrefix,
     skipTopLevel: tagsCfg.skipTopLevel,
   });
+  const linkStubs: ArchiveTagDoc[] = getFeedLinks(folioConfig.links ?? []).map(l => ({
+    id: `link:${l.id}`,
+    data: { title: l.title, tags: l.tags, pubDatetime: l.pubDatetime },
+  }));
 
-  return collectTagBuckets(docs, rootCtx.lang).map(bucket => ({
+  return collectTagBuckets([...docs, ...linkStubs], rootCtx.lang).map(bucket => ({
     params: { tag: bucket.slug },
     props: {
       localeCode: rootCtx.code,
       tag: bucket.tag,
-      posts: bucket.posts,
+      posts: bucket.posts.filter(p => !p.id.startsWith("link:")),
+      linkIds: bucket.posts.filter(p => p.id.startsWith("link:")).map(p => p.id.slice(5)),
     },
   }));
 }
@@ -32,9 +38,10 @@ interface Props {
   localeCode: string;
   tag: string;
   posts: ArchiveTagDoc[];
+  linkIds: string[];
 }
 
-const { localeCode, tag, posts } = Astro.props;
+const { localeCode, tag, posts, linkIds } = Astro.props;
 ---
 
-<TagDetailView localeCode={localeCode} tag={tag} posts={posts} />
+<TagDetailView localeCode={localeCode} tag={tag} posts={posts} linkIds={linkIds} />

@@ -27,6 +27,7 @@ import mathmlCssUrl from "../styles/mathml.css?url";
 import mindmapCssUrl from "../styles/mindmap.css?url";
 import mapleRegularUrl from "../assets/fonts/MapleMonoNormalNL/MapleMonoNormalNL-Regular.ttf.woff2?url";
 import { folioT } from "../i18n/index.js";
+import { legacyLayerInlineLoaderScript } from "../build/legacy-layer-css.js";
 import { isBodyRestricted } from "../lib/ai-prompts.js";
 import { resolveCategoryChainFromId, resolveCategoryName } from "../lib/categories.js";
 import { FOLIO_CODE_THEME_IDS } from "../lib/code-themes.js";
@@ -119,6 +120,30 @@ const geo = folioConfig.geo;
 let dedupTitle: string | undefined;
 if (seo.dedupTitle && pageTitle === localizedSiteTitle) {
   dedupTitle = isHomePage && seo.homeTitle ? seo.homeTitle : localizedSiteTitle;
+}
+
+// Optional title template with category placeholders (`{title}`, `{category}`, `{rootCategory}`, `{site}`).
+if (seo.titleTemplate) {
+  const chain =
+    isDoc && folioConfig.categories && entry?.id
+      ? resolveCategoryChainFromId(
+          folioConfig.categories.tree,
+          entry.id,
+          folioConfig.categories.contentPrefix,
+          folioConfig.site
+        )
+      : [];
+  const category = chain.length ? resolveCategoryName(chain[chain.length - 1].node, lang) : "";
+  const rootCategory = chain.length ? resolveCategoryName(chain[0].node, lang) : "";
+  if (!seo.titleTemplate.includes("{category}") || category) {
+    const templated = seo.titleTemplate
+      .replaceAll("{title}", pageTitle)
+      .replaceAll("{category}", category)
+      .replaceAll("{rootCategory}", rootCategory)
+      .replaceAll("{site}", localizedSiteTitle)
+      .trim();
+    if (templated) dedupTitle = templated;
+  }
 }
 
 const resolveImagePath = (v?: string | { src: string }): string | undefined =>
@@ -309,7 +334,8 @@ const enableCv = folioConfig.perf.contentVisibility;
 const enableLangPref = folioConfig.langPref;
 
 const bootstrapScript = `(() => {
-  const root = document.documentElement;
+  const applyPrefs = (doc) => {
+  const root = doc.documentElement;
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const setAttr = (k, v) => { if (v) root.setAttribute(k, v); else root.removeAttribute(k); };
   const rem = parseFloat(getComputedStyle(root).fontSize) || 16;
@@ -333,7 +359,7 @@ const bootstrapScript = `(() => {
   const validCodeThemes = ${JSON.stringify(FOLIO_CODE_THEME_IDS)};
   const savedCodeTheme = get('folio-code-theme');
   setAttr('data-folio-code-theme', savedCodeTheme && savedCodeTheme !== 'folio' && validCodeThemes.includes(savedCodeTheme) ? savedCodeTheme : '');
-  const meta = document.querySelector('meta[name="theme-color"]');
+  const meta = doc.querySelector('meta[name="theme-color"]');
   if (meta && themeColors[resolved]) meta.setAttribute('content', themeColors[resolved]);
 
   const defaultCjk = ${JSON.stringify(defaultCjk)};
@@ -353,8 +379,8 @@ const bootstrapScript = `(() => {
   root.setAttribute('data-folio-font-latin', activeLatin);
   const injectFontCss = (id) => {
     const href = fontCssMap[id];
-    if (!href || document.head.querySelector('link[data-folio-font-css="' + id + '"]')) return;
-    const link = document.createElement('link');
+    if (!href || doc.head.querySelector('link[data-folio-font-css="' + id + '"]')) return;
+    const link = doc.createElement('link');
     link.rel = 'stylesheet';
     link.href = href;
     link.crossOrigin = 'anonymous';
@@ -362,7 +388,7 @@ const bootstrapScript = `(() => {
     link.dataset.folioFontCss = id;
     link.onload = () => { link.media = 'all'; link.dataset.folioFontLoaded = '1'; };
     link.onerror = () => { link.dataset.folioFontLoaded = '0'; };
-    document.head.appendChild(link);
+    doc.head.appendChild(link);
   };
   injectFontCss(activeCjk);
   injectFontCss(activeLatin);
@@ -413,6 +439,7 @@ const bootstrapScript = `(() => {
   setAttr('data-folio-width', usable === 'default' ? '' : usable);
   setAttr('data-folio-columns', columns);
   setAttr('data-folio-ghost', ghost);
+  root.setAttribute('data-folio-prefs-ready', '1');
   setAttr('data-folio-drawer', root.hasAttribute('data-has-sidebar') && kind !== 'mobile' && !columns.includes('left') ? 'yes' : '');
   setAttr('data-folio-width-control', controlVisible ? 'show' : '');
   root.style.setProperty('--folio-w-wide', Math.round(wide) + 'px');
@@ -437,15 +464,42 @@ const bootstrapScript = `(() => {
     const savedPrefix = get('folio-lang');
     const clean = savedPrefix ? savedPrefix.replace(/^\\/+|\\/+$/g, '') : '';
     const atRoot = location.pathname === (basePrefix || '/') || location.pathname === basePrefix + '/' || location.pathname === basePrefix + '/index.html';
-    if (clean && allowedLocales.includes(clean) && atRoot) {
+    if (doc === document && clean && allowedLocales.includes(clean) && atRoot) {
       location.replace(basePrefix + '/' + clean + '/' + location.search + location.hash);
     }
   }
-})();`;
+  };
+
+  applyPrefs(document);
+
+  if (!window.__folioHeadPrefsBound) {
+    window.__folioHeadPrefsBound = true;
+    window.addEventListener('astro:before-swap', (event) => {
+      if (event.newDocument) applyPrefs(event.newDocument);
+    });
+    window.addEventListener('astro:after-swap', () => {
+      applyPrefs(document);
+    });
+  }
+})();
+`;
+
+const legacyLayerScript = folioConfig.compat.legacyBrowsers
+  ? legacyLayerInlineLoaderScript(baseUrl)
+  : "";
 
 const extras: HeadEntry[] = [
   { tag: "meta", attrs: { name: "theme-color", content: "#edf0f2" } },
   { tag: "script", content: bootstrapScript },
+  ...(legacyLayerScript ? [{ tag: "script", content: legacyLayerScript }] : []),
+  ...(folioConfig.adsense
+    ? [
+        {
+          tag: "meta",
+          attrs: { name: "google-adsense-account", content: folioConfig.adsense.client },
+        },
+      ]
+    : []),
   ...(dedupTitle ? [{ tag: "title", content: dedupTitle }] : []),
   ...(seo.noindexUnlisted && data?.unlisted
     ? [{ tag: "meta", attrs: { name: "robots", content: "noindex, nofollow" } }]

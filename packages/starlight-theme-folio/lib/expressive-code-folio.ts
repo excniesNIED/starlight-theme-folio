@@ -84,12 +84,14 @@ export function buildFolioExpressiveCodeDefaults(
         editorActiveTabBackground: "var(--fc-bg)",
         editorActiveTabForeground: "var(--fc-fg)",
         editorActiveTabIndicatorTopColor: "var(--fc-accent)",
-        editorTabBarBorderBottomColor: "var(--fc-border)",
+        editorTabBarBorderBottomColor:
+          "rgba(var(--sl-color-fg-r), var(--sl-color-fg-g), var(--sl-color-fg-b), 0.14)",
         editorTabBarBorderColor: "var(--fc-border)",
         terminalBackground: "var(--fc-bg)",
         terminalTitlebarBackground: "var(--fc-header-bg)",
         terminalTitlebarForeground: "var(--fc-fg)",
-        terminalTitlebarBorderBottomColor: "var(--fc-border)",
+        terminalTitlebarBorderBottomColor:
+          "rgba(var(--sl-color-fg-r), var(--sl-color-fg-g), var(--sl-color-fg-b), 0.14)",
         inlineButtonBackground: "var(--fc-bg)",
         inlineButtonForeground: "var(--fc-fg)",
         inlineButtonBorder: "var(--fc-border)",

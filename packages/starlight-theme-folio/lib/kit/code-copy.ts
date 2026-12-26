@@ -15,6 +15,7 @@
  */
 
 import { iconHref } from "../../assets/icons/index.js";
+import { extractPromptPlainText } from "./prompt-text.js";
 import {
   CODE_COPY_MODE_KEY,
   CODE_THEME_KEY,
@@ -31,6 +32,8 @@ import {
   notifyPopoverOpen,
   registerPopover,
 } from "../popover-manager.js";
+
+export { extractPromptPlainText };
 
 const MONO_STACK = "'Maple Mono', Consolas, Menlo, Monaco, 'Courier New', monospace";
 
@@ -602,6 +605,24 @@ export function initFolioCodeCopy(): void {
     event => {
       const target = event.target;
       if (!(target instanceof Element)) return;
+
+      // 0. CopyPrompt block copy button (plain text only, in-place check icon flash)
+      const promptBtn = target.closest<HTMLButtonElement>("[data-folio-copy-prompt]");
+      if (promptBtn) {
+        const promptRoot = promptBtn.closest<HTMLElement>(".folio-copy-prompt");
+        const textEl = promptRoot?.querySelector<HTMLElement>(".folio-copy-prompt-text");
+        const plainText = textEl
+          ? extractPromptPlainText(textEl)
+          : (promptRoot?.dataset.folioPromptText ?? "");
+        if (textEl || plainText) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          void copyCodePlain(plainText).then(ok => {
+            if (ok) flashCopyButton(promptBtn);
+          });
+        }
+        return;
+      }
 
       // 1. Split caret menu toggle
       const caret = target.closest<HTMLButtonElement>("[data-folio-copy-caret]");

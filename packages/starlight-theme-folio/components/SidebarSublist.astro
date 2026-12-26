@@ -5,26 +5,35 @@
  */
 import SidebarRestorePoint from "@astrojs/starlight/components/SidebarRestorePoint.astro";
 import { iconHref } from "../assets/icons/index.js";
-
-interface SidebarEntry {
-  type: "link" | "group";
-  label: string;
-  href?: string;
-  isCurrent?: boolean;
-  collapsed?: boolean;
-  attrs?: Record<string, unknown>;
-  badge?: { variant?: string; class?: string; text: string };
-  entries?: SidebarEntry[];
-}
+import { folioT } from "../i18n/index.js";
+import type { FolioSidebarEntry } from "../lib/sidebar-data.js";
 
 interface Props {
-  sublist: SidebarEntry[];
+  sublist: FolioSidebarEntry[];
   nested?: boolean;
+  lazyMode?: boolean;
 }
 
-const { sublist, nested } = Astro.props;
+const { sublist, nested, lazyMode = false } = Astro.props;
+const labelLazyFallback = folioT(Astro.locals, "folio.sidebar.lazyFallback");
 
-function groupHasCurrent(group: SidebarEntry): boolean {
+function isExternalEntry(entry: FolioSidebarEntry): boolean {
+  const attr = entry.attrs?.["data-folio-external"];
+  return (
+    attr === true ||
+    attr === "1" ||
+    attr === "true" ||
+    /^https?:\/\//i.test((entry.href ?? "").trim())
+  );
+}
+
+function linkAttrsFor(entry: FolioSidebarEntry): Record<string, unknown> {
+  const attrs = entry.attrs ?? {};
+  if (!lazyMode || !isExternalEntry(entry)) return attrs;
+  return { ...attrs, "data-folio-external": "true" };
+}
+
+function groupHasCurrent(group: FolioSidebarEntry): boolean {
   for (const entry of group.entries ?? []) {
     if (entry.type === "link") {
       if (entry.isCurrent) return true;
@@ -38,50 +47,94 @@ function groupHasCurrent(group: SidebarEntry): boolean {
 
 <ul class:list={{ "top-level": !nested }}>
   {
-    sublist.map(entry => (
-      <li>
-        {entry.type === "link" ? (
-          <a
-            href={entry.href}
-            aria-current={entry.isCurrent ? "page" : undefined}
-            class:list={[{ large: !nested }, entry.attrs?.class as string]}
-            {...entry.attrs}
-          >
-            <span>{entry.label}</span>
-            {entry.badge && (
-              <span class:list={["sl-badge", entry.badge.variant, entry.badge.class]}>
-                {entry.badge.text}
-              </span>
-            )}
-          </a>
-        ) : (
-          <details open={groupHasCurrent(entry) || !entry.collapsed}>
-            <summary>
-              <span class="group-label">
-                <span class="large">{entry.label}</span>
-                {entry.badge && (
-                  <span class:list={["sl-badge", entry.badge.variant, entry.badge.class]}>
-                    {entry.badge.text}
-                  </span>
-                )}
-              </span>
-              <svg
-                class="caret"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <use href={iconHref("caret")} />
-              </svg>
-            </summary>
-            <SidebarRestorePoint />
-            <Astro.self sublist={entry.entries ?? []} nested />
-          </details>
-        )}
-      </li>
-    ))
+    sublist.map(entry => {
+      const linkAttrs = entry.type === "link" ? linkAttrsFor(entry) : {};
+      const fallbackLabel = labelLazyFallback.replace("{name}", entry.label);
+      return (
+        <li>
+          {entry.type === "link" ? (
+            <a
+              href={entry.href}
+              aria-current={entry.isCurrent ? "page" : undefined}
+              class:list={[{ large: !nested }, linkAttrs.class as string]}
+              {...linkAttrs}
+            >
+              <span>{entry.label}</span>
+              {lazyMode && isExternalEntry(entry) && (
+                <svg
+                  class="folio-sb-external"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <use href={iconHref("external-link")} />
+                </svg>
+              )}
+              {entry.badge && (
+                <span class:list={["sl-badge", entry.badge.variant, entry.badge.class]}>
+                  {entry.badge.text}
+                </span>
+              )}
+            </a>
+          ) : (
+            <details
+              open={groupHasCurrent(entry) || !entry.collapsed}
+              data-folio-sb-lazy={lazyMode && entry.lazy ? "1" : undefined}
+              data-folio-sb-path={lazyMode ? entry.sbPath : undefined}
+              data-folio-sb-label={lazyMode ? entry.label : undefined}
+              data-folio-sb-has-groups={lazyMode && entry.hasChildGroups ? "1" : undefined}
+            >
+              <summary>
+                <span class="group-label">
+                  <span class="large">{entry.label}</span>
+                  {entry.badge && (
+                    <span class:list={["sl-badge", entry.badge.variant, entry.badge.class]}>
+                      {entry.badge.text}
+                    </span>
+                  )}
+                </span>
+                <svg
+                  class="caret"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <use href={iconHref("caret")} />
+                </svg>
+              </summary>
+              <SidebarRestorePoint />
+              {lazyMode && entry.lazy ? (
+                <ul>
+                  <li data-folio-sb-fallback>
+                    {entry.categoryHref ? (
+                      <a class="folio-sb-fallback" href={entry.categoryHref}>
+                        <span>{fallbackLabel}</span>
+                      </a>
+                    ) : entry.fallbackHref ? (
+                      <a class="folio-sb-fallback" href={entry.fallbackHref}>
+                        <span>{entry.label}</span>
+                      </a>
+                    ) : (
+                      <span class="folio-sb-fallback-text">{entry.label}</span>
+                    )}
+                  </li>
+                </ul>
+              ) : (
+                <Astro.self sublist={entry.entries ?? []} nested lazyMode={lazyMode} />
+              )}
+            </details>
+          )}
+        </li>
+      );
+    })
   }
 </ul>
 

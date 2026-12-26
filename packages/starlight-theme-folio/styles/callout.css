@@ -12,7 +12,7 @@
   position: relative;
   margin-block: 0.9rem;
   padding-block: 0.72rem;
-  padding-inline: 1.2rem 1rem;
+  padding-inline: 1.25rem 1rem;
   border: 1px solid
     color-mix(in srgb, var(--folio-callout-color) 24%, var(--sl-color-gray-5, #dcd9d0));
   border-inline-start-width: 1px;
@@ -21,7 +21,7 @@
   color: var(--sl-color-gray-2, #45423b);
   font-size: 0.94em;
   line-height: 1.72;
-  box-shadow: none;
+  box-shadow: var(--folio-card-shadow, none);
   box-sizing: border-box;
   break-inside: avoid;
   page-break-inside: avoid;
@@ -34,7 +34,7 @@
   content: "";
   position: absolute;
   inset-block: 0.72rem;
-  inset-inline-start: 0.52rem;
+  inset-inline-start: 0.34rem;
   width: 2px;
   border-radius: 2px;
   background: color-mix(in srgb, var(--folio-callout-color) 62%, transparent);
@@ -118,5 +118,6 @@
   :is(.sl-markdown-content, .print-doc-body) aside.starlight-aside {
     background: #ffffff !important;
     border-color: #b8b8b8 !important;
+    box-shadow: none !important;
   }
 }

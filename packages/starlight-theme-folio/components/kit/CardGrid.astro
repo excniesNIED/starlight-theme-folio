@@ -2,23 +2,27 @@
 /**
  * CardGrid — explicit CSS Grid layout container for side-by-side Kit cards.
  *
- * Works in both MDX and `.astro` templates (including sites that do not enable
- * the `unified()` Markdown processor). Consecutive `layout="half"` cards in MDX
+ * Works in both MDX and `.astro` templates. Consecutive `layout="half"` cards in MDX
  * are also grouped into `.folio-card-grid` automatically by `rehypeCardGrid`.
+ * Default `flow="row"` lays out left-to-right then top-to-bottom with row-first equalization;
+ * `flow="column"` opts into a CSS multi-column (waterfall) flow.
  */
 interface Props {
   /** Number of columns on desktop (`2` or `3`, default `2`). */
   columns?: 2 | 3;
+  /** Flow direction: `"row"` (row-first equalized, default) or `"column"` (multi-column waterfall). */
+  flow?: "row" | "column";
   class?: string;
 }
 
-const { columns = 2, class: className } = Astro.props;
+const { columns = 2, flow = "row", class: className } = Astro.props;
 ---
 
 <div
   class:list={[
     "folio-card-grid",
     columns === 3 && "folio-card-grid--cols-3",
+    flow === "column" && "folio-card-grid--flow-column",
     "not-content",
     className,
   ]}

@@ -47,6 +47,9 @@ type FolioUmamiWindow = Window & {
   __folioUmamiLastUrl?: string;
   __folioUmamiPendingPageview?: { url: string; title: string } | null;
   __folioUmamiPageLoadBound?: boolean;
+  __folioAdsenseScriptAdded?: boolean;
+  __folioAdsenseScheduled?: boolean;
+  adsbygoogle?: unknown[];
   requestIdleCallback?: (cb: IdleRequestCallback, opts?: IdleRequestOptions) => number;
 };
 
@@ -228,14 +231,19 @@ function parseScripts(raw: string | undefined): string[] {
   }
 }
 
+function hasTrackingScriptInDom(src: string): boolean {
+  return Array.from(document.scripts).some(
+    el => el.dataset.folioAnalyticsSrc === src || el.src === src || el.getAttribute("src") === src
+  );
+}
+
 function injectTrackingScripts(scripts: string[], websiteId: string): void {
   if (scripts.length === 0 || isAnalyticsDisabled()) return;
   const w = window as FolioUmamiWindow;
 
   for (const src of scripts) {
-    const alreadyPresent = Array.from(document.scripts).some(
-      el => el.dataset.folioAnalyticsSrc === src || el.src === src
-    );
+    if (isAnalyticsDisabled()) return;
+    const alreadyPresent = hasTrackingScriptInDom(src);
     if (alreadyPresent) continue;
 
     const script = document.createElement("script");
@@ -280,13 +288,15 @@ export function scheduleFolioAnalytics(scripts: string[], websiteId = ""): void 
 
   const pending = scripts.filter(src => {
     const key = `${src}|${websiteId}`;
-    if (scheduledScriptKeys.has(key)) return false;
-    const alreadyPresent = Array.from(document.scripts).some(
-      el => el.dataset.folioAnalyticsSrc === src || el.src === src
-    );
+    const alreadyPresent = hasTrackingScriptInDom(src);
     if (alreadyPresent) {
       scheduledScriptKeys.add(key);
       return false;
+    }
+    if (scheduledScriptKeys.has(key)) {
+      // Key was marked earlier but the script node is absent from DOM (removed or
+      // never injected) — clear stale mark so injection can run again.
+      scheduledScriptKeys.delete(key);
     }
     scheduledScriptKeys.add(key);
     return true;
@@ -495,4 +505,74 @@ export function initFolioFooterAnalytics(): void {
   }
 
   mount();
+}
+
+/**
+ * Idempotent deferred Google AdSense script loader.
+ *
+ * - Sets `window.adsbygoogle` array queue immediately so ad slots can enqueue.
+ * - Schedules script injection on `window.load` + idle (`requestIdleCallback`
+ *   timeout 2000ms, or `setTimeout` 1200ms fallback).
+ * - Checks both `window.__folioAdsenseScriptAdded` and actual DOM
+ *   `script[src*="adsbygoogle"]` so ClientRouter swaps never inject a second copy.
+ * - Resets the flag on script error (for manual retry); skips `/print/` pages.
+ */
+export function scheduleFolioAdSense(adsense: { client: string; scriptSrc: string }): void {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  if (!adsense || !adsense.scriptSrc || !adsense.client) return;
+
+  const w = window as FolioUmamiWindow;
+  w.adsbygoogle = w.adsbygoogle || [];
+
+  const isPrintPath = (): boolean => window.location.pathname.includes("/print/");
+  const hasDomScript = (): boolean =>
+    Boolean(document.querySelector('script[src*="adsbygoogle"]')) ||
+    Array.from(document.scripts).some(
+      s => s.src === adsense.scriptSrc || s.getAttribute("src") === adsense.scriptSrc
+    );
+
+  if (isPrintPath()) return;
+  if (hasDomScript()) {
+    w.__folioAdsenseScriptAdded = true;
+    return;
+  }
+  if (w.__folioAdsenseScriptAdded || w.__folioAdsenseScheduled) return;
+  w.__folioAdsenseScheduled = true;
+
+  const inject = (): void => {
+    w.__folioAdsenseScheduled = false;
+    if (isPrintPath()) return;
+    if (hasDomScript()) {
+      w.__folioAdsenseScriptAdded = true;
+      return;
+    }
+    if (w.__folioAdsenseScriptAdded) return;
+
+    const script = document.createElement("script");
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    script.src = adsense.scriptSrc;
+    script.dataset.folioAdsense = "1";
+    w.__folioAdsenseScriptAdded = true;
+    script.addEventListener("error", () => {
+      w.__folioAdsenseScriptAdded = false;
+      w.__folioAdsenseScheduled = false;
+      script.remove();
+    });
+    (document.head || document.body || document.documentElement).appendChild(script);
+  };
+
+  const enqueueIdle = (): void => {
+    if (typeof w.requestIdleCallback === "function") {
+      w.requestIdleCallback(() => inject(), { timeout: IDLE_TIMEOUT_MS });
+    } else {
+      window.setTimeout(inject, FALLBACK_DELAY_MS);
+    }
+  };
+
+  if (document.readyState === "complete") {
+    enqueueIdle();
+  } else {
+    window.addEventListener("load", enqueueIdle, { once: true });
+  }
 }

@@ -11,13 +11,31 @@
 import { iconHref } from "../assets/icons/index.js";
 import { toTransitionName } from "../lib/categories.js";
 
+export interface CategoryTreePostItem {
+  href: string;
+  title: string;
+  date?: string;
+  isExternal?: boolean;
+  target?: "_blank" | "_self";
+  rel?: string;
+  badge?: string;
+}
+
 export interface CategoryTreeBranch {
   name: string;
   href: string;
   level: number;
   totalCount: number;
   children: CategoryTreeBranch[];
-  directPosts: Array<{ href: string; title: string; date?: string }>;
+  directPosts: CategoryTreePostItem[];
+  /** Internal redirect target href (`redirectTo` nodes render as a direct link row, not `<details>`). */
+  redirectHref?: string;
+  /** Localized redirect badge/hint text (e.g. `folio.links.redirectBadge`). */
+  redirectLabel?: string;
+  isExternal?: boolean;
+  target?: "_blank" | "_self";
+  rel?: string;
+  badge?: string;
 }
 
 interface Props {
@@ -25,7 +43,12 @@ interface Props {
   otherLabel: string;
   countUnitTemplate?: string;
   undatedLabel?: string;
+  /** Localized label shown for external link rows without a date (`folio.links.external`). */
+  externalLabel?: string;
+  /** Default collapsed (`false`); pass `true` explicitly to expand branches by default. */
   defaultOpen?: boolean;
+  /** `toTransitionName` keys already claimed on this page (View Transition collision guard). */
+  skipMorph?: string[];
 }
 
 const {
@@ -33,7 +56,9 @@ const {
   otherLabel,
   countUnitTemplate = "{count}",
   undatedLabel = "",
-  defaultOpen = true,
+  externalLabel = "",
+  defaultOpen = false,
+  skipMorph = [],
 } = Astro.props;
 
 /** Pick column count in [1..3] minimizing empty trailing cells (prefer 3 on tie). */
@@ -51,79 +76,152 @@ const lastSpan = n > 0 ? cols - ((n - 1) % cols) : 1;
 const isTopLevel = branch.level <= 2;
 const levelClass = isTopLevel ? "is-l2" : branch.level === 3 ? "is-l3" : "is-l4";
 const countText = countUnitTemplate.replace("{count}", String(branch.totalCount));
+const isDirectLink = Boolean(branch.redirectHref) || Boolean(branch.isExternal);
+const linkHref = branch.redirectHref ?? branch.href;
+const linkTarget = branch.target;
+const linkRel = branch.rel;
+const skipMorphSet = new Set(skipMorph);
+const branchMorphKey = toTransitionName(linkHref);
+const linkInternal = !branch.isExternal && linkTarget !== "_blank";
+const linkMorph = linkInternal && !skipMorphSet.has(branchMorphKey) ? branchMorphKey : undefined;
+const linkBadge = branch.redirectLabel || branch.badge;
 ---
 
-<details
-  class:list={["folio-cat-branch", "not-content", levelClass]}
-  open={defaultOpen}
-  data-folio-cat-branch
->
-  <summary class="folio-cat-summary">
-    {
-      isTopLevel ? (
-        <svg class="folio-cat-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <use href={iconHref("caret-right")} />
-        </svg>
-      ) : (
-        <span class="folio-cat-dot" aria-hidden="true" />
-      )
-    }
-    <a
-      class="folio-cat-name"
-      href={branch.href}
-      transition:name={toTransitionName(branch.href)}
-      transition:animate="initial"
-    >
-      {branch.name}
-    </a>
-    <span class="folio-cat-count">{countText}</span>
-  </summary>
-
-  <div class="folio-cat-body">
-    {
-      branch.directPosts.length > 0 && (
-        <>
-          {branch.children.length > 0 && <h4 class="folio-cat-subhead">{otherLabel}</h4>}
-          <ul
-            class="folio-table-grid"
-            data-cols={cols}
-            style={`--cols: ${cols}; --last-span: ${lastSpan}`}
+{
+  isDirectLink ? (
+    <div class:list={["folio-cat-redirect-wrap", "not-content", levelClass]}>
+      <a
+        class="folio-cat-redirect"
+        href={linkHref}
+        target={linkTarget}
+        rel={linkRel}
+        transition:name={linkMorph}
+        transition:animate={linkMorph ? "initial" : undefined}
+      >
+        <span class="folio-cat-name">{branch.name}</span>
+        <span class="folio-cat-count">{countText}</span>
+        <span class="folio-cat-redirect-tail">
+          {linkBadge && <span class="folio-cat-redirect-badge">{linkBadge}</span>}
+          <svg
+            class="folio-cat-ext-arrow"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
           >
-            {branch.directPosts.map(post => (
-              <li>
-                <a href={post.href}>
-                  <span
-                    class="folio-table-post-title"
-                    transition:name={toTransitionName(post.href)}
-                    transition:animate="initial"
-                  >
-                    {post.title}
-                  </span>
-                  {post.date ? (
-                    <time datetime={post.date}>{post.date}</time>
-                  ) : undatedLabel ? (
-                    <span class="folio-table-undated">{undatedLabel}</span>
-                  ) : null}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </>
-      )
-    }
-    {
-      branch.children.map(child => (
-        <Astro.self
-          branch={child}
-          otherLabel={otherLabel}
-          countUnitTemplate={countUnitTemplate}
-          undatedLabel={undatedLabel}
-          defaultOpen={true}
-        />
-      ))
-    }
-  </div>
-</details>
+            <use href={iconHref(branch.isExternal ? "external-link" : "arrow-right")} />
+          </svg>
+        </span>
+      </a>
+    </div>
+  ) : (
+    <details
+      class:list={["folio-cat-branch", "not-content", levelClass]}
+      open={defaultOpen}
+      data-folio-cat-branch
+    >
+      <summary class="folio-cat-summary">
+        {isTopLevel ? (
+          <svg class="folio-cat-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <use href={iconHref("caret-right")} />
+          </svg>
+        ) : (
+          <span class="folio-cat-dot" aria-hidden="true" />
+        )}
+        <a
+          class="folio-cat-name"
+          href={branch.href}
+          target={branch.target}
+          rel={branch.rel}
+          transition:name={
+            branch.isExternal ||
+            branch.target === "_blank" ||
+            skipMorphSet.has(toTransitionName(branch.href))
+              ? undefined
+              : toTransitionName(branch.href)
+          }
+          transition:animate={
+            branch.isExternal ||
+            branch.target === "_blank" ||
+            skipMorphSet.has(toTransitionName(branch.href))
+              ? undefined
+              : "initial"
+          }
+        >
+          {branch.name}
+        </a>
+        <span class="folio-cat-count">{countText}</span>
+      </summary>
+
+      <div class="folio-cat-body">
+        {branch.directPosts.length > 0 && (
+          <>
+            {branch.children.length > 0 && <h4 class="folio-cat-subhead">{otherLabel}</h4>}
+            <ul
+              class="folio-table-grid"
+              data-cols={cols}
+              style={`--cols: ${cols}; --last-span: ${lastSpan}`}
+            >
+              {branch.directPosts.map(post => {
+                const postKey = toTransitionName(post.href);
+                const postMorph =
+                  post.isExternal || post.target === "_blank" || skipMorphSet.has(postKey)
+                    ? undefined
+                    : postKey;
+                const fallbackText = post.isExternal ? externalLabel || undatedLabel : undatedLabel;
+                return (
+                  <li>
+                    <a
+                      href={post.href}
+                      target={post.target}
+                      rel={post.rel}
+                      transition:name={postMorph}
+                      transition:animate={postMorph ? "initial" : undefined}
+                    >
+                      <span class="folio-table-post-title">
+                        {post.title}
+                        {post.badge && <span class="folio-table-badge">{post.badge}</span>}
+                        {post.isExternal && (
+                          <svg
+                            class="folio-cat-ext-arrow"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            aria-hidden="true"
+                          >
+                            <use href={iconHref("external-link")} />
+                          </svg>
+                        )}
+                      </span>
+                      {post.date ? (
+                        <time datetime={post.date}>{post.date}</time>
+                      ) : fallbackText ? (
+                        <span class="folio-table-undated">{fallbackText}</span>
+                      ) : null}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+        {branch.children.map(child => (
+          <Astro.self
+            branch={child}
+            otherLabel={otherLabel}
+            countUnitTemplate={countUnitTemplate}
+            undatedLabel={undatedLabel}
+            externalLabel={externalLabel}
+            defaultOpen={defaultOpen}
+            skipMorph={skipMorph}
+          />
+        ))}
+      </div>
+    </details>
+  )
+}
 
 <style>
   details[data-folio-cat-branch] {
@@ -149,6 +247,7 @@ const countText = countUnitTemplate.replace("{count}", String(branch.totalCount)
     border: 1px solid var(--sl-color-hairline);
     border-radius: var(--folio-radius-lg, 12px);
     background: var(--sl-color-gray-6);
+    box-shadow: var(--folio-card-shadow, none);
   }
 
   details[data-folio-cat-branch] > .folio-cat-summary::-webkit-details-marker {
@@ -157,6 +256,71 @@ const countText = countUnitTemplate.replace("{count}", String(branch.totalCount)
 
   details[data-folio-cat-branch] > .folio-cat-summary:hover .folio-cat-name {
     color: var(--sl-color-text-accent);
+    text-decoration-line: underline;
+    text-decoration-style: dashed;
+    text-underline-offset: 4px;
+  }
+
+  .folio-cat-redirect-wrap {
+    margin-block-end: 1rem;
+  }
+
+  .folio-cat-redirect-wrap.is-l2 {
+    margin-block-end: 1.5rem;
+  }
+
+  .folio-cat-redirect {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: var(--folio-radius-lg, 12px);
+    background: transparent;
+    box-shadow: var(--folio-card-shadow, none);
+    text-decoration: none !important;
+  }
+
+  .folio-cat-redirect:hover {
+    border-color: var(--sl-color-text-accent);
+  }
+
+  .folio-cat-redirect:hover .folio-cat-name {
+    color: var(--sl-color-text-accent);
+    text-decoration-line: underline;
+    text-decoration-style: dashed;
+    text-underline-offset: 4px;
+  }
+
+  .folio-cat-redirect-tail {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+
+  .folio-cat-redirect-badge {
+    color: var(--sl-color-text-accent);
+    font-size: var(--sl-text-xs);
+  }
+
+  .folio-cat-ext-arrow {
+    inline-size: 0.85em;
+    block-size: 0.85em;
+    flex-shrink: 0;
+    vertical-align: -0.1em;
+  }
+
+  .folio-table-post-title .folio-cat-ext-arrow {
+    margin-inline-start: 0.3rem;
+  }
+
+  .folio-table-badge {
+    margin-inline-start: 0.35rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+    font-weight: 400;
   }
 
   .folio-cat-arrow {
@@ -256,6 +420,15 @@ const countText = countUnitTemplate.replace("{count}", String(branch.totalCount)
     border: 1px solid var(--sl-color-gray-5);
     border-radius: var(--folio-radius-xl, 16px);
     background: var(--sl-color-bg);
+    box-shadow: var(--folio-card-shadow, none);
+  }
+
+  @media print {
+    details[data-folio-cat-branch].is-l2 > .folio-cat-summary,
+    .folio-cat-redirect,
+    .folio-table-grid {
+      box-shadow: none !important;
+    }
   }
 
   .folio-table-grid li {
@@ -281,7 +454,6 @@ const countText = countUnitTemplate.replace("{count}", String(branch.totalCount)
 
   .folio-table-grid a:hover,
   .folio-table-grid a:focus-visible {
-    background: var(--sl-color-gray-6);
     color: var(--sl-color-text-accent);
   }
 
@@ -293,7 +465,10 @@ const countText = countUnitTemplate.replace("{count}", String(branch.totalCount)
 
   .folio-table-grid a:hover .folio-table-post-title,
   .folio-table-grid a:focus-visible .folio-table-post-title {
-    color: inherit;
+    color: var(--sl-color-text-accent);
+    text-decoration-line: underline;
+    text-decoration-style: dashed;
+    text-underline-offset: 4px;
   }
 
   .folio-table-grid time,

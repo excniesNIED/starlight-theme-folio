@@ -1,0 +1,620 @@
+---
+/**
+ * AudioPlayer — Folio audio player (playlists, seek forward/back, 0.1–3.0x rate slider popover,
+ * volume/mute persistence, custom/auto cover and LRC lyrics sync, cache-before-play).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { iconHref } from "../../assets/icons/index.js";
+import { folioT } from "../../i18n/index.js";
+import type { AudioPlayerConfig, NormalizedAudioTrack } from "../../lib/kit/audio-player.js";
+
+interface AudioTrackInput {
+  src: string;
+  title?: string;
+  artist?: string;
+  album?: string;
+  duration?: string;
+  cover?: string | false;
+  lyrics?: string | false;
+  lrc?: string | false;
+}
+
+interface Props {
+  src?: string;
+  title?: string;
+  artist?: string;
+  album?: string;
+  duration?: string;
+  /** Cover image URL, `"auto"` (default, same-name probe), `"none"`, or `false` (icon). */
+  cover?: string | false;
+  lyrics?: string | false;
+  lrc?: string | false;
+  tracks?: AudioTrackInput[];
+  variant?: "full" | "compact";
+  layout?: "full" | "center" | "half";
+  seekStep?: number;
+  defaultLyricsOpen?: boolean;
+  defaultPlaylistOpen?: boolean;
+  loop?: "list" | "one" | "none";
+  class?: string;
+}
+
+const COVER_EXTS = [".webp", ".avif", ".jpg", ".jpeg", ".png", ".svg"] as const;
+const LYRIC_EXTS = [".lrc", ".txt"] as const;
+const INLINE_LRC_MAX_BYTES = 65536;
+
+function getPublicRoot(): string | null {
+  try {
+    if (typeof process === "undefined" || typeof process.cwd !== "function") return null;
+    return path.resolve(process.cwd(), "public");
+  } catch {
+    return null;
+  }
+}
+
+function fileNameTitle(src: string, fallback: string): string {
+  const clean = src.split(/[?#]/)[0] || src;
+  const seg = clean.split("/").filter(Boolean).pop() || fallback;
+  return seg.replace(/\.[^.]+$/, "") || fallback;
+}
+
+function getLocalPublicBase(src: string): { urlBase: string; diskBase: string } | null {
+  const publicRoot = getPublicRoot();
+  if (!publicRoot) return null;
+  if (!src.startsWith("/") || src.startsWith("//")) return null;
+  const clean = src.split(/[?#]/)[0];
+  const dot = clean.lastIndexOf(".");
+  const slash = clean.lastIndexOf("/");
+  const urlBase = dot > slash ? clean.slice(0, dot) : clean;
+  const rel = urlBase.replace(/^\/+/, "");
+  const diskBase = path.resolve(publicRoot, rel);
+  if (diskBase !== publicRoot && !diskBase.startsWith(`${publicRoot}${path.sep}`)) {
+    return null;
+  }
+  return { urlBase, diskBase };
+}
+
+function resolveAutoCoverAtBuild(src: string, rawCover?: string | false): string | false {
+  if (rawCover === false || rawCover === "none" || rawCover === "") return false;
+  if (rawCover && rawCover !== "auto") return rawCover;
+  if (src.startsWith("data:") || src.startsWith("blob:")) return false;
+  try {
+    const publicRoot = getPublicRoot();
+    const local = getLocalPublicBase(src);
+    if (!publicRoot || !local) return "auto";
+    for (const ext of COVER_EXTS) {
+      const candidate = `${local.diskBase}${ext}`;
+      if (candidate.startsWith(`${publicRoot}${path.sep}`) && fs.existsSync(candidate)) {
+        return `${local.urlBase}${ext}`;
+      }
+    }
+  } catch {
+    /* filesystem unavailable: fall back to runtime probe */
+  }
+  return false;
+}
+
+function resolveAutoLyricsAtBuild(src: string, rawLyrics?: string | false): string | false {
+  if (rawLyrics === false || rawLyrics === "none" || rawLyrics === "") return false;
+  const publicRoot = getPublicRoot();
+  if (rawLyrics && rawLyrics !== "auto") {
+    const localRef = getLocalPublicBase(rawLyrics);
+    if (publicRoot && localRef && !/\[\d{1,2}:\d{2}/.test(rawLyrics)) {
+      try {
+        const cleanPath = path.resolve(publicRoot, rawLyrics.split(/[?#]/)[0].replace(/^\/+/, ""));
+        if (
+          cleanPath.startsWith(`${publicRoot}${path.sep}`) &&
+          fs.existsSync(cleanPath) &&
+          fs.statSync(cleanPath).size <= INLINE_LRC_MAX_BYTES
+        ) {
+          return fs.readFileSync(cleanPath, "utf8");
+        }
+      } catch {
+        /* fall back to URL */
+      }
+    }
+    return rawLyrics;
+  }
+  if (src.startsWith("data:") || src.startsWith("blob:")) return false;
+  try {
+    const local = getLocalPublicBase(src);
+    if (!publicRoot || !local) return "auto";
+    for (const ext of LYRIC_EXTS) {
+      const candidateDisk = `${local.diskBase}${ext}`;
+      if (candidateDisk.startsWith(`${publicRoot}${path.sep}`) && fs.existsSync(candidateDisk)) {
+        try {
+          if (fs.statSync(candidateDisk).size <= INLINE_LRC_MAX_BYTES) {
+            return fs.readFileSync(candidateDisk, "utf8");
+          }
+        } catch {
+          /* ignore read error and fall back to URL */
+        }
+        return `${local.urlBase}${ext}`;
+      }
+    }
+  } catch {
+    /* filesystem unavailable: no static lyrics */
+  }
+  return false;
+}
+
+const {
+  src,
+  title,
+  artist,
+  album,
+  duration,
+  cover = "auto",
+  lyrics,
+  lrc,
+  tracks: rawTracks,
+  variant = "full",
+  layout = "full",
+  seekStep: rawSeekStep,
+  defaultLyricsOpen = false,
+  defaultPlaylistOpen = false,
+  loop = "list",
+  class: className,
+} = Astro.props;
+
+const defaultTitle = folioT(Astro.locals, "folio.audio.defaultTitle");
+const playLabel = folioT(Astro.locals, "folio.audio.play");
+const pauseLabel = folioT(Astro.locals, "folio.audio.pause");
+const prevLabel = folioT(Astro.locals, "folio.audio.prev");
+const nextLabel = folioT(Astro.locals, "folio.audio.next");
+const muteLabel = folioT(Astro.locals, "folio.audio.mute");
+const unmuteLabel = folioT(Astro.locals, "folio.audio.unmute");
+const rateLabel = folioT(Astro.locals, "folio.audio.rate");
+const loopLabel = folioT(Astro.locals, "folio.audio.loop");
+const lyricsLabel = folioT(Astro.locals, "folio.audio.lyrics");
+
+const rawList: AudioTrackInput[] =
+  Array.isArray(rawTracks) && rawTracks.length > 0
+    ? rawTracks
+    : src
+      ? [{ src, title, artist, album, duration, cover, lyrics: lyrics ?? lrc }]
+      : [];
+
+if (!rawList.length) {
+  throw new Error('[AudioPlayer] prop "src" or non-empty "tracks" is required');
+}
+
+const normalizedTracks: NormalizedAudioTrack[] = rawList.map(item => {
+  const effectiveCover = item.cover ?? cover;
+  const effectiveLyrics = item.lyrics ?? item.lrc ?? lyrics ?? lrc;
+  return {
+    src: item.src,
+    title: item.title?.trim() || fileNameTitle(item.src, defaultTitle),
+    ...(item.artist ? { artist: item.artist } : {}),
+    ...(item.album ? { album: item.album } : {}),
+    ...(item.duration ? { duration: item.duration } : {}),
+    cover: resolveAutoCoverAtBuild(item.src, effectiveCover),
+    lyrics: resolveAutoLyricsAtBuild(item.src, effectiveLyrics),
+  };
+});
+
+const seekStep = rawSeekStep ?? (variant === "compact" ? 5 : 10);
+const isCompact = variant === "compact";
+const first = normalizedTracks[0];
+const firstHasStaticLyrics =
+  typeof first.lyrics === "string" &&
+  first.lyrics !== "auto" &&
+  /\[\d{1,2}:\d{2}/.test(first.lyrics);
+const firstSub = [first.artist, first.album].filter(Boolean).join(" · ");
+
+const configJson = JSON.stringify({
+  variant,
+  seekStep,
+  loop,
+  defaultLyricsOpen,
+  defaultPlaylistOpen,
+  tracks: normalizedTracks,
+} satisfies AudioPlayerConfig).replace(/</g, "\\u003c");
+---
+
+<div class:list={["kit-card-layout", "not-content", layout]}>
+  <figure
+    class:list={["folio-audio", "not-content", isCompact && "folio-audio--compact", className]}
+    data-folio-audio=""
+    data-folio-playing="false"
+    data-icon-music={iconHref("audio-music")}
+    data-icon-play={iconHref("audio-play")}
+    data-icon-pause={iconHref("audio-pause")}
+    data-icon-vol-high={iconHref("audio-vol-high")}
+    data-icon-vol-low={iconHref("audio-vol-low")}
+    data-icon-vol-mute={iconHref("audio-vol-mute")}
+    data-icon-loop={iconHref("audio-loop")}
+    data-icon-loop-one={iconHref("audio-loop-one")}
+    data-label-default-title={defaultTitle}
+    data-label-play={playLabel}
+    data-label-pause={pauseLabel}
+    data-label-prev={prevLabel}
+    data-label-next={nextLabel}
+    data-label-mute={muteLabel}
+    data-label-unmute={unmuteLabel}
+    data-label-rate={rateLabel}
+    data-label-loop={loopLabel}
+    data-label-lyrics={lyricsLabel}
+    data-label-playlist="Playlist"
+    data-label-volume="Volume"
+    data-label-seek="Playback position"
+    data-label-resync="Sync to current line"
+  >
+    <script type="application/json" data-folio-audio-config is:inline set:html={configJson} />
+    {
+      isCompact ? (
+        <div class="folio-audio__main">
+          <div class="folio-audio__compact-row">
+            <div class="folio-audio__cover" data-folio-audio-cover>
+              {typeof first.cover === "string" && first.cover !== "auto" ? (
+                <img src={first.cover} alt={first.title} />
+              ) : (
+                <svg class="folio-audio__cover-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <use href={iconHref("audio-music")} />
+                </svg>
+              )}
+            </div>
+            <button
+              type="button"
+              class="folio-audio-btn folio-audio-btn--play"
+              data-folio-audio-play
+              aria-label={playLabel}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <use data-folio-audio-play-icon href={iconHref("audio-play")} />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="folio-audio-btn folio-audio-skip"
+              data-folio-audio-back
+              title={`-${seekStep}s`}
+            >
+              <span>-{seekStep}s</span>
+            </button>
+            <button
+              type="button"
+              class="folio-audio-btn folio-audio-skip"
+              data-folio-audio-fwd
+              title={`+${seekStep}s`}
+            >
+              <span>+{seekStep}s</span>
+            </button>
+            <span class="folio-audio__time" data-folio-audio-cur>
+              00:00
+            </span>
+            <div
+              class="folio-audio__scrubber"
+              data-folio-audio-scrubber
+              tabindex="0"
+              role="slider"
+              aria-label="Playback position"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <div class="folio-audio__track">
+                <div class="folio-audio__buffered" data-folio-audio-buffered />
+                <div class="folio-audio__fill" data-folio-audio-fill />
+              </div>
+              <div class="folio-audio__thumb" data-folio-audio-thumb />
+              <div class="folio-audio__hover-tip" data-folio-audio-tip>
+                00:00
+              </div>
+            </div>
+            <span class="folio-audio__time folio-audio__time--end" data-folio-audio-dur>
+              {first.duration || "00:00"}
+            </span>
+            <button
+              type="button"
+              class="folio-audio-btn folio-audio__rate-btn"
+              data-folio-audio-rate-btn
+              aria-haspopup="dialog"
+              aria-expanded="false"
+              title={rateLabel}
+              aria-label={rateLabel}
+            >
+              1x
+            </button>
+            <div class="folio-audio__volume">
+              <button
+                type="button"
+                class="folio-audio-btn"
+                data-folio-audio-mute
+                aria-label={muteLabel}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use data-folio-audio-mute-icon href={iconHref("audio-vol-high")} />
+                </svg>
+              </button>
+              <input
+                type="range"
+                class="folio-audio__range-input folio-audio__vol-range"
+                data-folio-audio-vol
+                min="0"
+                max="1"
+                step="0.02"
+                value="0.8"
+                aria-label="Volume"
+              />
+            </div>
+            <button
+              type="button"
+              class="folio-audio-btn folio-audio-btn--bordered"
+              data-folio-audio-lyrics-toggle
+              title={lyricsLabel}
+              aria-label={lyricsLabel}
+              aria-pressed={defaultLyricsOpen ? "true" : "false"}
+              hidden={!firstHasStaticLyrics}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <use href={iconHref("audio-music")} />
+              </svg>
+            </button>
+          </div>
+          <div class="folio-audio__print-meta">
+            <strong>{first.title}</strong>
+            {firstSub && <span> — {firstSub}</span>}
+          </div>
+        </div>
+      ) : (
+        <div class="folio-audio__main">
+          <div class="folio-audio__head">
+            <div class="folio-audio__cover" data-folio-audio-cover>
+              {typeof first.cover === "string" && first.cover !== "auto" ? (
+                <img src={first.cover} alt={first.title} />
+              ) : (
+                <svg class="folio-audio__cover-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <use href={iconHref("audio-music")} />
+                </svg>
+              )}
+              <span class="folio-audio__cover-badge" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+            <div class="folio-audio__meta">
+              <div class="folio-audio__title-row">
+                <span class="folio-audio__title" data-folio-audio-title>
+                  {first.title}
+                </span>
+                <span class="folio-audio__index-pill" data-folio-audio-index>
+                  {normalizedTracks.length > 1 ? `1 / ${normalizedTracks.length}` : "1"}
+                </span>
+              </div>
+              <div class="folio-audio__subtitle" data-folio-audio-subtitle hidden={!firstSub}>
+                {firstSub}
+              </div>
+              <div
+                class="folio-audio__lyric-peek"
+                data-folio-audio-lyric-peek
+                hidden={!firstHasStaticLyrics}
+              />
+            </div>
+            <div class="folio-audio__head-actions">
+              <button
+                type="button"
+                class="folio-audio-btn folio-audio-btn--bordered"
+                data-folio-audio-lyrics-toggle
+                aria-pressed={defaultLyricsOpen ? "true" : "false"}
+                title={lyricsLabel}
+                hidden={!firstHasStaticLyrics}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use href={iconHref("audio-music")} />
+                </svg>
+                <span>{lyricsLabel}</span>
+              </button>
+              {normalizedTracks.length > 1 && (
+                <button
+                  type="button"
+                  class="folio-audio-btn folio-audio-btn--bordered"
+                  data-folio-audio-list-toggle
+                  aria-pressed={defaultPlaylistOpen ? "true" : "false"}
+                  title={`Playlist (${normalizedTracks.length})`}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href={iconHref("list")} />
+                  </svg>
+                  <span data-folio-audio-list-label>Playlist ({normalizedTracks.length})</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div class="folio-audio__progress-row">
+            <span class="folio-audio__time" data-folio-audio-cur>
+              00:00
+            </span>
+            <div
+              class="folio-audio__scrubber"
+              data-folio-audio-scrubber
+              tabindex="0"
+              role="slider"
+              aria-label="Playback position"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <div class="folio-audio__track">
+                <div class="folio-audio__buffered" data-folio-audio-buffered />
+                <div class="folio-audio__fill" data-folio-audio-fill />
+              </div>
+              <div class="folio-audio__thumb" data-folio-audio-thumb />
+              <div class="folio-audio__hover-tip" data-folio-audio-tip>
+                00:00
+              </div>
+            </div>
+            <span class="folio-audio__time folio-audio__time--end" data-folio-audio-dur>
+              {first.duration || "00:00"}
+            </span>
+          </div>
+
+          <div class="folio-audio__controls">
+            <div class="folio-audio__ctrl-group">
+              {normalizedTracks.length > 1 && (
+                <button
+                  type="button"
+                  class="folio-audio-btn"
+                  data-folio-audio-prev
+                  title={prevLabel}
+                  aria-label={prevLabel}
+                >
+                  <svg viewBox="0 0 24 24" class="is-flip" aria-hidden="true">
+                    <use href={iconHref("arrow-right")} />
+                  </svg>
+                </button>
+              )}
+              <button
+                type="button"
+                class="folio-audio-btn folio-audio-skip"
+                data-folio-audio-back
+                title={`-${seekStep}s`}
+              >
+                <span>-{seekStep}s</span>
+              </button>
+              <button
+                type="button"
+                class="folio-audio-btn folio-audio-btn--play"
+                data-folio-audio-play
+                aria-label={playLabel}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use data-folio-audio-play-icon href={iconHref("audio-play")} />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="folio-audio-btn folio-audio-skip"
+                data-folio-audio-fwd
+                title={`+${seekStep}s`}
+              >
+                <span>+{seekStep}s</span>
+              </button>
+              {normalizedTracks.length > 1 && (
+                <button
+                  type="button"
+                  class="folio-audio-btn"
+                  data-folio-audio-next
+                  title={nextLabel}
+                  aria-label={nextLabel}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use href={iconHref("arrow-right")} />
+                  </svg>
+                </button>
+              )}
+            </div>
+
+            <div class="folio-audio__ctrl-group">
+              <button
+                type="button"
+                class="folio-audio-btn folio-audio-btn--bordered"
+                data-folio-audio-loop
+                title={loopLabel}
+                aria-label={loopLabel}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <use data-folio-audio-loop-icon href={iconHref("audio-loop")} />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="folio-audio-btn folio-audio__rate-btn"
+                data-folio-audio-rate-btn
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                title={rateLabel}
+                aria-label={rateLabel}
+              >
+                1x
+              </button>
+              <div class="folio-audio__volume">
+                <button
+                  type="button"
+                  class="folio-audio-btn"
+                  data-folio-audio-mute
+                  aria-label={muteLabel}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <use data-folio-audio-mute-icon href={iconHref("audio-vol-high")} />
+                  </svg>
+                </button>
+                <input
+                  type="range"
+                  class="folio-audio__range-input folio-audio__vol-range"
+                  data-folio-audio-vol
+                  min="0"
+                  max="1"
+                  step="0.02"
+                  value="0.8"
+                  aria-label="Volume"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    <div class="folio-audio__panel" data-folio-audio-lyrics-panel hidden>
+      <div class="folio-audio__panel-head">
+        <span>{lyricsLabel}</span>
+        <button type="button" class="folio-audio__sync-pill" data-folio-audio-resync hidden>
+          Sync to current line
+        </button>
+      </div>
+      <div class="folio-audio__lyrics-box" data-folio-audio-lyrics-box></div>
+    </div>
+
+    {
+      !isCompact && normalizedTracks.length > 1 && (
+        <div class="folio-audio__panel" data-folio-audio-list-panel hidden={!defaultPlaylistOpen}>
+          <div class="folio-audio__panel-head">
+            <span>Playlist ({normalizedTracks.length})</span>
+            <span data-folio-audio-loop-label>{loopLabel}</span>
+          </div>
+          <div class="folio-audio__playlist" data-folio-audio-playlist>
+            {normalizedTracks.map((t, idx) => (
+              <button
+                type="button"
+                class:list={["folio-audio__track-item", idx === 0 && "is-current"]}
+              >
+                <span class="folio-audio__track-num">{idx + 1}</span>
+                <span class="folio-audio__track-thumb">
+                  {typeof t.cover === "string" && t.cover !== "auto" ? (
+                    <img src={t.cover} alt="" />
+                  ) : (
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <use href={iconHref("audio-music")} />
+                    </svg>
+                  )}
+                </span>
+                <span class="folio-audio__track-info">
+                  <span class="folio-audio__track-name">{t.title}</span>
+                  <span class="folio-audio__track-artist">{t.artist || defaultTitle}</span>
+                </span>
+                <span class="folio-audio__track-dur">{t.duration || ""}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )
+    }
+  </figure>
+</div>
+
+<script>
+  import { destroyAudioPlayers, initAudioPlayers } from "../../lib/kit/audio-player.js";
+
+  const boot = () => initAudioPlayers();
+  document.addEventListener("astro:page-load", boot);
+  document.addEventListener("astro:before-swap", destroyAudioPlayers);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
+</script>

@@ -1,0 +1,87 @@
+---
+/**
+ * FileTreeFile — structured file node for `<FileTree>` (Seti auto icon or custom icon,
+ * external link, cloud download, size/badge, description and extraction code copy).
+ */
+import { folioIcons, iconHref, type FolioIconName } from "../../assets/icons/index.js";
+import type { FileTreeDownloadLinks } from "../../lib/kit/cloud-providers.js";
+import { getFileIconHtml } from "./file-tree-processor.js";
+
+interface Props {
+  name: string;
+  /** Custom icon: FolioIconName key or external SVG fragment URL; omitted -> Seti icon by file name. */
+  icon?: string;
+  href?: string;
+  target?: string;
+  size?: string;
+  badge?: string;
+  description?: string;
+  /** Alias for `description`. */
+  comment?: string;
+  provider?: string;
+  extractionCode?: string;
+  links?: FileTreeDownloadLinks;
+}
+
+const {
+  name,
+  icon = "",
+  href = "",
+  target = "",
+  size = "",
+  badge = "",
+  description = "",
+  comment = "",
+  provider = "",
+  extractionCode = "",
+  links,
+} = Astro.props;
+
+const customIconHref = (() => {
+  const trimmed = icon.trim();
+  if (!trimmed) return "";
+  return trimmed in folioIcons ? iconHref(trimmed as FolioIconName) : trimmed;
+})();
+const setiIconHtml = customIconHref ? "" : getFileIconHtml(name);
+const metaPayload = JSON.stringify({
+  name,
+  href,
+  target,
+  size,
+  badge,
+  description: description || comment,
+  provider,
+  extractionCode,
+  ...(links ? { links } : {}),
+});
+---
+
+<li class="folio-ft-file" data-folio-ft-node="file" data-folio-ft-meta={metaPayload}>
+  <span class="folio-ft-file__content">
+    <span class="folio-ft-file__icon" aria-hidden="true">
+      {
+        customIconHref ? (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <use href={customIconHref} />
+          </svg>
+        ) : (
+          <Fragment set:html={setiIconHtml} />
+        )
+      }
+    </span>
+    <span class="folio-ft-body" data-folio-ft-body="">
+      <span class="folio-ft-headline" data-folio-ft-headline="">
+        <span class="folio-ft-label" data-folio-ft-label="">
+          <span class="folio-ft-file__name" title={name}>{name}</span>
+        </span>
+      </span>
+    </span>
+  </span>
+</li>

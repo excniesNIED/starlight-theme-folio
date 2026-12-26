@@ -30,5 +30,62 @@ math {
 }
 
 .katex:has(> math[display="block"]) > math {
+  display: block;
+  display: block math;
   margin-inline: auto;
+}
+
+/*
+ * MathML Core (Chromium / Safari) ignores `columnalign` / `columnspacing` /
+ * `rowspacing` on `<mtable>`. Paired with `markdown/rehype-mathml-align.ts`.
+ * Chromium Blink only honors `-webkit-left` / `-webkit-right` on `<mtd>`, so
+ * standard values come first for Firefox / Safari and prefixed values last.
+ */
+.katex mtable > mtr > mtd.ml-l {
+  text-align: left;
+  text-align: -webkit-left;
+}
+.katex mtable > mtr > mtd.ml-r {
+  text-align: right;
+  text-align: -webkit-right;
+}
+.katex .mt-s0 > mtr > mtd {
+  padding-left: 0;
+  padding-right: 0;
+}
+.katex .mt-s1 > mtr > mtd {
+  padding-left: 0.5em;
+  padding-right: 0.5em;
+}
+.katex .mt-sa > mtr > mtd:nth-child(odd) {
+  padding-left: 0.5em;
+  padding-right: 0;
+}
+.katex .mt-sa > mtr > mtd:nth-child(even) {
+  padding-left: 0;
+  padding-right: 0.5em;
+}
+.katex .mt-r16 > mtr > mtd {
+  padding-top: 0.15em;
+  padding-bottom: 0.15em;
+}
+.katex .mt-r25 > mtr > mtd {
+  padding-top: 0.18em;
+  padding-bottom: 0.18em;
+}
+.katex .mt-r36 > mtr > mtd {
+  padding-top: 0.22em;
+  padding-bottom: 0.22em;
+}
+.katex mtable > mtr > mtd:first-child {
+  padding-left: 0;
+}
+.katex mtable > mtr > mtd:last-child {
+  padding-right: 0;
+}
+.katex mtable > mtr:first-child > mtd {
+  padding-top: 0;
+}
+.katex mtable > mtr:last-child > mtd {
+  padding-bottom: 0;
 }

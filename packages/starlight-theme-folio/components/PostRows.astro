@@ -10,6 +10,7 @@
  *   links or colliding headings never abort View Transitions.
  */
 import Badge from "./kit/Badge.astro";
+import { iconHref } from "../assets/icons/index.js";
 import { collectDuplicateTransitionNames, toTransitionName } from "../lib/categories.js";
 
 export interface PostRowItem {
@@ -19,6 +20,12 @@ export interface PostRowItem {
   description?: string;
   pubDatetime?: Date | string;
   categoryName?: string;
+  isExternal?: boolean;
+  target?: "_blank" | "_self";
+  rel?: string;
+  badge?: string;
+  /** Optional override for the group label when this item has no date (e.g. external link label). */
+  undatedLabel?: string;
 }
 
 interface Props {
@@ -54,7 +61,11 @@ const {
 const isZh = lang.toLowerCase().startsWith("zh");
 const firstId = posts[0]?.id;
 
-const dupInPosts = morph ? collectDuplicateTransitionNames(posts.map(p => p.href)) : [];
+const dupInPosts = morph
+  ? collectDuplicateTransitionNames(
+      posts.filter(p => !p.isExternal && p.target !== "_blank").map(p => p.href)
+    )
+  : [];
 const skipMorphSet = new Set([...skipMorph, ...dupInPosts]);
 const morphName = (href: string): string | undefined => {
   if (!morph) return undefined;
@@ -81,7 +92,8 @@ const byKey = new Map<string, DayGroup>();
 
 for (const post of posts) {
   const d = parseDate(post.pubDatetime);
-  const key = d ? d.toISOString().slice(0, 10) : "__undated__";
+  const fallbackGroupLabel = post.undatedLabel ?? undatedLabel;
+  const key = d ? d.toISOString().slice(0, 10) : `__undated__:${fallbackGroupLabel}`;
   let grp = byKey.get(key);
   if (!grp) {
     if (d) {
@@ -92,7 +104,7 @@ for (const post of posts) {
         : d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
       grp = { key, iso: key, md, year: String(d.getUTCFullYear()), items: [] };
     } else {
-      grp = { key, md: undatedLabel, year: "", items: [] };
+      grp = { key, md: fallbackGroupLabel, year: "", items: [] };
     }
     byKey.set(key, grp);
     groups.push(grp);
@@ -119,10 +131,11 @@ for (const post of posts) {
           <ul class="folio-day-posts">
             {group.items.map(post => {
               const isLatestItem = latest && post.id === firstId;
-              const titleMorph = morphName(post.href);
+              const titleMorph =
+                post.isExternal || post.target === "_blank" ? undefined : morphName(post.href);
               return (
                 <li class:list={["folio-day-post", { "is-latest": isLatestItem }]}>
-                  <a class="folio-day-link" href={post.href}>
+                  <a class="folio-day-link" href={post.href} target={post.target} rel={post.rel}>
                     {showCategory && post.categoryName && (
                       <span class="folio-day-cat">{post.categoryName}</span>
                     )}
@@ -133,6 +146,19 @@ for (const post of posts) {
                     >
                       {isLatestItem && <Badge text={latestLabel} variant="ink" size="small" />}
                       {post.title}
+                      {post.isExternal && (
+                        <svg
+                          class="folio-day-ext-icon"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <use href={iconHref("external-link")} />
+                        </svg>
+                      )}
+                      {post.badge && <Badge text={post.badge} variant="note" size="small" />}
                     </span>
                     {post.description && <span class="folio-day-desc">{post.description}</span>}
                   </a>
@@ -153,6 +179,13 @@ for (const post of posts) {
     border: 1px solid var(--sl-color-gray-5);
     border-radius: var(--folio-radius-xl, 16px);
     background: var(--sl-color-bg);
+    box-shadow: var(--folio-card-shadow, none);
+  }
+
+  @media print {
+    .folio-day-list {
+      box-shadow: none !important;
+    }
   }
 
   .folio-day + .folio-day {
@@ -219,7 +252,6 @@ for (const post of posts) {
   .folio-day-link:hover,
   .folio-day-link:focus-visible {
     color: var(--sl-color-text-accent);
-    background: var(--sl-color-gray-6);
   }
 
   .folio-day-cat {
@@ -238,12 +270,28 @@ for (const post of posts) {
 
   .folio-day-link:hover .folio-day-title,
   .folio-day-link:focus-visible .folio-day-title {
-    color: inherit;
+    color: var(--sl-color-text-accent);
+    text-decoration-line: underline;
+    text-decoration-style: dashed;
+    text-underline-offset: 4px;
   }
 
-  .folio-day-title :global(.sl-badge.ink) {
+  .folio-day-title :global(.sl-badge.ink),
+  .folio-day-title :global(.sl-badge.note) {
     margin-inline-end: 0.5rem;
     vertical-align: 0.08em;
+  }
+
+  .folio-day-title :global(.sl-badge.note) {
+    margin-inline-start: 0.5rem;
+  }
+
+  .folio-day-ext-icon {
+    inline-size: 0.85em;
+    block-size: 0.85em;
+    margin-inline-start: 0.3rem;
+    vertical-align: 0.02em;
+    color: var(--sl-color-gray-3);
   }
 
   .folio-day-desc {

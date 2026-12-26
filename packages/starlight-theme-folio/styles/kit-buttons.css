@@ -1,0 +1,293 @@
+/* ===== Shared button primitive (.folio-q-btn) + FuseButton + ButtonGroup =====
+ * Visual contract:
+ * - Standalone buttons and `.folio-btn-group` all have a 2rem total outer height,
+ *   0.8125rem font size, 1.3 line-height, 400 font weight (inside or outside prose).
+ * - Hover / active / armed (`is-fused`) / danger states never change border widths
+ *   or outer dimensions. */
+
+.folio-q-btn,
+.sl-markdown-content .folio-q-btn.not-content {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  box-sizing: border-box;
+  height: 2rem;
+  margin: 0;
+  padding: 0 0.72rem;
+  border: 1px solid
+    color-mix(in srgb, var(--sl-color-fg, var(--sl-color-text, #1e1d1a)) 16%, transparent);
+  border-radius: var(--folio-radius-sm, 6px);
+  background: transparent;
+  box-shadow: var(--folio-pill-shadow, none);
+  color: var(--sl-color-gray-2);
+  font-family: var(--sl-font, inherit);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.3;
+  white-space: nowrap;
+  flex-shrink: 0;
+  vertical-align: middle;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.folio-q-btn:hover:not(:disabled) {
+  border-color: var(--sl-color-accent);
+  color: var(--sl-color-text-accent);
+}
+
+.folio-q-btn.is-active {
+  border-color: color-mix(in srgb, var(--sl-color-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--sl-color-accent) 8%, transparent);
+  color: var(--sl-color-text-accent);
+}
+
+.folio-q-btn.has-dot::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: var(--folio-radius-full, 999px);
+  background: var(--sl-color-accent);
+}
+
+.folio-q-btn.is-primary {
+  border-color: var(--sl-color-accent);
+  background: var(--sl-color-accent);
+  color: #ffffff;
+}
+
+.folio-q-btn.is-primary:hover:not(:disabled) {
+  opacity: 0.92;
+  color: #ffffff;
+}
+
+.folio-q-btn.is-danger:hover:not(:disabled) {
+  border-color: var(--sl-color-red, #d94168);
+  color: var(--sl-color-red-high, #b91c1c);
+}
+
+.folio-q-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ===== FuseButton ring + armed/done states ===== */
+.folio-fuse-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.folio-fuse-ring svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.folio-fuse-ring circle {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.folio-fuse-ring-track {
+  stroke: color-mix(in srgb, var(--sl-color-fg, var(--sl-color-text, #1e1d1a)) 18%, transparent);
+}
+
+.folio-fuse-ring-bar {
+  stroke: currentColor;
+  stroke-linecap: round;
+  animation: folioFuseRing var(--folio-fuse-duration, 5000ms) linear forwards;
+}
+
+@keyframes folioFuseRing {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: var(--folio-fuse-ring-len, 56.55);
+  }
+}
+
+.folio-fuse-num {
+  position: relative;
+  font-size: 0.62rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.folio-fuse-undo,
+.folio-fuse-done {
+  font-weight: 600;
+}
+
+.folio-q-btn.is-fused {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--sl-color-accent);
+  color: var(--sl-color-text-accent);
+  background: color-mix(in srgb, var(--sl-color-accent) 10%, transparent);
+}
+
+.folio-fuse-keep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  line-height: inherit;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.folio-fuse-live {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  line-height: inherit;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-fuse-ring-bar {
+    animation: none;
+  }
+}
+
+/* ===== ButtonGroup: single outer border + fixed 1px inner hairlines ===== */
+.folio-btn-group {
+  display: inline-flex;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: var(--folio-radius-md, 8px);
+  box-shadow: var(--folio-pill-shadow, none);
+  background: transparent;
+  vertical-align: middle;
+}
+
+.sl-markdown-content .folio-btn-group.not-content {
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+/* Direct children own no independent outer borders, radii, shadows, or margins. */
+.folio-btn-group > *,
+.folio-btn-group > .folio-q-btn,
+.folio-btn-group > button,
+.folio-btn-group > a {
+  box-sizing: border-box;
+  margin: 0 !important;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  box-shadow: none !important;
+  transform: none;
+}
+
+.folio-btn-group > .folio-q-btn,
+.folio-btn-group > button {
+  height: calc(2rem - 2px);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.folio-btn-group > :first-child,
+.folio-btn-group > .folio-q-btn:first-child:hover,
+.folio-btn-group > .folio-q-btn.is-active:first-child,
+.folio-btn-group > .folio-q-btn.is-danger:first-child:hover,
+.folio-btn-group > .folio-q-btn.is-primary:first-child,
+.folio-btn-group > .folio-q-btn.is-fused:first-child {
+  border-left: 0;
+}
+
+.folio-btn-group > :not(:first-child),
+.folio-btn-group > .folio-q-btn:not(:first-child):hover,
+.folio-btn-group > .folio-q-btn.is-active:not(:first-child),
+.folio-btn-group > .folio-q-btn.is-active:not(:first-child):hover,
+.folio-btn-group > .folio-q-btn.is-danger:not(:first-child):hover,
+.folio-btn-group > .folio-q-btn.is-primary:not(:first-child),
+.folio-btn-group > .folio-q-btn.is-primary:not(:first-child):hover,
+.folio-btn-group > .folio-q-btn.is-fused:not(:first-child),
+.folio-btn-group > .folio-q-btn.is-fused:not(:first-child):hover {
+  border-left: 1px solid var(--sl-color-hairline);
+}
+
+.folio-btn-group > :first-child {
+  border-top-left-radius: calc(var(--folio-radius-md, 8px) - 1px);
+  border-bottom-left-radius: calc(var(--folio-radius-md, 8px) - 1px);
+}
+
+.folio-btn-group > :last-child {
+  border-top-right-radius: calc(var(--folio-radius-md, 8px) - 1px);
+  border-bottom-right-radius: calc(var(--folio-radius-md, 8px) - 1px);
+}
+
+.folio-btn-group > .folio-q-btn:hover:not(:disabled),
+.folio-btn-group > button:not(.is-primary):hover:not(:disabled),
+.folio-btn-group > a:hover {
+  background: var(--sl-color-gray-6);
+  color: var(--sl-color-text-accent);
+}
+
+.folio-btn-group > .folio-q-btn.is-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sl-color-red, #d94168) 10%, var(--sl-color-bg));
+  color: var(--sl-color-red-high, #b91c1c);
+}
+
+.folio-btn-group > .folio-q-btn.is-fused,
+.folio-btn-group > .folio-q-btn.is-fused:hover {
+  background: color-mix(in srgb, var(--sl-color-accent) 12%, transparent);
+  color: var(--sl-color-text-accent);
+}
+
+.folio-btn-group > .folio-q-btn.is-primary {
+  background: var(--sl-color-accent);
+  color: #ffffff;
+}
+
+.folio-btn-group > .folio-q-btn.is-primary:hover:not(:disabled) {
+  background: var(--sl-color-accent);
+  color: #ffffff;
+  opacity: 0.92;
+}
+
+.folio-btn-group > :focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: -2px;
+}
+
+@media print {
+  .folio-q-btn,
+  .folio-btn-group {
+    box-shadow: none !important;
+  }
+}

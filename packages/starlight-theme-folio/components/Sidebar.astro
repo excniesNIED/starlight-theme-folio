@@ -4,8 +4,17 @@
  */
 import MobileMenuFooter from "virtual:starlight/components/MobileMenuFooter";
 import SidebarPersister from "@astrojs/starlight/components/SidebarPersister.astro";
+import folioConfig from "virtual:starlight-theme-folio/config";
 import { iconHref } from "../assets/icons/index.js";
 import { folioT } from "../i18n/index.js";
+import { resolveCategoryName, slugifySegment, type CategoryNode } from "../lib/categories.js";
+import { localizePath, normalizeBaseUrl, resolveLocaleFromAstro } from "../lib/locale.js";
+import {
+  fixMirrorCurrent,
+  getSidebarJsonUrl,
+  pruneSidebarForSSR,
+  type FolioSidebarEntry,
+} from "../lib/sidebar-data.js";
 import SidebarSublist from "./SidebarSublist.astro";
 
 const { sidebar } = Astro.locals.starlightRoute;
@@ -13,6 +22,68 @@ const labelCollapse = folioT(Astro.locals, "folio.sidebar.collapse");
 const labelExpand = folioT(Astro.locals, "folio.sidebar.expand");
 const labelOpenDrawer = folioT(Astro.locals, "folio.sidebar.openDrawer");
 const labelCloseDrawer = folioT(Astro.locals, "folio.sidebar.closeDrawer");
+const lazySidebar = folioConfig.perf.sidebarLazy;
+const labelLazyLoading = folioT(Astro.locals, "folio.sidebar.lazyLoading");
+
+async function resolveSidebarVersion(): Promise<string | undefined> {
+  if (!lazySidebar) return undefined;
+  const { getSidebarBuildPayload } = await import("../routes/sidebar-data.json.js");
+  const payload = await getSidebarBuildPayload();
+  return payload.version;
+}
+
+const sidebarTreeSrc = lazySidebar ? getSidebarJsonUrl(import.meta.env.BASE_URL) : undefined;
+const sidebarVersion = await resolveSidebarVersion();
+
+function createCategoryHrefResolver(lang: string) {
+  const catConfig = folioConfig.categories;
+  if (!catConfig || !catConfig.tree.length) return undefined;
+
+  const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL);
+  const localeCtx = resolveLocaleFromAstro(Astro.locals, Astro.url, folioConfig.site, baseUrl);
+  const rawBasePath = catConfig.basePath || "/categories";
+  const childrenByParent = new Map<string, CategoryNode[]>();
+
+  const indexNodes = (nodes: CategoryNode[], parentPath: string) => {
+    childrenByParent.set(parentPath, nodes);
+    for (const node of nodes) {
+      const seg = slugifySegment(node.path);
+      const fullPath = parentPath ? `${parentPath}/${seg}` : seg;
+      if (node.children?.length) indexNodes(node.children, fullPath);
+    }
+  };
+  indexNodes(catConfig.tree, "");
+
+  return (
+    group: { label: string },
+    parentCategoryPath: string
+  ): { href?: string; categoryPath?: string } | undefined => {
+    const wanted = group.label.trim();
+    const candidates = childrenByParent.get(parentCategoryPath) ?? [];
+    const matched = candidates.find(node => {
+      const primary = (node.name?.trim() || node.path).trim();
+      return wanted === primary || wanted === resolveCategoryName(node, lang).trim();
+    });
+    if (!matched) return undefined;
+
+    const seg = slugifySegment(matched.path);
+    const categoryPath = parentCategoryPath ? `${parentCategoryPath}/${seg}` : seg;
+    const targetPath = (matched.redirectTo ?? categoryPath).trim().replace(/^\/+|\/+$/g, "");
+    const href = localizePath(
+      `${rawBasePath}/${targetPath}/`,
+      localeCtx,
+      folioConfig.site,
+      baseUrl
+    );
+    return { href, categoryPath };
+  };
+}
+
+const prunedSidebar: FolioSidebarEntry[] | null = lazySidebar
+  ? pruneSidebarForSSR(fixMirrorCurrent(sidebar), {
+      resolveCategoryHref: createCategoryHrefResolver(Astro.locals.starlightRoute.lang),
+    })
+  : null;
 ---
 
 <script is:inline>
@@ -28,7 +99,23 @@ const labelCloseDrawer = folioT(Astro.locals, "folio.sidebar.closeDrawer");
 </script>
 
 <SidebarPersister>
-  <SidebarSublist sublist={sidebar} />
+  {
+    prunedSidebar ? (
+      <div
+        class="folio-sidebar-tree"
+        data-folio-sidebar-root
+        data-folio-sidebar-src={sidebarTreeSrc}
+        data-folio-sidebar-version={sidebarVersion}
+        data-label-loading={labelLazyLoading}
+        data-icon-caret={iconHref("caret")}
+        data-icon-external={iconHref("external-link")}
+      >
+        <SidebarSublist sublist={prunedSidebar} lazyMode />
+      </div>
+    ) : (
+      <SidebarSublist sublist={sidebar} />
+    )
+  }
 </SidebarPersister>
 
 <div class="md:sl-hidden"><MobileMenuFooter /></div>
@@ -162,5 +249,14 @@ const labelCloseDrawer = folioT(Astro.locals, "folio.sidebar.closeDrawer");
   document.addEventListener("astro:after-swap", applySidebarState);
   document.addEventListener("astro:page-load", setupSidebarToggle);
 
+  function setupLazySidebar(): void {
+    if (!document.querySelector("[data-folio-sidebar-src]")) return;
+    void import("../lib/sidebar-client.js").then(({ initLazyFolioSidebar }) => {
+      initLazyFolioSidebar();
+    });
+  }
+
   setupSidebarToggle();
+  setupLazySidebar();
+  document.addEventListener("astro:page-load", setupLazySidebar);
 </script>

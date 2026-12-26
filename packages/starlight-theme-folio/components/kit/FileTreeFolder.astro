@@ -1,0 +1,122 @@
+---
+/**
+ * FileTreeFolder — structured folder node for `<FileTree>` (collapsible, external link,
+ * cloud download, size/badge, description and one-click extraction code copy).
+ */
+import { folioIcons, iconHref, type FolioIconName } from "../../assets/icons/index.js";
+import type { FileTreeDownloadLinks } from "../../lib/kit/cloud-providers.js";
+
+interface Props {
+  name: string;
+  /** Custom icon: FolioIconName key or external SVG fragment URL (`...svg#i`). */
+  icon?: string;
+  openIcon?: string;
+  closedIcon?: string;
+  href?: string;
+  target?: string;
+  defaultOpen?: boolean;
+  /** Alias for `defaultOpen`. */
+  open?: boolean;
+  size?: string;
+  badge?: string;
+  description?: string;
+  /** Alias for `description`. */
+  comment?: string;
+  provider?: string;
+  extractionCode?: string;
+  links?: FileTreeDownloadLinks;
+}
+
+function resolveIcon(input: string, fallbackName: FolioIconName): string {
+  const trimmed = input.trim();
+  if (!trimmed) return iconHref(fallbackName);
+  if (trimmed in folioIcons) return iconHref(trimmed as FolioIconName);
+  return trimmed;
+}
+
+const {
+  name,
+  icon = "",
+  openIcon = "",
+  closedIcon = "",
+  href = "",
+  target = "",
+  defaultOpen,
+  open,
+  size = "",
+  badge = "",
+  description = "",
+  comment = "",
+  provider = "",
+  extractionCode = "",
+  links,
+} = Astro.props;
+
+const isOpen = open ?? defaultOpen ?? true;
+const resolvedOpenIcon = resolveIcon(openIcon || icon, "folder-open");
+const resolvedClosedIcon = resolveIcon(closedIcon || icon, "folder");
+const metaPayload = JSON.stringify({
+  name,
+  href,
+  target,
+  size,
+  badge,
+  description: description || comment,
+  provider,
+  extractionCode,
+  ...(links ? { links } : {}),
+});
+---
+
+<li class="folio-ft-folder" data-folio-ft-node="folder" data-folio-ft-meta={metaPayload}>
+  <details class="folio-ft-folder__details" {...isOpen ? { open: true } : {}}>
+    <summary class="folio-ft-folder__summary">
+      <span class="folio-ft-folder__chevron" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <use href={iconHref("caret-right")}></use>
+        </svg>
+      </span>
+      <span class="folio-ft-folder__icon" aria-hidden="true">
+        <svg
+          class="folio-ft-folder__icon-closed"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <use href={resolvedClosedIcon}></use>
+        </svg>
+        <svg
+          class="folio-ft-folder__icon-open"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <use href={resolvedOpenIcon}></use>
+        </svg>
+      </span>
+      <span class="folio-ft-body" data-folio-ft-body="">
+        <span class="folio-ft-headline" data-folio-ft-headline="">
+          <span class="folio-ft-label" data-folio-ft-label="">
+            <span class="folio-ft-folder__name" title={name}>{name}</span>
+          </span>
+        </span>
+      </span>
+    </summary>
+    <ul class="folio-ft-folder__group" data-folio-ft-group="">
+      <slot />
+    </ul>
+  </details>
+</li>

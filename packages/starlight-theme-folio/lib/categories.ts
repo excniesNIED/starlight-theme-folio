@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { StarlightUserConfig } from "@astrojs/starlight/types";
-import type { FolioCategoryNode, FolioSiteRuntime } from "../options.js";
+import type { FolioCategoryNode, FolioSiteRuntime, ResolvedFolioLinkEntry } from "../options.js";
 import { resolveLocaleFromDocId } from "./locale.js";
 
 export type CategoryNode = FolioCategoryNode;
@@ -135,6 +135,100 @@ export function findCategoryByPath(
   fullPath: string
 ): ResolvedCategory | undefined {
   return buildCategoryIndex(tree).get(fullPath);
+}
+
+/** Normalizes a slash-separated category path to `slugifySegment` index keys. */
+function normalizeCategoryKey(input: string): string {
+  return input
+    .split("/")
+    .map(part => slugifySegment(part))
+    .filter(Boolean)
+    .join("/");
+}
+
+/**
+ * Follows `node.redirectTo` chains and returns the final non-redirect category
+ * full path (a key in `buildCategoryIndex`), or `undefined` when `fullPath` is
+ * not in the tree, a redirect target is not a known category, or the chain is
+ * cyclic. `redirectTo` values are normalized per segment via `slugifySegment`;
+ * exact root-relative full paths are matched first, with parent-relative
+ * fallback for sibling slugs. Non-redirect nodes return their own normalized
+ * full path.
+ */
+export function resolveCategoryRedirectTarget(
+  tree: CategoryNode[],
+  fullPath: string
+): string | undefined {
+  const index = buildCategoryIndex(tree);
+  let current = index.get(normalizeCategoryKey(fullPath));
+  if (!current) return undefined;
+
+  const visited = new Set<string>();
+  while (current) {
+    if (visited.has(current.path)) return undefined;
+    visited.add(current.path);
+
+    const rawTarget = current.node.redirectTo?.trim();
+    if (!rawTarget) return current.path;
+
+    const directKey = normalizeCategoryKey(rawTarget);
+    if (!directKey) return undefined;
+    let next = index.get(directKey);
+    if (!next && current.parentPath) {
+      next = index.get(`${current.parentPath}/${directKey}`);
+    }
+    if (!next) return undefined;
+    current = next;
+  }
+  return undefined;
+}
+
+export interface CategoryRedirectPair {
+  /** Root-relative source URL path including `basePath` (e.g. `"/categories/old"`). */
+  fromPath: string;
+  /** Root-relative final target URL path including `basePath` (e.g. `"/categories/new"`). */
+  toPath: string;
+}
+
+/**
+ * Collects Astro `redirects` entries for every `redirectTo` node, resolving
+ * nested chains directly to their final target and skipping broken/cyclic chains.
+ * Pass `fromPath` / `toPath` straight into `updateConfig({ redirects })`.
+ */
+export function collectCategoryRedirects(
+  tree: CategoryNode[],
+  basePath = "/categories"
+): CategoryRedirectPair[] {
+  const trimmedBase = basePath.trim().replace(/^\/+|\/+$/g, "");
+  const cleanBase = trimmedBase ? `/${trimmedBase}` : "";
+  const out: CategoryRedirectPair[] = [];
+
+  for (const entry of buildCategoryIndex(tree).values()) {
+    if (!entry.node.redirectTo?.trim()) continue;
+    const target = resolveCategoryRedirectTarget(tree, entry.path);
+    if (!target || target === entry.path) continue;
+    out.push({
+      fromPath: `${cleanBase}/${entry.path}`,
+      toPath: `${cleanBase}/${target}`,
+    });
+  }
+  return out;
+}
+
+/**
+ * Category page href for a tree node: redirects to the resolved target category
+ * when `redirectTo` is set, otherwise points to the node's own slugified path.
+ * Returns `undefined` for unknown or broken/cyclic redirect nodes.
+ */
+export function getCategoryNodeHref(
+  tree: CategoryNode[],
+  fullPath: string,
+  basePath = "/categories"
+): string | undefined {
+  const target = resolveCategoryRedirectTarget(tree, fullPath);
+  if (!target) return undefined;
+  const trimmedBase = basePath.trim().replace(/^\/+|\/+$/g, "");
+  return `${trimmedBase ? `/${trimmedBase}` : ""}/${target}`;
 }
 
 export function getAllCategoryPaths(tree: CategoryNode[]): string[] {
@@ -284,6 +378,13 @@ export interface BuildSidebarOptions {
   skipTopLevel?: string[];
 }
 
+export interface BuildCategorySidebarExtras {
+  /** Base path of category pages used for `redirectTo` sidebar links (default `"/categories"`). */
+  basePath?: string;
+  /** Localized badge text for `redirectTo` items; omitted when undefined. */
+  redirectBadgeLabel?: string;
+}
+
 interface ScannedDoc {
   slug: string;
   pubTime: number;
@@ -342,14 +443,23 @@ type SidebarItem = NonNullable<StarlightUserConfig["sidebar"]>[number];
 
 /**
  * Generates Starlight sidebar groups from the exact same CategoryNode tree used by `/categories`.
+ *
+ * Optional trailing args:
+ * - `links`: `placement.sidebar` entries appended under their exact matching category group.
+ * - `extras`: `basePath` for category URLs and localized `redirectBadgeLabel` for `redirectTo` items.
  */
 export function buildCategorySidebar(
-  options: BuildSidebarOptions
+  options: BuildSidebarOptions,
+  links: readonly ResolvedFolioLinkEntry[] = [],
+  extras: BuildCategorySidebarExtras = {}
 ): NonNullable<StarlightUserConfig["sidebar"]> {
   const docsDir = options.docsDir ?? path.resolve("src/content/docs");
   const contentPrefix = (options.contentPrefix ?? "").replace(/^\/+|\/+$/g, "");
   const skip = new Set(options.skipTopLevel ?? []);
   const docs = scanDocsForTree(docsDir, contentPrefix, skip);
+  const cleanBase = (extras.basePath ?? "/categories").trim().replace(/^\/+|\/+$/g, "");
+  const categoryHref = (pathKey: string): string =>
+    `/${cleanBase ? `${cleanBase}/` : ""}${pathKey}`;
 
   const byCategory = new Map<string, ScannedDoc[]>();
   for (const doc of docs) {
@@ -367,6 +477,18 @@ export function buildCategorySidebar(
     });
   }
 
+  const toSidebarLink = (entry: ResolvedFolioLinkEntry): SidebarItem => ({
+    label: entry.title,
+    link: entry.href,
+    ...(entry.translations ? { translations: entry.translations } : {}),
+    attrs: {
+      "data-folio-link-id": entry.id,
+      ...(entry.isExternal ? { "data-folio-external": "true" } : { "data-folio-mirror": "1" }),
+      ...(entry.target === "_blank" ? { target: "_blank", rel: "noopener noreferrer" } : {}),
+    },
+    ...(entry.badge ? { badge: { text: entry.badge, variant: "note" as const } } : {}),
+  });
+
   const buildNodes = (
     nodes: CategoryNode[],
     parentPath: string | undefined,
@@ -376,14 +498,39 @@ export function buildCategorySidebar(
     for (const node of nodes) {
       const seg = slugifySegment(node.path);
       const fullPath = parentPath ? `${parentPath}/${seg}` : seg;
+      const label = node.name?.trim() || node.path;
+
+      if (node.redirectTo?.trim()) {
+        const target = resolveCategoryRedirectTarget(options.tree, fullPath);
+        if (!target) continue;
+        const item: SidebarItem = {
+          label,
+          link: categoryHref(target),
+          ...(node.translations ? { translations: node.translations } : {}),
+          ...(extras.redirectBadgeLabel
+            ? {
+                badge: {
+                  text: extras.redirectBadgeLabel,
+                  variant: "note" as const,
+                },
+              }
+            : {}),
+        };
+        out.push(item);
+        continue;
+      }
+
       const childGroups = node.children?.length
         ? buildNodes(node.children, fullPath, depth + 1)
         : [];
       const directDocs = (byCategory.get(fullPath) ?? []).map(d => ({ slug: d.slug }));
-      const items = [...childGroups, ...directDocs];
+      const sidebarLinks = links
+        .filter(l => l.placement.sidebar && l.category === fullPath)
+        .map(toSidebarLink);
+      const items = [...childGroups, ...directDocs, ...sidebarLinks];
       if (items.length === 0) continue;
       out.push({
-        label: node.name?.trim() || node.path,
+        label,
         translations: node.translations,
         collapsed: depth === 0 ? childGroups.length === 0 : true,
         items,
