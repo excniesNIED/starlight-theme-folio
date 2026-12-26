@@ -1,13 +1,15 @@
 /**
  * Smooth `<details>` open/close animations for `<details data-answer>`, Kit Accordion items
- * (`details.kit-accordion-item`) and collapsible Callouts (`details.folio-callout`).
+ * (`details.kit-accordion-item`), collapsible Callouts (`details.folio-callout`) and TypeTable rows
+ * (`details.folio-type-table-item`).
  * - Preserves `<details>` internal DOM structure (parsers/answer appendix unaffected).
  * - Delegated click handler on `document` (bubble phase, respects `event.defaultPrevented`).
  * - Handles `kit-accordion-exclusive` closing itself via WAAPI so sibling closes animate too.
  * - Respects `prefers-reduced-motion: reduce` and environments without WAAPI (`details.animate`).
  */
 
-const TARGET_SELECTOR = "details[data-answer], details.kit-accordion-item, details.folio-callout";
+const TARGET_SELECTOR =
+  "details[data-answer], details.kit-accordion-item, details.folio-callout, details.folio-type-table-item";
 const INTERACTIVE_SELECTOR = "a, button, input, select, textarea, label";
 const EXCLUSIVE_LIST_SELECTOR =
   "ul[data-kit-accordion].kit-accordion-exclusive, ul.kit-accordion.kit-accordion-exclusive";
