@@ -246,12 +246,12 @@ export function initSmoothDetails(): void {
   document.addEventListener(
     "click",
     event => {
-    if (event.defaultPrevented) return;
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
-    const target = event.target as HTMLElement | null;
-    if (!target || typeof target.closest !== "function") return;
+      if (event.defaultPrevented) return;
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (!target || typeof target.closest !== "function") return;
 
       const summary = target.closest<HTMLElement>("summary");
       if (!summary) return;
