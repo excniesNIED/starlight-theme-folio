@@ -16,7 +16,11 @@ const EXCLUSIVE_LIST_SELECTOR =
 const DURATION_MS = 280;
 const EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const MAX_BODY_ANIMS = 6;
-const INIT_DATASET_KEY = "folioSmoothDetailsInit";
+const LISTENERS_ABORT_KEY = Symbol.for("folio.smoothDetails.listenersAbort");
+
+type SmoothDetailsGlobal = typeof globalThis & {
+  [LISTENERS_ABORT_KEY]?: AbortController;
+};
 
 interface ActiveAnim {
   direction: "opening" | "closing";
@@ -232,10 +236,16 @@ function closeExclusiveSiblings(target: HTMLDetailsElement): void {
 
 export function initSmoothDetails(): void {
   if (typeof document === "undefined") return;
-  if (document.documentElement.dataset[INIT_DATASET_KEY] === "1") return;
-  document.documentElement.dataset[INIT_DATASET_KEY] = "1";
 
-  document.addEventListener("click", event => {
+  const g = globalThis as SmoothDetailsGlobal;
+  g[LISTENERS_ABORT_KEY]?.abort();
+  const controller = new AbortController();
+  g[LISTENERS_ABORT_KEY] = controller;
+  const { signal } = controller;
+
+  document.addEventListener(
+    "click",
+    event => {
     if (event.defaultPrevented) return;
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
@@ -243,34 +253,36 @@ export function initSmoothDetails(): void {
     const target = event.target as HTMLElement | null;
     if (!target || typeof target.closest !== "function") return;
 
-    const summary = target.closest<HTMLElement>("summary");
-    if (!summary) return;
+      const summary = target.closest<HTMLElement>("summary");
+      if (!summary) return;
 
-    const details = summary.parentElement;
-    if (!(details instanceof HTMLDetailsElement)) return;
-    if (!details.matches(TARGET_SELECTOR)) return;
+      const details = summary.parentElement;
+      if (!(details instanceof HTMLDetailsElement)) return;
+      if (!details.matches(TARGET_SELECTOR)) return;
 
-    const interactive = target.closest(INTERACTIVE_SELECTOR);
-    if (interactive && summary.contains(interactive)) return;
+      const interactive = target.closest(INTERACTIVE_SELECTOR);
+      if (interactive && summary.contains(interactive)) return;
 
-    event.preventDefault();
+      event.preventDefault();
 
-    const running = activeAnims.get(details);
-    if (running) {
-      if (running.direction === "closing") {
-        animateDetailsOpen(details);
-      } else {
-        animateDetailsClose(details);
+      const running = activeAnims.get(details);
+      if (running) {
+        if (running.direction === "closing") {
+          animateDetailsOpen(details);
+        } else {
+          animateDetailsClose(details);
+        }
+        return;
       }
-      return;
-    }
 
-    if (details.open) {
-      animateDetailsClose(details);
-    } else {
-      animateDetailsOpen(details);
-    }
-  });
+      if (details.open) {
+        animateDetailsClose(details);
+      } else {
+        animateDetailsOpen(details);
+      }
+    },
+    { signal }
+  );
 
   // Intercept `toggle` on exclusive accordion items before Folio's `ul` capture listener runs,
   // so sibling items close through our WAAPI `animateDetailsClose` instead of an instant `open = false`.
@@ -285,6 +297,6 @@ export function initSmoothDetails(): void {
       event.stopPropagation();
       if (target.open) closeExclusiveSiblings(target);
     },
-    { capture: true }
+    { capture: true, signal }
   );
 }
