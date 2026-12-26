@@ -1,6 +1,6 @@
 /**
  * Remark plugin: compiles fenced ` ```table ` DSL blocks into the exact same DOM structure
- * as `<RichTable>` (`.folio-rich-table-wrap > table.folio-rich-table`).
+ * as `<RichTable>` (`.folio-table-box > .folio-rich-table-wrap > table.folio-rich-table`).
  *
  * Emits pure mdast/HAST nodes (no raw `{ type: "html" }` strings) and parses cell content
  * through the active unified `this.parse(...)` processor so it works identically in both
@@ -30,15 +30,18 @@ import {
   normalizeCodeLang,
 } from "../lib/code-highlight.js";
 import {
+  mergeRichCols,
   normalizeAlign,
   normalizeVAlign,
   resolveCellBorderStyle,
   resolveColLayout,
   resolveColorAttrs,
+  resolveRichNarrowPlan,
   resolveTextColorStyle,
   type BorderStyleMode,
   type TableLayoutMode,
 } from "../lib/kit/rich-table.js";
+import { planHastRows, type HastNode } from "../lib/table-layout.js";
 
 type AttrValue = string | boolean | number;
 type AttrMap = Record<string, AttrValue>;
@@ -450,6 +453,55 @@ async function buildCellNode(
   };
 }
 
+/** Projects a compiled cell mdast subtree into the HAST shape measured by the column solver. */
+function toMeasureHast(node: MdastNode): HastNode {
+  if (node.type === "text") return { type: "text", value: node.value ?? "" };
+  if (node.type === "inlineCode" || node.type === "code") {
+    return {
+      type: "element",
+      tagName: "code",
+      properties: {},
+      children: [{ type: "text", value: node.value ?? "" }],
+    };
+  }
+  if (node.type === "inlineMath" || node.type === "math") {
+    return {
+      type: "element",
+      tagName: "span",
+      properties: { className: ["math-inline"] },
+      children: [{ type: "text", value: node.value ?? "" }],
+    };
+  }
+  if (node.type === "break")
+    return { type: "element", tagName: "br", properties: {}, children: [] };
+
+  const hName = node.data?.hName;
+  const tagName =
+    hName ??
+    (
+      {
+        paragraph: "p",
+        strong: "strong",
+        emphasis: "em",
+        delete: "del",
+        link: "a",
+        listItem: "li",
+        blockquote: "blockquote",
+      } as Record<string, string>
+    )[node.type] ??
+    "span";
+  const children =
+    node.data?.hChildren !== undefined
+      ? (node.data.hChildren as HastNode[])
+      : (node.children ?? []).map(toMeasureHast);
+  return {
+    type: "element",
+    tagName,
+    properties: node.data?.hProperties ?? {},
+    children,
+  };
+}
+
 async function buildTableNode(
   meta: string,
   body: string,
@@ -500,26 +552,10 @@ async function buildTableNode(
     });
   }
 
-  if (colList.length > 0) {
-    const colElements = colList.map(c => {
-      const colProps: Properties = {};
-      if (c.isAuto) colProps["data-folio-col-auto"] = "1";
-      if (c.width) colProps.style = `width:${c.width}`;
-      return h("col", colProps);
-    });
-    tableChildren.push({
-      type: "folioRichTableColgroup",
-      data: {
-        hName: "colgroup",
-        hProperties: {},
-        hChildren: colElements,
-      },
-      children: [],
-    });
-  }
-
   const headRows: MdastNode[] = [];
   const bodyRows: MdastNode[] = [];
+  const headPlanRows: HastNode[][] = [];
+  const bodyPlanRows: HastNode[][] = [];
   let splitHeaderDone = false;
 
   for (const row of rows) {
@@ -556,13 +592,43 @@ async function buildTableNode(
       },
       children: cellNodes,
     };
+    const planRow = cellNodes.map(toMeasureHast);
 
     if (!splitHeaderDone && row.header && bodyRows.length === 0) {
       headRows.push(trNode);
+      headPlanRows.push(planRow);
     } else {
       splitHeaderDone = true;
       bodyRows.push(trNode);
+      bodyPlanRows.push(planRow);
     }
+  }
+
+  const narrow = resolveRichNarrowPlan(
+    planHastRows([...headPlanRows, ...bodyPlanRows]),
+    layout,
+    nowrap,
+    colList.length
+  );
+  if (narrow?.wrapStyle) wrapProps.style = narrow.wrapStyle;
+
+  const mergedCols = mergeRichCols(colList, narrow);
+  if (mergedCols.length > 0) {
+    const colElements = mergedCols.map(c => {
+      const colProps: Properties = {};
+      if (c.isAuto) colProps["data-folio-col-auto"] = "1";
+      if (c.style) colProps.style = c.style;
+      return h("col", colProps);
+    });
+    tableChildren.push({
+      type: "folioRichTableColgroup",
+      data: {
+        hName: "colgroup",
+        hProperties: {},
+        hChildren: colElements,
+      },
+      children: [],
+    });
   }
 
   if (headRows.length > 0) {
@@ -580,20 +646,32 @@ async function buildTableNode(
     });
   }
 
+  const tableProps: Record<string, unknown> = { className: ["folio-rich-table"] };
+  if (narrow) tableProps["data-folio-t"] = narrow.tiers;
+
   return {
-    type: "folioRichTable",
+    type: "folioRichTableBox",
     data: {
       hName: "div",
-      hProperties: wrapProps,
+      hProperties: { className: ["folio-table-box"] },
     },
     children: [
       {
-        type: "folioRichTableElement",
+        type: "folioRichTable",
         data: {
-          hName: "table",
-          hProperties: { className: ["folio-rich-table"] },
+          hName: "div",
+          hProperties: wrapProps,
         },
-        children: tableChildren,
+        children: [
+          {
+            type: "folioRichTableElement",
+            data: {
+              hName: "table",
+              hProperties: tableProps,
+            },
+            children: tableChildren,
+          },
+        ],
       },
     ],
   };

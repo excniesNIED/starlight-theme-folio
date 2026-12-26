@@ -77,9 +77,10 @@ export const collections = {
 
 | Entrypoint | Purpose |
 | --- | --- |
-| `starlight-theme-folio` | Default Starlight plugin export and option types |
+| `starlight-theme-folio` | Default Starlight plugin export and option types, plus global runtime helpers (`addToast`, `emitToast`, `initSmoothDetails`, `animateDetailsOpen`, `animateDetailsClose`, etc.) |
 | `starlight-theme-folio/schema` | Front matter schema extension `folioSchema` |
-| `starlight-theme-folio/kit` | Barrel export for all 30 MDX components (`RichTable`, `Columns`, `Callout`, `Card`, `MindMap`, `CardGrid`, `CodeBlock`, `Timeline`, etc.) |
+| `starlight-theme-folio/kit` | Barrel export for all 37 MDX components (including `AudioPlayer`, `FileTree` / `FileTreeFolder` / `FileTreeFile`, `FuseButton`, `ButtonGroup`, `CopyPrompt`, `LayerCard`, `RichTable`, `Callout`, `Card`, `MindMap`, and `CardGrid`) |
+| `starlight-theme-folio/lib/*` | Kit client runtime submodules (such as `initCardGrids` from `starlight-theme-folio/lib/kit/card-grid.ts`, `initFolioKitEnhancements` from `lib/kit/enhance-init.ts`, plus `lib/kit/audio-player.ts` and `lib/kit/fuse-button.ts`) |
 | `starlight-theme-folio/answers` | Answer detection and end-of-page appendix helpers |
 | `starlight-theme-folio/print` | Print route and route-conflict check helpers |
 | `starlight-theme-folio/categories` | Multi-level category tree and sidebar builder |

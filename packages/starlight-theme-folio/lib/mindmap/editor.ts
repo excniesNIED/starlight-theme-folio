@@ -1,4 +1,5 @@
 import { getSelectValue, initFolioSelects, setSelectValue } from "../select-dropdown.js";
+import { addToast, type ToastColor } from "../kit/toast.js";
 import { trackFolioPageview } from "../umami-stats.js";
 import { MindMapInteractionController } from "./drag.js";
 import { HistoryStack } from "./history.js";
@@ -213,7 +214,6 @@ export async function initMindMapWorkbench(): Promise<void> {
   const stageEl = $<HTMLElement>("stage");
   const svgEl = rootEl.querySelector<SVGSVGElement>('svg[data-mm-wb="svg"]');
   const inspectorEl = $<HTMLElement>("inspector");
-  const toastEl = $<HTMLElement>("toast");
 
   if (!stageEl || !svgEl || !outlinerEl || !inspectorEl) return;
 
@@ -262,15 +262,9 @@ export async function initMindMapWorkbench(): Promise<void> {
     trackFolioPageview(nextUrl, viewTitle);
   };
 
-  let toastTimer = 0;
-  const showToast = (msg: string) => {
-    if (!toastEl) return;
-    toastEl.textContent = msg;
-    toastEl.hidden = false;
-    if (toastTimer) window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => {
-      toastEl.hidden = true;
-    }, 2400);
+  const showToast = (msg: string, color: ToastColor = "default") => {
+    if (!msg) return;
+    addToast({ title: msg, color, timeout: 2800 });
   };
 
   const syncHeaderControls = () => {
@@ -480,7 +474,8 @@ export async function initMindMapWorkbench(): Promise<void> {
           "请点击目标节点以建立关联线（Esc 取消）",
           "Click a target node to link (Esc to cancel)",
           locale
-        )
+        ),
+        "primary"
       );
     },
     onAddSummaryFor: addSummaryForNode,
@@ -489,7 +484,7 @@ export async function initMindMapWorkbench(): Promise<void> {
       const n = findNode(currentDoc, nodeId);
       if (n?.note) notePopover.show(n.topic, n.note, cx, cy);
     },
-    onNotify: showToast,
+    onNotify: msg => showToast(msg, "default"),
   });
   disposers.push(() => contextMenu.dispose());
 
@@ -550,7 +545,7 @@ export async function initMindMapWorkbench(): Promise<void> {
       inspectorEl.hidden = true;
       inspectorBtn?.setAttribute("aria-pressed", "false");
     },
-    onNotify: showToast,
+    onNotify: msg => showToast(msg, "default"),
   });
 
   const searchPanel = new MindMapSearchPanel({
@@ -572,8 +567,8 @@ export async function initMindMapWorkbench(): Promise<void> {
       const node = nodeId ? findNode(currentDoc, nodeId) : null;
       if (node?.code?.code && navigator.clipboard?.writeText) {
         void navigator.clipboard.writeText(node.code.code).then(
-          () => showToast(mmText("已复制代码块", "Code copied", locale)),
-          () => showToast(mmText("复制失败", "Copy failed", locale))
+          () => showToast(mmText("已复制代码块", "Code copied", locale), "success"),
+          () => showToast(mmText("复制失败", "Copy failed", locale), "warning")
         );
       }
       return;
@@ -789,10 +784,11 @@ export async function initMindMapWorkbench(): Promise<void> {
       saveEditorDraft(normalized);
       renderAll(true);
       trackWorkbenchView();
-      showToast(mmText(`已导入：${file.name}`, `Imported: ${file.name}`, locale));
+      showToast(mmText(`已导入：${file.name}`, `Imported: ${file.name}`, locale), "success");
     } catch {
       showToast(
-        mmText("导入失败：请检查文件格式", "Import failed: unsupported or invalid file", locale)
+        mmText("导入失败：请检查文件格式", "Import failed: unsupported or invalid file", locale),
+        "warning"
       );
     } finally {
       importInput.value = "";
@@ -811,7 +807,7 @@ export async function initMindMapWorkbench(): Promise<void> {
     saveEditorDraft(fresh);
     renderAll(true);
     trackWorkbenchView();
-    showToast(mmText("已重置为新思维导图", "Reset to a new Mind Map", locale));
+    showToast(mmText("已重置为新思维导图", "Reset to a new Mind Map", locale), "default");
   });
 
   const doUndo = () => {
@@ -891,7 +887,8 @@ export async function initMindMapWorkbench(): Promise<void> {
         "请点击目标节点以建立关联线（Esc 取消）",
         "Click a target node to link (Esc to cancel)",
         locale
-      )
+      ),
+      "primary"
     );
   });
 
@@ -913,7 +910,8 @@ export async function initMindMapWorkbench(): Promise<void> {
     showToast(
       multiSelectMode
         ? mmText("已开启框选多选模式", "Marquee select enabled", locale)
-        : mmText("已切回画布拖拽平移", "Switched to canvas pan", locale)
+        : mmText("已切回画布拖拽平移", "Switched to canvas pan", locale),
+      "default"
     );
   });
 
@@ -1010,7 +1008,7 @@ export async function initMindMapWorkbench(): Promise<void> {
         getTheme: () => currentTheme,
         getLayout: () => currentLayout,
         getWatermark: () => watermark,
-        onNotify: showToast,
+        onNotify: msg => showToast(msg, "default"),
       })
     );
   }
@@ -1047,7 +1045,7 @@ export async function initMindMapWorkbench(): Promise<void> {
         if (pendingRelationFrom) {
           pendingRelationFrom = null;
           addRelationBtn?.setAttribute("aria-pressed", "false");
-          showToast(mmText("已取消关联线创建", "Relation creation canceled", locale));
+          showToast(mmText("已取消关联线创建", "Relation creation canceled", locale), "default");
         }
         notePopover.hide();
       },
@@ -1067,7 +1065,6 @@ export async function initMindMapWorkbench(): Promise<void> {
   );
 
   const disposeWorkbench = () => {
-    if (toastTimer) window.clearTimeout(toastTimer);
     for (const fn of disposers) {
       try {
         fn();

@@ -1,8 +1,8 @@
 /**
- * Rehype plugin: wraps prose Markdown tables in `.folio-table-wrap`, runs build-time
- * height-minimizing column width allocation with `<wbr>` punctuation hints, supports
+ * Rehype plugin: wraps prose Markdown tables in `.folio-table-box > .folio-table-wrap`
+ * with build-time unified column plans and `<wbr>` punctuation hints, supports
  * `.folio-prose-slot` container re-entry, and upgrades native HTML/MDX `<table data-*>`
- * elements into `.folio-rich-table-wrap > table.folio-rich-table`.
+ * elements into `.folio-table-box > .folio-rich-table-wrap > table.folio-rich-table`.
  *
  * Must run AFTER `rehypeFigureMath` and BEFORE `rehypeKatex` so inline TeX spans can be
  * estimated cleanly without injecting `<wbr>` inside rendered math DOM.
@@ -17,470 +17,33 @@ import {
 import {
   decodeSlotToCode,
   escapeHtmlAttr,
+  mergeRichCols,
   normalizeAlign,
   normalizeVAlign,
   resolveCellBorderStyle,
   resolveColLayout,
   resolveColorAttrs,
+  resolveRichNarrowPlan,
   resolveTextColorStyle,
+  richColgroupHtml,
   type BorderStyleMode,
   type TableLayoutMode,
 } from "../lib/kit/rich-table.js";
-
-type MdxAttr = {
-  type?: string;
-  name?: string;
-  value?: unknown;
-};
-
-type HastNode = {
-  type?: string;
-  tagName?: string;
-  name?: string;
-  value?: string;
-  attributes?: MdxAttr[];
-  properties?: Record<string, unknown>;
-  children?: HastNode[];
-};
-
-const TARGET_BUDGET_EM = 50;
-const BREAK_SENTINEL = "\u0000";
-
-function getClassList(node: HastNode): string[] {
-  let raw = node.properties?.className ?? node.properties?.class;
-  if (raw === undefined && Array.isArray(node.attributes)) {
-    const attr = node.attributes.find(a => a.name === "class" || a.name === "className");
-    if (attr && typeof attr.value === "string") raw = attr.value;
-  }
-  if (Array.isArray(raw)) return raw.map(String);
-  if (typeof raw === "string") return raw.split(/\s+/).filter(Boolean);
-  return [];
-}
+import {
+  collectCellMetrics,
+  collectTableRows,
+  extractPlainText,
+  getClassList,
+  planColStyles,
+  planHastRows,
+  planTableHtml,
+  planWrapStyle,
+  type HastNode,
+  type TablePlan,
+} from "../lib/table-layout.js";
 
 function hasClass(node: HastNode, cls: string): boolean {
   return getClassList(node).includes(cls);
-}
-
-/** Visual width estimation: full-width CJK ~1.0em, ASCII (Maple Mono) ~0.60em. */
-function strWidthUnits(txt: string): number {
-  let u = 0;
-  for (let i = 0; i < txt.length; i += 1) {
-    const ch = txt.charCodeAt(i);
-    u += ch > 127 ? 1.0 : 0.6;
-  }
-  return u;
-}
-
-/** Rough visual character width approximation for inline LaTeX before KaTeX rendering. */
-function mathDisplayApprox(tex: string): string {
-  return tex
-    .replace(/\\(?:left|right|big|Big|displaystyle|text|mathrm|mathbf|boldsymbol)\b/g, "")
-    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, (_, a: string, b: string) =>
-      a.length >= b.length ? a : b
-    )
-    .replace(/\\[a-zA-Z]+/g, "x")
-    .replace(/[{}^_]/g, "");
-}
-
-type CellSegment = {
-  text: string;
-  codeCount: number;
-  bold: boolean;
-  nowrap: boolean;
-};
-
-type CellMetrics = {
-  parts: number[];
-  maxU: number;
-  minTok: number;
-  nowrapMax: number;
-};
-
-function extractPlainText(node: HastNode): string {
-  if (
-    (node.type === "mdxFlowExpression" || node.type === "mdxTextExpression") &&
-    typeof node.value === "string"
-  ) {
-    const raw = node.value.trim();
-    if ((raw.startsWith("'") && raw.endsWith("'")) || (raw.startsWith('"') && raw.endsWith('"'))) {
-      return raw.slice(1, -1);
-    }
-    return raw;
-  }
-  if (typeof node.value === "string") return node.value;
-  if (!Array.isArray(node.children)) return "";
-  return node.children.map(extractPlainText).join("");
-}
-
-function collectCellMetrics(cell: HastNode, isHeader: boolean): CellMetrics {
-  const segments: CellSegment[] = [];
-  let curText = "";
-  let curCode = 0;
-  let curBold = isHeader;
-  let curNowrap = false;
-  let rawNowrapDepth = 0;
-  let rawBoldDepth = 0;
-  let rawCodeDepth = 0;
-
-  const flushBreak = () => {
-    segments.push({ text: curText, codeCount: curCode, bold: curBold, nowrap: curNowrap });
-    curText = "";
-    curCode = 0;
-    curBold = isHeader || rawBoldDepth > 0;
-    curNowrap = rawNowrapDepth > 0;
-  };
-
-  function walk(node: HastNode, inBold: boolean, inNowrap: boolean, inCode: boolean): void {
-    if (node.type === "text" && typeof node.value === "string") {
-      curText += node.value;
-      if (inBold || rawBoldDepth > 0) curBold = true;
-      if (inNowrap || rawNowrapDepth > 0) curNowrap = true;
-      return;
-    }
-    if (node.type === "raw" && typeof node.value === "string") {
-      const tokens = node.value.split(/(<[^>]+>)/g);
-      for (const tok of tokens) {
-        if (!tok) continue;
-        if (!tok.startsWith("<")) {
-          curText += tok;
-          if (inBold || rawBoldDepth > 0) curBold = true;
-          if (inNowrap || rawNowrapDepth > 0) curNowrap = true;
-          continue;
-        }
-        if (/^<br\b/i.test(tok)) {
-          flushBreak();
-        } else if (/^<span\b[^>]*white-space\s*:\s*nowrap/i.test(tok)) {
-          rawNowrapDepth += 1;
-          curNowrap = true;
-        } else if (/^<\/span>/i.test(tok) && rawNowrapDepth > 0) {
-          rawNowrapDepth -= 1;
-        } else if (/^<(?:strong|b)\b/i.test(tok)) {
-          rawBoldDepth += 1;
-          curBold = true;
-        } else if (/^<\/(?:strong|b)>/i.test(tok) && rawBoldDepth > 0) {
-          rawBoldDepth -= 1;
-        } else if (/^<code\b/i.test(tok)) {
-          if (!inCode && rawCodeDepth === 0) curCode += 1;
-          rawCodeDepth += 1;
-        } else if (/^<\/code>/i.test(tok) && rawCodeDepth > 0) {
-          rawCodeDepth -= 1;
-        }
-      }
-      return;
-    }
-
-    const tag =
-      node.type === "element"
-        ? node.tagName
-        : node.type === "mdxJsxTextElement" || node.type === "mdxJsxFlowElement"
-          ? node.name
-          : undefined;
-    if (tag === "br") {
-      flushBreak();
-      return;
-    }
-
-    const classes = getClassList(node);
-    if (classes.includes("math-inline") || classes.includes("language-math")) {
-      const rawTex = extractPlainText(node);
-      curText += mathDisplayApprox(rawTex);
-      return;
-    }
-
-    const styleStr = String(node.properties?.style ?? "");
-    const nextNowrap = inNowrap || /white-space\s*:\s*nowrap/i.test(styleStr);
-    const nextBold = inBold || tag === "strong" || tag === "b";
-    const isCodeEl = tag === "code" && !inCode;
-    if (isCodeEl) curCode += 1;
-    if (nextNowrap) curNowrap = true;
-
-    if (Array.isArray(node.children)) {
-      for (const ch of node.children) {
-        walk(ch, nextBold, nextNowrap, inCode || isCodeEl);
-      }
-    }
-
-    if ((tag === "p" || tag === "div" || tag === "li") && curText.length > 0) {
-      curText += BREAK_SENTINEL;
-    }
-  }
-
-  walk(cell, isHeader, false, false);
-  flushBreak();
-
-  const parts: number[] = [];
-  let maxU = 0;
-  let minTok = 0;
-  let nowrapMax = 0;
-
-  for (const seg of segments) {
-    const lines = seg.text.split(BREAK_SENTINEL);
-    for (let li = 0; li < lines.length; li += 1) {
-      const txt = lines[li].trim();
-      let u = strWidthUnits(txt) + (li === 0 ? seg.codeCount * 0.75 : 0);
-      if (seg.bold) u *= 1.04;
-      const lineU = Math.max(u, 0.5);
-      parts.push(lineU);
-      if (lineU > maxU) maxU = lineU;
-
-      if (seg.nowrap) {
-        if (lineU > nowrapMax) nowrapMax = lineU;
-        if (lineU > minTok) minTok = lineU;
-      } else {
-        for (const tok of txt.split(/[\s/]+/)) {
-          if (!tok) continue;
-          const asciiRuns = tok.match(/[A-Za-z0-9._:%+-]+/g);
-          if (!asciiRuns) continue;
-          for (const run of asciiRuns) {
-            for (const piece of run.split("-")) {
-              const tu = strWidthUnits(piece);
-              if (tu > minTok) minTok = tu;
-            }
-          }
-        }
-      }
-    }
-  }
-
-  return {
-    parts: parts.length ? parts : [0.5],
-    maxU: Math.max(maxU, 0.5),
-    minTok: nowrapMax > 0 ? Math.max(nowrapMax, Math.min(minTok, 14)) : Math.min(minTok, 14),
-    nowrapMax,
-  };
-}
-
-function collectTableRows(table: HastNode): { rows: HastNode[][]; hasSpan: boolean } {
-  const rows: HastNode[][] = [];
-  let hasSpan = false;
-
-  function scanSection(node: HastNode): void {
-    if (node.type !== "element") return;
-    if (node.tagName === "tr") {
-      const cells: HastNode[] = [];
-      for (const ch of node.children ?? []) {
-        if (ch.type === "element" && (ch.tagName === "th" || ch.tagName === "td")) {
-          const cs = Number(ch.properties?.colSpan ?? ch.properties?.colspan ?? 1);
-          const rs = Number(ch.properties?.rowSpan ?? ch.properties?.rowspan ?? 1);
-          if ((Number.isFinite(cs) && cs > 1) || (Number.isFinite(rs) && rs > 1)) {
-            hasSpan = true;
-          }
-          cells.push(ch);
-        }
-      }
-      if (cells.length > 0) rows.push(cells);
-      return;
-    }
-    if (node.tagName === "thead" || node.tagName === "tbody" || node.tagName === "tfoot") {
-      for (const ch of node.children ?? []) scanSection(ch);
-    }
-  }
-
-  for (const ch of table.children ?? []) {
-    if (ch.type === "element" && ch.tagName === "colgroup") {
-      hasSpan = true;
-    }
-    scanSection(ch);
-  }
-
-  return { rows, hasSpan };
-}
-
-function cellLinesAt(parts: readonly number[], colW: number): number {
-  const eff = colW > 0.95 ? colW - 0.15 : 0.8;
-  let total = 0;
-  for (let i = 0; i < parts.length; i += 1) {
-    total += Math.max(1, Math.ceil(parts[i] / eff));
-  }
-  return total;
-}
-
-function cellContAt(parts: readonly number[], colW: number): number {
-  const eff = colW > 0.95 ? colW - 0.15 : 0.8;
-  let total = 0;
-  for (let i = 0; i < parts.length; i += 1) {
-    total += Math.max(1, parts[i] / eff);
-  }
-  return total;
-}
-
-type OptimizationResult =
-  | { mode: "fit"; dense: boolean }
-  | { mode: "fixed"; dense: boolean; pcts: number[] };
-
-function optimizeRegularTable(rows: HastNode[][]): OptimizationResult | null {
-  const cols = rows[0]?.length ?? 0;
-  if (rows.length < 2 || cols < 2) return null;
-  for (let r = 1; r < rows.length; r += 1) {
-    if (rows[r].length !== cols) return null;
-  }
-
-  const R = rows.length;
-  const dense = cols >= 7;
-  const padEm = dense ? 0.96 : 1.24;
-  const safety = 0.45;
-  const shortLimit = cols >= 6 ? 5.5 : 8.0;
-
-  const cellParts: number[][][] = new Array(R);
-  const maxC = new Float64Array(cols);
-  const minTok = new Float64Array(cols);
-  const nowrapC = new Float64Array(cols);
-  const bodyMax = new Float64Array(cols);
-  const headMax = new Float64Array(cols);
-
-  for (let r = 0; r < R; r += 1) {
-    const isH = r === 0;
-    const rowArr: number[][] = new Array(cols);
-    for (let j = 0; j < cols; j += 1) {
-      const m = collectCellMetrics(rows[r][j], isH);
-      rowArr[j] = m.parts;
-      if (m.maxU > maxC[j]) maxC[j] = m.maxU;
-      if (m.minTok > minTok[j]) minTok[j] = m.minTok;
-      if (m.nowrapMax > nowrapC[j]) nowrapC[j] = m.nowrapMax;
-      if (isH) {
-        if (m.maxU > headMax[j]) headMax[j] = m.maxU;
-      } else if (m.maxU > bodyMax[j]) {
-        bodyMax[j] = m.maxU;
-      }
-    }
-    cellParts[r] = rowArr;
-  }
-
-  let totalNatural = 0;
-  for (let j = 0; j < cols; j += 1) {
-    totalNatural += maxC[j] + safety + padEm;
-  }
-  if (totalNatural <= TARGET_BUDGET_EM) {
-    return { mode: "fit", dense };
-  }
-
-  const floor = new Float64Array(cols);
-  for (let j = 0; j < cols; j += 1) {
-    const nowrapFloor = nowrapC[j] > 0 ? nowrapC[j] + 0.65 : 0;
-    if (maxC[j] <= shortLimit) {
-      if (cols >= 8 && headMax[j] > Math.max(bodyMax[j], 3.2)) {
-        floor[j] = Math.max(
-          minTok[j],
-          nowrapFloor,
-          bodyMax[j] + safety,
-          Math.min(headMax[j] + safety, Math.max(headMax[j] * 0.6, 2.7))
-        );
-      } else {
-        floor[j] = Math.max(minTok[j], nowrapFloor, maxC[j] + safety);
-      }
-    } else {
-      const baseFloor = cols >= 8 ? 5.5 : cols >= 5 ? 6.2 : 7.5;
-      const hProt = headMax[j] <= 5.5 ? headMax[j] + safety : 0;
-      floor[j] = Math.min(
-        Math.max(maxC[j] + safety, nowrapFloor),
-        Math.max(minTok[j], nowrapFloor, baseFloor, hProt)
-      );
-    }
-    if (floor[j] < 2.4) floor[j] = 2.4;
-  }
-
-  let minTableEm = 0;
-  for (let j = 0; j < cols; j += 1) minTableEm += floor[j] + padEm;
-
-  const effectiveTotalEm = Math.max(TARGET_BUDGET_EM, minTableEm);
-  const textBudget = effectiveTotalEm - cols * padEm;
-  const w = Float64Array.from(floor);
-
-  const curCellL: number[][] = Array.from({ length: R }, (_, r) =>
-    Array.from({ length: cols }, (__, j) => cellLinesAt(cellParts[r][j], w[j]))
-  );
-  const curRowH = new Int32Array(R);
-  for (let r = 0; r < R; r += 1) {
-    let m = 1;
-    for (let j = 0; j < cols; j += 1) if (curCellL[r][j] > m) m = curCellL[r][j];
-    curRowH[r] = m;
-  }
-
-  const step = 0.4;
-  for (let iter = 0; iter < 250; iter += 1) {
-    let used = 0;
-    for (let j = 0; j < cols; j += 1) used += w[j];
-    if (used >= textBudget - 1e-6) break;
-
-    const inc = Math.min(step, textBudget - used);
-    let bestJ = -1;
-    let bestGain = -1;
-
-    for (let j = 0; j < cols; j += 1) {
-      const cap = maxC[j] + safety;
-      if (w[j] >= cap - 1e-6) continue;
-      const wTry = Math.min(cap, w[j] + inc);
-      const actualInc = wTry - w[j];
-      if (actualInc <= 1e-6) continue;
-
-      let lineDrop = 0;
-      let smoothGain = 0;
-      for (let r = 0; r < R; r += 1) {
-        const oldC = curCellL[r][j];
-        if (oldC === curRowH[r]) {
-          const newC = cellLinesAt(cellParts[r][j], wTry);
-          let otherMax = 1;
-          for (let k = 0; k < cols; k += 1) {
-            if (k !== j && curCellL[r][k] > otherMax) otherMax = curCellL[r][k];
-          }
-          const newRowH = newC > otherMax ? newC : otherMax;
-          const weight = r === 0 ? 1.6 : 1.0;
-          lineDrop += weight * (curRowH[r] - newRowH);
-          smoothGain +=
-            weight * (cellContAt(cellParts[r][j], w[j]) - cellContAt(cellParts[r][j], wTry));
-        } else if (r === 0 && oldC > 1) {
-          smoothGain +=
-            0.35 * (cellContAt(cellParts[r][j], w[j]) - cellContAt(cellParts[r][j], wTry));
-        }
-      }
-
-      const score = (lineDrop * 100 + smoothGain) / actualInc;
-      if (score > bestGain) {
-        bestGain = score;
-        bestJ = j;
-      }
-    }
-
-    if (bestJ === -1 || bestGain <= 0) {
-      let maxRem = 0;
-      for (let j = 0; j < cols; j += 1) {
-        const rem = maxC[j] + safety - w[j];
-        if (rem > 1e-6 && rem > maxRem) {
-          maxRem = rem;
-          bestJ = j;
-        }
-      }
-      if (bestJ === -1) break;
-    }
-
-    w[bestJ] = Math.min(maxC[bestJ] + safety, w[bestJ] + inc);
-    for (let r = 0; r < R; r += 1) {
-      curCellL[r][bestJ] = cellLinesAt(cellParts[r][bestJ], w[bestJ]);
-      let m = 1;
-      for (let k = 0; k < cols; k += 1) if (curCellL[r][k] > m) m = curCellL[r][k];
-      curRowH[r] = m;
-    }
-  }
-
-  let sumTotal = 0;
-  const colTotal = new Array<number>(cols);
-  for (let j = 0; j < cols; j += 1) {
-    colTotal[j] = w[j] + padEm;
-    sumTotal += colTotal[j];
-  }
-  const pcts = new Array<number>(cols);
-  let pctSum = 0;
-  for (let j = 0; j < cols - 1; j += 1) {
-    pcts[j] = Math.round((colTotal[j] * 10000) / sumTotal) / 100;
-    pctSum += pcts[j];
-  }
-  pcts[cols - 1] = Math.round((100 - pctSum) * 100) / 100;
-
-  return {
-    mode: "fixed",
-    dense,
-    pcts,
-  };
 }
 
 const PUNCT_BREAK_RE =
@@ -565,51 +128,71 @@ function markLongHeaderCells(headerRow: HastNode[]): void {
   }
 }
 
-function decorateTable(table: HastNode): void {
-  const { rows, hasSpan } = collectTableRows(table);
+/** Desktop layout classes kept for compatibility (`folio-table--fit` / `--fixed` / `--dense`). */
+function plainTableClasses(plan: TablePlan): string[] {
+  return [
+    plan.base.mode === "fit" ? "folio-table--fit" : "folio-table--fixed",
+    ...(plan.dense ? ["folio-table--dense"] : []),
+  ];
+}
+
+/**
+ * Decorates a plain table in place with layout classes, `<colgroup>` and narrow-tier data.
+ * Returns the inner `.folio-table-wrap` inline style (wrap-level custom properties).
+ */
+function decorateTable(table: HastNode): string | undefined {
+  const { rows, hasColgroup } = collectTableRows(table);
   const props = (table.properties ??= {});
   const classes = getClassList(table);
   if (rows.length > 0) markLongHeaderCells(rows[0]);
 
-  if (hasSpan) {
-    if (!classes.includes("folio-table--fit")) {
-      props.className = [...classes, "folio-table--fit"];
-    }
-    for (const row of rows) for (const cell of row) injectCellBreakOpportunities(cell);
-    return;
-  }
-
-  const opt = optimizeRegularTable(rows);
+  // An author `<colgroup>` locks column widths; plan before injecting `<wbr>` so measurement sees source text.
+  const plan = hasColgroup ? null : planHastRows(rows);
   for (const row of rows) for (const cell of row) injectCellBreakOpportunities(cell);
-  if (!opt) return;
 
-  if (opt.mode === "fit") {
-    props.className = [
-      ...classes,
-      "folio-table--fit",
-      ...(opt.dense ? ["folio-table--dense"] : []),
-    ];
-    return;
+  if (!plan) {
+    props.className = [...classes, "folio-table--free"];
+    return undefined;
   }
 
-  props.className = [
-    ...classes,
-    "folio-table--fixed",
-    ...(opt.dense ? ["folio-table--dense"] : []),
-  ];
+  props.className = [...classes, ...plainTableClasses(plan)];
+  if (plan.narrow) props["data-folio-t"] = plan.narrow.tiers;
+  if (plan.base.mode === "fixed" || plan.narrow) {
+    table.children = [
+      {
+        type: "element",
+        tagName: "colgroup",
+        properties: {},
+        children: planColStyles(plan, true).map(style => ({
+          type: "element",
+          tagName: "col",
+          properties: style ? { style } : {},
+          children: [],
+        })),
+      },
+      ...(table.children ?? []),
+    ];
+  }
+  return planWrapStyle(plan);
+}
 
-  const colgroup: HastNode = {
-    type: "element",
-    tagName: "colgroup",
-    properties: {},
-    children: opt.pcts.map(pct => ({
-      type: "element",
-      tagName: "col",
-      properties: { style: `width:${pct}%` },
-      children: [],
-    })),
-  };
-  table.children = [colgroup, ...(table.children ?? [])];
+/** Raw HTML string `<table>` in `.md` (e.g. merged cells): mirrors the HAST branch output. */
+function decoratePlainTableHtml(attrs: string, inner: string): string {
+  const plan = /<colgroup\b/i.test(inner) ? null : planTableHtml(inner);
+  const wrapStyle = plan ? planWrapStyle(plan) : undefined;
+  const wrapStyleAttr = wrapStyle ? ` style="${escapeHtmlAttr(wrapStyle)}"` : "";
+  if (!plan) {
+    return `<div class="folio-table-box"><div class="folio-table-wrap"><table class="folio-table--free"${attrs}>${inner}</table></div></div>`;
+  }
+  const colgroup =
+    plan.base.mode === "fixed" || plan.narrow
+      ? `<colgroup>${planColStyles(plan, true)
+          .map(style => `<col${style ? ` style="${style}"` : ""}>`)
+          .join("")}</colgroup>`
+      : "";
+  return `<div class="folio-table-box"><div class="folio-table-wrap"${wrapStyleAttr}><table class="${plainTableClasses(plan).join(" ")}"${
+    plan.narrow ? ` data-folio-t="${plan.narrow.tiers}"` : ""
+  }${attrs}>${colgroup}${inner}</table></div></div>`;
 }
 
 /* ============================================================
@@ -764,6 +347,12 @@ async function enhanceRichTableElement(table: HastNode): Promise<HastNode> {
   const rounded = readPropBool(tProps, "data-rounded") ?? border !== "none";
   const caption = readPropStr(tProps, "data-caption");
   const hasExplicitLayout = layout !== undefined || colList.length > 0 || nowrap;
+  const preexistingColgroup = (table.children ?? []).find(
+    c => c.type === "element" && c.tagName === "colgroup"
+  );
+  const preexistingColCount = (preexistingColgroup?.children ?? []).filter(
+    c => c.tagName === "col"
+  ).length;
 
   if (caption) {
     table.children = [
@@ -940,12 +529,54 @@ async function enhanceRichTableElement(table: HastNode): Promise<HastNode> {
 
   if (Array.isArray(table.children)) await processNodes(table.children);
 
+  // Narrow tiers govern below container thresholds; wide containers keep author cols / layout.
+  const narrow = resolveRichNarrowPlan(
+    planHastRows(collectTableRows(table).rows),
+    layout,
+    nowrap,
+    colList.length || preexistingColCount
+  );
+  if (narrow) {
+    tProps["data-folio-t"] = narrow.tiers;
+    const currentColgroup = (table.children ?? []).find(c => c.tagName === "colgroup");
+    const currentCols = (currentColgroup?.children ?? []).filter(c => c.tagName === "col");
+    if (currentColgroup && currentCols.length === narrow.colStyles.length) {
+      currentCols.forEach((col, j) => {
+        appendStyle((col.properties ??= {}), [narrow.colStyles[j] ?? ""]);
+      });
+    } else {
+      const colgroup: HastNode = {
+        type: "element",
+        tagName: "colgroup",
+        properties: {},
+        children: narrow.colStyles.map(style => ({
+          type: "element",
+          tagName: "col",
+          properties: style ? { style } : {},
+          children: [],
+        })),
+      };
+      const children = table.children ?? [];
+      if (currentColgroup) {
+        table.children = children.map(c => (c === currentColgroup ? colgroup : c));
+      } else {
+        const captionCount = children.filter(c => c.tagName === "caption").length;
+        table.children = [
+          ...children.slice(0, captionCount),
+          colgroup,
+          ...children.slice(captionCount),
+        ];
+      }
+    }
+  }
+
   const wrapProps: Record<string, unknown> = {
     className: ["folio-rich-table-wrap", "not-content", ...(rounded ? ["is-rounded"] : [])],
     "data-folio-rich-table": "",
     "data-folio-border": border,
     "data-folio-density": density,
   };
+  if (narrow?.wrapStyle) wrapProps.style = narrow.wrapStyle;
   if (layout) wrapProps["data-folio-layout"] = layout;
   if (colLayout.colMode) wrapProps["data-folio-col-mode"] = colLayout.colMode;
   if (hasExplicitLayout) wrapProps["data-folio-layout-locked"] = "1";
@@ -958,8 +589,15 @@ async function enhanceRichTableElement(table: HastNode): Promise<HastNode> {
   return {
     type: "element",
     tagName: "div",
-    properties: wrapProps,
-    children: [table],
+    properties: { className: ["folio-table-box"] },
+    children: [
+      {
+        type: "element",
+        tagName: "div",
+        properties: wrapProps,
+        children: [table],
+      },
+    ],
   };
 }
 
@@ -1111,17 +749,11 @@ async function enhanceRawTableHtml(raw: string): Promise<string> {
         }
       );
 
-      const colgroupHtml =
-        colList.length > 0 && !/<colgroup\b/i.test(enhancedInner)
-          ? `<colgroup>${colList
-              .map(
-                c =>
-                  `<col${c.isAuto ? ' data-folio-col-auto="1"' : ""}${
-                    c.width ? ` style="width:${escapeHtmlAttr(c.width)}"` : ""
-                  }>`
-              )
-              .join("")}</colgroup>`
-          : "";
+      const hasOwnColgroup = /<colgroup\b/i.test(enhancedInner);
+      const narrow = hasOwnColgroup
+        ? null
+        : resolveRichNarrowPlan(planTableHtml(enhancedInner), layout, nowrap, colList.length);
+      const colgroupHtml = hasOwnColgroup ? "" : richColgroupHtml(mergeRichCols(colList, narrow));
       const captionHtml = tProps["data-caption"]
         ? `<caption class="folio-rich-table-caption">${escapeHtmlAttr(tProps["data-caption"])}</caption>`
         : "";
@@ -1132,6 +764,7 @@ async function enhanceRawTableHtml(raw: string): Promise<string> {
         `data-folio-border="${escapeHtmlAttr(border)}"`,
         `data-folio-density="${escapeHtmlAttr(density)}"`,
       ];
+      if (narrow?.wrapStyle) wrapAttrs.push(`style="${escapeHtmlAttr(narrow.wrapStyle)}"`);
       if (layout) wrapAttrs.push(`data-folio-layout="${escapeHtmlAttr(layout)}"`);
       if (colLayout.colMode) wrapAttrs.push(`data-folio-col-mode="${colLayout.colMode}"`);
       if (hasExplicitLayout) wrapAttrs.push('data-folio-layout-locked="1"');
@@ -1141,7 +774,9 @@ async function enhanceRawTableHtml(raw: string): Promise<string> {
       if (valign) wrapAttrs.push(`data-folio-valign="${escapeHtmlAttr(valign)}"`);
       if (sticky) wrapAttrs.push('data-folio-sticky="1"');
 
-      return `<div ${wrapAttrs.join(" ")}><table class="folio-rich-table"${tableAttrStr}>${captionHtml}${colgroupHtml}${enhancedInner}</table></div>`;
+      return `<div class="folio-table-box"><div ${wrapAttrs.join(" ")}><table class="folio-rich-table"${
+        narrow ? ` data-folio-t="${narrow.tiers}"` : ""
+      }${tableAttrStr}>${captionHtml}${colgroupHtml}${enhancedInner}</table></div></div>`;
     }
   );
 }
@@ -1199,6 +834,7 @@ export function rehypeTableLayout() {
         if (
           !inIsolated &&
           node.value.includes("<table") &&
+          !node.value.includes("folio-table-box") &&
           !node.value.includes("folio-table-wrap") &&
           !node.value.includes("folio-rich-table-wrap")
         ) {
@@ -1206,8 +842,8 @@ export function rehypeTableLayout() {
             node.value = await enhanceRawTableHtml(node.value);
           } else {
             node.value = node.value.replace(
-              /<table(?![^>]*\bclass=)([^>]*)>([\s\S]*?)<\/table>/g,
-              '<div class="folio-table-wrap"><table class="folio-table--fit"$1>$2</table></div>'
+              /<table(?![^>]*\bclass\s*=)([^>]*)>([\s\S]*?)<\/table>/gi,
+              (_full, attrs: string, inner: string) => decoratePlainTableHtml(attrs, inner)
             );
           }
         }
@@ -1221,6 +857,7 @@ export function rehypeTableLayout() {
         ? false
         : inIsolated ||
           hasClass(node, "not-content") ||
+          hasClass(node, "folio-table-box") ||
           hasClass(node, "folio-table-wrap") ||
           hasClass(node, "folio-rich-table-wrap") ||
           (node.type === "element" && (node.tagName === "math" || node.tagName === "svg"));
@@ -1245,12 +882,22 @@ export function rehypeTableLayout() {
           if (hasEnhancedTableAttrs(child)) {
             nextChildren.push(await enhanceRichTableElement(child));
           } else {
-            decorateTable(child);
+            const wrapStyle = decorateTable(child);
             nextChildren.push({
               type: "element",
               tagName: "div",
-              properties: { className: ["folio-table-wrap"] },
-              children: [child],
+              properties: { className: ["folio-table-box"] },
+              children: [
+                {
+                  type: "element",
+                  tagName: "div",
+                  properties: {
+                    className: ["folio-table-wrap"],
+                    ...(wrapStyle ? { style: wrapStyle } : {}),
+                  },
+                  children: [child],
+                },
+              ],
             });
           }
           continue;

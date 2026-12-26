@@ -162,6 +162,24 @@
   color: var(--sl-color-text-accent);
 }
 
+/* Unified text-link hover: accent ink + dashed underline (never icon buttons, pills, or active items).
+   `html` prefix lifts specificity above scoped Header/Footer component hover rules. */
+html
+  :is(
+    .folio-site-nav a:not(.current):not([aria-current="page"]),
+    .sidebar-content a:not([aria-current="page"]),
+    .folio-toc-item:not([data-folio-active="true"]):not([aria-current="true"]),
+    .folio-htoc-list a:not([aria-current="true"]),
+    a.folio-footer-link,
+    a.folio-footer-brand
+  ):hover {
+  color: var(--sl-color-text-accent);
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 4px;
+  background-color: transparent;
+}
+
 .folio-doc-desc {
   color: var(--sl-color-gray-3);
 }
@@ -191,6 +209,7 @@ site-search dialog {
   overflow: hidden;
   border: 1px solid var(--sl-color-gray-5);
   border-radius: var(--folio-radius-xl);
+  box-shadow: var(--folio-card-shadow, none);
 }
 
 .pagination-links a[rel="prev"],
@@ -373,6 +392,7 @@ site-search dialog {
   overflow: hidden;
   border: 1px solid var(--sl-color-gray-5);
   border-radius: var(--folio-radius-xl, 16px);
+  box-shadow: var(--folio-card-shadow, none);
 }
 
 .folio-related__list {
@@ -406,7 +426,7 @@ site-search dialog {
 .folio-related__link:hover,
 .folio-related__link:focus-visible {
   color: var(--sl-color-text-accent);
-  background: var(--sl-color-gray-6);
+  background: transparent;
 }
 
 .folio-related__link:focus-visible {
@@ -440,7 +460,10 @@ site-search dialog {
 
 .folio-related__link:hover .folio-related__name,
 .folio-related__link:focus-visible .folio-related__name {
-  color: inherit;
+  color: var(--sl-color-text-accent);
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 4px;
 }
 
 .folio-related__desc {
@@ -501,6 +524,7 @@ site-search dialog {
   overflow: hidden;
   border: 1px solid var(--sl-color-gray-5);
   border-radius: var(--folio-radius-xl, 16px);
+  box-shadow: var(--folio-card-shadow, none);
 }
 
 .folio-404-cats__grid {
@@ -549,7 +573,14 @@ site-search dialog {
 .folio-404-cats__link:hover,
 .folio-404-cats__link:focus-visible {
   color: var(--sl-color-text-accent);
-  background: var(--sl-color-gray-6);
+  background: transparent;
+}
+
+.folio-404-cats__link:hover .folio-404-cats__name,
+.folio-404-cats__link:focus-visible .folio-404-cats__name {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 4px;
 }
 
 .folio-404-cats__link:focus-visible {
@@ -573,7 +604,7 @@ site-search dialog {
   flex-shrink: 0;
   padding: 0.1rem 0.45rem;
   border-radius: var(--folio-radius-sm, 6px);
-  background: var(--sl-color-gray-6);
+  background: transparent;
   color: var(--sl-color-gray-3);
   font-size: var(--sl-text-xs);
   font-weight: 400;
@@ -613,5 +644,13 @@ site-search dialog {
     grid-column: 1 / -1;
     border-inline-start: 0;
     border-block-start: 1px solid var(--sl-color-hairline);
+  }
+}
+
+@media print {
+  .pagination-links,
+  .folio-related__card,
+  .folio-404-cats__grid-card {
+    box-shadow: none !important;
   }
 }

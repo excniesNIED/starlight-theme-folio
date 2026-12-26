@@ -23,10 +23,13 @@ import {
   optimizeDistSvg,
 } from "./build/index.js";
 import { folioTranslations } from "./i18n/index.js";
-import { resolveCategoryFromId } from "./lib/categories.js";
+import { createFolioCompatCssPlugin } from "./build/compat-vite.js";
+import { emitFolioLegacyLayersCss } from "./build/legacy-layer-css.js";
+import { collectCategoryRedirects, resolveCategoryFromId } from "./lib/categories.js";
 import { buildFolioExpressiveCodeDefaults } from "./lib/expressive-code-folio.js";
 import { buildFontsCss } from "./lib/fonts.js";
-import { resolveLocaleFromDocId } from "./lib/locale.js";
+import { normalizeBaseUrl, resolveLocaleFromDocId } from "./lib/locale.js";
+import { getLinkAliasRedirects } from "./lib/links.js";
 import { createFolioMarkdownPlugins } from "./markdown/index.js";
 import {
   configureMindMapPaths,
@@ -81,9 +84,25 @@ export {
   initFolioFooterAnalytics,
   isAnalyticsDisabled,
   mountFolioFooterAnalytics,
+  scheduleFolioAdSense,
   scheduleFolioAnalytics,
   trackFolioPageview,
 } from "./lib/umami-stats.js";
+export { addToast, emitToast, initGlobalToast, getToastEventName } from "./lib/kit/toast.js";
+export type { ToastColor, ToastOptions } from "./lib/kit/toast.js";
+export {
+  animateDetailsClose,
+  animateDetailsOpen,
+  initSmoothDetails,
+} from "./lib/kit/smooth-details.js";
+export {
+  extractObjectiveKeyFromDetails,
+  normalizeObjectiveKey,
+} from "./lib/kit/objective-answer.js";
+export type { ObjectiveKeyResult } from "./lib/kit/objective-answer.js";
+export { createFolioCompatCssPlugin, applyFolioCompatCss } from "./build/compat-vite.js";
+export { applyColorMixFallback } from "./build/color-mix-fallback.js";
+export { flattenLayeredCss, emitFolioLegacyLayersCss } from "./build/legacy-layer-css.js";
 export {
   closeAllFolioSelects,
   closeFolioSelect,
@@ -152,6 +171,16 @@ export {
   type RelatedRecommendation,
 } from "./lib/related.js";
 export {
+  getCategoryLinks,
+  getFeedLinks,
+  getLinkAliasRedirects,
+  getSidebarLinks,
+  getSubtreeCategoryLinks,
+  isExternalHref,
+  resolveLinkEntries,
+  resolveLinkTarget,
+} from "./lib/links.js";
+export {
   buildCategoryPrefixes,
   diceBigramSimilarity,
   normalize404Path,
@@ -209,13 +238,19 @@ export {
 } from "./lib/tags.js";
 export type {
   FolioAccent,
+  FolioAdsenseOptions,
   FolioArchivesOptions,
   FolioBuildOptions,
   FolioCategoriesOptions,
+  FolioCategoryGroup,
   FolioCategoryNode,
+  FolioCompatOptions,
   FolioFooterAnalyticsOptions,
   FolioFooterLink,
   FolioFooterOptions,
+  FolioLinkEntry,
+  FolioLinkPlacement,
+  ResolvedFolioLinkEntry,
   FolioRelatedPostsOptions,
   ResolvedFolioFooterAnalytics,
   FolioGeoAuthor,
@@ -256,6 +291,33 @@ const CONFIG_VIRTUAL_ID = "virtual:starlight-theme-folio/config";
 const RESOLVED_CONFIG_VIRTUAL_ID = `\0${CONFIG_VIRTUAL_ID}`;
 const FONTS_CSS_VIRTUAL_ID = "virtual:starlight-theme-folio/fonts.css";
 const RESOLVED_FONTS_CSS_VIRTUAL_ID = `\0${FONTS_CSS_VIRTUAL_ID}`;
+const SIDEBAR_NAV_VIRTUAL_ID = "virtual:starlight-theme-folio/sidebar-nav";
+const RESOLVED_SIDEBAR_NAV_VIRTUAL_ID = `\0${SIDEBAR_NAV_VIRTUAL_ID}`;
+
+function resolveStarlightNavigationModule(): string {
+  // Starlight `exports` only defines the `"import"` condition (no CJS `"require"`/`default`),
+  // so resolve via ESM `import.meta.resolve` rather than `createRequire().resolve`.
+  const candidates: string[] = [];
+  try {
+    const entryUrl = import.meta.resolve("@astrojs/starlight");
+    candidates.push(path.resolve(path.dirname(fileURLToPath(entryUrl)), "utils/navigation.js"));
+  } catch {
+    // Fall through to directory-based candidates below.
+  }
+  candidates.push(
+    path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "../../node_modules/@astrojs/starlight/dist/utils/navigation.js"
+    ),
+    path.resolve(process.cwd(), "node_modules/@astrojs/starlight/dist/utils/navigation.js")
+  );
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  throw new Error(
+    `[starlight-theme-folio] Cannot locate Starlight navigation module (tried ${candidates.join(", ")}).`
+  );
+}
 
 const DEFAULT_PAGEFIND_EXCLUDES = [
   "[data-pagefind-ignore]",
@@ -289,11 +351,16 @@ function createVirtualModulesPlugin(options: ResolvedFolioOptions) {
     resolveId(id: string) {
       if (id === CONFIG_VIRTUAL_ID) return RESOLVED_CONFIG_VIRTUAL_ID;
       if (id === FONTS_CSS_VIRTUAL_ID) return RESOLVED_FONTS_CSS_VIRTUAL_ID;
+      if (id === SIDEBAR_NAV_VIRTUAL_ID) return RESOLVED_SIDEBAR_NAV_VIRTUAL_ID;
       return null;
     },
     load(id: string) {
       if (id === RESOLVED_CONFIG_VIRTUAL_ID) return serializedConfig;
       if (id === RESOLVED_FONTS_CSS_VIRTUAL_ID) return generatedFontsCss;
+      if (id === RESOLVED_SIDEBAR_NAV_VIRTUAL_ID) {
+        const navPath = resolveStarlightNavigationModule();
+        return `export { getSidebarFromConfig } from ${JSON.stringify(navPath)};\nexport { default as starlightUserConfig } from "virtual:starlight/user-config";\n`;
+      }
       return null;
     },
   };
@@ -362,6 +429,8 @@ function createFolioAstroIntegration(
   let distDir = "";
   let projectRootDir = "";
   let siteOrigin = "https://example.com";
+  let siteBasePath = "";
+  let mcpServeEnabled = false;
 
   return {
     name: "starlight-theme-folio-integration",
@@ -374,6 +443,27 @@ function createFolioAstroIntegration(
           createVirtualModulesPlugin(options),
           createMindMapDevAssetsPlugin(config.base),
         ];
+
+        if (options.compat.colorMixFallback || options.compat.legacyBrowsers) {
+          vitePlugins.push(
+            createFolioCompatCssPlugin({
+              enabled: true,
+              rootDir,
+            })
+          );
+        }
+
+        if (options.compat.legacyBrowsers) {
+          vitePlugins.push({
+            name: "starlight-theme-folio:client-target",
+            configEnvironment(name: string, envConfig: { build?: { target?: unknown } }) {
+              if (name === "client") {
+                envConfig.build ??= {};
+                envConfig.build.target = ["chrome90", "edge90", "firefox90", "safari14", "ios14"];
+              }
+            },
+          });
+        }
 
         const prosePlugin = createStarlightProsePerfPatchPlugin(options.perf.prosePatch);
         if (prosePlugin) vitePlugins.push(prosePlugin);
@@ -543,6 +633,29 @@ function createFolioAstroIntegration(
           });
         }
 
+        // Optional SSR MCP endpoint (/mcp) — requires geo.mcp.serve and an SSR/hybrid adapter.
+        mcpServeEnabled = false;
+        if (options.geo.mcp && options.geo.mcp.serve) {
+          if (config.output === "server" || Boolean(config.adapter)) {
+            mcpServeEnabled = true;
+            if (!options.geo.rawMarkdown) {
+              options.geo.rawMarkdown = true;
+              logger.info(
+                "[starlight-theme-folio] Enabled `geo.rawMarkdown` automatically because `geo.mcp.serve` reads bodies from `/raw`."
+              );
+            }
+            assertNoRouteConflict(config.srcDir, "mcp");
+            injectRoute({
+              pattern: "/mcp",
+              entrypoint: routeEntrypoint("./routes/mcp.ts"),
+            });
+          } else {
+            logger.warn(
+              '[starlight-theme-folio] `geo.mcp.serve` requires `output: "server"` or a static/SSR adapter; skipping `/mcp` route injection.'
+            );
+          }
+        }
+
         // Opt-in raw Markdown route (/raw/[...id].md)
         if (options.geo.rawMarkdown) {
           assertNoRouteConflict(config.srcDir, "raw");
@@ -552,11 +665,61 @@ function createFolioAstroIntegration(
           });
         }
 
+        // Optional sidebar JSON endpoint for lazy sidebar hydration (`perf.sidebarLazy`)
+        if (
+          options.perf.sidebarLazy &&
+          !hasStaticOrPageFile(rootDirPath, srcDirPath, "sidebar-data.json")
+        ) {
+          injectRoute({
+            pattern: "/sidebar-data.json",
+            entrypoint: routeEntrypoint("./routes/sidebar-data.json.ts"),
+          });
+        }
+
+        // Redirects from link `aliases` and category `redirectTo` nodes (plus non-root locale prefixes).
+        const linkRedirects = getLinkAliasRedirects(options.links);
+        const categoryRedirects: Record<string, string> = {};
+        if (options.categories) {
+          const catBase = options.categories.basePath || "/categories";
+          for (const pair of collectCategoryRedirects(options.categories.tree, catBase)) {
+            categoryRedirects[pair.fromPath] = pair.toPath;
+            for (const locale of Object.keys(locales ?? {}).filter(k => k !== "root")) {
+              categoryRedirects[`/${locale}${pair.fromPath}`] = pair.toPath.startsWith("/")
+                ? `/${locale}${pair.toPath}`
+                : pair.toPath;
+            }
+          }
+        }
+        const mergedRedirects = {
+          ...linkRedirects,
+          ...categoryRedirects,
+          ...((config.redirects as Record<string, unknown> | undefined) ?? {}),
+        };
+        if (Object.keys(mergedRedirects).length > 0) {
+          updateConfig({
+            redirects: mergedRedirects as NonNullable<typeof config.redirects>,
+          });
+        }
+
+        if (options.perf.prefetchStrategy) {
+          updateConfig({
+            prefetch: {
+              ...(typeof config.prefetch === "object" ? config.prefetch : {}),
+              defaultStrategy: options.perf.prefetchStrategy,
+            },
+          });
+        }
+
         const existingInlineLimit = config.vite?.build?.assetsInlineLimit;
         updateConfig({
           vite: {
             plugins: vitePlugins as NonNullable<typeof config.vite.plugins>,
             build: {
+              ...(options.compat.legacyBrowsers
+                ? {
+                    cssTarget: ["chrome90", "edge90", "firefox90", "safari14", "ios14"],
+                  }
+                : {}),
               assetsInlineLimit(filePath: string, content: Buffer) {
                 const normalized = filePath.replaceAll("\\", "/");
                 if (normalized.includes("/assets/icons/") && normalized.endsWith(".svg")) {
@@ -581,6 +744,7 @@ function createFolioAstroIntegration(
         dotAstroStoreDir = fileURLToPath(new URL(".astro/data-store/", config.root));
         distDir = fileURLToPath(config.outDir);
         siteOrigin = (config.site ?? "https://example.com").replace(/\/+$/, "");
+        siteBasePath = normalizeBaseUrl(config.base);
       },
 
       "astro:build:done": async ({ dir, pages, logger }) => {
@@ -611,6 +775,7 @@ function createFolioAstroIntegration(
 
             const firstSeg = strippedId.split("/")[0] ?? "";
             if (
+              cleanPath.endsWith(".json") ||
               firstSeg === "404" ||
               firstSeg === "search" ||
               firstSeg === "print" ||
@@ -653,6 +818,10 @@ function createFolioAstroIntegration(
           }
         }
 
+        if (options.compat.legacyBrowsers) {
+          emitFolioLegacyLayersCss(finalDist, logger);
+        }
+
         if (options.build.optimizeSvg) {
           await optimizeDistSvg(finalDist, logger);
         }
@@ -663,7 +832,9 @@ function createFolioAstroIntegration(
         }
 
         if (options.geo.llms) {
-          generateLlmsFiles(projectRootDir, finalDist, siteOrigin, options, logger);
+          const mcpServedUrl =
+            mcpServeEnabled && options.geo.mcp ? `${siteOrigin}${siteBasePath}/mcp` : undefined;
+          generateLlmsFiles(projectRootDir, finalDist, siteOrigin, options, logger, mcpServedUrl);
         }
 
         if (options.geo.mcp && options.geo.mcp.outDir) {
@@ -704,7 +875,17 @@ export function starlightThemeFolio(userOptions?: FolioUserOptions): StarlightPl
           "starlight-theme-folio/styles/doc-prose.css",
           "starlight-theme-folio/styles/kit-base.css",
           "starlight-theme-folio/styles/kit.css",
+          "starlight-theme-folio/styles/kit-new.css",
+          "starlight-theme-folio/styles/kit-buttons.css",
+          "starlight-theme-folio/styles/file-tree.css",
+          "starlight-theme-folio/styles/kit-enhance.css",
           ...(options.answers ? ["starlight-theme-folio/styles/answers.css"] : []),
+          "starlight-theme-folio/styles/tables.css",
+          "starlight-theme-folio/styles/toast.css",
+          ...(options.perf.sidebarLazy ? ["starlight-theme-folio/styles/sidebar-lazy.css"] : []),
+          ...(options.compat.browserNotice
+            ? ["starlight-theme-folio/styles/browser-notice.css"]
+            : []),
         ];
 
         const existingComponents = config.components ?? {};

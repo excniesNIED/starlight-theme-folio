@@ -408,7 +408,7 @@ export function initPrintShell(): void {
       if (
         next &&
         next.matches(
-          '[data-print-img-block="1"], figure, .folio-figure, .folio-mermaid, .folio-table-wrap, table'
+          '[data-print-img-block="1"], figure, .folio-figure, .folio-mermaid, .folio-table-box, .folio-table-wrap, table'
         )
       ) {
         const txt = (p.textContent || "").replace(/\s+/g, " ").trim();

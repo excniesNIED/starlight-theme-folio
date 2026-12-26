@@ -7,6 +7,7 @@ import {
 } from "../popover-manager.js";
 import { getSelectValue, initFolioSelects, setSelectValue } from "../select-dropdown.js";
 import { appendSvgWatermark, type ResolvedFolioWatermark } from "../watermark.js";
+import { addToast, type ToastColor } from "../kit/toast.js";
 import {
   detectMindMapLocale,
   getLocalizedStructureOptions,
@@ -978,12 +979,13 @@ function renderLoadError(container: HTMLElement, message: string): void {
 }
 
 function parseEmbeddedDoc(container: HTMLElement): MindMapDocument | null {
-  const scriptEl = container.querySelector<HTMLScriptElement>(
-    "script[data-folio-mindmap-src], script[data-bu-mindmap-src]"
-  );
-  if (!scriptEl?.textContent) return null;
+  const scriptText = container.querySelector<HTMLScriptElement>(
+    "script[data-folio-mindmap-src]"
+  )?.textContent;
+  const rawJson = scriptText || container.dataset.mmSnapshotJson;
+  if (!rawJson) return null;
   try {
-    const parsed = JSON.parse(scriptEl.textContent);
+    const parsed = JSON.parse(rawJson);
     return normalizeDocument(parsed);
   } catch {
     return null;
@@ -1093,6 +1095,14 @@ async function mountInteractiveEmbed(
   let currentTheme: MindMapThemeTokens = resolveThemeTokens(currentDoc.theme, container);
 
   const localDisposers: Array<() => void> = [];
+
+  if (!container.dataset.mmUrl && !container.dataset.mmSnapshotJson) {
+    try {
+      container.dataset.mmSnapshotJson = JSON.stringify(initialDoc);
+    } catch {
+      // Snapshot persistence is best-effort; URL loading and inline script remain primary.
+    }
+  }
 
   container.replaceChildren();
   container.tabIndex = -1;
@@ -1243,20 +1253,12 @@ async function mountInteractiveEmbed(
   canvas.appendChild(svg);
   stage.appendChild(canvas);
 
-  const toastEl = document.createElement("div");
-  toastEl.className = "folio-mm-toast";
-  toastEl.hidden = true;
-  let toastTimer = 0;
-  const showToast = (msg: string) => {
-    toastEl.textContent = msg;
-    toastEl.hidden = false;
-    if (toastTimer) window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => {
-      toastEl.hidden = true;
-    }, 2200);
+  const showToast = (msg: string, color: ToastColor = "default") => {
+    if (!msg) return;
+    addToast({ title: msg, color, timeout: 2600 });
   };
 
-  main.append(outlinerEl, stage, toastEl);
+  main.append(outlinerEl, stage);
   container.append(toolbar, main, viewMenu, exportMenu);
 
   initFolioSelects(toolbar);
@@ -1366,7 +1368,7 @@ async function mountInteractiveEmbed(
       const n = findNode(currentDoc, nodeId);
       if (n?.note) notePopover.show(n.topic, n.note, cx, cy);
     },
-    onNotify: showToast,
+    onNotify: msg => showToast(msg, "default"),
   });
   localDisposers.push(() => contextMenu.dispose());
 
@@ -1393,13 +1395,16 @@ async function mountInteractiveEmbed(
       const node = nodeId ? findNode(currentDoc, nodeId) : null;
       if (node?.code?.code) {
         if (!permissions.allowStructuredExport) {
-          showToast(mmText("当前文档已限制复制内容", "Copying is disabled on this page", locale));
+          showToast(
+            mmText("当前文档已限制复制内容", "Copying is disabled on this page", locale),
+            "warning"
+          );
           return;
         }
         if (navigator.clipboard?.writeText) {
           void navigator.clipboard.writeText(node.code.code).then(
-            () => showToast(mmText("已复制代码块", "Code copied", locale)),
-            () => showToast(mmText("复制失败", "Copy failed", locale))
+            () => showToast(mmText("已复制代码块", "Code copied", locale), "success"),
+            () => showToast(mmText("复制失败", "Copy failed", locale), "warning")
           );
         }
       }
@@ -1651,7 +1656,7 @@ async function mountInteractiveEmbed(
       getTheme: () => currentTheme,
       getLayout: () => currentLayout,
       getWatermark: () => watermark,
-      onNotify: showToast,
+      onNotify: msg => showToast(msg, "default"),
     })
   );
 
@@ -1722,7 +1727,6 @@ async function mountInteractiveEmbed(
   }
 
   const disposeEmbed = () => {
-    if (toastTimer) window.clearTimeout(toastTimer);
     for (const fn of localDisposers) {
       try {
         fn();
@@ -1760,19 +1764,13 @@ export async function initMindMaps(
       void initMindMaps({ root: detail?.scope ?? document });
     };
     document.addEventListener("folio:content-unlocked", retryUnlock);
-    document.addEventListener("cpd:content-unlocked", retryUnlock);
 
     const retryHidden = () => {
-      if (
-        document.querySelector(
-          "[data-folio-mindmap]:not([data-mm-mounted]), [data-bu-mindmap]:not([data-mm-mounted])"
-        )
-      ) {
+      if (document.querySelector("[data-folio-mindmap]:not([data-mm-mounted])")) {
         void initMindMaps({ root: document });
       }
     };
     document.addEventListener("folio:container-reveal", retryHidden);
-    document.addEventListener("bu:container-reveal", retryHidden);
     document.addEventListener("toggle", retryHidden, {
       capture: true,
       passive: true,
@@ -1780,9 +1778,7 @@ export async function initMindMaps(
   }
 
   const scope = options.root ?? document;
-  const containers = Array.from(
-    scope.querySelectorAll<HTMLElement>("[data-folio-mindmap], [data-bu-mindmap]")
-  );
+  const containers = Array.from(scope.querySelectorAll<HTMLElement>("[data-folio-mindmap]"));
   if (containers.length === 0) return;
 
   const targets: Array<{ container: HTMLElement; index: number }> = [];

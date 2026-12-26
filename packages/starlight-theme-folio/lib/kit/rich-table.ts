@@ -7,6 +7,8 @@
  * the outer table cell's background tint.
  */
 
+import { planColStyles, planWrapStyle, type TablePlan } from "../table-layout.js";
+
 export type TableBorderMode = "all" | "horizontal" | "outer" | "none";
 export type TableLayoutMode = "auto" | "fit" | "fixed" | "full" | "scroll";
 export type TableDensity = "compact" | "normal" | "comfortable";
@@ -369,4 +371,69 @@ export function escapeHtmlAttr(value: string): string {
     .replace(/"/g, "&quot;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
+}
+
+/** Narrow-container tier data for enhanced tables; wide containers keep author `cols` / `layout`. */
+export interface RichNarrowPlan {
+  /** Tier prefix written to `<table data-folio-t>`. */
+  tiers: string;
+  /** Inline style written to `.folio-rich-table-wrap`. */
+  wrapStyle: string;
+  /** Inline styles appended to each `<col>`. */
+  colStyles: string[];
+}
+
+/**
+ * Decides whether narrow-container tier plans govern an enhanced table below tier thresholds:
+ * explicit `layout="scroll"` or whole-table `nowrap` opts out; an author `cols` count that
+ * does not match the solved grid also opts out because per-column mapping is ambiguous.
+ */
+export function resolveRichNarrowPlan(
+  plan: TablePlan | null,
+  layout: TableLayoutMode | undefined,
+  nowrap: boolean,
+  authorColCount: number
+): RichNarrowPlan | null {
+  if (!plan?.narrow || layout === "scroll" || nowrap) return null;
+  if (authorColCount > 0 && authorColCount !== plan.cols) return null;
+  return {
+    tiers: plan.narrow.tiers,
+    wrapStyle: planWrapStyle(plan) ?? "",
+    colStyles: planColStyles(plan, false),
+  };
+}
+
+export interface MergedRichCol {
+  isAuto: boolean;
+  style?: string;
+}
+
+/**
+ * Merges author column widths with narrow-container custom properties per `<col>`.
+ * Returns an empty array when neither is present so no `<colgroup>` is emitted.
+ */
+export function mergeRichCols(
+  cols: ResolvedColSpec[],
+  narrow: RichNarrowPlan | null
+): MergedRichCol[] {
+  const count = cols.length || narrow?.colStyles.length || 0;
+  return Array.from({ length: count }, (_, j) => {
+    const width = cols[j]?.width;
+    const style = [width ? `width:${width}` : "", narrow?.colStyles[j] ?? ""]
+      .filter(Boolean)
+      .join(";");
+    return { isAuto: cols[j]?.isAuto === true, style: style || undefined };
+  });
+}
+
+export function richColgroupHtml(cols: MergedRichCol[]): string {
+  if (cols.length === 0) return "";
+  return `<colgroup>${cols
+    .map(
+      c =>
+        `<col${c.isAuto ? ' data-folio-col-auto="1"' : ""}${
+          c.style ? ` style="${escapeHtmlAttr(c.style)}"` : ""
+        }>`
+    )
+    .join("")}</colgroup>`;
 }

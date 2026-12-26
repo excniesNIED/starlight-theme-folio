@@ -92,11 +92,11 @@ export function getDefaultLocaleContext(site: FolioSiteRuntime): FolioLocaleCont
   const isMultilingual = entries.length > 1;
   const def = site.defaultLocale || "root";
 
-  if (Object.hasOwn(locales, "root")) {
+  if (Object.prototype.hasOwnProperty.call(locales, "root")) {
     const fallbackLang = def !== "root" ? def : "en";
     return contextFromMeta("root", locales.root, isMultilingual, fallbackLang);
   }
-  if (def && Object.hasOwn(locales, def)) {
+  if (def && Object.prototype.hasOwnProperty.call(locales, def)) {
     return contextFromMeta(def, locales[def], isMultilingual, def);
   }
   if (entries.length > 0) {
@@ -121,7 +121,7 @@ export function getLocaleContextByCode(
 ): FolioLocaleContext {
   const locales = site.locales ?? {};
   const isMultilingual = Object.keys(locales).length > 1;
-  if (code && code !== "root" && Object.hasOwn(locales, code)) {
+  if (code && code !== "root" && Object.prototype.hasOwnProperty.call(locales, code)) {
     return contextFromMeta(code, locales[code], isMultilingual, code);
   }
   return getDefaultLocaleContext(site);
@@ -146,7 +146,11 @@ export function resolveLocaleFromPath(
   // itself carries the locale segment (e.g. `/print/zh/examples/answers`).
   const candidate = firstSeg === "print" ? (segments[1] ?? "") : firstSeg;
 
-  if (candidate && candidate !== "root" && Object.hasOwn(locales, candidate)) {
+  if (
+    candidate &&
+    candidate !== "root" &&
+    Object.prototype.hasOwnProperty.call(locales, candidate)
+  ) {
     return getLocaleContextByCode(candidate, site);
   }
   return getDefaultLocaleContext(site);
@@ -170,7 +174,7 @@ export function resolveLocaleFromDocId(
   const first = segments[0] ?? "";
   const locales = site.locales ?? {};
 
-  if (first && first !== "root" && Object.hasOwn(locales, first)) {
+  if (first && first !== "root" && Object.prototype.hasOwnProperty.call(locales, first)) {
     return {
       locale: getLocaleContextByCode(first, site),
       strippedId: segments.slice(1).join("/"),
@@ -209,7 +213,11 @@ export function resolveLocaleFromAstro(
     routeDir = undefined;
   }
 
-  if (routeLocale && routeLocale !== "root" && Object.hasOwn(site.locales ?? {}, routeLocale)) {
+  if (
+    routeLocale &&
+    routeLocale !== "root" &&
+    Object.prototype.hasOwnProperty.call(site.locales ?? {}, routeLocale)
+  ) {
     return getLocaleContextByCode(routeLocale, site);
   }
 
@@ -305,7 +313,7 @@ export function buildLocaleSwitchHref(
   const isRootHtml = firstSeg.endsWith(".html");
   const baseSlug = isRootHtml ? firstSeg.slice(0, -5) : firstSeg;
 
-  if (baseSlug && baseSlug !== "root" && Object.hasOwn(locales, baseSlug)) {
+  if (baseSlug && baseSlug !== "root" && Object.prototype.hasOwnProperty.call(locales, baseSlug)) {
     if (targetPrefix) {
       pathname = isRootHtml
         ? `/${targetPrefix}.html`

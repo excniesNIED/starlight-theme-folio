@@ -235,11 +235,43 @@ body:has(#print-root) {
 }
 
 .print-doc-body blockquote {
+  position: relative;
   margin-inline: 0;
   margin-block: calc(var(--print-block-gap, 1.3em) * 0.85);
-  padding-inline: 0.9em;
-  border-inline-start: 3px solid var(--border);
+  padding: 0.65em 0.95em 0.65em 1.15em;
+  border: 1px solid var(--border);
+  border-inline-start-width: 1px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.03);
   color: var(--muted-foreground);
+  box-shadow: none;
+  box-sizing: border-box;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.print-doc-body blockquote::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.65em;
+  inset-inline-start: 0.34rem;
+  width: 2px;
+  border-radius: 2px;
+  background: rgba(100, 116, 139, 0.6);
+}
+
+.print-doc-body blockquote > :first-child {
+  margin-top: 0;
+}
+
+.print-doc-body blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.print-doc-body input[type="checkbox"],
+.print-doc-body input[type="radio"] {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .print-doc-body :is(p, li, blockquote) {
@@ -396,6 +428,12 @@ body:has(#print-root) {
 
 .print-doc-body .folio-code {
   background: var(--sl-color-gray-7);
+}
+
+.print-doc-body .folio-copy-prompt-text {
+  background: #ffffff;
+  font-size: var(--print-font-size, 12pt);
+  line-height: 1.65;
 }
 
 .print-doc-body img {
@@ -836,5 +874,31 @@ body:has(#print-root) {
   .folio-code-toolbtn,
   .folio-timeline__toolbar {
     display: none !important;
+  }
+
+  .print-doc-body blockquote {
+    background: #ffffff !important;
+    border-color: #b8b8b8 !important;
+  }
+
+  .print-doc-body
+    :is(
+      blockquote,
+      .folio-card,
+      .folio-callout,
+      .kit-accordion-item,
+      .sl-link-card,
+      .folio-github-card,
+      .folio-bili-card,
+      details[data-answer],
+      aside.starlight-aside
+    ) {
+    box-shadow: none !important;
+  }
+
+  .print-doc-body input[type="checkbox"],
+  .print-doc-body input[type="radio"] {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

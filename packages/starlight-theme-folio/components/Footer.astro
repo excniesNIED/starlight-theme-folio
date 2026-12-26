@@ -261,8 +261,16 @@ const hasFooterContent =
 }
 
 <script>
+  import folioConfig from "virtual:starlight-theme-folio/config";
+  import { scheduleFolioAdSense } from "../lib/umami-stats.js";
+
   let footerYearBound = false;
   let analyticsBooted = false;
+
+  function bootFolioAdsense(): void {
+    if (!folioConfig.adsense) return;
+    scheduleFolioAdSense(folioConfig.adsense);
+  }
 
   function syncFooterYear(): void {
     const currentYear = String(new Date().getFullYear());
@@ -281,11 +289,13 @@ const hasFooterContent =
 
   syncFooterYear();
   void bootFolioFooterAnalytics();
+  bootFolioAdsense();
   if (!footerYearBound) {
     footerYearBound = true;
     document.addEventListener("astro:page-load", () => {
       syncFooterYear();
       if (!analyticsBooted) void bootFolioFooterAnalytics();
+      bootFolioAdsense();
     });
   }
 </script>

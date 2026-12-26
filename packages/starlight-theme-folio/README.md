@@ -1,6 +1,6 @@
 # starlight-theme-folio
 
-A paper-and-ink long-form reading theme and high-performance documentation framework for [Starlight](https://starlight.astro.build/). Built for Astro 7 and Starlight 0.43+, Folio pairs calm editorial typography with large-document engineering: four paper-and-ink schemes (`gray`, `green`, `cream`, `dark`) plus `system`, 12 zero-JS Shiki code themes with a styled/plain split copy button, a reader-settings panel with unicode-isolated CJK/Latin font switching (6 CJK + 3 Latin) and 3-state table display, locale-isolated Pagefind 1.6 `/search`, multi-level `/categories`, opt-in `/archives` and `/tags`, optional `<details data-answer>` folding, white-paper `/print/...` export, unified configurable watermarks, a pure-SVG MindMap engine with `/mindmap` fullscreen workbench (`FullscreenShell`), 30 zero-framework MDX Kit components (including `RichTable`, `Columns`, `Callout`, `Card`, `MindMap`, and arbitrary nesting), Markdown extensions (8-color highlighters, ```` ```table ```` DSL, ```` ```mindmap ````, smart table layout, and 0-JS native MathML with bundled `Latin Modern Math`), built-in SEO & GEO (`llms.txt`, `/raw/*.md`, MCP corpus), and opt-in build performance optimizations.
+A paper-and-ink long-form reading theme and high-performance documentation framework for [Starlight](https://starlight.astro.build/). Built for Astro 7 and Starlight 0.43+, Folio pairs calm editorial typography with large-document engineering: four paper-and-ink schemes (`gray`, `green`, `cream`, `dark`) plus `system`, 12 zero-JS Shiki code themes with a styled/plain split copy button, a reader-settings panel with unicode-isolated CJK/Latin font switching (12 CJK + 8 Latin) and 3-state table display, locale-isolated Pagefind 1.6 `/search`, multi-level `/categories`, opt-in `/archives` and `/tags`, optional `<details data-answer>` folding, white-paper `/print/...` export, unified configurable watermarks, a pure-SVG MindMap engine with `/mindmap` fullscreen workbench (`FullscreenShell`), 37 zero-framework MDX Kit components (including `AudioPlayer`, structured `FileTree` nodes, `FuseButton`, `CopyPrompt`, `LayerCard`, `RichTable`, `MindMap`, and arbitrary nesting), unified table column-width solver, global Toast and smooth folding, Markdown extensions (8-color highlighters, ```` ```table ```` and ```` ```prompt ```` DSLs, ```` ```mindmap ````, smart table layout, and 0-JS native MathML with bundled `Latin Modern Math`), built-in SEO & GEO (`llms.txt`, `/raw/*.md`, MCP corpus, optional SSR `/mcp` endpoint via `geo.mcp.serve`), opt-in build performance optimizations, and `compat.*` CSS `color-mix()`/`dvh` fallbacks (default on) plus optional legacy-browser, MathML, and browser-notice support.
 
 ## Quick start
 
@@ -44,9 +44,10 @@ export const collections = {
 
 ## Subpaths
 
-- `starlight-theme-folio` — Starlight plugin default export and shared helpers
+- `starlight-theme-folio` — Starlight plugin default export and shared helpers (including `addToast`/`emitToast`/`initGlobalToast`/`getToastEventName` and `initSmoothDetails`/`animateDetailsOpen`/`animateDetailsClose`)
 - `starlight-theme-folio/schema` — `folioSchema` front matter extension
-- `starlight-theme-folio/kit` — all 30 zero-framework MDX components (`RichTable`, `Columns`, `Callout`, `Card`, `MindMap`, `Tabs`, `Steps`, `SelectDropdown`, etc.)
+- `starlight-theme-folio/kit` — all 37 zero-framework MDX components (`AudioPlayer`, `FileTree`/`FileTreeFolder`/`FileTreeFile`, `FuseButton`, `ButtonGroup`, `CopyPrompt`, `LayerCard`, `RichTable`, `MindMap`, `Tabs`, `Steps`, etc.)
+- `starlight-theme-folio/lib/*` — Kit runtime submodules (such as `starlight-theme-folio/lib/kit/card-grid.ts` `initCardGrids` and `lib/kit/enhance-init.ts` `initFolioKitEnhancements`, auto-initialized on content pages)
 - `starlight-theme-folio/answers` & `starlight-theme-folio/answers.css` — collapsible answers and end-of-page appendix
 - `starlight-theme-folio/print` & `starlight-theme-folio/print.css` — standalone white-paper print shell
 - `starlight-theme-folio/categories` — multi-level category tree and sidebar builder

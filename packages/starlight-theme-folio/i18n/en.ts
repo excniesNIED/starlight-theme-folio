@@ -211,6 +211,66 @@ export const en = {
   "folio.callout.danger": "Danger",
   "folio.callout.memory": "Memory aid",
   "folio.callout.accent": "Highlight",
+
+  // Links, category cards & grouping
+  "folio.links.external": "External link",
+  "folio.links.redirectBadge": "Jump",
+  "folio.categories.more": "{count} more",
+  "folio.categories.enter": "Enter category",
+  "folio.categories.upcoming": "Upcoming",
+  "folio.categories.ungrouped": "More categories",
+  "folio.sidebar.lazyFallback": "Browse all pages in {name}",
+  "folio.sidebar.lazyLoading": "Loading sidebar items…",
+
+  // Toast
+  "folio.toast.close": "Close notification",
+
+  // AudioPlayer
+  "folio.audio.defaultTitle": "Audio",
+  "folio.audio.play": "Play",
+  "folio.audio.pause": "Pause",
+  "folio.audio.prev": "Previous track",
+  "folio.audio.next": "Next track",
+  "folio.audio.mute": "Mute",
+  "folio.audio.unmute": "Unmute",
+  "folio.audio.rate": "Playback speed",
+  "folio.audio.loop": "Loop mode",
+  "folio.audio.lyrics": "Lyrics",
+
+  // FuseButton & CopyPrompt
+  "folio.fuse.undo": "Undo",
+  "folio.prompt.copy": "Copy prompt",
+  "folio.prompt.copied": "Copied",
+
+  // FileTree links & extraction codes
+  "folio.filetree.openLink": "Open link",
+  "folio.filetree.copyCode": "Copy extraction code",
+  "folio.filetree.extractCode": "Code",
+  "folio.filetree.codeCopied": "Extraction code copied",
+  "folio.filetree.codeCopyFailed": "Failed to copy extraction code",
+  "folio.filetree.downloads": "Cloud downloads",
+  "folio.filetree.downloadFrom": "Download from {provider}",
+
+  // Search page
+  "folio.search.lead": "Search titles and full text, or narrow down results by category.",
+
+  // Aggregate SEO templates
+  "folio.seo.categoryTitle": "{name} ({count} pages)",
+  "folio.seo.categoryDescription": "Covers {names} and related notes, guides, and references.",
+  "folio.seo.tagIndexDescription": "{count} tags covering {names} and more.",
+
+  // Browser notice
+  "folio.browser.title": "Update your browser for a better experience",
+  "folio.browser.inAppTitle": "Open in a full browser",
+  "folio.browser.body":
+    "This site uses modern layout and math features. If styling or formulas look broken, update or switch your browser.",
+  "folio.browser.inAppBody":
+    "In-app browsers may limit scripts, storage, or downloads. Copy the link and open it in your system browser.",
+  "folio.browser.downloads": "Recommended downloads",
+  "folio.browser.copyUrl": "Copy page URL",
+  "folio.browser.copied": "Copied",
+  "folio.browser.dismiss": "Not now",
+  "folio.browser.neverRemind": "Don't remind me again",
 } as const;
 
 export type FolioTranslationKey = keyof typeof en;

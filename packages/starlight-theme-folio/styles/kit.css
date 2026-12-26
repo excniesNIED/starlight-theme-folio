@@ -72,7 +72,7 @@ a.folio-bili-card,
   border-radius: var(--folio-radius-md, 8px);
   background: var(--sl-color-bg, #ffffff);
   color: var(--sl-color-fg, #1e1d1a);
-  box-shadow: none;
+  box-shadow: var(--folio-card-shadow, none);
   text-decoration: none !important;
   break-inside: avoid;
   page-break-inside: avoid;
@@ -138,7 +138,9 @@ a.folio-github-card {
 
 .folio-github-card-name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--sl-font-mono, var(--folio-kit-font-mono));
   font-size: 0.9375rem;
   font-weight: 600;
@@ -170,6 +172,9 @@ a.folio-github-card:hover .folio-github-card-head::after {
   font-size: 0.8125rem;
   line-height: 1.55;
   color: var(--sl-color-gray-3, #635f54);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .folio-github-card-desc:empty {
@@ -266,12 +271,15 @@ a.folio-bili-card {
 }
 
 .folio-bili-card-title {
+  display: block;
   margin: 0 !important;
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.45;
   color: var(--sl-color-white, #1e1d1a);
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition: color 180ms var(--folio-ease-out, ease);
 }
 
@@ -280,10 +288,10 @@ a.folio-bili-card:hover .folio-bili-card-title {
 }
 
 .folio-bili-card-desc {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.8125rem;
   line-height: 1.55;
   color: var(--folio-kit-muted-foreground);
@@ -304,6 +312,13 @@ a.folio-bili-card:hover .folio-bili-card-title {
   align-items: center;
   gap: 0.375rem;
   min-width: 0;
+}
+
+.folio-bili-card-up > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .folio-bili-card-avatar {
@@ -863,6 +878,7 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   border: 1px solid var(--sl-color-gray-5);
   border-radius: var(--folio-radius-md, 8px);
   background: var(--sl-color-bg);
+  box-shadow: var(--folio-card-shadow, none);
   overflow: hidden;
 }
 
@@ -875,13 +891,17 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   color: var(--sl-color-fg);
   cursor: pointer;
   list-style: none;
+  border-block-end: 1px solid transparent;
+  transition:
+    background-color 0.18s ease,
+    border-block-end-color 0.22s ease;
 }
 
 .kit-accordion-item > summary::-webkit-details-marker {
   display: none;
 }
 
-/* 左侧箭头：与答案块同族 SVG mask（闭合 › / 展开 ˅），钉死 core 的 open 旋转 */
+/* 左侧箭头：单一 chevron-right 随展开态平滑旋转 90° */
 .kit-accordion-item > summary::before {
   content: "";
   display: inline-block;
@@ -889,24 +909,31 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
   height: 1rem;
   flex-shrink: 0;
   background-color: currentColor;
-  transform: none !important;
+  transform: rotate(0deg) !important;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E")
     center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E")
     center / contain no-repeat;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.kit-accordion-item[open] > summary::before {
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+.kit-accordion-item[open]:not(.is-closing) > summary::before {
+  transform: rotate(90deg) !important;
 }
 
 .kit-accordion-item > summary:hover {
   background: color-mix(in srgb, var(--sl-color-gray-6) 65%, var(--sl-color-bg));
 }
 
-.kit-accordion-item[open] > summary {
-  border-block-end: 1px solid var(--sl-color-gray-5);
+.kit-accordion-item[open]:not(.is-closing) > summary {
+  border-block-end-color: var(--sl-color-gray-5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-accordion-item > summary,
+  .kit-accordion-item > summary::before {
+    transition: none;
+  }
 }
 
 .kit-accordion-item-body {
@@ -918,7 +945,7 @@ a.folio-bili-card:hover .folio-bili-card-source::after {
 .kit-kbd {
   display: inline-flex;
   align-items: center;
-  gap: 0.25em;
+  gap: 0.3em;
   vertical-align: baseline;
   white-space: nowrap;
 }
@@ -3345,6 +3372,7 @@ html[data-folio-table="scroll"]
     --folio-surface-bg,
     color-mix(in srgb, var(--folio-co-low) 28%, var(--sl-color-bg, #ffffff))
   );
+  box-shadow: var(--folio-card-shadow, none);
   box-sizing: border-box;
   break-inside: avoid;
   page-break-inside: avoid;
@@ -3356,7 +3384,7 @@ html[data-folio-table="scroll"]
   content: "";
   position: absolute;
   inset-block: 0.7rem;
-  inset-inline-start: 0.52rem;
+  inset-inline-start: 0.34rem;
   width: 2px;
   border-radius: 2px;
   background: color-mix(in srgb, var(--folio-co-accent) 65%, transparent);
@@ -3414,7 +3442,7 @@ details.folio-callout > summary.folio-callout-head {
   margin-bottom: 0;
 }
 
-details.folio-callout[open] > summary.folio-callout-head {
+details.folio-callout[open]:not(.is-closing) > summary.folio-callout-head {
   margin-bottom: 0.4rem;
 }
 
@@ -3432,11 +3460,17 @@ details.folio-callout > summary.folio-callout-head::after {
     center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
     center / contain no-repeat;
-  transition: transform 150ms ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-details.folio-callout[open] > summary.folio-callout-head::after {
+details.folio-callout[open]:not(.is-closing) > summary.folio-callout-head::after {
   transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  details.folio-callout > summary.folio-callout-head::after {
+    transition: none;
+  }
 }
 
 /* `<Card>` container */
@@ -3445,6 +3479,7 @@ details.folio-callout[open] > summary.folio-callout-head::after {
   border: 1px solid var(--sl-color-gray-5, #dcd9d0);
   border-radius: var(--folio-radius-lg, 12px);
   background: var(--folio-surface-bg, var(--sl-color-bg, #ffffff));
+  box-shadow: var(--folio-card-shadow, none);
   box-sizing: border-box;
   overflow: hidden;
   -webkit-print-color-adjust: exact;
@@ -3453,6 +3488,7 @@ details.folio-callout[open] > summary.folio-callout-head::after {
 
 .folio-card.is-borderless {
   border-color: transparent;
+  box-shadow: none;
 }
 
 .folio-card-head {
@@ -3516,6 +3552,14 @@ details.folio-callout[open] > summary.folio-callout-head::after {
   }
   :is(.folio-column, .folio-card, .folio-callout)[style*="--folio-surface-bg-dark"] {
     background: var(--folio-surface-bg, #ffffff) !important;
+  }
+  .folio-card,
+  .folio-callout,
+  .kit-accordion-item,
+  a.folio-github-card,
+  a.folio-bili-card,
+  .sl-link-card {
+    box-shadow: none !important;
   }
   .folio-cell-code-bar.is-floating,
   .folio-cell-code-copy {

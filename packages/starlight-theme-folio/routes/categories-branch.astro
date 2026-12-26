@@ -2,33 +2,40 @@
 import { getCollection } from "astro:content";
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import folioConfig from "virtual:starlight-theme-folio/config";
+import type { ResolvedFolioLinkEntry } from "../options.js";
 import CategorySubTree, { type CategoryTreeBranch } from "../components/CategorySubTree.astro";
 import PostRows, { type PostRowItem } from "../components/PostRows.astro";
 import { getFolioLabels } from "../i18n/index.js";
 import {
   localizePath,
   normalizeBaseUrl,
+  pickLocalizedText,
   resolveLocaleFromAstro,
   resolveLocaleFromDocId,
 } from "../lib/locale.js";
 import {
+  collectDuplicateTransitionNames,
   findCategoryByPath,
   getAllCategoryPaths,
   isAncestorOrSelf,
   resolveCategoryFromId,
   resolveCategoryName,
+  resolveCategoryRedirectTarget,
   slugifySegment,
   toTransitionName,
   type CategoryNode,
 } from "../lib/categories.js";
+import { getCategoryLinks, getSubtreeCategoryLinks } from "../lib/links.js";
+import { buildCategorySeoMeta } from "../lib/seo-meta.js";
 
 export async function getStaticPaths() {
   const catConfig = folioConfig.categories;
   if (!catConfig) return [];
-  return getAllCategoryPaths(catConfig.tree).map(cata => ({
-    params: { cata },
-    props: { cata },
-  }));
+  return getAllCategoryPaths(catConfig.tree).flatMap(cata => {
+    const resolved = findCategoryByPath(catConfig.tree, cata);
+    if (!resolved || resolved.node.redirectTo) return [];
+    return [{ params: { cata }, props: { cata } }];
+  });
 }
 
 interface Props {
@@ -50,9 +57,19 @@ const basePath = localizePath(rawBasePath, localeCtx, folioConfig.site, baseUrl)
 const contentPrefix = catConfig ? catConfig.contentPrefix : "";
 const skip = new Set(catConfig ? catConfig.skipTopLevel : []);
 const tree = catConfig ? catConfig.tree : [];
+const configLinks = folioConfig.links ?? [];
+
+// Map `redirectTo` fullPaths -> final resolved target fullPaths for direct branch rows.
+const redirectTargets: Record<string, string> = {};
+for (const fullPath of getAllCategoryPaths(tree)) {
+  const cat = findCategoryByPath(tree, fullPath);
+  if (!cat?.node.redirectTo) continue;
+  const target = resolveCategoryRedirectTarget(tree, fullPath);
+  if (target) redirectTargets[fullPath] = target;
+}
 
 const current = findCategoryByPath(tree, cata);
-const pageTitle = current ? resolveCategoryName(current, lang) : cata;
+const pageTitle = current ? resolveCategoryName(current.node, lang) : cata;
 const currentHref = `${basePath}/${cata}`;
 
 type CategoryDoc = {
@@ -87,8 +104,16 @@ const allDocs = ((await getCollection("docs")) as CategoryDoc[])
   })
   .sort((a, b) => pubTime(b.data.pubDatetime) - pubTime(a.data.pubDatetime));
 
-function formatDate(entry: CategoryDoc): string | undefined {
-  const raw = entry.data.pubDatetime;
+const indexedDocs = allDocs.map(doc => {
+  const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
+  return {
+    doc,
+    catPath: resolveCategoryFromId(tree, strippedId, contentPrefix).path,
+    time: pubTime(doc.data.pubDatetime),
+  };
+});
+
+function formatDateValue(raw?: Date | string): string | undefined {
   if (!raw) return undefined;
   const d = raw instanceof Date ? raw : new Date(String(raw));
   return Number.isNaN(d.getTime()) ? undefined : d.toISOString().slice(0, 10);
@@ -108,29 +133,97 @@ function toPostRow(entry: CategoryDoc): PostRowItem {
   };
 }
 
-function buildBranch(node: CategoryNode, fullPath: string, level: number): CategoryTreeBranch {
+const linkTitle = (l: ResolvedFolioLinkEntry): string =>
+  pickLocalizedText(l.title, l.translations, localeCtx);
+
+function toLinkRow(l: ResolvedFolioLinkEntry): PostRowItem {
+  const catNode = findCategoryByPath(tree, l.category);
+  return {
+    id: `link:${l.id}`,
+    href: l.href,
+    title: linkTitle(l),
+    description: l.description,
+    pubDatetime: l.pubDatetime,
+    categoryName: catNode ? resolveCategoryName(catNode.node, lang) : undefined,
+    isExternal: l.isExternal,
+    target: l.target,
+    rel: l.rel,
+    badge: l.badge,
+    undatedLabel: !l.pubDatetime && l.isExternal ? labels["folio.links.external"] : undefined,
+  };
+}
+
+const countSubtreeItems = (path: string): number =>
+  indexedDocs.filter(d => isAncestorOrSelf(path, d.catPath)).length +
+  getSubtreeCategoryLinks(configLinks, path).length;
+
+function buildBranch(
+  node: CategoryNode,
+  fullPath: string,
+  level: number
+): CategoryTreeBranch | null {
+  if (node.redirectTo) {
+    const targetPath = redirectTargets[fullPath] ?? resolveCategoryRedirectTarget(tree, fullPath);
+    if (!targetPath) return null;
+    const total = countSubtreeItems(targetPath);
+    if (total <= 0) return null;
+    return {
+      name: resolveCategoryName(node, lang),
+      href: `${basePath}/${targetPath}`,
+      redirectHref: `${basePath}/${targetPath}`,
+      redirectLabel: labels["folio.links.redirectBadge"],
+      level,
+      totalCount: total,
+      children: [],
+      directPosts: [],
+    };
+  }
+
   const children = (node.children ?? [])
     .map(child => buildBranch(child, `${fullPath}/${slugifySegment(child.path)}`, level + 1))
-    .filter(b => b.totalCount > 0);
-  const directPosts = allDocs
-    .filter(doc => {
-      const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
-      return resolveCategoryFromId(tree, strippedId, contentPrefix).path === fullPath;
-    })
-    .map(doc => ({
-      href: docHref(doc),
-      title: doc.data.title,
-      date: formatDate(doc),
-    }));
+    .filter((b): b is CategoryTreeBranch => b !== null);
+
+  const directItems: Array<{
+    href: string;
+    title: string;
+    date?: string;
+    isExternal?: boolean;
+    target?: "_blank" | "_self";
+    rel?: string;
+    badge?: string;
+    time: number;
+  }> = [
+    ...indexedDocs
+      .filter(d => d.catPath === fullPath)
+      .map(d => ({
+        href: docHref(d.doc),
+        title: d.doc.data.title,
+        date: formatDateValue(d.doc.data.pubDatetime),
+        time: d.time,
+      })),
+    ...getCategoryLinks(configLinks, fullPath).map(l => ({
+      href: l.href,
+      title: linkTitle(l),
+      date: formatDateValue(l.pubDatetime),
+      isExternal: l.isExternal,
+      target: l.target,
+      rel: l.rel,
+      badge: l.badge,
+      time: l.pubDatetime ? Date.parse(l.pubDatetime) : 0,
+    })),
+  ].sort((a, b) => b.time - a.time);
+
+  if (directItems.length === 0 && children.length === 0) return null;
   const totalCount =
-    directPosts.length + children.reduce((sum, child) => sum + child.totalCount, 0);
+    directItems.length + children.reduce((sum, child) => sum + child.totalCount, 0);
+
   return {
     name: resolveCategoryName(node, lang),
     href: `${basePath}/${fullPath}`,
     level,
     totalCount,
     children,
-    directPosts,
+    directPosts: directItems.map(({ time: _t, ...rest }) => rest),
   };
 }
 
@@ -141,29 +234,78 @@ const segs = cata.split("/");
 for (let i = 0; i < segs.length; i += 1) {
   const p = segs.slice(0, i + 1).join("/");
   const found = findCategoryByPath(tree, p);
+  const targetPath = found?.node.redirectTo ? (resolveCategoryRedirectTarget(tree, p) ?? p) : p;
   breadcrumbs.push({
-    name: found ? resolveCategoryName(found, lang) : segs[i],
-    href: `${basePath}/${p}`,
+    name: found ? resolveCategoryName(found.node, lang) : segs[i],
+    href: `${basePath}/${targetPath}`,
   });
 }
 
-const branch = current ? buildBranch(current.node, current.path, 1) : null;
-const directRowItems: PostRowItem[] = allDocs
-  .filter(doc => {
-    const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
-    return resolveCategoryFromId(tree, strippedId, contentPrefix).path === cata;
-  })
-  .map(toPostRow);
-const leafRowItems: PostRowItem[] = allDocs
-  .filter(doc => {
-    const { strippedId } = resolveLocaleFromDocId(doc.id, folioConfig.site);
-    return isAncestorOrSelf(cata, resolveCategoryFromId(tree, strippedId, contentPrefix).path);
-  })
-  .map(toPostRow);
+const branch =
+  current && !current.node.redirectTo ? buildBranch(current.node, current.path, 1) : null;
+const directRowItems: PostRowItem[] = [
+  ...indexedDocs
+    .filter(d => d.catPath === cata)
+    .map(d => ({ row: toPostRow(d.doc), time: d.time })),
+  ...getCategoryLinks(configLinks, cata).map(l => ({
+    row: toLinkRow(l),
+    time: l.pubDatetime ? Date.parse(l.pubDatetime) : 0,
+  })),
+]
+  .sort((a, b) => b.time - a.time)
+  .map(x => x.row);
+
+const leafRowItems: PostRowItem[] = [
+  ...indexedDocs
+    .filter(d => isAncestorOrSelf(cata, d.catPath))
+    .map(d => ({ row: toPostRow(d.doc), time: d.time })),
+  ...getSubtreeCategoryLinks(configLinks, cata).map(l => ({
+    row: toLinkRow(l),
+    time: l.pubDatetime ? Date.parse(l.pubDatetime) : 0,
+  })),
+]
+  .sort((a, b) => b.time - a.time)
+  .map(x => x.row);
+
+const headerCount = leafRowItems.length;
 const totalPagesLabel = labels["folio.categories.pagesCount"].replace(
   "{count}",
-  String(leafRowItems.length)
+  String(headerCount)
 );
+
+const parentCategory = current?.parentPath
+  ? findCategoryByPath(tree, current.parentPath)
+  : undefined;
+const seoMeta = buildCategorySeoMeta({
+  labels,
+  lang,
+  categoryName: pageTitle,
+  parentName: parentCategory ? resolveCategoryName(parentCategory.node, lang) : undefined,
+  count: headerCount,
+  subcatNames: (branch?.children ?? []).map(c => c.name).slice(0, 5),
+  sampleTitles: (directRowItems.length > 0 ? directRowItems : leafRowItems)
+    .slice(0, 3)
+    .map(r => r.title),
+});
+const frontmatterTitle = folioConfig.seo.aggregateDescriptions ? seoMeta.title : pageTitle;
+const frontmatterDesc = folioConfig.seo.aggregateDescriptions ? seoMeta.description : undefined;
+const hasCollapsibleChildren = Boolean(branch?.children.some(c => !c.redirectHref));
+
+const collectBranchLinkHrefs = (nodes: CategoryTreeBranch[]): string[] =>
+  nodes.flatMap(child => [
+    ...(child.isExternal || child.target === "_blank" ? [] : [child.redirectHref ?? child.href]),
+    ...child.directPosts.filter(p => !p.isExternal && p.target !== "_blank").map(p => p.href),
+    ...collectBranchLinkHrefs(child.children),
+  ]);
+const branchLinkHrefs = branch
+  ? collectBranchLinkHrefs(branch.children).filter(h => h.startsWith("/"))
+  : [];
+const postListForMorphs = branch && branch.children.length > 0 ? directRowItems : leafRowItems;
+const linkSkipMorph = collectDuplicateTransitionNames([
+  currentHref,
+  ...branchLinkHrefs,
+  ...postListForMorphs.filter(p => !p.isExternal && p.target !== "_blank").map(p => p.href),
+]);
 ---
 
 <StarlightPage
@@ -171,7 +313,8 @@ const totalPagesLabel = labels["folio.categories.pagesCount"].replace(
   dir={localeCtx.dir}
   frontmatter={{
     template: "splash",
-    title: pageTitle,
+    title: frontmatterTitle,
+    ...(frontmatterDesc ? { description: frontmatterDesc } : {}),
     pagefind: false,
   }}
 >
@@ -203,14 +346,16 @@ const totalPagesLabel = labels["folio.categories.pagesCount"].replace(
     {
       branch && branch.children.length > 0 ? (
         <>
-          <div class="folio-cat-toolbar">
-            <button type="button" class="folio-cat-btn" data-folio-cat-expand>
-              {labels["folio.categories.expandAll"]}
-            </button>
-            <button type="button" class="folio-cat-btn" data-folio-cat-collapse>
-              {labels["folio.categories.collapseAll"]}
-            </button>
-          </div>
+          {hasCollapsibleChildren && (
+            <div class="folio-cat-toolbar">
+              <button type="button" class="folio-cat-btn" data-folio-cat-expand>
+                {labels["folio.categories.expandAll"]}
+              </button>
+              <button type="button" class="folio-cat-btn" data-folio-cat-collapse>
+                {labels["folio.categories.collapseAll"]}
+              </button>
+            </div>
+          )}
 
           {branch.children.map(child => (
             <CategorySubTree
@@ -218,7 +363,9 @@ const totalPagesLabel = labels["folio.categories.pagesCount"].replace(
               otherLabel={labels["folio.categories.otherPages"]}
               countUnitTemplate={labels["folio.categories.countUnit"]}
               undatedLabel={labels["folio.postRows.undated"]}
-              defaultOpen={true}
+              externalLabel={labels["folio.links.external"]}
+              defaultOpen={false}
+              skipMorph={linkSkipMorph}
             />
           ))}
 
@@ -231,7 +378,7 @@ const totalPagesLabel = labels["folio.categories.pagesCount"].replace(
                 latestLabel={labels["folio.postRows.latest"]}
                 undatedLabel={labels["folio.postRows.undated"]}
                 morph
-                skipMorph={[toTransitionName(currentHref)]}
+                skipMorph={linkSkipMorph}
               />
             </section>
           )}
@@ -245,7 +392,7 @@ const totalPagesLabel = labels["folio.categories.pagesCount"].replace(
             latestLabel={labels["folio.postRows.latest"]}
             undatedLabel={labels["folio.postRows.undated"]}
             morph
-            skipMorph={[toTransitionName(currentHref)]}
+            skipMorph={linkSkipMorph}
           />
         </section>
       )
