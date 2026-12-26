@@ -18,6 +18,11 @@
   inline-size: 100%;
 }
 
+/* Standalone dropdown directly in prose (often followed by a script + code block): keep flow gap below it */
+.sl-markdown-content > .folio-select {
+  margin-block-end: var(--folio-doc-block-gap, 1.3em);
+}
+
 .folio-select__trigger {
   display: flex;
   align-items: center;
