@@ -1,4 +1,5 @@
 import { defineConfig } from "astro/config";
+import { existsSync, readFileSync } from "node:fs";
 import starlight from "@astrojs/starlight";
 import { unified } from "@astrojs/markdown-remark";
 import folio from "starlight-theme-folio";
@@ -57,14 +58,53 @@ const legacyRedirects = {
   "/use-mcp": "/ai/connect/",
 };
 
+const LOCALE_PREFIXES = ["zh", "zh-tw", "fr", "es", "pt", "ru", "de", "ja", "ko"];
 const redirects = Object.fromEntries(
   Object.entries(legacyRedirects).flatMap(([from, to]) => [
     [from, to],
-    [`/zh${from}`, to.startsWith("https://") ? to : `/zh${to}`],
+    ...LOCALE_PREFIXES.map(prefix => [
+      `/${prefix}${from}`,
+      to.startsWith("https://") ? to : `/${prefix}${to}`,
+    ]),
   ])
 );
 
-const page = (slug, label, zh) => ({ label, translations: { "zh-CN": zh }, slug });
+/** Sidebar label translations for the eight added locales, read from page titles at config time. */
+const ADDED_LOCALES = ["zh-tw", "fr", "es", "pt", "ru", "de", "ja", "ko"];
+const localeTitle = (slug, code) => {
+  for (const ext of [".mdx", ".md"]) {
+    const file = `src/content/docs/${code}/${slug}${ext}`;
+    if (!existsSync(file)) continue;
+    const fm = /^---\n([\s\S]*?)\n---/.exec(readFileSync(file, "utf8"));
+    const title = fm && /^title:\s*(.+)$/m.exec(fm[1]);
+    if (title) return title[1].trim().replace(/^["']|["']$/g, "");
+  }
+  return undefined;
+};
+const T = (zh, tw, fr, es, pt, ru, de, ja, ko) => ({
+  "zh-CN": zh,
+  "zh-TW": tw,
+  fr,
+  es,
+  pt,
+  ru,
+  de,
+  ja,
+  ko,
+});
+const page = (slug, label, zh) => ({
+  label,
+  translations: {
+    "zh-CN": zh,
+    ...Object.fromEntries(
+      ADDED_LOCALES.flatMap(code => {
+        const title = localeTitle(slug, code);
+        return title ? [[code, title]] : [];
+      })
+    ),
+  },
+  slug,
+});
 const kitGroup = (dir, entries) =>
   entries.map(([slug, label, zh]) => page(`components/${dir}/${slug}`, label, zh));
 
@@ -77,7 +117,7 @@ export default defineConfig({
   },
   integrations: [
     starlight({
-      title: "Starlight Folio",
+      title: "Folio",
       description:
         "Reading-friendly: paper palettes and isolated fonts, adjustable typography and print. High-performance: zero-JS math and code highlighting, smooth large-document scrolling. Component-rich: dozens of zero-framework MDX components, plus a MindMap workbench.",
       favicon: "/favicon.svg",
@@ -86,18 +126,46 @@ export default defineConfig({
       locales: {
         root: { label: "English", lang: "en" },
         zh: { label: "简体中文", lang: "zh-CN" },
+        "zh-tw": { label: "繁體中文", lang: "zh-TW" },
+        fr: { label: "Français", lang: "fr" },
+        es: { label: "Español", lang: "es" },
+        pt: { label: "Português", lang: "pt" },
+        ru: { label: "Русский", lang: "ru" },
+        de: { label: "Deutsch", lang: "de" },
+        ja: { label: "日本語", lang: "ja" },
+        ko: { label: "한국어", lang: "ko" },
       },
       sidebar: [
         {
           label: "Getting Started",
-          translations: { "zh-CN": "开始使用" },
+          translations: T(
+            "开始使用",
+            "開始使用",
+            "Premiers pas",
+            "Primeros pasos",
+            "Primeiros passos",
+            "Начало работы",
+            "Erste Schritte",
+            "スタートガイド",
+            "시작하기"
+          ),
           items: [
             page("getting-started/introduction", "Introduction", "介绍"),
             page("getting-started/installation", "Installation", "安装"),
             page("getting-started/quickstart", "Quickstart", "快速上手"),
             {
               label: "Configuration",
-              translations: { "zh-CN": "配置" },
+              translations: T(
+                "配置",
+                "設定",
+                "Configuration",
+                "Configuración",
+                "Configuração",
+                "Настройка",
+                "Konfiguration",
+                "設定",
+                "구성"
+              ),
               items: [
                 page("getting-started/configuration", "Recipes & Overview", "方案与总览"),
                 page(
@@ -136,7 +204,17 @@ export default defineConfig({
         },
         {
           label: "Writing Content",
-          translations: { "zh-CN": "内容写作" },
+          translations: T(
+            "内容写作",
+            "內容寫作",
+            "Rédaction",
+            "Redacción",
+            "Escrita",
+            "Написание",
+            "Schreiben",
+            "執筆",
+            "작성"
+          ),
           items: [
             page("writing/markdown", "Markdown & Syntax", "Markdown 与语法"),
             page("writing/code-blocks", "Code Blocks", "代码块"),
@@ -148,7 +226,17 @@ export default defineConfig({
         },
         {
           label: "Reading Experience",
-          translations: { "zh-CN": "阅读体验" },
+          translations: T(
+            "阅读体验",
+            "閱讀體驗",
+            "Lecture",
+            "Lectura",
+            "Leitura",
+            "Чтение",
+            "Lesen",
+            "読書",
+            "읽기"
+          ),
           items: [
             page("reading/themes", "Themes & Palettes", "主题与配色"),
             page("reading/fonts", "Fonts & Typography", "字体与排版"),
@@ -158,7 +246,17 @@ export default defineConfig({
         },
         {
           label: "Site Features",
-          translations: { "zh-CN": "站点功能" },
+          translations: T(
+            "站点功能",
+            "站點功能",
+            "Fonctionnalités",
+            "Funciones",
+            "Recursos",
+            "Возможности",
+            "Funktionen",
+            "機能",
+            "기능"
+          ),
           items: [
             page("features/navigation", "Navigation & Categories", "导航与分类"),
             page("features/search", "Search", "搜索"),
@@ -170,7 +268,17 @@ export default defineConfig({
         },
         {
           label: "AI & MCP",
-          translations: { "zh-CN": "AI 与 MCP" },
+          translations: T(
+            "AI 与 MCP",
+            "AI 與 MCP",
+            "IA et MCP",
+            "IA y MCP",
+            "IA e MCP",
+            "ИИ и MCP",
+            "KI und MCP",
+            "AI と MCP",
+            "AI 및 MCP"
+          ),
           items: [
             page("ai/connect", "Connect an Agent", "接入 Agent"),
             page("ai/self-host", "Self-Host /mcp", "自建 /mcp"),
@@ -178,12 +286,32 @@ export default defineConfig({
         },
         {
           label: "Kit Components",
-          translations: { "zh-CN": "组件库" },
+          translations: T(
+            "组件库",
+            "元件庫",
+            "Composants",
+            "Componentes",
+            "Componentes",
+            "Компоненты",
+            "Komponenten",
+            "コンポーネント",
+            "컴포넌트"
+          ),
           items: [
             page("components", "Overview", "组件总览"),
             {
               label: "Cards & Inline",
-              translations: { "zh-CN": "卡片与内联" },
+              translations: T(
+                "卡片与内联",
+                "卡片與內聯",
+                "Cartes et inline",
+                "Tarjetas e inline",
+                "Cartões e inline",
+                "Карточки и inline",
+                "Karten und Inline",
+                "カードとインライン",
+                "카드와 인라인"
+              ),
               items: kitGroup("cards", [
                 ["card", "Card", "卡片"],
                 ["card-grid", "CardGrid", "卡片网格"],
@@ -197,7 +325,17 @@ export default defineConfig({
             },
             {
               label: "Containers & Gates",
-              translations: { "zh-CN": "容器与门控" },
+              translations: T(
+                "容器与门控",
+                "容器與門控",
+                "Conteneurs et portes",
+                "Contenedores y puertas",
+                "Contêineres e portas",
+                "Контейнеры и шлюзы",
+                "Container und Gates",
+                "コンテナとゲート",
+                "컨테이너와 게이트"
+              ),
               items: kitGroup("containers", [
                 ["tabs", "Tabs", "标签页"],
                 ["accordion", "Accordion", "手风琴"],
@@ -213,7 +351,17 @@ export default defineConfig({
             },
             {
               label: "Code & Files",
-              translations: { "zh-CN": "代码与文件" },
+              translations: T(
+                "代码与文件",
+                "程式碼與檔案",
+                "Code et fichiers",
+                "Código y archivos",
+                "Código e arquivos",
+                "Код и файлы",
+                "Code und Dateien",
+                "コードとファイル",
+                "코드와 파일"
+              ),
               items: kitGroup("code", [
                 ["code-block", "CodeBlock", "代码块"],
                 ["copy-prompt", "CopyPrompt", "复制提示词"],
@@ -223,7 +371,17 @@ export default defineConfig({
             },
             {
               label: "Media",
-              translations: { "zh-CN": "媒体" },
+              translations: T(
+                "媒体",
+                "媒體",
+                "Médias",
+                "Medios",
+                "Mídia",
+                "Медиа",
+                "Medien",
+                "メディア",
+                "미디어"
+              ),
               items: kitGroup("media", [
                 ["github-card", "GitHubCard", "GitHub 卡片"],
                 ["bilibili-card", "BilibiliCard", "Bilibili 卡片"],
@@ -234,7 +392,17 @@ export default defineConfig({
             },
             {
               label: "Tables & Diagrams",
-              translations: { "zh-CN": "表格与图示" },
+              translations: T(
+                "表格与图示",
+                "表格與圖示",
+                "Tableaux et diagrammes",
+                "Tablas y diagramas",
+                "Tabelas e diagramas",
+                "Таблицы и диаграммы",
+                "Tabellen und Diagramme",
+                "テーブルと図表",
+                "표와 다이어그램"
+              ),
               items: kitGroup("data", [
                 ["rich-table", "RichTable", "富表格"],
                 ["timeline", "Timeline", "时间线"],
@@ -245,7 +413,17 @@ export default defineConfig({
         },
         {
           label: "Reference",
-          translations: { "zh-CN": "参考" },
+          translations: T(
+            "参考",
+            "參考",
+            "Référence",
+            "Referencia",
+            "Referência",
+            "Справочник",
+            "Referenz",
+            "リファレンス",
+            "참조"
+          ),
           items: [
             page("reference/frontmatter", "Front Matter", "Front Matter"),
             page("reference/tokens", "Design Tokens", "设计令牌"),
@@ -253,7 +431,17 @@ export default defineConfig({
         },
         {
           label: "Resources",
-          translations: { "zh-CN": "资源" },
+          translations: T(
+            "资源",
+            "資源",
+            "Ressources",
+            "Recursos",
+            "Recursos",
+            "Ресурсы",
+            "Ressourcen",
+            "リソース",
+            "리소스"
+          ),
           items: [
             page("changelog", "Changelog", "变更记录"),
             page("about", "About & FAQ", "关于与常见问题"),
@@ -284,17 +472,67 @@ export default defineConfig({
             {
               href: "/getting-started/introduction/",
               label: "Docs",
-              translations: { "zh-CN": "文档" },
+              translations: T(
+                "文档",
+                "文件",
+                "Documentation",
+                "Documentación",
+                "Documentação",
+                "Документация",
+                "Dokumentation",
+                "ドキュメント",
+                "문서"
+              ),
             },
-            { href: "/components/", label: "Components", translations: { "zh-CN": "组件" } },
-            { href: "/categories/", label: "Categories", translations: { "zh-CN": "分类" } },
-            { href: "/archives/", label: "Archives", translations: { "zh-CN": "归档" } },
-            { href: "/tags/", label: "Tags", translations: { "zh-CN": "标签" } },
-            { href: "/about/", label: "About", translations: { "zh-CN": "关于" } },
+            {
+              href: "/components/",
+              label: "Components",
+              translations: T(
+                "组件",
+                "元件",
+                "Composants",
+                "Componentes",
+                "Componentes",
+                "Компоненты",
+                "Komponenten",
+                "コンポーネント",
+                "컴포넌트"
+              ),
+            },
+            {
+              href: "/categories/",
+              label: "Categories",
+              translations: T(
+                "分类",
+                "分類",
+                "Catégories",
+                "Categorías",
+                "Categorias",
+                "Категории",
+                "Kategorien",
+                "カテゴリ",
+                "카테고리"
+              ),
+            },
+            {
+              href: "/about/",
+              label: "About",
+              translations: T(
+                "关于",
+                "關於",
+                "À propos",
+                "Acerca de",
+                "Sobre",
+                "О проекте",
+                "Über",
+                "このサイトについて",
+                "소개"
+              ),
+            },
           ],
           footer: {
             brand: {
-              label: "Starlight Folio",
+              label: "Folio",
               href: "/",
             },
             poweredBy: true,
@@ -302,37 +540,65 @@ export default defineConfig({
               {
                 href: "/getting-started/introduction/",
                 label: "Docs",
-                translations: { "zh-CN": "文档" },
+                translations: T(
+                  "文档",
+                  "文件",
+                  "Documentation",
+                  "Documentación",
+                  "Documentação",
+                  "Документация",
+                  "Dokumentation",
+                  "ドキュメント",
+                  "문서"
+                ),
                 icon: "home",
-              },
-              {
-                href: "/components/",
-                label: "Components",
-                translations: { "zh-CN": "组件" },
-                icon: "sparkle",
-              },
-              {
-                href: "/categories/",
-                label: "Categories",
-                translations: { "zh-CN": "分类" },
-                icon: "categories",
               },
               {
                 href: "/archives/",
                 label: "Archives",
-                translations: { "zh-CN": "归档" },
+                translations: T(
+                  "归档",
+                  "歸檔",
+                  "Archives",
+                  "Archivos",
+                  "Arquivos",
+                  "Архив",
+                  "Archiv",
+                  "アーカイブ",
+                  "아카이브"
+                ),
                 icon: "list",
               },
               {
                 href: "/tags/",
                 label: "Tags",
-                translations: { "zh-CN": "标签" },
+                translations: T(
+                  "标签",
+                  "標籤",
+                  "Étiquettes",
+                  "Etiquetas",
+                  "Tags",
+                  "Теги",
+                  "Tags",
+                  "タグ",
+                  "태그"
+                ),
                 icon: "bookmark",
               },
               {
                 href: "/about/",
                 label: "About",
-                translations: { "zh-CN": "关于" },
+                translations: T(
+                  "关于",
+                  "關於",
+                  "À propos",
+                  "Acerca de",
+                  "Sobre",
+                  "О проекте",
+                  "Über",
+                  "このサイトについて",
+                  "소개"
+                ),
                 icon: "info",
               },
             ],
