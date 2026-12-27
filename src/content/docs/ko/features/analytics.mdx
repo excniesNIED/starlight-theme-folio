@@ -1,0 +1,97 @@
+---
+title: 분석
+description: "footer.analytics로 Umami를 연결하는 방법, 유휴 상태에서 한 번만 실행되는 지연 스크립트 주입, umami.disabled 옵트아웃, 폴링 없는 푸터 카운터, replaceState 작업대용 trackFolioPageview 가상 페이지뷰를 다룹니다."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [기능, 분석, umami]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio는 분석을 독자를 배려하는 푸터 기능으로 다룹니다. Umami 스크립트는 페이지가 유휴 상태가 된 뒤 한 번만 로드되고, 공개 카운터는 페이지 진입마다 한 번만 가져오며 폴링하지 않습니다. 상호작용 작업대는 Umami 자동 추적기가 놓칠 가상 페이지뷰를 보고합니다. 모든 기능은 `footer.analytics`로 옵트인합니다.
+
+## 푸터에 Umami 연결하기
+
+`footer.analytics`의 기본값은 `false`입니다. Umami 웹사이트 id, 공개 공유 URL, 로드할 스크립트 URL을 지정합니다. 보통 페이지뷰용 `script.js`와 세션 녹화용 `recorder.js`를 함께 사용합니다. `showViews`와 `showOnline`의 기본값은 모두 `true`이고, `cacheTtlMs`의 기본값은 `0`(페이지 진입마다 한 번 가져옴)이며 최대 1시간으로 제한됩니다.
+
+```js
+folio({
+  footer: {
+    analytics: {
+      websiteId: "your-umami-id",
+      shareUrl: "https://analytics.example.com/share/your-share-slug",
+      scripts: [
+        "https://analytics.example.com/script.js",
+        "https://analytics.example.com/recorder.js",
+      ],
+      showViews: true,
+      showOnline: true,
+      cacheTtlMs: 0,
+    },
+  },
+});
+```
+
+공개 공유 통계만 표시할 때는 `websiteId`를 생략할 수 있습니다. 이 값은 주입되는 스크립트에 `data-website-id`로 기록됩니다. 테마 소스에는 사이트 id나 비공개 브랜드가 하드코딩되어 있지 않으며 모든 값은 설정에서 옵니다.
+
+## 유휴 상태에서 한 번만 지연 주입
+
+`scheduleFolioAnalytics`는 일반 `Footer`와 전체 화면 `FullscreenShell`(마인드맵 작업대에서 사용)이 공유하므로 모든 페이지 유형이 스크립트를 동일한 방식으로 로드합니다.
+
+```text
+window.load
+  → requestIdleCallback (timeout 2000 ms; fallback setTimeout 1200 ms)
+    → check document.scripts for the URL (skip if present)
+      → inject <script defer> into <head>
+        → script.js load: sync PV baseline, flush queued virtual PV
+```
+
+주입 전에 스케줄러는 메모리 내 플래그를 믿지 않고 실제 DOM(`data-folio-analytics-src`, 절대 `src`, 또는 원시 속성)을 검사합니다. 뷰 전환이나 서드파티 스크립트가 노드를 제거했다면 오래된 키를 지우고 스크립트를 다시 주입합니다. 같은 프레임의 동시 호출은 중복 삽입하지 않습니다.
+
+## 독자 옵트아웃 존중하기
+
+`localStorage["umami.disabled"]`를 `"1"`로 설정하면 개인 추적과 관련된 모든 동작이 중단됩니다. 스케줄러는 주입을 건너뛰고 `trackFolioPageview`와 주입 루프는 즉시 반환합니다. 스크립트도, 페이지뷰도, 가상 페이지뷰도 없습니다.
+
+```js
+localStorage.setItem("umami.disabled", "1"); // opt out
+localStorage.removeItem("umami.disabled");   // opt back in
+```
+
+푸터의 공개 카운터는 개인 추적이 아닌 집계 수치이므로 옵트아웃한 독자에게도 계속 표시됩니다.
+
+<Callout type="note" title="실제 예시">
+  이 사이트 푸터의 카운터가 바로 여기서 설명하는 기능입니다. 페이지 진입 시 한 번 가져오고, 조회수와 온라인 레이블을 표시하며, 공유 API에 연결할 수 없으면 em 대시(`—`)를 보여 줍니다.
+</Callout>
+
+## 폴링 없는 푸터 카운터
+
+`mountFolioFooterAnalytics`는 페이지에 진입할 때 공유 API(`shareUrl`에서 파생된 `/api/share/<slug>`)를 정확히 한 번 조회합니다. 결과는 설정된 TTL과 함께 메모리와 `sessionStorage`의 `folio-umami:` 키에 캐시됩니다. 백그라운드 타이머도 폴링 루프도 없습니다. 푸터에는 <strong>조회수</strong>(전체 페이지뷰)와 <strong>온라인</strong>(지난 1시간 방문자)이 표시되며, 데이터를 가져올 수 없으면 `—`를 렌더링합니다.
+
+## 작업대용 가상 페이지뷰
+
+Umami 자동 추적기는 `history.replaceState`를 관찰하지 않으므로 상호작용 작업대 내부의 상태 변경은 포착되지 않습니다. 패키지 루트에서 내보내는 `trackFolioPageview(url, title)`는 쿼리 문자열을 포함한 가상 페이지뷰를 보고합니다.
+
+```js
+import { trackFolioPageview } from "starlight-theme-folio";
+
+// After a workbench state change synced via history.replaceState:
+window.history.replaceState(null, "", "/mindmap?view=radial&theme=dark");
+trackFolioPageview("/mindmap?view=radial&theme=dark", "MindMap: radial view");
+```
+
+이 호출은 전체 `pathname + search` 기준선(초기 로드와 ClientRouter 페이지 로드에 맞춰 동기화됨)과 중복을 제거하므로 초기화와 일반 탐색에서 중복 보고가 발생하지 않습니다. `script.js`의 유휴 로드가 끝나지 않았다면 최신 가상 PV를 대기열에 넣었다가 스크립트 로드 시 전송합니다. 마인드맵 작업대는 구조, 테마, 뷰 상태를 전환할 때 정확히 이 경로를 사용합니다.
+
+## 주의 사항
+
+- 불리언 "이미 로드됨" 플래그로 스크립트 주입을 직접 구현해서는 안 됩니다. SPA 전환이 플래그가 남아 있는 동안 노드를 제거하면 추적이 조용히 끊깁니다. 실제 DOM을 검사하는 `scheduleFolioAnalytics`를 사용해야 합니다.
+- `cacheTtlMs: 0`은 "페이지 진입마다 한 번 가져옴"을 뜻하며 "계속 폴링"이 아닙니다. 이 기능의 어떤 설정도 백그라운드 타이머를 만들지 않습니다.
+- 가상 PV는 상태 변경에만 사용합니다. 초기화 시 보고하면 자동 페이지뷰와 중복되므로 의도적으로 하지 않습니다.
+- 실제 웹사이트 id와 공유 slug는 사이트 설정에 두고 테마 소스나 공유 예제에는 넣어서는 안 됩니다. 위의 자리표시자는 의도된 것입니다.
+- AdSense는 자체 지연 로더를 가진 별도의 옵트인(`adsense`)입니다. `/print/` 페이지는 전혀 건너뛰며 Umami 카운터와는 무관합니다.
+
+## 다음 단계
+
+- [탐색과 카테고리](/ko/features/navigation/)에서 카운터 주변의 푸터 슬롯을 다룹니다.
+- [마인드맵](/ko/writing/mindmap/)은 가상 페이지뷰를 보고하는 작업대입니다.
+- [SEO와 GEO](/ko/features/seo-geo/)에서 head와 footer 연결의 나머지 부분을 다룹니다.
+- [옵션 레퍼런스](/ko/getting-started/configuration/)에 모든 `footer.analytics` 필드가 있습니다.

@@ -1,0 +1,406 @@
+---
+title: RichTable
+description: "結合セル、辺ごとの枠、意味付きの色合い、Shiki でハイライトしたコードセルを備えたレイアウトテーブル：RichTable、Row、Cell のプロパティとパターン。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, データ, テーブル]
+printable: true
+---
+
+import { Badge, Callout, Card, Cell, PropsTable, RichTable, Row } from "starlight-theme-folio/kit";
+
+## 概要
+
+`RichTable` は、GFM のパイプテーブルでは表現できないコンテンツのためのブロックレベルのレイアウトテーブルです。結合セル、コードスニペット、数式、カード、セルの中のコールアウトなどです。GFM テーブルや ```` ```table ```` DSL とビルド時の列幅ソルバーを共有し、レイアウトを明示的にロックしない限り読者の 3 状態のテーブル設定（`wrap` / `full` / `scroll`）に従います。日常の Markdown テーブルと純粋な Markdown の DSL は [テーブル](/ja/writing/tables/) をご覧ください。
+
+## 基本的な使い方
+
+`Row` で行を、`Cell` でセルを組み立てます。セルはスパン、任意の MDX の子、ビルド時の Shiki によるコードハイライトを受け付けます：
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="スパン、コードセル、ネストしたサーフェスを含むサブシステムの比較">
+  <Row header>
+    <Cell>レイヤー</Cell>
+    <Cell>機能</Cell>
+    <Cell>コード / ネストしたコンテナ</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">
+      <strong>レンダリングのコア</strong> <Badge text="JS ゼロ" variant="ink" size="small" />
+    </Cell>
+    <Cell>
+      ネイティブの MathML が、同梱の Latin Modern Math フォントで $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$ を描画します。
+    </Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>
+{`export const perf = {
+  katexOutput: "mathml",
+  prosePatch: "apply",
+};`}
+    </Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Card title="色付いたセルの中の隔離されたカード" color="green" padding="compact">
+        ネストしたサーフェスの色合いは、親のセルの色合いから独立したままです。
+      </Card>
+    </Cell>
+    <Cell>
+      <Callout type="tip" title="ネストしたコールアウト">
+        コールアウト、リスト、バッジ、数式はどのセルの中にもネストできます。
+      </Callout>
+    </Cell>
+  </Row>
+</RichTable>
+
+````mdx
+import { RichTable, Row, Cell, Card, Callout } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="Subsystem comparison">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested container</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering core</Cell>
+    <Cell>Supports math $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$ and lists.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const ok = true;`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue"><Card title="Isolated" color="green" padding="compact">Independent surface tint</Card></Cell>
+    <Cell><Callout type="tip" title="Nested callout">Any MDX children work here.</Callout></Cell>
+  </Row>
+</RichTable>
+````
+
+## プロパティ
+
+`RichTable` は次のプロパティを受け付けます。`layout` を省略すると読者のテーブル設定が表示モードを決めます。`layout`、`cols`、`nowrap` のいずれかを設定すると、グローバルの `full` / `scroll` の上書きからテーブルがロックされます。
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    border: {
+      type: '"all" | "horizontal" | "outer" | "none"',
+      default: '"all"',
+      description: "テーブルの外枠とグリッドの枠のモード。",
+    },
+    layout: {
+      type: '"auto" | "fit" | "fixed" | "full" | "scroll"',
+      description: "レイアウトの明示的なロック。省略すると読者の wrap / full / scroll の設定に従います。",
+    },
+    cols: {
+      type: "string | Array<string | number>",
+      description: '列幅の指定："1:3"、"auto 1fr"、"18% 82%"、または ["22%", "78%"]。',
+    },
+    density: {
+      type: '"compact" | "normal" | "comfortable"',
+      default: '"normal"',
+      description: "セルのパディングの密度。",
+    },
+    striped: {
+      type: "boolean",
+      default: "false",
+      description: "色のない本文の行に交互のゼブラの色合いを付けます。",
+    },
+    nowrap: {
+      type: "boolean",
+      default: "false",
+      description: "すべてのセルでテキストの折り返しを防ぎます。狭いコンテナ向けの計画から外れます。",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "セルの既定の横方向の揃え。",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "セルの既定の縦方向の揃え。",
+    },
+    caption: {
+      type: "string",
+      description: "テーブルの上に描画する任意のキャプション。",
+    },
+    stickyHeader: {
+      type: "boolean",
+      default: "false",
+      description: "スクロールするコンテナの中で <thead> の行を見えるままにします。",
+    },
+    rounded: {
+      type: "boolean",
+      default: 'border !== "none"',
+      description: "外枠の角丸。",
+    },
+    rows: {
+      type: "RichTableRowData[]",
+      description: "Row / Cell スロットの代わりに使う構造化データの行。各行：{ header?, color?, textColor?, align?, valign?, border の上書き, cells: Array<string | RichTableCellData> }。",
+    },
+    class: {
+      type: "string",
+      description: "テーブルのラッパーに追加するクラス。",
+    },
+  }}
+/>
+
+## Row
+
+`Row` は `<tr>` を描画し、ヘッダーのスタイル、テーマに適応する色、セルが独自の値を設定しない限り継承される枠の上書きを持ちます。ヘッダーの帯には `header` を使い、個々のセルに本当の `<th>` のセマンティクスを持たせるには `Cell` に `header` を設定します。
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    header: {
+      type: "boolean",
+      default: "false",
+      description: "行全体をテーブルのヘッダーとしてスタイルします。",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "行の背景：意味付きの名前またはカスタムのライト/ダークの組。",
+    },
+    textColor: {
+      type: "string | { light?: string; dark?: string }",
+      description: "行の既定のテキスト色。",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "行の既定の横方向の揃え。",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "行の既定の縦方向の揃え。",
+    },
+    border: {
+      type: 'boolean | string | { top?, right?, bottom?, left? }',
+      description: '辺ごとの枠の上書き：true / false、"none"、"top bottom"、"-left +bottom"、または辺のオブジェクト。',
+    },
+    borderTop: { type: "boolean", description: "上の枠を描きます。" },
+    borderRight: { type: "boolean", description: "右の枠を描きます。" },
+    borderBottom: { type: "boolean", description: "下の枠を描きます。" },
+    borderLeft: { type: "boolean", description: "左の枠を描きます。" },
+    borderColor: {
+      type: "string",
+      description: "枠の色：意味付きの名前または任意の CSS 色。",
+    },
+    borderStyle: {
+      type: '"solid" | "dashed" | "dotted"',
+      description: "枠線のスタイル。",
+    },
+    class: { type: "string", description: "<tr> に追加するクラス。" },
+    style: { type: "string", description: "<tr> に追加するインライン CSS。" },
+  }}
+/>
+
+## Cell
+
+`Cell` は `<td>`（`header` を付けると `<th>`）を描画し、スタイルの表面全体を持ちます。スパン、意味付きまたはカスタムの色合い、辺ごとの枠、サイズ、コードモードです。コードモードでは、既定のスロットがソーステキストにデコードされ、ビルド時に Shiki でハイライトされます。ソースを明示するには `codeText` を渡します。
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    header: {
+      type: "boolean",
+      default: "false",
+      description: "<td> の代わりに <th> として描画します。",
+    },
+    colspan: { type: "number", description: "またぐ列の数（1 より大きい値は colspan を出力します）。" },
+    rowspan: { type: "number", description: "またぐ行の数（1 より大きい値は rowspan を出力します）。" },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "背景：muted / accent / blue / green / orange / purple / red / yellow / cyan、またはカスタムのライト/ダークの組。",
+    },
+    textColor: {
+      type: "string | { light?: string; dark?: string }",
+      description: "テキスト色：意味付きの名前またはカスタムのライト/ダークの組。",
+    },
+    highlight: {
+      type: "boolean",
+      default: "false",
+      description: "控えめなアクセントの左バーのハイライト。",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "セルの内容の横方向の揃え。",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "セルの内容の縦方向の揃え。",
+    },
+    nowrap: { type: "boolean", default: "false", description: "このセルの中でテキストの折り返しを防ぎます。" },
+    width: { type: "string", description: "このセルの CSS の幅。" },
+    minWidth: { type: "string", description: "このセルの CSS の min-width。" },
+    maxWidth: { type: "string", description: "このセルの CSS の max-width。" },
+    padding: {
+      type: '"none" | "compact" | "normal"',
+      description: 'セルのパディング。コードセルの既定は "none" です。',
+    },
+    code: {
+      type: "boolean | string",
+      description: "ハイライト付きのコードスニペットとして描画します：言語名、またはプレーンテキストなら true。",
+    },
+    codeText: {
+      type: "string",
+      description: "明示的なコードのソース。なければ既定のスロットからデコードされます。",
+    },
+    codeTitle: { type: "string", description: "コードセルのヘッダーバーのタイトル。" },
+    lineNumbers: { type: "boolean", default: "false", description: "コードモードで行番号を表示します。" },
+    copyable: { type: "boolean", default: "true", description: "コードモードでコピーボタンを表示します。" },
+    border: {
+      type: 'boolean | string | { top?, right?, bottom?, left? }',
+      description: '辺ごとの枠の上書き：true / false、"none"、"top bottom"、"-left +bottom"、または辺のオブジェクト。',
+    },
+    borderTop: { type: "boolean", description: "上の枠を描きます。" },
+    borderRight: { type: "boolean", description: "右の枠を描きます。" },
+    borderBottom: { type: "boolean", description: "下の枠を描きます。" },
+    borderLeft: { type: "boolean", description: "左の枠を描きます。" },
+    borderColor: { type: "string", description: "枠の色：意味付きの名前または任意の CSS 色。" },
+    borderStyle: { type: '"solid" | "dashed" | "dotted"', description: "枠線のスタイル。" },
+    class: { type: "string", description: "セルに追加するクラス。" },
+    style: { type: "string", description: "セルに追加するインライン CSS。" },
+  }}
+/>
+
+## バリアント
+
+### 色とハイライト
+
+意味付きの色合いはすべてのパレットとダークモードに適応し、`highlight` はアクセントの左バーを追加します。意味付きの色で足りないときは、カスタムの `{ light, dark }` の組を使えます：
+
+<RichTable cols="1:2:1" caption="意味付きの色合いとハイライトのバー">
+  <Row header>
+    <Cell>状態</Cell>
+    <Cell>意味</Cell>
+    <Cell align="center">担当</Cell>
+  </Row>
+  <Row>
+    <Cell color="green" highlight>出荷済み</Cell>
+    <Cell>現在のバージョンでリリース</Cell>
+    <Cell align="center">コア</Cell>
+  </Row>
+  <Row>
+    <Cell color="orange">レビュー中</Cell>
+    <Cell textColor={{ light: "#7c2d12", dark: "#fdba74" }}>承認待ち</Cell>
+    <Cell align="center">ドキュメント</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable cols="1:2:1" caption="Semantic tints and highlight bars">
+  <Row header>
+    <Cell>State</Cell>
+    <Cell>Meaning</Cell>
+    <Cell align="center">Owner</Cell>
+  </Row>
+  <Row>
+    <Cell color="green" highlight>Shipped</Cell>
+    <Cell>Released in the current version</Cell>
+    <Cell align="center">Core</Cell>
+  </Row>
+  <Row>
+    <Cell color="orange">In review</Cell>
+    <Cell textColor={{ light: "#7c2d12", dark: "#fdba74" }}>Waiting for sign-off</Cell>
+    <Cell align="center">Docs</Cell>
+  </Row>
+</RichTable>
+```
+
+### コードセル
+
+`code` に言語の id を設定します。セルはタイトルバー、任意の行番号、コピーボタンを持ち、ハイライトはクライアント JS ゼロでビルド時に実行されます：
+
+<RichTable cols="1:1" caption="並べて表示するコードセル">
+  <Row header>
+    <Cell>変更前</Cell>
+    <Cell>変更後</Cell>
+  </Row>
+  <Row>
+    <Cell code="js" codeTitle="old.js">{`const total = items.reduce((a, b) => a + b, 0);`}</Cell>
+    <Cell code="ts" codeTitle="new.ts" lineNumbers>{`const total: number = items.reduce((a, b) => a + b, 0);`}</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable cols="1:1" caption="Side-by-side code cells">
+  <Row header>
+    <Cell>Before</Cell>
+    <Cell>After</Cell>
+  </Row>
+  <Row>
+    <Cell code="js" codeTitle="old.js">{`const total = items.reduce((a, b) => a + b, 0);`}</Cell>
+    <Cell code="ts" codeTitle="new.ts" lineNumbers>{`const total: number = items.reduce((a, b) => a + b, 0);`}</Cell>
+  </Row>
+</RichTable>
+```
+
+### 辺ごとの枠
+
+テーブルに `border="none"` を付け、セルごとに辺の上書きを組み合わせて、必要な罫線だけを描きます。`borderColor` は意味付きの名前（`accent`、`muted`、…）または任意の CSS 色を受け付けます：
+
+<RichTable border="none" cols="1:2" caption="辺ごとの枠の上書き">
+  <Row>
+    <Cell border={{ right: true }} borderColor="accent" padding="compact">
+      <strong>補足</strong>
+    </Cell>
+    <Cell border={{ bottom: true }} borderStyle="dashed">
+      左のセルの右辺と、このセルの下辺だけが枠を描きます。
+    </Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable border="none" cols="1:2" caption="Per-side border overrides">
+  <Row>
+    <Cell border={{ right: true }} borderColor="accent" padding="compact">
+      <strong>Aside</strong>
+    </Cell>
+    <Cell border={{ bottom: true }} borderStyle="dashed">
+      Only the right edge of the left cell and the bottom edge of this cell draw a border.
+    </Cell>
+  </Row>
+</RichTable>
+```
+
+### データ駆動の行
+
+テーブルがデータから来る場合は、スロットの代わりに `rows` を渡します。文字列のセルは `{ content }` の省略形で、オブジェクトのセルは `Cell` と同じスパン、色、揃えのフィールドを受け付けます：
+
+<RichTable
+  striped
+  cols="2:3:1"
+  caption="構造化データからのリリースチェックリスト"
+  rows={[
+    { header: true, cells: ["タスク", "詳細", "完了"] },
+    { cells: ["スキーマ", "すべてのフィールドを schema.ts に照らして確認", "はい"] },
+    { cells: ["例", "各バリアントをページに描画", "はい"] },
+    { cells: [{ content: "合計", colspan: 2, color: "muted" }, "2 / 2"] },
+  ]}
+/>
+
+```mdx
+<RichTable
+  striped
+  cols="2:3:1"
+  caption="Release checklist from structured data"
+  rows={[
+    { header: true, cells: ["Task", "Detail", "Done"] },
+    { cells: ["Schema", "Verify every field against schema.ts", "Yes"] },
+    { cells: ["Examples", "Render each variant on the page", "Yes"] },
+    { cells: [{ content: "Total", colspan: 2, color: "muted" }, "2 / 2"] },
+  ]}
+/>
+```
+
+## アクセシビリティと印刷
+
+- ネイティブの `<table>` / `<th>` / `<td>` のセマンティクスが、`colspan`、`rowspan`、任意の `<caption>` を含めて保たれます。本当のヘッダーのセルには `<Cell header>` を、行をヘッダーの帯としてスタイルするには `<Row header>` を使ってください。
+- `stickyHeader` は横スクロールするコンテナの中で `<thead>` の行を固定します。
+- セルのコンテンツは `.folio-prose-slot` で通常の本文の組版に戻るので、ネストしたリスト、コールアウト、カードが間隔とキーボードの振る舞いを保ちます。
+- 印刷では、共有の列幅ソルバーがテーブルを紙面の幅に収め、印刷スタイルシートがダークモードのカスタムの色合いをライト紙面の相当物にマッピングし、意味付きの色合いは読みやすく保たれます。
+
+## Markdown エクスポート
+
+`/raw/*.md`、`llms.txt`、MCP コーパス向けに、`RichTable` は情報を失わずに劣化します：
+
+- スパンやブロックレベルのセルの内容がないテーブルは GFM のパイプテーブルになり、キャプションはテーブルの上の太字の行になり、列の揃えは最初の行の `align` に従います。
+- スパン、コードセル、リスト、ネストしたブロックがあるテーブルは、`colspan` / `rowspan` を保った HTML の `<table>` のマークアップになります。コードセルは `<pre><code class="language-…">` としてエクスポートされ、コードのタイトルが太字の行になります。
+
+## 関連ページ
+
+- [テーブルガイド](/ja/writing/tables/)：GFM の 3 状態の表示、```` ```table ```` DSL、共有の列ソルバー。
+- [Columns](/ja/components/containers/columns/)：テーブルのセマンティクスを持たない、レスポンシブな並列レイアウト。
+- [Card](/ja/components/cards/card/)：上のセルの中にネストされるサーフェスのプリミティブ。
+- [PropsTable](/ja/components/code/props-table/)：このページで使っている契約テーブル。

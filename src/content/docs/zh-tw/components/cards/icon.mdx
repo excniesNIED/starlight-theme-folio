@@ -1,0 +1,79 @@
+---
+title: Icon 圖示
+description: 內建 Starlight 與 seti 檔案圖示註冊表的行內 SVG 圖示：em 尺寸、currentColor 著色、預設裝飾性無障礙處理。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, 圖示, 行內]
+printable: true
+---
+
+import { Icon, PropsTable } from "starlight-theme-folio/kit";
+
+## 概覽
+
+`Icon` 從內建 Starlight 圖示註冊表渲染單個行內 SVG：`star`、`rocket`、`right-arrow`、`setting`、`information`、`warning` 等介面圖形，以及 seti 檔案類型圖示（`seti:javascript`、`seti:folder` 等）。圖示隨周圍文字縮放並繼承 `currentColor`，在正文、標題與按鈕中都能自然落位。卡片圖示另見 [LinkCard](/zh-tw/components/cards/link-card/)：它的 `icon` 屬性還接受 Folio sprite 名（`book-open`、`sparkle`、`github` 等）。
+
+## 基本用法
+
+裝飾性圖示與文字行內混排，除正常詞間空格外無需額外間距標記：
+
+為本頁評分 <Icon name="star" />，或啟動快速上手 <Icon name="rocket" /> 繼續 <Icon name="right-arrow" />。
+
+```mdx
+import { Icon } from "starlight-theme-folio/kit";
+
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" /> to continue <Icon name="right-arrow" />.
+```
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    name: { type: "StarlightIcon", required: true, description: "內建註冊表中的圖示名：Starlight 內建名（star、rocket、setting、information、warning、open-book 等）或 seti 檔案圖示（seti:javascript、seti:folder 等）。" },
+    label: { type: "string", description: "無障礙標籤。設定後 svg 帶 aria-label；省略時圖示為 aria-hidden（裝飾性）。" },
+    color: { type: "string", description: "覆蓋 currentColor 的 CSS 顏色，如 var(--sl-color-accent)。" },
+    size: { type: "string", default: '"1em"', description: "驅動寬高的 CSS 長度（svg 在給定字型大小下為 1em × 1em）。" },
+    class: { type: "string", description: "附加到 svg 的類名。" },
+  }}
+/>
+
+`name` 的類型是內建鍵與 seti 鍵的聯集；未知名字會渲染空 svg 而不報錯，請對照註冊表核對拼寫。
+
+## 進階用法
+
+尺寸、著色、語義標籤與 seti 檔案圖示：
+
+<Icon name="star" size="1.5em" color="var(--sl-color-accent)" />{" "}
+<Icon name="information" size="1.25em" label="資訊" />{" "}
+<Icon name="warning" size="1.25em" color="var(--sl-color-orange)" />{" "}
+<Icon name="seti:javascript" size="1.25em" />
+
+```mdx
+<Icon name="star" size="1.5em" color="var(--sl-color-accent)" />{" "}
+<Icon name="information" size="1.25em" label="Information" />{" "}
+<Icon name="warning" size="1.25em" color="var(--sl-color-orange)" />{" "}
+<Icon name="seti:javascript" size="1.25em" />
+```
+
+## 無障礙與列印
+
+- 未設 `label` 時 svg 帶 `aria-hidden="true"`，這正是可見文字旁裝飾圖示的正確做法。獨立承載含義的圖示需要 `label`，或在其互動父元素上補 `aria-label`。
+- `size` 以 em 為單位，隨讀者字型大小偏好縮放，不會撐出行高。
+- `fill="currentColor"` 讓圖示在每套配色下都清晰可讀；列印繼承與正文相同的單色友善令牌。
+
+## Markdown 匯出降級
+
+`Icon` 降級為空字串，純裝飾標記從純 Markdown 匯出中消失，周圍文字不受影響：
+
+```mdx
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" />.
+```
+
+匯出後是同一句話、兩處圖示被移除，含義請放在文字裡，而不是圖形裡。
+
+## 相關元件
+
+- [LinkCard](/zh-tw/components/cards/link-card/)：卡片圖示可用 Folio sprite、Starlight 註冊表、sprite 引用或圖片 URL。
+- [Badge](/zh-tw/components/cards/badge/)：行內語義狀態膠囊。
+- [Kbd](/zh-tw/components/cards/kbd/)：行內鍵盤鍵帽。
+- 全部元件見 [Kit 參考](/zh-tw/components/)。

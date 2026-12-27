@@ -1,0 +1,234 @@
+---
+title: ナビゲーションと検索
+description: 検索モード、カテゴリツリー、外部リンクとショートカットリンクのエントリ、トップバーナビゲーション、フッターレイアウトの設定。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [はじめに, 設定, ナビゲーション]
+printable: true
+---
+
+## 検索
+- `search: "page"`（既定）は、Pagefind 1.6 を基盤とする独立した `/search` ページを注入します。ロケール別インスタンス、階層的な複数選択 OR のカテゴリフィルター、セクションレベルの `sub_results` を備えます。
+- `search: "native"` は Starlight 標準の検索モーダルにフォールバックします。
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          search: "page",
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## カテゴリ
+`categories` は `/categories` のインデックスページとブランチページ、JSON-LD パンくずリスト、検索フィルターツリーを動かします。解決時は最長接頭辞のパス照合の前にロケール接頭辞（`zh/` など）を取り除くため、Pagefind のインデックスキーは言語非依存のまま保たれ、ラベルはきれいにローカライズされます。
+
+| キー | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `tree` | `FolioCategoryNode[]` | 必須 | `{ path, name, translations?, children?, redirectTo? }` の多階層ツリー |
+| `basePath` | `string` | `'/categories'` | 注入されるカテゴリページのルート接頭辞 |
+| `contentPrefix` | `string` | `''` | 取り除く先頭のドキュメント ID セグメント（例：`'posts'`）、任意 |
+| `skipTopLevel` | `string[]` | `[]` | 未分類チェックから除外するトップレベルセグメント |
+| `groups` | `FolioCategoryGroup[]` | `[]` | カテゴリインデックスの任意のマルチボードグルーピング。省略時（既定 `[]`）はトップレベルのメイソンリー配置がそのまま |
+| `onUncategorized` | `'off' \| 'warn' \| 'error'` | `'warn'` | 対象ドキュメントがどのツリーノードにも一致しないときのビルド時の挙動（従来どおり） |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          categories: {
+            basePath: "/categories",
+            onUncategorized: "error",
+            tree: [
+              {
+                name: "Documentation",
+                translations: { "zh-CN": "文档" },
+                path: "docs",
+                children: [
+                  { name: "Guides", translations: { "zh-CN": "指南" }, path: "user" },
+                  { name: "Reference", translations: { "zh-CN": "参考" }, path: "reference" },
+                ],
+              },
+              {
+                name: "Examples",
+                translations: { "zh-CN": "示例" },
+                path: "examples",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+### リダイレクトとグループ
+
+- **カテゴリリダイレクト（`FolioCategoryNode.redirectTo?: string`）**：ツリーノードが別のカテゴリパスを指定した場合（チェーンに対応し、ビルド時に循環ガード付きで最終ターゲットパスへ解決）、そのノードは独立したカテゴリページを描画しなくなります：
+  - `getStaticPaths` は `redirectTo` ノードをスキップし、`dist` にページを出力しません；
+  - `index.ts` は `collectCategoryRedirects(tree, basePath)` を呼び出して `fromPath` → `toPath` の組を集め、Astro の `redirects` に注入します。**非ルートのロケール接頭辞はすべての非ルートロケールに自動付与**されます（例：`/zh/<basePath>/<from>` → `/zh/<basePath>/<to>`）；
+  - サイドバー（`buildCategorySidebar` と `Sidebar.astro`）および `CategorySubTree.astro` は、`redirectTo` ノードを折りたたみ可能な `<details>` サブツリーではなく、ターゲットカテゴリ URL への直接リンクとして描画します。
+- **グループ設定（`FolioCategoriesOptions.groups?: FolioCategoryGroup[]`）**：`groups` が空でないとき、`/categories` はマルチボードのグループを描画します。各グループオブジェクトは次を持ちます：
+  - `id: string`：グループ識別子；
+  - `title: string`：グループ見出し；
+  - `translations?: Record<string, string>`：ローカライズされたグループ見出し；
+  - `categories: string[]`：このグループにタイルとして並べる完全なカテゴリパス（`categories.tree` のパスに一致）；
+  - `upcoming?: string[]`：グループ末尾に表示する任意の予定・計画中のプレースホルダー名。
+- **グループなしのフォールバック**：`groups` が空でないとき、どのグループにも属さない空でないトップレベルカテゴリは、`folio.categories.ungrouped` ラベル（英語で "More categories"、中国語で "更多分类"）で題された追加のフォールバックグループへ自動的に入ります。これで空でないトップレベルカテゴリが消えることはありません。`groups` を省略した場合（既定 `[]`）は、従来のトップレベルメイソンリー配置のままです。`onUncategorized` のビルドチェックは以前とまったく同じです。
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## 外部リンクとショートカットリンク
+`links`（`FolioLinkEntry[]`、既定 `[]`）は、プレースホルダーの Markdown 記事を作らずに、外部 URL やサイト内のショートカットパスを既存のカテゴリに結び付けます。エントリは `resolveFolioOptions` 内の `resolveLinkEntries(user.links ?? [], categories.tree)` によって検証・解決され、`ResolvedFolioLinkEntry[]` になります（仮想設定では `options.links` として公開）。不正な設定は起動時 / ビルド時に、問題のあるエントリの `id` 付きで即座に例外を投げます。
+
+| `FolioLinkEntry` フィールド | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `id` | `string` | 必須 | 一意な識別子。空または重複した ID は例外になる |
+| `title` | `string` | 必須 | 表示タイトル。空文字列は例外になる |
+| `href` | `string` | 必須 | `http://` または `https://` の URL、あるいは `/` で始まるルート相対パス。他の形式は例外になる |
+| `category` | `string` | 必須 | `categories.tree` 内の完全なパス（例：`'docs/guides'`）。解決時に `findCategoryByPath` で検証され、`categories` が無効な場合は失敗する |
+| `aliases` | `string[]` | `[]` | `href` へリダイレクトするサイト内リダイレクト元パス（`/` で始まり、ルート `/` は不可）。重複するエイリアスは例外になる |
+| `target` | `'_blank' \| '_self'` | 外部は `'_blank'`、内部は `'_self'` | リンクターゲット。`http(s)` の外部 href は `'_self'` を明示しても `'_blank'` に強制される |
+| `description` | `string` | なし | 任意の説明（カテゴリのリンクカードで使われる） |
+| `translations` | `Record<string, string>` | なし | タイトルのローカライズマップ（例：`{ "zh-CN": "指南" }`） |
+| `pubDatetime` | `string` | なし | 解決時に検証される ISO 日付文字列。不正な日付は例外になる |
+| `tags` | `string[]` | `[]` | タグ。`feed` 配置が有効なときタグ集計に寄与する |
+| `badge` | `string` | なし | バッジテキスト（サイドバーに `variant: 'note'` の Starlight バッジとして描画される） |
+| `placement` | `FolioLinkPlacement` | すべて `true` | 配置トグル `{ sidebar?: boolean; category?: boolean; feed?: boolean }`。各項目は既定で `true` |
+| `draft` | `boolean` | `false` | `true` のとき検証前にエントリを完全にスキップし、どの出力にも現れない |
+
+解決後の `ResolvedFolioLinkEntry` は有効なフィールドを保ちつつ、正規化されたフィールドを追加します：`aliases: string[]`、`isExternal: boolean`（`/^https?:\/\//i` で判定）、`target: '_blank' | '_self'`（外部は `'_blank'` に強制）、`rel?: string`（解決後の `target === '_blank'` なら `'noopener noreferrer'`、それ以外は `undefined`）、`pubDatetime?: string`（仮想モジュールの JSON シリアライズをまたいで型を保つための正規化済み ISO 日付文字列）、`tags: string[]`、`placement: Required<FolioLinkPlacement>`。`draft` 自体は解決後のオブジェクトに含まれません。純粋なヘルパー `resolveLinkTarget(href, target)` と `isExternalHref(href)` もパッケージルートからエクスポートされています。
+
+### 配置の挙動とリダイレクト
+
+- **`placement.sidebar`**：サイドバーリンクは `buildCategorySidebar(options, links, extras)` で組み立てます。第 2 引数 `links` は `readonly ResolvedFolioLinkEntry[]` を受け取り（設定の解決済み `options.links` 配列か、自分で `resolveLinkEntries` を呼んだ結果を渡します）、第 3 引数 `extras` は `{ basePath, redirectBadgeLabel }` を受け付けます。リンク項目は `category` が完全一致するカテゴリグループの末尾に追加され（`getSidebarLinks`）、`attrs` は次のようになります：
+  - 外部：`data-folio-external="true"` に加えて `data-folio-link-id`、`target="_blank"`、`rel="noopener noreferrer"`。外部リンクの矢印アイコン付きで描画されます；
+  - 内部ショートカット：`data-folio-mirror="1"` に加えて `data-folio-link-id`。外部矢印はなく、アクティブページから `aria-current` を奪いません（`fixMirrorCurrent`）。
+- **`placement.category`**：リンクエントリを一致するカテゴリページと件数にマージします。`getCategoryLinks(links, categoryPath)` はそのパスに正確に結び付いたリンクを返し、`getSubtreeCategoryLinks` はそのパスと子孫のリンクを返します。`routes/categories-branch.astro` はリンクカードとリンク件数をカテゴリブランチにマージし、カテゴリインデックスのタイルにはサブツリーのリンク件数が含まれます。
+- **`placement.feed`**：`getFeedLinks(links)` はフィード用のリンクエントリをすべて選択し、`/archives`（`pubDatetime` によってタイムラインに配置される `ArchiveTagDoc` スタブ）と `/tags` + `/tags/[tag]`（リンクの `tags` がタグバケット集計に参加）にマージします。
+- **エイリアスリダイレクトとロケールの制限**：`getLinkAliasRedirects(links)` はスキップされない各エントリの `aliases` を `{ [alias]: href }` に展開し、`index.ts` はこのマップを `linkRedirects` として Astro の `redirects` にマージします（衝突時はホストの `config.redirects` のキーが優先）。**注意**：`aliases` は非ルートロケールの接頭辞付きリダイレクトを自動生成しません。たとえば `/old-guide` は `/old-guide` だけを追加し、`/zh/old-guide` は追加しません。必要ならホストの `config.redirects` にロケール接頭辞付きのエイリアスを明示的に追加してください（非ルートロケールを自動で接頭辞化するカテゴリの `redirectTo` とは異なります）。
+
+```js
+// Snippet inside folio({ ... }) in astro.config.mjs
+folio({
+  categories: {
+    tree: [
+      { name: "Documentation", path: "docs", children: [{ name: "Guides", path: "guides" }] },
+      { name: "External Reference", path: "external", redirectTo: "docs/guides" },
+    ],
+  },
+  links: [
+    {
+      id: "astro-docs",
+      title: "Astro Documentation",
+      href: "https://docs.astro.build",
+      category: "docs/guides",
+      aliases: ["/astro"],
+      tags: ["astro"],
+      badge: "External",
+      placement: { sidebar: true, category: true, feed: true },
+    },
+    {
+      id: "github-repo",
+      title: "Source Repository",
+      href: "https://github.com/example/docs",
+      category: "docs/guides",
+      target: "_blank",
+      placement: { sidebar: true, category: false, feed: false },
+    },
+  ],
+});
+```
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## ナビゲーションとフッター
+- `nav` が空のとき、ヘッダーにはサイトタイトルとユーティリティコントロールだけが表示されます。項目がある場合は順番どおりに描画され、ロケール接頭辞の自動付与と `translations` に対応します。
+- `footer` は 2×2 のデスクトップグリッド（左にリンク / 著作権、右に SNS / 分析統計）を使い、狭い画面ではきれいに積み重なり、印刷時は自動的に隠れます。
+- `footer.analytics` はネイティブで設定駆動の Umami 連携を提供します。`scheduleFolioAnalytics` は `Footer.astro` と `FullscreenShell.astro` でアイドル時のスクリプト注入を共有し（`localStorage["umami.disabled"] === "1"` を尊重）、インタラクティブなワークベンチは `trackFolioPageview` でクエリ付きの仮想ページビューを報告できます（自動重複排除と読み込み時のキュー吐き出し付き）。`/api/share/:slug` のカウンターは**ページ進入時の単発フェッチ**を行います（性能のため `cacheTtlMs` の既定は `0` で、バックグラウンドのポーリングはゼロ）。フッターは既定で `Views` と `Online`（過去 1 時間の訪問者）を表示します。
+
+| `footer` キー | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `copyright` | `string` | なし | 明示的な著作権表記文字列（年は動的に同期） |
+| `brand` | `{ label: string; href?: string }` | なし | `copyright` を省略したとき、著作権アイコン + 動的な年 + ブランドを描画 |
+| `poweredBy` | `boolean \| { label: string; href?: string }` | `false` | 著作権表記の後に "Powered by …" の帰属リンクを任意で追加 |
+| `links` | `FolioFooterLink[]` | `[]` | 左上のナビゲーションリンク。任意で `icon` と `translations` 付き |
+| `socials` | `FolioFooterLink[]` | `[]` | 右上のソーシャルリンク（`github`、`x`、`qq`、`bilibili`、`mail`、`copyright` など 90 個の同梱アイコン） |
+| `relatedPosts` | `boolean \| { limit?: number; pathAliases?: Record<string, string> }` | `{ limit: 6, pathAliases: {} }` | ハイブリッドスコアの 2 カラム関連カード（既定 6 件）と、404 URL 予測用の任意の旧パスエイリアス |
+| `rss` / `sitemap` | `boolean` | `false` | フッターナビゲーションに RSS とサイトマップのリンクを追加 |
+| `analytics` | `false \| FolioFooterAnalyticsOptions` | `false` | Umami スクリプトの注入と進入時単発のビュー/過去 1 時間カウンター（`shareUrl`、`websiteId`、`scripts`、`showViews`、`showOnline`、`cacheTtlMs`） |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          footer: {
+            copyright: "Copyright © 2026 My Docs. All rights reserved.",
+            links: [
+              { href: "/", label: "Home", translations: { "zh-CN": "首页" }, icon: "home" },
+              {
+                href: "/categories/",
+                label: "Categories",
+                translations: { "zh-CN": "分类" },
+                icon: "categories",
+              },
+            ],
+            socials: [
+              { href: "https://github.com/example/docs", label: "GitHub", icon: "github" },
+              { href: "mailto:hello@example.com", label: "Email", icon: "mail", external: false },
+            ],
+            relatedPosts: { limit: 6 },
+            rss: true,
+            sitemap: true,
+            analytics: {
+              websiteId: "00000000-0000-0000-0000-000000000000",
+              shareUrl: "https://analytics.example.com/share/your-share-slug",
+              scripts: ["https://analytics.example.com/script.js"],
+              showViews: true,
+              showOnline: true,
+              cacheTtlMs: 0,
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## 次のステップ
+
+- [設定の概要とレシピ](/ja/getting-started/configuration/)に戻り、すぐ使えるプロファイルとトップレベルの既定値を確認します。
+- [ナビゲーションとカテゴリ](/ja/features/navigation/)へ進み、カテゴリツリー、ナビゲーション項目、ルートの挙動を学びます。

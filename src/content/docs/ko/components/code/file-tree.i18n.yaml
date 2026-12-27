@@ -1,0 +1,34 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ko
+en: src/content/docs/components/code/file-tree.mdx
+sections:
+  s0:
+    ko: "3aedf320230c94f1"
+    en: "c955b02fdb2bed76"
+  s1:
+    ko: "c3a558ce2e59cbe9"
+    en: "aecc7f3c24f0454f"
+  s2:
+    ko: "dceaf5dfaf075f3c"
+    en: "93d9106a3a07eea6"
+  s3:
+    ko: "169c43a6b6de289f"
+    en: "55d524ed65d17e32"
+  s4:
+    ko: "dcbe7d5ee7c7480b"
+    en: "2160bcfff3b3b7bc"
+  s5:
+    ko: "efe975942bfb6016"
+    en: "222a3ff4185ee82b"
+  s6:
+    ko: "7975e837f32bb970"
+    en: "d67fe0e78c565969"
+  s7:
+    ko: "73a7a1bbe77267bb"
+    en: "233b1c909b17849a"
+  s8:
+    ko: "cca2c9beafc841b7"
+    en: "e083828103822f6c"
+  s9:
+    ko: "a8c281c28050ffc8"
+    en: "4e816ae24c24c029"

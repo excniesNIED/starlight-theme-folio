@@ -1,0 +1,108 @@
+---
+title: MindMap
+description: "Cartes mentales en SVG pur depuis un bloc Markdown ou le composant MindMap, un atelier de création plein écran avec 14 dispositions, et des exports fidèles à l’aperçu sous un filigrane unifié."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [rédaction, carte-mentale, export]
+printable: true
+---
+
+import { Callout, LinkCard, MindMap } from "starlight-theme-folio/kit";
+
+Folio embarque un moteur de cartes mentales en SVG pur, sans runtime tiers. Intégrez une carte depuis un bloc Markdown ou le composant `MindMap`, créez-en une dans l’atelier plein écran et exportez-la en image, en document ou en formats structurés, le tout avec le même moteur de disposition et le filigrane unifié du site.
+
+## Intégrer une carte depuis un bloc de code
+
+Un bloc étiqueté `mindmap` se compile en carte interactive à partir d’un plan Markdown (`#`, `##`, `###` définissent la hiérarchie). Il fonctionne dans `.md` et `.mdx` sans importation. Les méta-attributs configurent l’intégration : `structure`, `theme`, `expand` (niveau d’expansion initial), `height`, `readonly` et `src` pour charger un document enregistré au lieu d’un plan en ligne.
+
+```mindmap structure="logic-right" height="320px"
+# Writing Workflow
+## Authoring
+### Markdown & MDX
+### RichTable & table DSL
+### MathML Formulas
+## Verification
+### i18n & CJK checks
+### answers & icons checks
+### select & description checks
+## Delivery
+### Tiered CDN headers
+### White-paper print + watermark
+### Offline HTML export
+```
+
+Les charges utiles des cartes sont servies depuis `/mindmap-data/*.json` : conservées en mémoire par un middleware de développement pendant `astro dev` et écrites directement dans `dist/mindmap-data/` au build, de sorte que rien ne pollue `public/`.
+
+## Intégrer avec le composant MindMap
+
+`<MindMap src="..." />` charge un document enregistré depuis `src/content/mindmaps/`. La carte ci-dessous rend du MathML au build, du code coloré par Shiki, un nœud d’image intégré et une sous-carte imbriquée. Utilisez Ctrl + molette pour zoomer en ligne, ou ouvrez Fullscreen / Export depuis la barre d’outils. Les documents en ligne sont aussi acceptés via les props `data` ou `markdown` ; `structure`, `theme`, `expandLevel`, `height`, `readonly` et `placeholder` reprennent les méta-attributs du bloc.
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+Voir la [page du composant MindMap](/fr/components/data/mind-map/) pour la référence complète des props et le schéma de document.
+
+## Créer dans l’atelier plein écran
+
+<LinkCard
+  title="Ouvrir l’atelier MindMap plein écran"
+  description="Modifiez les nœuds en ligne, basculez entre 14 dispositions, importez des cartes existantes et exportez avec le filigrane unifié."
+  href="/fr/mindmap/"
+  icon="columns"
+/>
+
+L’atelier modifie les nœuds en ligne et importe du JSON (`folio-mindmap-v1`), des plans Markdown, XMind (`.xmind`), FreeMind / Freeplane (`.mm`), MindManager (`.mmap`), OPML et draw.io (`.drawio`). Les archives ZIP passent un garde anti-bombe, et les hyperliens, sources d’images et formules importés sont assainis.
+
+## Dispositions, exports et filigranes
+
+Quatorze dispositions sont partagées par le bloc, le composant et l’atelier :
+
+| Structure | Disposition |
+| --- | --- |
+| `mindmap` | Carte mentale bilatérale |
+| `logic-right` / `logic-left` | Organigramme logique |
+| `org-down` / `org-up` | Organigramme hiérarchique |
+| `tree-right` / `tree-left` | Arborescence |
+| `timeline-h` / `timeline-v` | Chronologie |
+| `fishbone-left` / `fishbone-right` | Arête de poisson |
+| `brace-right` / `brace-left` | Carte à accolades |
+| `radial` | Carte radiale |
+
+Les exports visuels couvrent SVG, PNG (2× DPR), PNG transparent, JPG, PDF raster, PDF vectoriel pour l’impression et un HTML interactif hors ligne autonome ; les exports structurés couvrent JSON, Markdown, XMind, FreeMind, Freeplane, MindManager, OPML et draw.io.
+
+<Callout type="tip" title="L’aperçu vaut l’export">
+  Les exports intègrent les polices Latin Modern Math et Folio Maple Mono, les règles CSS MathML, les cadres de découpe des blocs de code, les images de données intégrées et la géométrie exacte du filigrane affichée à l’écran ; même le bouton Export SVG du HTML hors ligne la conserve.
+</Callout>
+
+Le filigrane se configure une fois et se partage avec `/print/` :
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+## Pièges
+
+- `src` doit pointer vers un fichier sous `src/content/mindmaps/` ; un fichier manquant ou une `structure` / un `theme` non pris en charge lève une erreur au build.
+- Les imports ZIP sont gardés (32 Mo / 2 000 entrées), et la profondeur des sous-cartes imbriquées est plafonnée pour éviter les abus de récursion.
+- La configuration du filigrane est partagée avec l’impression ; définissez `watermark: false` dans le front matter d’une page pour l’en exclure.
+- `readonly` (prop du composant ou méta-attribut du bloc) rend une intégration non modifiable pour les pages publiées.
+
+## Étapes suivantes
+
+- Lire les props et le schéma de document du [composant MindMap](/fr/components/data/mind-map/).
+- Voir comment le filigrane partagé se comporte à l’export [impression et filigrane](/fr/reading/print-watermark/).
+- Combiner les cartes avec les [tableaux](/fr/writing/tables/) et les [formules](/fr/writing/math/).

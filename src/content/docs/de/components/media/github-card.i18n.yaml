@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: de
+en: src/content/docs/components/media/github-card.mdx
+sections:
+  s0:
+    de: "55e61488bbe97a23"
+    en: "54384def724e7011"
+  s1:
+    de: "3a061cb9c97aa418"
+    en: "f3e2fa41a970ce10"
+  s2:
+    de: "8c6065650a20059f"
+    en: "7c97be10a8eaaa15"
+  s3:
+    de: "3e7ed4959061c702"
+    en: "32198ce071a5fa32"
+  s4:
+    de: "09969987da6b8f5b"
+    en: "b8e01bdab33e9b1d"
+  s5:
+    de: "242f3663e422fd51"
+    en: "cb5991eda5226edc"
+  s6:
+    de: "63fafa869e0d22a6"
+    en: "6624d3e54c253fa4"
+  s7:
+    de: "28c67782675896d9"
+    en: "089e74be36a899ae"

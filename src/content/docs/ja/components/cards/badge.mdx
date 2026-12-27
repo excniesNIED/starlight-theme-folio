@@ -1,0 +1,89 @@
+---
+title: Badge
+description: 7 つのトーン、3 つのサイズ、そして「Latest」や「Stable」などのラベル向けのベタ塗り ink 強調バリアントを備えた、インラインの意味付きステータスピル。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, バッジ, インライン]
+printable: true
+---
+
+import { Badge, PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+`Badge` は短いインラインのステータスピルを描画します。バージョンタグ、難易度ラベル、状態マーカーなどに使えます。7 つの意味トーンは Starlight のパレットに対応するので、4 つの配色スキームすべてでバッジの見た目が揃います。バッジは装飾的なテキストマーカーであり、リンクでもボタンでもありません。ブロックレベルの注意喚起には [Callout](/ja/components/containers/callout/) を使ってください。
+
+## 基本的な使い方
+
+文の中にトーンをインラインで並べます。隣接する JSX タグの間の明示的な `{" "}` に注意してください。MDX で可視の空白を保つために必要です：
+
+このリリースは <Badge text="安定" variant="success" />{" "}
+で、<Badge text="注記" variant="note" />{" "}
+<Badge text="ヒント" variant="tip" />{" "}
+<Badge text="注意" variant="caution" />{" "}
+<Badge text="危険" variant="danger" />{" "}
+と <Badge text="既定" /> の各トーンが利用できます。
+
+```mdx
+import { Badge } from "starlight-theme-folio/kit";
+
+This release is <Badge text="Stable" variant="success" />{" "}
+with <Badge text="Note" variant="note" />{" "}
+<Badge text="Tip" variant="tip" />{" "}
+<Badge text="Caution" variant="caution" />{" "}
+<Badge text="Danger" variant="danger" />{" "}
+and <Badge text="Default" /> tones available.
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    text: { type: "string", required: true, description: "バッジの短いラベル。" },
+    variant: {
+      type: '"default" | "note" | "tip" | "caution" | "danger" | "success" | "ink"',
+      default: '"default"',
+      description: "Starlight パレットのトークンに対応する意味トーン：note は青、tip は紫、caution はオレンジ、danger は赤、success は緑、default はアクセント色。ink は高コントラストのベタ塗りピルを描画します。",
+    },
+    size: { type: '"small" | "medium" | "large"', default: '"small"', description: "フォントサイズとパディングの段階。" },
+    class: { type: "string", description: "バッジの span に追加するクラス名。" },
+  }}
+/>
+
+プロパティは Zod スキーマで検証され、分かりやすいビルドエラーが出ます。未知の `variant` や `size` は、黙って誤った表示になるのではなく、コンポーネント名を示すメッセージを出してビルドを失敗させます。追加の HTML `<span>` 属性はすべてルートに転送されます。
+
+## バリアント
+
+`ink` バリアントは「Latest」や「Best match」のラベルに使うベタ塗りの強調ピルです。サイズはインラインの脚注から見出しの相棒まで広がります：
+
+<Badge text="最新" variant="ink" />{" "}
+<Badge text="小" size="small" />{" "}
+<Badge text="中" size="medium" variant="note" />{" "}
+<Badge text="大" size="large" variant="success" />
+
+```mdx
+<Badge text="Latest" variant="ink" />{" "}
+<Badge text="Small" size="small" />{" "}
+<Badge text="Medium" size="medium" variant="note" />{" "}
+<Badge text="Large" size="large" variant="success" />
+```
+
+## アクセシビリティと印刷
+
+- バッジは単なる `<span>` です。ラベルは本物のテキストなので、スクリーンリーダーで読め、選択もできます。色だけで意味を伝えないでください。状態はテキストが担うべきです（赤いピルだけではなく「危険」と書く）。
+- バッジは周囲のテキストの中央に揃い、見出しの中でも無理なく収まります。
+- 印刷スタイルはすべてのトーンを保持します（`print-doc-body .sl-badge` ルール）。状態ラベルは意味の色を保ったまま紙面エクスポートに残ります。
+
+## Markdown エクスポート
+
+バッジは角括弧テキストに劣化します。英語エクスポートでは `[Stable]`、中国語エクスポートでは `【稳定】` です。`text` が空のバッジは完全に消えます：
+
+```md
+This release is [Stable] with [Note] [Tip] [Caution] [Danger] and [Default] tones available.
+```
+
+## 関連ページ
+
+- [Callout](/ja/components/containers/callout/)：ブロックレベルの意味付き注意喚起。
+- [Kbd](/ja/components/cards/kbd/)：インラインのキーボードキーキャップ。
+- [Icon](/ja/components/cards/icon/)：インラインのベクターアイコン。
+- すべてのコンポーネントは [Kit リファレンス](/ja/components/) にあります。

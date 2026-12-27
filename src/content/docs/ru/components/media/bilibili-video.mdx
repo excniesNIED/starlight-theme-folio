@@ -1,0 +1,103 @@
+---
+title: BilibiliVideo
+description: "Встраивания Bilibili с загрузкой по клику, фасадом-обложкой, разрешением обложки и cid на этапе сборки, выбором части многочастного видео и необязательной предзагрузкой по вьюпорту: ноль iframe на первой отрисовке."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, bilibili, video]
+printable: true
+---
+
+import { BilibiliVideo, CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+Используйте `BilibiliVideo`, чтобы встроить проигрыватель Bilibili, не платя за его сторонние ресурсы при каждой загрузке страницы. Посетители видят обложку и кнопку воспроизведения; настоящий проигрыватель монтируется только тогда, когда они его запросят.
+
+## Обзор
+
+Сервер рендерит фасад (изображение обложки, кнопку воспроизведения и подпись со ссылкой на страницу просмотра) без iframe и сторонних скриптов. На этапе сборки компонент разрешает `aid` видео, `cid` соответствующей части и URL обложки. По клику среда выполнения подменяет фасад на iframe `player.bilibili.com` с включённым высоким качеством и выключенными данмаку. При `preload="auto"` IntersectionObserver молча монтирует проигрыватель (без автозапуска), когда фасад оказывается в пределах 200 px от вьюпорта.
+
+## Базовое использование
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Демо фасада проигрывателя Bilibili" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade player demo" />
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    bvid: {
+      type: "string",
+      required: true,
+      description: "Идентификатор видео BV, проверяемый по <code>^BV[1-9A-HJ-NP-Za-km-z]{10}$</code>. Недопустимые параметры вызывают ошибку на этапе сборки.",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "Текст подписи и доступное имя кнопки воспроизведения и внедряемого iframe.",
+    },
+    p: {
+      type: "number",
+      default: "1",
+      description: "Номер части (положительное целое) для многочастных видео; cid соответствующей части разрешается на этапе сборки.",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> ждёт клика; <code>auto</code> монтирует проигрыватель без автозапуска, когда фасад приближается к вьюпорту.",
+    },
+  }}
+/>
+
+## Варианты
+
+Предзагрузка по вьюпорту для длинных страниц, где видео — основной контент:
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Предзагруженный проигрыватель Bilibili" preload="auto" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Preloaded Bilibili player" preload="auto" />
+```
+
+Явный `CardGrid` ставит два фасада бок о бок, в том числе от разных провайдеров:
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Демо фасада Bilibili" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="Демо фасада YouTube" />
+</CardGrid>
+
+```mdx
+import { BilibiliVideo, CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade demo" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="YouTube facade demo" />
+</CardGrid>
+```
+
+Многочастные видео нацеливаются на конкретную часть через `p`, например `<BilibiliVideo bvid="BV1GJ411x7h7" p={2} title="Part 2" />`. Ссылка на источник в подписи открывает страницу просмотра на той же части.
+
+## Доступность и печать
+
+Кнопка воспроизведения фасада — настоящая `<button>` с доступным именем из `title`, достижимая и активируемая с клавиатуры. Внедряемый iframe несёт тот же `title`, разрешает полноэкранный режим и картинку в картинке и задаёт `referrerPolicy="strict-origin-when-cross-origin"`. Автозапуск происходит только после явного клика, а предзагрузка по вьюпорту никогда не включает звук сама по себе.
+
+Печать сохраняет статический фасад (обложку и подпись); интерактивный проигрыватель — улучшение только для браузера.
+
+## Экспорт в Markdown
+
+Деградатор заменяет фасад маркированной ссылкой на страницу просмотра с подписью `title`:
+
+```text
+- [Bilibili: Bilibili facade player demo](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## См. также
+
+- [YouTubeVideo](/ru/components/media/youtube-video/): аналог с nocookie.
+- [BilibiliCard](/ru/components/media/bilibili-card/): карточка метаданных для тех же идентификаторов.
+- [CardGrid](/ru/components/cards/card-grid/): явные сетки для парного встраивания.

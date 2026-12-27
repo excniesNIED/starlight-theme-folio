@@ -1,0 +1,107 @@
+---
+title: GitHubCard
+description: 빌드 시점에 설명, 언어 색, 스타, 포크를 가져오는 저장소 카드입니다. 절반 너비 자동 그리드 페어링과 API에 닿지 못할 때의 단순 링크 폴백을 제공합니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 미디어, github]
+printable: true
+---
+
+import { CardGrid, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+이 사이트가 만들어진 테마, 스타터 템플릿, 추천 도구 같은 저장소를 방문자가 README를 읽으러 떠나지 않아도 인라인으로 언급하려면 `GitHubCard`를 사용하십시오.
+
+## 개요
+
+빌드 시점에 카드가 GitHub API에서 저장소의 설명, 주 언어(linguist 색 포함), 스타 수, 포크 수를 가져옵니다. 카드 전체가 하나의 클릭 가능한 링크입니다. 가져오기에 실패하면(속도 제한, 네트워크 오류, 비공개 또는 없는 저장소) 빌드를 망가뜨리는 대신 단순 링크 카드로 폴백됩니다.
+
+## 기본 사용법
+
+<GitHubCard owner="withastro" repo="starlight" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" />
+```
+
+기본 `layout="center"`는 카드 하나를 읽기 좋은 너비로 가운데 정렬합니다.
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    owner: { type: "string", required: true, description: "GitHub 사용자 또는 조직 로그인." },
+    repo: { type: "string", required: true, description: "저장소 이름." },
+    target: {
+      type: "string",
+      default: '"_blank"',
+      description: '링크 대상. <code>_blank</code>는 <code>rel=&quot;noopener noreferrer&quot;</code>를 추가합니다.',
+    },
+    auth: {
+      type: "string",
+      description:
+        "빌드 시점 요청에 쓰는 선택적 GitHub 토큰입니다. API 속도 제한을 올려 줍니다. 실제 토큰을 커밋하지 마십시오. 환경 변수에서 전달하십시오.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description:
+        "너비 모드입니다. 연속된 <code>half</code> 카드는 2열 그리드로 자동 그룹화됩니다.",
+    },
+  }}
+/>
+
+## 변형
+
+인접한 `half` 카드 두 개가 한 행으로 짝을 이룹니다. 사이에 빈 줄이 있든 없든 `rehypeCardGrid`가 형제를 그룹화하므로 차이가 없습니다.
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+```
+
+`full`은 카드를 콘텐츠 너비 전체로 늘립니다. 명시적 `CardGrid`는 전체 너비 카드까지 포함해 어떤 카드든 컬럼으로 배치합니다.
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+
+```mdx
+import { CardGrid, GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+```
+
+홀수 개의 절반 카드도 마지막 행을 늘리지 않고 (2 + 1) 깔끔하게 줄바꿈됩니다. 절반 카드를 추가 `<div>` 요소로 감싸지 마십시오. 그룹화 플러그인은 형제를 기준으로 동작합니다. 사용자 지정 래퍼가 필요하면 명시적 `CardGrid`를 쓰십시오.
+
+## 접근성 및 인쇄
+
+카드 전체가 저장소 이름을 접근성 텍스트로 하는 단일 `<a>`이므로 키보드 사용자는 카드마다 한 번만 Tab을 누릅니다. `_blank`로 여는 외부 링크에는 `rel="noopener noreferrer"`가 붙습니다. 인쇄는 각 카드를 온전히 유지하고(`break-inside: avoid`), 카드 그림자를 제거하며, 카드 그리드를 균형 잡힌 컬럼으로 재배치합니다.
+
+## Markdown 내보내기
+
+폴백 처리기는 카드를 가져온 통계를 버리고 단순 글머리 링크로 대체합니다.
+
+```text
+- [GitHub: withastro/starlight](https://github.com/withastro/starlight)
+```
+
+## 관련 컴포넌트
+
+- [BilibiliCard](/ko/components/media/bilibili-card/): Bilibili 동영상을 위한 같은 레이아웃 시스템.
+- [CardGrid](/ko/components/cards/card-grid/): 명시적 컬럼과 폭포수 그리드.
+- [LinkCard](/ko/components/cards/link-card/): 아이콘이 있는 가벼운 내비게이션 카드.

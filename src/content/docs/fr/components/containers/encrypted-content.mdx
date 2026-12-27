@@ -1,0 +1,130 @@
+---
+title: EncryptedContent
+description: "Passages protégés par mot de passe, chiffrés au moment du build avec AES-256-GCM et déverrouillés localement via Web Crypto ; le texte en clair ne part jamais dans le HTML statique."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, chiffrement]
+printable: true
+---
+
+import { EncryptedContent, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`EncryptedContent` protège un passage de contenu statique par une phrase secrète. Au moment du build, le slot est chiffré en une charge utile AES-256-GCM (dérivation de clé PBKDF2-SHA-256, 310 000 itérations, sel aléatoire de 16 octets et IV de 12 octets) ; le HTML statique ne livre que le texte chiffré et les paramètres publics, jamais le corps en clair ni le mot de passe. Dans le navigateur, la phrase secrète du visiteur dérive la clé via l’API Web Crypto native et déchiffre localement. Utilisez-le pour les notes de membres, les chapitres en brouillon et les corrigés sur des pages par ailleurs publiques.
+
+Le runtime de déverrouillage client n’est inclus que quand l’option de thème `encrypted: true` est définie (elle vaut `false` par défaut). La même machinerie alimente le verrouillage au niveau de la page via le champ de front matter `contentPassword`.
+
+## Utilisation de base
+
+La démo ci-dessous se déverrouille avec le mot de passe `folio` :
+
+<EncryptedContent password="folio" scope="docs-encrypted-demo" hint="Mot de passe de démo : folio">
+  Déverrouillé proprement dans le navigateur avec Web Crypto AES-256-GCM et PBKDF2-SHA-256. La phrase secrète est restée en mémoire uniquement ; rien n’a été écrit dans le stockage, l’URL ou les journaux.
+</EncryptedContent>
+
+```mdx
+import { EncryptedContent } from "starlight-theme-folio/kit";
+
+<EncryptedContent password="folio" scope="chapter-1" hint="Ask the editor for the passphrase.">
+  Protected notes decrypted only after the visitor enters the password.
+</EncryptedContent>
+```
+
+En cas de succès, le verrou est retiré, le corps déchiffré est injecté dans un conteneur `.folio-prose-slot`, `<html>` reçoit la classe `content-unlocked`, et `folio:content-unlocked` comme `folio:container-reveal` sont émis, pour que les diagrammes Mermaid du corps protégé se rendent et que les ancres de lien profond qui n’existaient pas avant le déchiffrement soient défilées dans la vue. Un mauvais mot de passe échoue à l’authentification GCM : la ligne d’erreur (annoncée via `role="alert"`) apparaît et le champ est vidé.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    password: {
+      type: "string",
+      description:
+        "Phrase secrète en ligne. Quand elle est omise, hérite du contentPassword du front matter de la page. Si les deux manquent, une erreur de build est levée ; un mot de passe vide ou composé uniquement d’espaces lève aussi une erreur.",
+    },
+    scope: {
+      type: "string",
+      default: '"page:<entry id>"',
+      description:
+        "Chaîne de portée liée aux données authentifiées additionnelles AES-GCM (folio-protected-content:1:<scope>). Elle empêche de rejouer une charge utile chiffrée sur une autre page ; ce n’est pas une clé de persistance de session ; les visiteurs ressaisissent le mot de passe après un rechargement.",
+    },
+    hint: {
+      type: "string",
+      description: "Ligne d’indice facultative rendue sous le formulaire de déverrouillage.",
+    },
+    pageGate: {
+      type: "boolean",
+      default: "false",
+      description:
+        "Marque un verrou de page entière. Défini automatiquement quand le contentPassword du front matter enveloppe tout le corps ; masque le sommaire de la barre latérale droite et le sommaire mobile jusqu’au déverrouillage de la page.",
+    },
+    labels: {
+      type: "Partial<EncryptedGateLabels>",
+      description:
+        "Remplace le texte du verrou : title, description, placeholder, unlock, showPassword, hidePassword, errorMessage. Les clés non définies retombent sur les valeurs localisées par défaut.",
+    },
+  }}
+/>
+
+<Callout type="warning" title="Activez d’abord le runtime">
+  Sans `encrypted: true` dans les options de l’intégration `folio()`, le script de déchiffrement client n’est pas inclus et le formulaire de déverrouillage ne peut pas réussir. Le chiffrement au moment du build a toujours lieu ; le contenu reste simplement verrouillé.
+</Callout>
+
+## Variantes
+
+### Verrou de page via contentPassword
+
+Définissez `contentPassword` dans le front matter pour chiffrer tout le corps de la page. Le thème l’enveloppe automatiquement dans un bloc `pageGate` : le sommaire reste masqué jusqu’au déverrouillage, pour que les titres protégés ne fuient jamais par le sommaire :
+
+```yaml
+---
+title: Draft chapter
+contentPassword: "share-with-reviewers"
+---
+```
+
+```js
+folio({
+  encrypted: true,
+});
+```
+
+### Libellés et indice personnalisés
+
+Remplacez le texte du verrou par bloc ; utile pour les espaces membres à la marque ou les langues non par défaut :
+
+<EncryptedContent
+  password="folio"
+  scope="docs-encrypted-labels"
+  hint="Le mot de passe de démo est folio."
+  labels={{ title: "Réservé aux membres", description: "Cette section est réservée aux relecteurs.", unlock: "Déverrouiller la section" }}
+>
+  Texte de verrou personnalisé, même cryptographie. La portée diffère de la première démo, sa charge chiffrée ne peut donc pas y être rejouée.
+</EncryptedContent>
+
+```mdx
+<EncryptedContent
+  password="folio"
+  scope="reviewers"
+  hint="The demo password is folio."
+  labels={{ title: "Members only", description: "Reserved for reviewers.", unlock: "Unlock section" }}
+>
+  Custom gate copy, same cryptography.
+</EncryptedContent>
+```
+
+## Accessibilité et impression
+
+- Le verrou est un vrai formulaire avec un champ mot de passe étiqueté, un bouton de soumission et une bascule de visibilité qui met à jour `aria-pressed` et son nom accessible (« Afficher le mot de passe » / « Masquer le mot de passe »).
+- Les erreurs s’affichent dans une région `role="alert"` ; le focus revient au champ après une tentative échouée, et le bouton de soumission se désactive pendant le déchiffrement.
+- Rien de protégé ne s’imprime : la sortie statique ne contient que du texte chiffré, l’impression navigateur et la coque `/print/` montrent donc le verrou, pas le corps. Le déverrouillage est un acte côté navigateur et ne persiste pas dans les artefacts imprimés.
+
+## Export Markdown
+
+La dégradation `/raw/*.md` ne tente jamais le déchiffrement. Chaque bloc `EncryptedContent` devient un seul bloc de citation : « [Password-protected content — open the original page to unlock] » (localisé sur les pages zh). Les agents IA et les consommateurs Markdown voient que le contenu protégé existe, sans jamais le recevoir.
+
+## Voir aussi
+
+- [Référence du front matter](/fr/reference/frontmatter/) : le champ `contentPassword` et son schéma.
+- [Référence des options](/fr/getting-started/configuration/) : l’option de thème `encrypted`.
+- [McpExample](/fr/components/containers/mcp-example/) : la clause de garde des prompts IA pour les pages protégées.

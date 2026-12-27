@@ -1,0 +1,107 @@
+---
+title: Kit 컴포넌트
+description: 다섯 갈래(카드, 컨테이너, 코드와 파일, 미디어, 데이터)에 걸친 Folio Kit 컴포넌트 37개의 공통 가져오기 규칙, Markdown 폴백, 접근성 보장을 정리합니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 레퍼런스]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+이 사이트의 모든 상호작용 요소는 Kit 컴포넌트이거나 Markdown 확장입니다. 아래에서 갈래를 고르고 컴포넌트 페이지를 연 다음, 실제 예제를 자신의 MDX에 복사해 사용할 수 있습니다.
+
+## 개요
+
+Kit은 다섯 갈래에 걸쳐 <strong>37개 컴포넌트</strong>를 제공하며, 30개 레퍼런스 페이지에 문서화되어 있습니다. 하위 컴포넌트 7개(`TabItem`, `AccordionItem`, `Row`, `Cell`, `Column`, `FileTreeFolder`, `FileTreeFile`)는 부모 페이지 안에 설명되어 있습니다. 모든 것은 빌드 시점에 렌더링되고, 복사 버튼·플레이어·접이식 영역처럼 실제로 상호작용이 필요한 부분만 클라이언트에서 향상됩니다. 모든 컴포넌트는 HTML을 쓰지 않는 출구를 위해 순수 Markdown으로 폴백됩니다.
+
+## 가져오기 규칙
+
+모든 컴포넌트는 단일 배럴 엔트리에서 가져오며, 깊은 경로나 컴포넌트별 패키지는 없습니다:
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard title="First page" href="/guides/hello/" icon="book-open" />
+  <LinkCard title="Second page" href="/guides/next/" icon="book-open" />
+</CardGrid>
+```
+
+하위 컴포넌트도 같은 방식으로 가져옵니다(`import { Tabs, TabItem } from "starlight-theme-folio/kit";`). 각 컴포넌트 루트에는 `not-content`가 붙어 있어 Starlight의 본문 규칙이 내부 버튼, 레이블, 제목을 망가뜨리지 않습니다.
+
+## 카드
+
+표면과 인라인 단서: 종이 카드, 내비게이션 링크, 배지, 키캡, 아이콘, 미리보기 프레임.
+
+<CardGrid>
+  <LinkCard title="Card" href="/ko/components/cards/card/" icon="categories" description="노트, 인용, 묶음 콘텐츠를 담는 통일된 종이 표면 카드." />
+  <LinkCard title="CardGrid" href="/ko/components/cards/card-grid/" icon="columns" description="행을 맞춘 균등 높이 또는 폭포수 그리드. 2열 또는 3열." />
+  <LinkCard title="LinkCard" href="/ko/components/cards/link-card/" icon="link" description="내장 아이콘 또는 아이콘 슬롯을 지원하는 전체 카드 링크." />
+  <LinkCard title="LayerCard" href="/ko/components/cards/layer-card/" icon="expand" description="세로 또는 가로 헤더를 갖춘 이중 레이어 카드." />
+  <LinkCard title="Badge" href="/ko/components/cards/badge/" icon="tag" description="고대비 ink 변형을 포함한 시맨틱 배지." />
+  <LinkCard title="Icon" href="/ko/components/cards/icon/" icon="sparkle" description="본문 안에 인라인으로 쓰는 Starlight 및 Seti 아이콘." />
+  <LinkCard title="Kbd" href="/ko/components/cards/kbd/" icon="keyboard" description="플랫폼에 맞춰 바뀌는 키보드 단축키 키캡." />
+  <LinkCard title="Preview" href="/ko/components/cards/preview/" icon="monitor" description="실제 HTML 예제를 위한 미리보기 프레임." />
+</CardGrid>
+
+## 컨테이너
+
+구조와 흐름: 탭, 접이식 영역, 단계, 컬럼, 콜아웃, 드롭다운, 게이트 콘텐츠, 액션 버튼.
+
+<CardGrid>
+  <LinkCard title="Tabs" href="/ko/components/containers/tabs/" icon="swap-horizontal" description="슬라이딩 인디케이터와 URL 해시 딥 링크를 갖춘 탭 패널." />
+  <LinkCard title="Accordion" href="/ko/components/containers/accordion/" icon="chevrons-up" description="키보드 내비게이션을 지원하는 상호 배타적 접이식 섹션." />
+  <LinkCard title="Steps" href="/ko/components/containers/steps/" icon="list" description="절차 설명을 위한 번호 매김 단계." />
+  <LinkCard title="Columns" href="/ko/components/containers/columns/" icon="columns" description="나란히 배치하는 컬럼 레이아웃." />
+  <LinkCard title="Callout" href="/ko/components/containers/callout/" icon="info" description="아이콘과 제목을 갖춘 시맨틱 콜아웃." />
+  <LinkCard title="SelectDropdown" href="/ko/components/containers/select-dropdown/" icon="chevron-down" description="뷰포트 안에 고정되고 완전한 키보드 내비게이션을 지원하는 드롭다운." />
+  <LinkCard title="EncryptedContent" href="/ko/components/containers/encrypted-content/" icon="archive" description="보호된 섹션을 위한 AES-256-GCM 비밀번호 게이트." />
+  <LinkCard title="FuseButton" href="/ko/components/containers/fuse-button/" icon="alert-triangle" description="실행 취소가 가능한 카운트다운 확인 버튼." />
+  <LinkCard title="ButtonGroup" href="/ko/components/containers/button-group/" icon="dots" description="이어 붙인 버튼 행." />
+  <LinkCard title="McpExample" href="/ko/components/containers/mcp-example/" icon="ai-mcp" description="브랜드 MCP 프롬프트 예제 카드." />
+</CardGrid>
+
+## 코드와 파일
+
+기술 콘텐츠: 하이라이트 코드 조각, 프롬프트 카드, 디렉터리 트리, API 계약 테이블.
+
+<CardGrid>
+  <LinkCard title="CodeBlock" href="/ko/components/code/code-block/" icon="caret-right" description="탭, 컴팩트 바, 분할 복사를 지원하는 Shiki 코드 프레임." />
+  <LinkCard title="CopyPrompt" href="/ko/components/code/copy-prompt/" icon="prompt" description="한 번의 클릭으로 순수 텍스트를 복사하는 프롬프트 카드." />
+  <LinkCard title="FileTree" href="/ko/components/code/file-tree/" icon="folder" description="Seti 아이콘, 다운로드, 추출 코드를 지원하는 디렉터리 트리." />
+  <LinkCard title="PropsTable" href="/ko/components/code/props-table/" icon="list" description="클라이언트 JS 없이 동작하는 펼침형 API 계약 테이블." />
+</CardGrid>
+
+## 미디어
+
+첫 화면에서 제3자 비용이 들지 않는 외부 콘텐츠: 저장소 카드, 동영상 플레이스홀더, 완전한 오디오 플레이어.
+
+<CardGrid>
+  <LinkCard title="GitHubCard" href="/ko/components/media/github-card/" icon="github" description="빌드 시점에 설명, 언어, 통계를 가져오는 저장소 카드." />
+  <LinkCard title="BilibiliCard" href="/ko/components/media/bilibili-card/" icon="bilibili" description="Bilibili 동영상, 방송 프로그램, 강좌 카드." />
+  <LinkCard title="BilibiliVideo" href="/ko/components/media/bilibili-video/" icon="bilibili" description="클릭하면 로드되는 Bilibili 플레이어 플레이스홀더." />
+  <LinkCard title="YouTubeVideo" href="/ko/components/media/youtube-video/" icon="audio-play" description="클릭하면 로드되는 nocookie YouTube 플레이스홀더." />
+  <LinkCard title="AudioPlayer" href="/ko/components/media/audio-player/" icon="audio-music" description="재생 목록, 배속 팝오버, LRC 가사 동기화." />
+</CardGrid>
+
+## 데이터와 시각화
+
+구조화된 데이터와 다이어그램: 블록 레벨 테이블, 연대기, 마인드맵.
+
+<CardGrid>
+  <LinkCard title="RichTable" href="/ko/components/data/rich-table/" icon="columns" description="병합 셀, 코드, 수식 셀을 지원하는 블록 레벨 테이블." />
+  <LinkCard title="Timeline" href="/ko/components/data/timeline/" icon="chart-line" description="연도와 설명이 붙은 시간순 이벤트 카드." />
+  <LinkCard title="MindMap" href="/ko/components/data/mind-map/" icon="sitemap" description="레이아웃 전환과 내보내기를 지원하는 상호작용 SVG 마인드맵." />
+</CardGrid>
+
+## 폴백과 접근성
+
+모든 컴포넌트에는 빌드 시점 폴백 처리기가 만드는 순수 Markdown 대체물이 있습니다. 카드는 링크로, 코드는 코드 펜스로, 테이블은 파이프 테이블로, 플레이어는 트랙 링크로, 암호화 섹션은 원래 페이지를 가리키는 안내로 바뀝니다. 이 폴백은 `llms.txt`와 Markdown 내보내기에도 쓰이므로 AI 어시스턴트와 오프라인 독자는 UI 없이도 같은 콘텐츠를 얻습니다. [SEO 및 GEO](/ko/features/seo-geo/)를 참고하십시오.
+
+상호작용 부분은 하나의 키보드 규칙을 따릅니다. `aria-selected`를 쓰는 탭 목록, 접이식 영역의 네이티브 `<details>`, 스크러버의 `role="slider"`, 그리고 전체에 적용된 지역화 `aria-label`입니다. 카드 그리드, 코드 프레임, 카드는 [인쇄 셸](/ko/reading/print-watermark/)에서 `break-inside: avoid`를 유지하고, 텍스트가 많은 컴포넌트는 글꼴 크기를 읽기 설정에 연동합니다.
+
+## 다음 단계
+
+- [빠른 시작](/ko/getting-started/quickstart/)에서 첫 컴포넌트를 렌더링합니다.
+- [Markdown 확장](/ko/writing/markdown/)에서 코드 펜스와 목록 문법을 익힙니다.
+- [옵션 레퍼런스](/ko/getting-started/configuration/)에서 컴포넌트 주변의 테마를 조정합니다.

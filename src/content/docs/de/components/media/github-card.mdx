@@ -1,0 +1,107 @@
+---
+title: GitHubCard
+description: "Repository-Karten mit zur Build-Zeit abgerufener Beschreibung, Sprachfarbe, Sternen und Forks; Halbbreiten-Auto-Rasterpaarung und ein schlichter Link-Fallback, wenn die API nicht erreichbar ist."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, github]
+printable: true
+---
+
+import { CardGrid, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+Nutzen Sie `GitHubCard`, um ein Repository inline zu referenzieren (das Theme, auf dem diese Site basiert, eine Starter-Vorlage, ein empfohlenes Tool), ohne Besucher erst zu einem README wegzuschicken.
+
+## Übersicht
+
+Zur Build-Zeit ruft die Karte die Beschreibung des Repositories, die Hauptsprache (mit ihrer Linguist-Farbe), die Sternanzahl und die Fork-Anzahl von der GitHub-API ab. Die ganze Karte ist ein einziger klickbarer Link. Wenn der Abruf scheitert (Rate-Limit, Netzwerkfehler, privates oder fehlendes Repository), degradiert die Karte zu einer schlichten Link-Karte, statt den Build zu brechen.
+
+## Grundlegende Verwendung
+
+<GitHubCard owner="withastro" repo="starlight" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" />
+```
+
+Der Standard `layout="center"` zentriert eine einzelne Karte in lesbarer Breite.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    owner: { type: "string", required: true, description: "GitHub-Benutzer- oder Organisations-Login." },
+    repo: { type: "string", required: true, description: "Repository-Name." },
+    target: {
+      type: "string",
+      default: '"_blank"',
+      description: "Linkziel. <code>_blank</code> ergänzt <code>rel=&quot;noopener noreferrer&quot;</code>.",
+    },
+    auth: {
+      type: "string",
+      description:
+        "Optionales GitHub-Token für die Build-Zeit-Anfrage; erhöht das API-Rate-Limit. Committen Sie nie ein echtes Token; übergeben Sie es aus einer Umgebungsvariable.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description:
+        "Breitenmodus. Aufeinanderfolgende <code>half</code>-Karten gruppieren automatisch zu einem zweispaltigen Raster.",
+    },
+  }}
+/>
+
+## Varianten
+
+Zwei benachbarte `half`-Karten paaren sich zu einer Zeile. Leerzeilen dazwischen machen keinen Unterschied, weil `rehypeCardGrid` Geschwister in beiden Fällen gruppiert:
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+```
+
+`full` streckt eine Karte über die Inhaltsbreite. Ein expliziter `CardGrid` ordnet beliebige Karten in Spalten an, auch vollbreite:
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+
+```mdx
+import { CardGrid, GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+```
+
+Eine ungerade Anzahl Halbkarten bricht sauber um (2 + 1), ohne die letzte Zeile zu strecken. Wickeln Sie Halbkarten nicht in zusätzliche `<div>`-Elemente: Das Gruppierungs-Plugin arbeitet auf Geschwistern; nutzen Sie einen expliziten `CardGrid`, wenn Sie einen eigenen Wrapper brauchen.
+
+## Barrierefreiheit & Druck
+
+Die ganze Karte ist ein einzelnes `<a>` mit dem Repository-Namen als barrierefreiem Text, sodass Tastaturnutzer pro Karte einmal tabben. Externe Links, die mit `_blank` geöffnet werden, tragen `rel="noopener noreferrer"`. Der Druck hält jede Karte intakt (`break-inside: avoid`), entfernt Kartenschatten und fließt Kartenraster in ausgewogene Spalten um.
+
+## Markdown-Export
+
+Der Degradierer ersetzt die Karte durch einen schlichten Listenpunkt-Link und lässt die abgerufenen Statistiken weg:
+
+```text
+- [GitHub: withastro/starlight](https://github.com/withastro/starlight)
+```
+
+## Verwandte Komponenten
+
+- [BilibiliCard](/de/components/media/bilibili-card/): dasselbe Layoutsystem für Bilibili-Videos.
+- [CardGrid](/de/components/cards/card-grid/): explizite Spalten- und Wasserfall-Raster.
+- [LinkCard](/de/components/cards/link-card/): leichte Navigationskarten mit Icons.

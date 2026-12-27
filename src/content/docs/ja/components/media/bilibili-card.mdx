@@ -1,0 +1,105 @@
+---
+title: BilibiliCard
+description: Bilibili の動画、番組、コースのカード。BV、av、ep、ss、cheese の id を受け付け、ビルド時のメタデータ、パートの指定、半幅グリッドの組を備えます。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, メディア, bilibili]
+printable: true
+---
+
+import { BilibiliCard, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+`BilibiliCard` は Bilibili の動画をリッチなカードとしてリンクします。タイトル、概要、アップローダー、カバーをビルド時に取得し、初回描画時のサードパーティへのリクエストはゼロです。
+
+## 概要
+
+カードは BV の id、av の id、番組の `ep`/`ss` の id、`cheese` のコースの id を受け付けます。BV と av の id では、ビルド中に Bilibili の API からタイトル、説明、アップローダー、カバー、長さを取得します。番組とコースのエンドポイントは制限されているので、それらは穏やかなフォールバックのカードを描画します。取得に失敗するとプレーンなリンクカードに劣化します。レイアウトの仕組みは `GitHubCard` と `LinkCard` と共有しています。
+
+## 基本的な使い方
+
+<BilibiliCard bvid="BV1GJ411x7h7" />
+
+```mdx
+import { BilibiliCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard bvid="BV1GJ411x7h7" />
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    bvid: {
+      type: "string",
+      description: "BV の動画 id（古い綴り）。<code>bvid</code> か <code>id</code> のどちらかが必要で、両方なければビルド時に例外を投げます。",
+    },
+    id: {
+      type: "string",
+      description:
+        "動画、番組、コースの id：<code>BV…</code>、<code>av170001</code>、<code>ep…</code>/<code>ss…</code>、<code>cheese…</code>。<code>?p=N</code> の接尾辞でパートを指定します。<code>bvid</code> より優先されます。",
+    },
+    p: {
+      type: "number",
+      description: "複数パートの動画のパート番号（1 始まり）。id の <code>?p=</code> の接尾辞を上書きします。",
+    },
+    target: {
+      type: "string",
+      description: "カードのリンクターゲット。",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description: "幅のモード。連続する <code>half</code> のカードは自動で 2 列のグリッドにグループ化されます。",
+    },
+  }}
+/>
+
+## バリアント
+
+半幅のカードはファミリーをまたいで組になり、Bilibili のカードが GitHub のカードの隣に 1 行で並びます：
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="half" />
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+
+```mdx
+import { BilibiliCard, GitHubCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="half" />
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+```
+
+`full` はカードをコンテンツの幅いっぱいに広げます：
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
+
+受け付けるすべての id の形と、パートの指定も含みます：
+
+```mdx
+import { BilibiliCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard id="av170001" />
+<BilibiliCard id="BV1GJ411x7h7?p=2" />
+<BilibiliCard bvid="BV1GJ411x7h7" p={2} />
+<BilibiliCard id="ep123456" />
+<BilibiliCard id="ss12345" />
+<BilibiliCard id="cheese1234" />
+```
+
+番組とコースのカードはメタデータのエンドポイントが制限されているので、id をタイトルのまま保ちます。それでも正しい視聴ページへリンクします。
+
+## アクセシビリティと印刷
+
+カードは単一のリンクで、動画のタイトルがアクセシブルなテキストになります。カバーは装飾です。印刷ではカードが `break-inside: avoid` で無傷に保たれ、影が取り除かれ、半幅のグリッドはバランスの取れた印刷の列に組み替わります。
+
+## Markdown エクスポート
+
+劣化処理は視聴ページへの 1 つの箇条書きリンクを出力し、パートが 1 より大きいときは `?p=` を添えます。基本的な使い方のカードは次のようにエクスポートされます：
+
+```text
+- [Bilibili: BV1GJ411x7h7](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## 関連ページ
+
+- [BilibiliVideo](/ja/components/media/bilibili-video/)：同じ id のクリックで読み込む埋め込みプレーヤー。
+- [GitHubCard](/ja/components/media/github-card/)：レイアウトの仕組みを共有するリポジトリカード。
+- [CardGrid](/ja/components/cards/card-grid/)：カードのファミリーを混ぜるときの明示的なグリッド。

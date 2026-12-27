@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh-tw
+en: src/content/docs/components/media/bilibili-video.mdx
+sections:
+  s0:
+    zh-tw: "5ce3b29082668938"
+    en: "4e6769f53cf3e344"
+  s1:
+    zh-tw: "ed81985a1f04353e"
+    en: "0df81b6018211445"
+  s2:
+    zh-tw: "d9da792a5caa7294"
+    en: "1d55dab686088b0e"
+  s3:
+    zh-tw: "5c41c0c63aaee597"
+    en: "0db785bca9804cc1"
+  s4:
+    zh-tw: "fdb4d8be2a29bf1d"
+    en: "a5ab472f03c9d447"
+  s5:
+    zh-tw: "657acc7dfad4edd5"
+    en: "f9e73f6cea21ff6f"
+  s6:
+    zh-tw: "5a3ee1bd8652b947"
+    en: "89fcdf9ace371fb2"
+  s7:
+    zh-tw: "6d1f6f6b766e9e7c"
+    en: "1cc504a04a03b8c9"

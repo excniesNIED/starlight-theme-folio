@@ -1,0 +1,119 @@
+---
+title: Card
+description: Contêiner de superfície de uso geral com barra de cabeçalho opcional, tonalização semântica ou personalizada e três níveis de preenchimento para agrupar prosa, código e componentes aninhados.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, cartoes]
+printable: true
+---
+
+import { Badge, Card, CardGrid, PropsTable } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`Card` é um contêiner de superfície simples: um `<section>` com borda, barra de cabeçalho opcional e um corpo que aceita Markdown arbitrário e componentes aninhados do Kit. Use-o para agrupar prosa relacionada, destacar um aparte ou emoldurar uma demonstração. Ele não é clicável; quando o card inteiro deve ser um link, use [LinkCard](/pt/components/cards/link-card/) em vez disso.
+
+## Uso básico
+
+O card abaixo é renderizado ao vivo nesta página. `title` e `subtitle` produzem a barra de cabeçalho; o slot padrão vira o corpo:
+
+<Card title="Notas de versão" subtitle="Versão 2.4">
+  Corpos de card são slots de prosa: Markdown, blocos de código e outros componentes do Kit se aninham aqui sem herdar a tonalização do card.
+</Card>
+
+```mdx
+import { Card } from "starlight-theme-folio/kit";
+
+<Card title="Release notes" subtitle="Version 2.4">
+  Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+</Card>
+```
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    title: { type: "string", description: "Título da barra de cabeçalho. O cabeçalho é renderizado quando title, subtitle ou o slot header está presente." },
+    subtitle: { type: "string", description: "Linha secundária abaixo do título na barra de cabeçalho." },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Tonalização da superfície. Um nome semântico (<code>muted</code>, <code>accent</code>, <code>blue</code>, <code>green</code>, <code>orange</code>, <code>purple</code>, <code>red</code>, <code>yellow</code>, <code>cyan</code>), qualquer cor CSS, um par <code>light:… dark:…</code> ou um objeto com valores separados para claro/escuro. A tonalização é isolada via <code>--folio-surface-bg</code> e nunca vaza para componentes aninhados.",
+    },
+    padding: { type: '"compact" | "normal" | "comfortable"', default: '"normal"', description: "Nível de preenchimento do corpo." },
+    bordered: { type: "boolean", default: "true", description: "Defina false para remover a borda e a sombra (a tonalização permanece)." },
+    class: { type: "string", description: "Nomes de classe extras na section raiz." },
+  }}
+/>
+
+Dois slots estão disponíveis: o slot padrão preenche o corpo, e `<Fragment slot="header">…</Fragment>` injeta conteúdo no lado direito da barra de cabeçalho (badges, botões ou ícones).
+
+## Variantes
+
+Níveis de preenchimento e o estilo sem borda:
+
+<CardGrid columns={3}>
+  <Card title="Compacto" padding="compact">Preenchimento justo para notas densas.</Card>
+  <Card title="Normal">O preenchimento padrão do corpo.</Card>
+  <Card title="Confortável" padding="comfortable" bordered={false}>Preenchimento espaçoso, sem borda.</Card>
+</CardGrid>
+
+```mdx
+import { Card, CardGrid } from "starlight-theme-folio/kit";
+
+<CardGrid columns={3}>
+  <Card title="Compact" padding="compact">Tight padding for dense notes.</Card>
+  <Card title="Normal">The default body padding.</Card>
+  <Card title="Comfortable" padding="comfortable" bordered={false}>Roomy padding, no border.</Card>
+</CardGrid>
+```
+
+Tonalização semântica, cores por esquema e um slot de cabeçalho:
+
+<Card color="green" title="Tonalização semântica">
+  A superfície verde se adapta aos quatro esquemas de cor.
+</Card>
+
+<Card title="Tonalização personalizada claro/escuro" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="Novo" variant="ink" /></Fragment>
+  Cores em objeto definem os valores dos esquemas claro e escuro de forma independente.
+</Card>
+
+```mdx
+import { Badge, Card } from "starlight-theme-folio/kit";
+
+<Card color="green" title="Semantic tint">
+  The green surface adapts to all four color schemes.
+</Card>
+
+<Card title="Custom light/dark tint" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="New" variant="ink" /></Fragment>
+  Object colors set the light and dark scheme values independently.
+</Card>
+```
+
+## Acessibilidade e impressão
+
+- A raiz é um marco `<section>`; o título é um `<div>` estilizado, não um heading, então nunca polui o sumário do documento nem o índice.
+- `print-color-adjust: exact` mantém a tonalização da superfície no papel; as sombras de caixa são removidas na impressão, e uma tonalização apenas escura (`--folio-surface-bg-dark`) recai para o valor claro para que a impressão continue legível.
+- O foco de teclado dentro de componentes interativos aninhados não é afetado; o card em si não é focável.
+
+## Exportação Markdown
+
+Nas exportações em Markdown puro (`llms.txt`, copiar como Markdown), `Card` degrada para um heading de nível 4 mais um subtítulo em itálico, e o corpo degrada recursivamente:
+
+```md
+#### Release notes
+
+*Version 2.4*
+
+Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+```
+
+O conteúdo do slot `header` é descartado; mantenha informações essenciais no corpo.
+
+## Relacionados
+
+- [LinkCard](/pt/components/cards/link-card/): o card inteiro como um único link esticado.
+- [LayerCard](/pt/components/cards/layer-card/): moldura externa tonalizada com corpo interno com borda.
+- [CardGrid](/pt/components/cards/card-grid/): layouts de cards lado a lado.
+- [Callout](/pt/components/containers/callout/): avisos semânticos com ícones.
+- Navegue por todos os componentes na [referência do Kit](/pt/components/).

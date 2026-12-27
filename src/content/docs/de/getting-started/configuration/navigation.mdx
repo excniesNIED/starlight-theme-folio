@@ -1,0 +1,234 @@
+---
+title: Navigation & Suche
+description: Suchmodi, Kategoriebäume, externe Links und Shortcuts, Topbar-Navigation und Footer-Layout.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, navigation]
+printable: true
+---
+
+## Suche
+- `search: "page"` (Standard) injiziert die eigenständige Seite `/search` auf Basis von Pagefind 1.6 mit Instanzen pro Locale, hierarchischen Mehrfachauswahl-OR-Filtern für Kategorien und `sub_results` auf Abschnittsebene.
+- `search: "native"` fällt auf das eingebaute Suchmodal von Starlight zurück.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          search: "page",
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Zurück zur Tabelle der obersten Optionen](/de/getting-started/configuration/index/#optionen-auf-oberster-ebene)
+
+## Kategorien
+`categories` steuert die Index- und Zweigseiten unter `/categories`, die JSON-LD-Breadcrumbs und den Filterbaum der Suche. Die Auflösung entfernt Locale-Präfixe (etwa `zh/`) vor dem Longest-Prefix-Pfadabgleich, damit die Indexschlüssel von Pagefind sprachneutral bleiben und die Beschriftungen trotzdem sauber lokalisiert werden.
+
+| Schlüssel | Typ | Standard | Zweck |
+| --- | --- | --- | --- |
+| `tree` | `FolioCategoryNode[]` | erforderlich | Mehrstufiger Baum aus `{ path, name, translations?, children?, redirectTo? }` |
+| `basePath` | `string` | `'/categories'` | Routenpräfix für injizierte Kategorieseiten |
+| `contentPrefix` | `string` | `''` | Optionales führendes Doc-ID-Segment, das entfernt wird (z. B. `'posts'`) |
+| `skipTopLevel` | `string[]` | `[]` | Oberste Segmente, die von der Unkategorisiert-Prüfung ausgenommen werden |
+| `groups` | `FolioCategoryGroup[]` | `[]` | Optionale Multi-Board-Gruppierung für den Kategorieindex; ohne Angabe (Standard `[]`) bleibt das Masonry-Layout der obersten Ebene unverändert |
+| `onUncategorized` | `'off' \| 'warn' \| 'error'` | `'warn'` | Build-Verhalten, wenn eine qualifizierte Doku keinem Baumknoten entspricht (unverändert) |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          categories: {
+            basePath: "/categories",
+            onUncategorized: "error",
+            tree: [
+              {
+                name: "Documentation",
+                translations: { "zh-CN": "文档" },
+                path: "docs",
+                children: [
+                  { name: "Guides", translations: { "zh-CN": "指南" }, path: "user" },
+                  { name: "Reference", translations: { "zh-CN": "参考" }, path: "reference" },
+                ],
+              },
+              {
+                name: "Examples",
+                translations: { "zh-CN": "示例" },
+                path: "examples",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+### Weiterleitungen und Gruppen
+
+- **Kategorie-Weiterleitungen (`FolioCategoryNode.redirectTo?: string`)**: Setzt ein Baumknoten auf einen anderen Kategoriepfad (Ketten werden unterstützt und zur Build-Zeit mit Zyklenschutz auf den endgültigen Zielpfad aufgelöst), rendert dieser Knoten keine eigenständige Kategorieseite mehr:
+  - `getStaticPaths` überspringt `redirectTo`-Knoten und erzeugt keine Seite in `dist`;
+  - `index.ts` ruft `collectCategoryRedirects(tree, basePath)` auf, sammelt `fromPath` → `toPath`-Paare und injiziert sie in Astros `redirects` und **ergänzt dabei automatisch nicht-Root-Locale-Präfixe** für jedes Nicht-Root-Locale (z. B. `/zh/<basePath>/<from>` → `/zh/<basePath>/<to>`);
+  - die Sidebar (`buildCategorySidebar` und `Sidebar.astro`) und `CategorySubTree.astro` rendern `redirectTo`-Knoten als direkte Links auf die Ziel-URL der Kategorie statt als einklappbare `<details>`-Teilbäume.
+- **Gruppenkonfiguration (`FolioCategoriesOptions.groups?: FolioCategoryGroup[]`)**: Ist `groups` nicht leer, rendert `/categories` mehrere Boards als Gruppen. Jedes Gruppenobjekt hat:
+  - `id: string`: Gruppenkennung;
+  - `title: string`: Gruppenüberschrift;
+  - `translations?: Record<string, string>`: lokalisierte Gruppentitel;
+  - `categories: string[]`: vollständige Kategoriepfade (entsprechend den Pfaden in `categories.tree`), die als Kacheln in dieser Gruppe erscheinen;
+  - `upcoming?: string[]`: optionale Namen geplanter Platzhalter, die am Ende der Gruppe angezeigt werden.
+- **Fallback für nicht gruppierte Kategorien**: Ist `groups` nicht leer, landet jede nicht leere oberste Kategorie, die keine Gruppe beansprucht, automatisch in einer zusätzlichen Fallback-Gruppe, deren Titel über das Label `folio.categories.ungrouped` gesetzt wird („More categories" auf Englisch, „更多分类" auf Chinesisch), sodass nicht leere oberste Kategorien nie verschwinden. Ohne `groups` (Standard `[]`) behält die Seite das bestehende Masonry-Layout der obersten Ebene bei. Die Build-Prüfungen von `onUncategorized` verhalten sich genau wie zuvor.
+
+[Zurück zur Tabelle der obersten Optionen](/de/getting-started/configuration/index/#optionen-auf-oberster-ebene)
+
+## Externe Links und Shortcuts
+`links` (`FolioLinkEntry[]`, Standard `[]`) hängt externe URLs oder site-interne Shortcut-Pfade an bestehende Kategorien an, ohne Platzhalter-Markdown-Artikel anzulegen. Einträge werden von `resolveLinkEntries(user.links ?? [], categories.tree)` innerhalb von `resolveFolioOptions` validiert und zu `ResolvedFolioLinkEntry[]` aufgelöst (als `options.links` in der virtuellen Konfiguration exponiert); ungültige Konfigurationen werfen beim Start bzw. Build sofort einen Fehler mit der `id` des beanstandeten Eintrags.
+
+| Feld von `FolioLinkEntry` | Typ | Standard | Zweck |
+| --- | --- | --- | --- |
+| `id` | `string` | erforderlich | Eindeutige Kennung; leere oder doppelte IDs werfen einen Fehler |
+| `title` | `string` | erforderlich | Anzeigetitel; eine leere Zeichenkette wirft einen Fehler |
+| `href` | `string` | erforderlich | `http://`- oder `https://`-URL oder root-relativer Pfad, der mit `/` beginnt; andere Formate werfen einen Fehler |
+| `category` | `string` | erforderlich | Vollständiger Pfad in `categories.tree` (z. B. `'docs/guides'`), zur Auflösungszeit mit `findCategoryByPath` geprüft; schlägt fehl, wenn `categories` deaktiviert ist |
+| `aliases` | `string[]` | `[]` | Site-interne Quellpfade für Weiterleitungen (müssen mit `/` beginnen und dürfen nicht die Wurzel `/` sein), die auf `href` umleiten; doppelte Aliasse werfen einen Fehler |
+| `target` | `'_blank' \| '_self'` | `'_blank'` für extern, `'_self'` für intern | Link-Ziel; externe `http(s)`-hrefs werden auf `'_blank'` gezwungen (auch wenn explizit `'_self'` übergeben wird) |
+| `description` | `string` | keiner | Optionale Beschreibung (für Kategorie-Linkkarten verwendet) |
+| `translations` | `Record<string, string>` | keiner | Zuordnungstabelle für die Titellokalisierung (z. B. `{ "zh-CN": "指南" }`) |
+| `pubDatetime` | `string` | keiner | ISO-Datumszeichenkette, zur Auflösungszeit validiert; ungültige Daten werfen einen Fehler |
+| `tags` | `string[]` | `[]` | Tags; fließen in die Tag-Aggregation ein, wenn die Platzierung `feed` aktiviert ist |
+| `badge` | `string` | keiner | Badge-Text (in der Sidebar als Starlight-Badge mit `variant: 'note'` gerendert) |
+| `placement` | `FolioLinkPlacement` | alles `true` | Platzierungsschalter `{ sidebar?: boolean; category?: boolean; feed?: boolean }`, jeweils standardmäßig `true` |
+| `draft` | `boolean` | `false` | Bei `true` wird der Eintrag vor der Validierung komplett übersprungen und erscheint nie in einer Ausgabe |
+
+Der aufgelöste `ResolvedFolioLinkEntry` behält die gültigen Felder und ergänzt normalisierte: `aliases: string[]`, `isExternal: boolean` (geprüft über `/^https?:\/\//i`), `target: '_blank' | '_self'` (für externe auf `'_blank'` gezwungen), `rel?: string` (`'noopener noreferrer'`, wenn das aufgelöste `target === '_blank'`, sonst `undefined`), `pubDatetime?: string` (normalisierte ISO-Datumszeichenkette, damit der Typ über die JSON-Serialisierung des virtuellen Moduls erhalten bleibt), `tags: string[]` und `placement: Required<FolioLinkPlacement>`; `draft` selbst steht nicht im aufgelösten Objekt. Die reinen Helfer `resolveLinkTarget(href, target)` und `isExternalHref(href)` werden ebenfalls aus dem Paketwurzelverzeichnis exportiert.
+
+### Platzierungsverhalten und Weiterleitungen
+
+- **`placement.sidebar`**: Sidebar-Links werden mit `buildCategorySidebar(options, links, extras)` gebaut. Das zweite Argument `links` erwartet `readonly ResolvedFolioLinkEntry[]` (übergeben Sie das aufgelöste `options.links`-Array aus der Konfiguration oder das Ergebnis eines eigenen `resolveLinkEntries`-Aufrufs), das dritte Argument `extras` akzeptiert `{ basePath, redirectBadgeLabel }`. Link-Einträge werden am Ende der Kategoriegruppe angehängt, die exakt zu `category` passt (`getSidebarLinks`), mit folgenden `attrs`:
+  - extern: `data-folio-external="true"` plus `data-folio-link-id`, `target="_blank"` und `rel="noopener noreferrer"`, gerendert mit einem Pfeil-Icon für externe Links;
+  - interner Shortcut: `data-folio-mirror="1"` plus `data-folio-link-id`, ohne externen Pfeil und ohne der aktiven Seite `aria-current` zu stehlen (`fixMirrorCurrent`).
+- **`placement.category`**: Führt Link-Einträge in passende Kategorieseiten und Zähler ein. `getCategoryLinks(links, categoryPath)` liefert Links, die genau an diesem Pfad hängen; `getSubtreeCategoryLinks` liefert Links an diesem Pfad und seinen Nachfahren. `routes/categories-branch.astro` führt Link-Karten und Link-Zähler in Kategoriezweige ein, und die Kacheln des Kategorieindex enthalten Link-Zähler der Teilbäume.
+- **`placement.feed`**: `getFeedLinks(links)` wählt alle Link-Einträge für Feeds aus und führt sie in `/archives` ein (`ArchiveTagDoc`-Stubs, per `pubDatetime` auf der Zeitachse platziert) sowie in `/tags` + `/tags/[tag]` (Link-`tags` nehmen an der Tag-Bucket-Aggregation teil).
+- **Alias-Weiterleitungen und Locale-Grenzen**: `getLinkAliasRedirects(links)` flacht die `aliases` jedes nicht übersprungenen Eintrags zu `{ [alias]: href }` ab, und `index.ts` führt diese Zuordnung als `linkRedirects` in Astros `redirects` ein (Schlüssel aus der Host-`config.redirects` gewinnen bei Kollisionen). **Hinweis**: `aliases` erzeugen **nicht** automatisch Weiterleitungen mit Nicht-Root-Locale-Präfix: `/old-guide` fügt beispielsweise nur `/old-guide` hinzu, nicht `/zh/old-guide`. Ergänzen Sie locale-präfixierte Aliasse bei Bedarf explizit in der Host-`config.redirects` (anders als beim Kategorie-`redirectTo`, der Nicht-Root-Locales automatisch voranstellt).
+
+```js
+// Snippet innerhalb von folio({ ... }) in astro.config.mjs
+folio({
+  categories: {
+    tree: [
+      { name: "Documentation", path: "docs", children: [{ name: "Guides", path: "guides" }] },
+      { name: "External Reference", path: "external", redirectTo: "docs/guides" },
+    ],
+  },
+  links: [
+    {
+      id: "astro-docs",
+      title: "Astro Documentation",
+      href: "https://docs.astro.build",
+      category: "docs/guides",
+      aliases: ["/astro"],
+      tags: ["astro"],
+      badge: "External",
+      placement: { sidebar: true, category: true, feed: true },
+    },
+    {
+      id: "github-repo",
+      title: "Source Repository",
+      href: "https://github.com/example/docs",
+      category: "docs/guides",
+      target: "_blank",
+      placement: { sidebar: true, category: false, feed: false },
+    },
+  ],
+});
+```
+
+[Zurück zur Tabelle der obersten Optionen](/de/getting-started/configuration/index/#optionen-auf-oberster-ebene)
+
+## Navigation und Footer
+- Bei leerem `nav` zeigt der Header nur den Site-Titel und die Bedienfelder; nicht leere Einträge erscheinen in ihrer Reihenfolge mit automatischem Locale-Präfix und `translations`.
+- `footer` nutzt ein 2×2-Raster auf dem Desktop (Links / Copyright links, Socials / Analysezahlen rechts), stapelt auf schmalen Bildschirmen sauber und wird beim Drucken automatisch ausgeblendet.
+- `footer.analytics` bietet native, konfigurationsgesteuerte Umami-Integration: `scheduleFolioAnalytics` teilt die verzögerte Skriptinjektion zwischen `Footer.astro` und `FullscreenShell.astro` (respektiert `localStorage["umami.disabled"] === "1"`), interaktive Werkbänke können abfragehaltige virtuelle Seitenaufrufe über `trackFolioPageview` melden (mit automatischer Deduplizierung und Leerung der Warteschlange beim Laden), und die Zähler unter `/api/share/:slug` führen einen **einmaligen Abruf beim Seitenaufruf** aus (`cacheTtlMs` ist standardmäßig `0` ohne Hintergrund-Polling aus Performance-Gründen). Der Footer zeigt standardmäßig `Views` und `Online` (Besucher der letzten Stunde).
+
+| `footer`-Schlüssel | Typ | Standard | Zweck |
+| --- | --- | --- | --- |
+| `copyright` | `string` | keiner | Expliziter Copyright-Text (mit dynamischer Jahresanpassung) |
+| `brand` | `{ label: string; href?: string }` | keiner | Rendert Copyright-Icon + dynamisches Jahr + Marke, wenn `copyright` fehlt |
+| `poweredBy` | `boolean \| { label: string; href?: string }` | `false` | Hängt optional einen „Powered by …"-Attributionslink nach dem Copyright-Hinweis an |
+| `links` | `FolioFooterLink[]` | `[]` | Navigationslinks oben links mit optionalem `icon` und `translations` |
+| `socials` | `FolioFooterLink[]` | `[]` | Social-Links oben rechts (90 gebündelte Icons, darunter `github`, `x`, `qq`, `bilibili`, `mail`, `copyright`) |
+| `relatedPosts` | `boolean \| { limit?: number; pathAliases?: Record<string, string> }` | `{ limit: 6, pathAliases: {} }` | Hybrid gewichtete zweispaltige Karten für verwandte Beiträge (standardmäßig 6 Einträge) und optionale Aliasse für alte Pfade zur 404-URL-Vorhersage |
+| `rss` / `sitemap` | `boolean` | `false` | Hängt RSS- und Sitemap-Links an die Footer-Navigation an |
+| `analytics` | `false \| FolioFooterAnalyticsOptions` | `false` | Umami-Skriptinjektion und einmalige Zähler für Aufrufe/Besucher der letzten Stunde beim Einstieg (`shareUrl`, `websiteId`, `scripts`, `showViews`, `showOnline`, `cacheTtlMs`) |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          footer: {
+            copyright: "Copyright © 2026 My Docs. All rights reserved.",
+            links: [
+              { href: "/", label: "Home", translations: { "zh-CN": "首页" }, icon: "home" },
+              {
+                href: "/categories/",
+                label: "Categories",
+                translations: { "zh-CN": "分类" },
+                icon: "categories",
+              },
+            ],
+            socials: [
+              { href: "https://github.com/example/docs", label: "GitHub", icon: "github" },
+              { href: "mailto:hello@example.com", label: "Email", icon: "mail", external: false },
+            ],
+            relatedPosts: { limit: 6 },
+            rss: true,
+            sitemap: true,
+            analytics: {
+              websiteId: "00000000-0000-0000-0000-000000000000",
+              shareUrl: "https://analytics.example.com/share/your-share-slug",
+              scripts: ["https://analytics.example.com/script.js"],
+              showViews: true,
+              showOnline: true,
+              cacheTtlMs: 0,
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Zurück zur Tabelle der obersten Optionen](/de/getting-started/configuration/index/#optionen-auf-oberster-ebene)
+
+## Nächste Schritte
+
+- Zurück zur [Konfigurationsübersicht und den Rezepten](/de/getting-started/configuration/) für fertige Profile und Standardwerte der obersten Optionen.
+- Weiter zu [Navigation & Kategorien](/de/features/navigation/) für Kategoriebäume, Navigationseinträge und Routenverhalten.

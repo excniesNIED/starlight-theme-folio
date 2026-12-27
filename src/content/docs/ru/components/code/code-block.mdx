@@ -1,0 +1,193 @@
+---
+title: CodeBlock
+description: "Рамки кода с подсветкой Shiki, многотабными фрагментами, компактным вариантом панели установки, приглашениями оболочки и раздельной кнопкой копирования с простым или стилизованным выводом в буфер обмена."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, code]
+printable: true
+---
+
+import { Callout, CodeBlock, PropsTable } from "starlight-theme-folio/kit";
+
+Берите `CodeBlock`, когда фрагменту нужна шапка с именем файла, вкладки пакетных менеджеров или компактная панель установки. Обычные блоки кода в Markdown уже получают подсветку Folio и элементы управления копированием. О рабочем процессе «сначала блок кода» см. [Блоки кода](/ru/writing/code-blocks/).
+
+## Обзор
+
+`CodeBlock` подсвечивает код на этапе сборки семантическими токенами Shiki (CSS-переменные `--fc-*`), поэтому цвета мгновенно следуют активной теме кода из панели инструментов в шапке. Структурная модель пробелов собирает `<pre><code>` в одну HTML-строку: отступы шаблона никогда не попадают в вывод, а скопированный текст точно совпадает с отображаемыми переводами строк. У нескомпактных блоков есть раздельная кнопка копирования; `compact` сжимает рамку до ширины содержимого для строк Hero и установки.
+
+## Базовое использование
+
+Однострочная команда оболочки и многострочный файл с шапкой имени файла:
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+```
+
+Языки оболочки (`bash`, `sh`, `zsh`, `fish`, `nu`, `console`, `shell-session`) рисуют приглашение `$` на каждой строке. Номера строк включаются автоматически для многострочных блоков не на языке оболочки.
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    code: {
+      type: "string",
+      default: '""',
+      description: "Текст исходного кода. Игнорируется, если передан непустой массив <code>tabs</code>.",
+    },
+    lang: {
+      type: "string",
+      description:
+        "Слаг языка для Shiki и подписи в шапке. Добавьте <code>-root</code> для приглашения оболочки от root, например <code>bash-root</code>.",
+    },
+    filename: {
+      type: "string",
+      description: "Имя файла в шапке с соответствующей иконкой Seti; заменяет подпись языка.",
+    },
+    tabs: {
+      type: "{ label: string; code: string; lang?: string }[]",
+      description:
+        "Режим нескольких вкладок. Переопределяет <code>code</code> и <code>filename</code>; каждая вкладка откатывается к верхнеуровневому <code>lang</code>.",
+    },
+    lineNumbers: {
+      type: "boolean",
+      description:
+        "Включается автоматически для многострочных блоков не на языке оболочки. <code>false</code> принудительно отключает номера; <code>compact</code> всегда их скрывает.",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "Вариант со сжатием до содержимого и одной кнопкой копирования, подходит для панелей установки.",
+    },
+    class: {
+      type: "string",
+      description: "Дополнительное имя класса для корневого <code>&lt;figure&gt;</code>.",
+    },
+  }}
+/>
+
+## Варианты
+
+Вкладки пакетных менеджеров используют общий скользящий индикатор, а кнопка копирования всегда копирует <strong>активную</strong> вкладку. Вариант `compact` рендерит те же вкладки по ширине содержимого:
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+```
+
+Оболочка root (приглашение `#` и бейдж root) и нумерованный блок с принудительно отключёнными номерами:
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+```
+
+Основное действие раздельной кнопки копирования копирует с учётом сохранённой настройки; стрелка открывает меню из двух пунктов:
+
+- <strong>Со стилями</strong> (по умолчанию) записывает и исходник `text/plain`, и светлый бумажный вариант `text/html`, полученный из светлой палитры активной темы кода, читаемый в Word или WPS даже при копировании из тёмной темы.
+- <strong>Обычный текст</strong> записывает строго `text/plain`, поэтому редакторы форматированного текста получают нестилизованный текст.
+
+Выбор сохраняется в `localStorage["folio-code-copy"]` и общий для всех поверхностей кода Folio, включая блоки в обратных кавычках и ячейки кода `RichTable`. Компактные блоки сохраняют одну кнопку, уважающую ту же настройку.
+
+<Callout type="tip" title="Вкладки на чистом Markdown">
+  Идущие подряд блоки кода, обёрнутые комментариями `<!-- folio-code-tabs -->` и `<!-- /folio-code-tabs -->`, компилируются в ту же DOM-структуру вкладок на страницах `.md` без импорта MDX. Добавьте `compact` после открывающего комментария для вида панели установки.
+</Callout>
+
+## Доступность и печать
+
+Панели вкладок выставляют `role="tablist"` и `role="tab"` с синхронизированным `aria-selected`. Переключатель номеров строк и кнопки копирования несут локализованные `aria-label`, а кнопка копирования меняет SVG копирования/галочки на месте без сдвига размера. Приглашения оболочки — псевдоэлементы CSS, поэтому скринридеры и буфер обмена никогда не включают глифы `$` или `#`.
+
+В оболочке печати кнопки инструментов скрыты, блоки сохраняют `break-inside: avoid`, а код переключается на моноширинный шрифт печати уменьшенного размера с включённым переносом строк.
+
+## Экспорт в Markdown
+
+Деградатор Markdown сплющивает каждый блок в обычный блок кода: одиночный блок сохраняет свой `lang` и выводит `filename` полужирной строкой-шапкой; каждая вкладка становится отдельным блоком кода с полужирной подписью. Пример с несколькими вкладками выше экспортируется так:
+
+````text
+**bun**
+
+```bash
+bun add starlight-theme-folio
+```
+
+**pnpm**
+
+```bash
+pnpm add starlight-theme-folio
+```
+
+**npm**
+
+```bash
+npm install starlight-theme-folio
+```
+````
+
+## См. также
+
+- [Блоки кода](/ru/writing/code-blocks/): подсветка в блоках кода, заголовки и группы вкладок Markdown.
+- [CopyPrompt](/ru/components/code/copy-prompt/): карточки промптов с копированием простого текста.
+- [FileTree](/ru/components/code/file-tree/): деревья каталогов с иконками Seti.
+- [RichTable](/ru/components/data/rich-table/): таблицы данных, чьи ячейки кода используют общее время выполнения копирования.

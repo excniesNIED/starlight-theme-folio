@@ -1,0 +1,62 @@
+---
+title: 答案、列印與水印
+description: 摺疊答案樣式、白紙列印路由、統一水印參數與獨立思維導圖工作台的設定項與範例。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [開始, 設定, 列印]
+printable: true
+---
+
+## 摺疊答案與列印
+- `answers: true` 啟用 `<details data-answer>` 統一樣式、頂欄三態按鈕（摺疊 / 展開 / 隱藏）與閱讀設定四態預設（含文末彙總分表）。
+- `print: true` 注入獨立 `/print/[...slug]` 白紙列印路由。僅當文章實際包含摺疊答案時，列印設定面板才顯示「列印答案模式」區塊；螢幕預覽跟隨所選主題與字型，PDF 匯出恆為白底黑字。
+- 站點若已自行宣告 `/print` 路由，啟動或建置階段會直接報錯提示衝突。
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "Course Notes",
+      plugins: [
+        folio({
+          answers: true,
+          print: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+在需要開放列印按鈕的文章 front matter 中新增 `printable: true`（需先擴充 `folioSchema`）。
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## 水印與思維導圖
+- `watermark` 透過統一渲染核心驅動 `/print/` 預覽與 PDF、思維導圖即時視口、匯出 SVG、PNG / 透明 PNG / JPG / PDF 及離線互動 HTML（含 HTML 內匯出 SVG）。可設定 `title`、`description`、`layout`（`'auto' | 'center' | 'tile'`）、`angle`（預設 `-28`）、`color` / `darkColor`、`opacity` / `darkOpacity`、`titleFont` / `descriptionFont`、`titleSize` / `descriptionSize`、`gapX` / `gapY` 與 `targets`（按目標分別開關）；單頁 front matter 可用 `watermark: false` 跳過。
+- `mindmap: true`（或 `{ basePath: '/mindmap' }`）注入基於 `FullscreenShell` 的獨立全螢幕工作台路由，與 Markdown ```` ```mindmap ```` 圍欄和 `<MindMap />` 元件共享 14 種佈局與全格式匯出引擎。
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://folio.hxcn.dev",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## 下一步
+
+- 返回 [設定方案與總覽](/zh-tw/getting-started/configuration/) 檢視現成方案與頂層預設值。
+- 閱讀 [列印與水印](/zh-tw/reading/print-watermark/) 瞭解列印排版與水印渲染。

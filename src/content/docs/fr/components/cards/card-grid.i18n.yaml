@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: fr
+en: src/content/docs/components/cards/card-grid.mdx
+sections:
+  s0:
+    fr: "e45081cdc7b71e72"
+    en: "e45081cdc7b71e72"
+  s1:
+    fr: "282654c8622f6775"
+    en: "b983e1c8a855092a"
+  s2:
+    fr: "21911933ec9f26f2"
+    en: "062c648f2d214134"
+  s3:
+    fr: "02afbd2d8fae1901"
+    en: "dfa1cbded491f08a"
+  s4:
+    fr: "2fc33414eadda96b"
+    en: "ed0bdc138fa1e891"
+  s5:
+    fr: "a3e858f0dcf37a0c"
+    en: "08808ec9332216ea"
+  s6:
+    fr: "902da80a8911c2e3"
+    en: "7e7be6465e57b124"
+  s7:
+    fr: "e0004c5de38bf166"
+    en: "32ea61f868289123"

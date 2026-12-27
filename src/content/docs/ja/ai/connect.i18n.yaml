@@ -1,0 +1,40 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ja
+en: src/content/docs/ai/connect.mdx
+sections:
+  s0:
+    ja: "230be850c9539796"
+    en: "57ff95b15d84e56a"
+  s1:
+    ja: "2dbf1ca15ceb3076"
+    en: "b6e56c9370233de9"
+  s2:
+    ja: "97abcd67e9244a9d"
+    en: "33b8f0b1cf19378f"
+  s3:
+    ja: "a856501a448da828"
+    en: "756f04d6133eaa18"
+  s4:
+    ja: "73b8158ca9d31e2e"
+    en: "73b8158ca9d31e2e"
+  s5:
+    ja: "5b8048a04720c5d3"
+    en: "5b8048a04720c5d3"
+  s6:
+    ja: "1d247e0fe2ee0238"
+    en: "1d247e0fe2ee0238"
+  s7:
+    ja: "368dfcbc1c4dfdbe"
+    en: "368dfcbc1c4dfdbe"
+  s8:
+    ja: "e0c450100991229c"
+    en: "e0c450100991229c"
+  s9:
+    ja: "719e346693b56c05"
+    en: "513ed01e54c61a9c"
+  s10:
+    ja: "64356f6ac7b8e652"
+    en: "3b3b938da6a47ea0"
+  s11:
+    ja: "0ad2902c9d8c07c4"
+    en: "8ecd4ffe2dcb2853"

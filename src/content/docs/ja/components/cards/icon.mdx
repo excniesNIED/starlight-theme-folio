@@ -1,0 +1,78 @@
+---
+title: Icon
+description: 同梱の Starlight と seti ファイルアイコンのレジストリから描画するインライン SVG アイコン。em ベースのサイズ指定、currentColor の色付け、既定で装飾扱いのアクセシビリティを備えます。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, アイコン, インライン]
+printable: true
+---
+
+import { Icon, PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+`Icon` は同梱の Starlight アイコンレジストリから 1 つのインライン SVG を描画します。`star`、`rocket`、`right-arrow`、`setting`、`information`、`warning` などの UI グリフに加えて、seti のファイル種別アイコン（`seti:javascript`、`seti:folder`、…）があります。アイコンは周囲のテキストに合わせて拡縮し、`currentColor` を継承するので、prose、見出し、ボタンの中に自然に収まります。カードのアイコンについては、[LinkCard](/ja/components/cards/link-card/) が `icon` プロパティ経由で Folio スプライトの名前（`book-open`、`sparkle`、`github`、…）も受け付けます。
+
+## 基本的な使い方
+
+テキストにインラインで置く装飾アイコンです。通常の単語以外に余分なスペース用のマークアップは要りません：
+
+このページを評価 <Icon name="star" /> するか、クイックスタートを開始 <Icon name="rocket" /> して続け <Icon name="right-arrow" /> ましょう。
+
+```mdx
+import { Icon } from "starlight-theme-folio/kit";
+
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" /> to continue <Icon name="right-arrow" />.
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    name: { type: "StarlightIcon", required: true, description: "同梱レジストリのアイコン識別子：Starlight の組み込み名（star、rocket、setting、information、warning、open-book、…）または seti ファイルアイコン（seti:javascript、seti:folder、…）。" },
+    label: { type: "string", description: "アクセシブルラベル。設定すると svg に aria-label が付き、省略するとアイコンは aria-hidden（装飾）になります。" },
+    color: { type: "string", description: "currentColor を上書きする CSS 色。例：var(--sl-color-accent)。" },
+    size: { type: "string", default: '"1em"', description: "幅と高さを決める CSS 長さ（svg は指定した font-size で 1em × 1em）。" },
+    class: { type: "string", description: "svg に追加するクラス名。" },
+  }}
+/>
+
+`name` の型は組み込みキーと seti キーのユニオンです。未知の名前は例外を投げずに空の svg を描画するので、レジストリと照らして綴りを確認してください。
+
+## バリアント
+
+サイズ、色付け、意味のあるラベル、seti ファイルアイコン：
+
+<Icon name="star" size="1.5em" color="var(--sl-color-accent)" />{" "}
+<Icon name="information" size="1.25em" label="情報" />{" "}
+<Icon name="warning" size="1.25em" color="var(--sl-color-orange)" />{" "}
+<Icon name="seti:javascript" size="1.25em" />
+
+```mdx
+<Icon name="star" size="1.5em" color="var(--sl-color-accent)" />{" "}
+<Icon name="information" size="1.25em" label="Information" />{" "}
+<Icon name="warning" size="1.25em" color="var(--sl-color-orange)" />{" "}
+<Icon name="seti:javascript" size="1.25em" />
+```
+
+## アクセシビリティと印刷
+
+- `label` がなければ svg は `aria-hidden="true"` になります。可視テキストの隣の装飾にはこれが正しい扱いです。意味を持つ単独のアイコンには `label` が必要です。またはインタラクティブな親に `aria-label` を付けます。
+- `size` は em ベースなので、アイコンは読者のフォントサイズ設定に合わせて大きくなり、行からはみ出しません。
+- `fill="currentColor"` により、どの配色スキームでもアイコンは読みやすく保たれます。印刷時は本文テキストと同じ単色向けのトークンを継承します。
+
+## Markdown エクスポート
+
+`Icon` は空文字列に劣化します。純粋に装飾的なマークアップはプレーン Markdown エクスポートから消え、周囲のテキストはそのまま残ります：
+
+```mdx
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" />.
+```
+
+は、両方のアイコンを除いた同じ文としてエクスポートされます。意味はグリフではなく言葉に持たせてください。
+
+## 関連ページ
+
+- [LinkCard](/ja/components/cards/link-card/)：Folio スプライト、Starlight レジストリ、スプライト参照、画像 URL からのカードアイコン。
+- [Badge](/ja/components/cards/badge/)：インラインの意味付きステータスピル。
+- [Kbd](/ja/components/cards/kbd/)：インラインのキーボードキーキャップ。
+- すべてのコンポーネントは [Kit リファレンス](/ja/components/) にあります。

@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ja
+en: src/content/docs/components/cards/badge.mdx
+sections:
+  s0:
+    ja: "7b4b51ef7b66b858"
+    en: "7b4b51ef7b66b858"
+  s1:
+    ja: "19b3bcdd81e8cedb"
+    en: "1c97bdd320701f2f"
+  s2:
+    ja: "27dc8ee705a695f8"
+    en: "1c75444b78c96b9b"
+  s3:
+    ja: "7a3eb281ec7735db"
+    en: "feb3682c9de47758"
+  s4:
+    ja: "a8a22ed05a233627"
+    en: "78ac58c855688b11"
+  s5:
+    ja: "ad61727ccba8d015"
+    en: "c72fd0633289cab1"
+  s6:
+    ja: "259957492167a8fd"
+    en: "04c5ae72fe54ad56"
+  s7:
+    ja: "717027d1a2fa7679"
+    en: "2bb437e2f3111573"

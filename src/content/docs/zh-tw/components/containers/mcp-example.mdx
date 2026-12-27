@@ -1,0 +1,165 @@
+---
+title: McpExample MCP 範例卡片
+description: 互動式 AI Agent 提示詞預覽卡：等高鎖定的輪播展示問題、與動畫解耦的複製載荷，以及受保護頁面的約束條款。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, mcp, ai]
+printable: true
+---
+
+import { McpExample, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概覽
+
+`McpExample` 演示訪客的 AI Agent 如何經 MCP 接入你的文件。它渲染一張輸入框風格的卡片，共兩列：第一列是等寬的專案 / MCP 端點上下文，第二列是輪播展示的問題。複製按鈕交給 Agent 的是固定兩列提示詞，指向站點 MCP 指南的絕對 URL，輪播純屬展示，絕不進入剪貼簿。把它放在首頁或 AI 指南頁，讓接入流程看得見摸得著；完整的訪客演練見 [接入 AI Agent](/zh-tw/ai/connect/)。
+
+佈局保證是內建的：每條輪播占據同一個 CSS Grid 儲存格（`grid-area: 1 / 1`），提示詞視口高度鎖定為最長那條，工具條絕不跳動；長問題在 `minmax(0, 1fr)` 軌道內以 `overflow-wrap: anywhere` 折行，320px 視口也能存活。
+
+## 基本用法
+
+<McpExample />
+
+```mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+```
+
+不傳任何參數時卡片自動本地化：徽標、標題、預設問題、說明與複製文案跟隨頁面語言，`brand` 取自 `geo.mcp.siteName` 或站點標題。第一列由 Astro `site` 設定推導的 MCP 指南 URL（`<site>/raw/<docHref>.md`）產生，複製出的提示詞始終指向絕對、可達的位址。
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    badge: {
+      type: "string",
+      default: '"Example" / "示例"',
+      description: "卡片左上角標籤。",
+    },
+    title: {
+      type: "string",
+      default: '"What should we explore in" / "在 Agent 中直接查询"',
+      description: "品牌名前的引導標題。除非標題加品牌已以標點結尾，否則自動追加問號。",
+    },
+    brand: {
+      type: "string",
+      default: "geo.mcp.siteName 或站點標題",
+      description: "標題中高亮展示的品牌名。",
+    },
+    docUrl: {
+      type: "string",
+      description: "明確覆蓋 MCP 指南 URL。預設取由站點設定與 geo.mcp 推導的絕對位址 <site>/raw/<docHref>.md。",
+    },
+    intro: {
+      type: "string",
+      description: "第一列等寬的專案或 MCP 文件上下文。預設取產生的指南 URL 列。",
+    },
+    prompts: {
+      type: "string[]",
+      description: "第二列輪播展示的問題清單。僅作展示；絕不複製進剪貼簿。空條目會被過濾。",
+    },
+    caption: {
+      type: "string",
+      description: "輸入框下方的圖註，解釋兩步傳送流程。",
+    },
+    copyText: {
+      type: "string",
+      description: "明確覆蓋剪貼簿文字。省略時複製固定兩列範本：站點 MCP 指南 URL 加可替換的文章佔位符。",
+    },
+    protectedContent: {
+      type: "boolean",
+      description: "強制開啟或關閉受保護內容的 AI/MCP 約束條款。省略時依 front matter 的 copyable: false 或明確 printable: false 自動判定。",
+    },
+    copyLabel: {
+      type: "string",
+      default: '"Copy prompt" / "复制提示词"',
+      description: "複製前的按鈕文案。",
+    },
+    copiedLabel: {
+      type: "string",
+      default: '"Copied" / "已复制"',
+      description: "複製後的按鈕文案。",
+    },
+    modelLabel: {
+      type: "string",
+      default: '"DeepSeek-V4.1-Flash"',
+      description: "輸入框工具條中展示的模型名稱。",
+    },
+    modelTier: {
+      type: "string",
+      default: '"Max"',
+      description: "模型名稱旁的檔位徽標。",
+    },
+    modelIcon: {
+      type: "FolioIconName",
+      default: '"ai-deepseek"',
+      description: "工具條模型圖示，取自 Folio sprite（ai-claude、ai-openai、ai-mcp 等）。",
+    },
+    intervalMs: {
+      type: "number",
+      default: "3200",
+      description: "輪播間隔（毫秒）。下限鉗制為 1200；非有限數值回退為 3200。",
+    },
+  }}
+/>
+
+## 進階用法
+
+### 自訂品牌與問題
+
+把卡片指向你自己的專案，用文件真正能回答的問題填充輪播：
+
+<McpExample
+  brand="Folio Docs"
+  prompts={[
+    "如何設定多級分類樹？",
+    "給出最小可用的 astro.config.mjs 設定。",
+  ]}
+/>
+
+```mdx
+<McpExample
+  brand="Folio Docs"
+  prompts={[
+    "如何配置多級分類樹？",
+    "給出最小可用的 astro.config.mjs 配置。",
+  ]}
+/>
+```
+
+### 受保護內容約束
+
+在標記 `copyable: false`（或明確 `printable: false`）的頁面上，複製出的提示詞會自動追加 AI/MCP 約束條款，要求 Agent 尊重保護設定。`protectedContent` 可以雙向覆蓋自動判定：
+
+```mdx
+---
+title: Protected chapter
+copyable: false
+---
+
+<McpExample />
+```
+
+約束屬於複製載荷而非展示：輪播問題保持公開友善，剪貼簿文字攜帶限制。
+
+<Callout type="tip" title="輪播是展示，複製是契約">
+  無論螢幕上正顯示哪條問題，訪客複製到的都是固定兩列範本：先指南 URL，後可替換的文章佔位符。只有需要完全不同的載荷時才設定 `copyText`。
+</Callout>
+
+## 無障礙與列印
+
+- 複製按鈕經 `aria-live="polite"` 播報狀態；回饋在固定 CSS Grid 儲存格內同時切換圖示（`copy-alt` → `check-alt`）與文案，按鈕寬高絕不變化。
+- `prefers-reduced-motion: reduce` 時輪播靜止在首條問題、不啟動計時器；卡片仍完整可讀、可複製。
+- 提示詞視口的內在高度鎖定意味著螢幕放大與字型縮放不會在切換時引起工具條抖動。
+- 列印：卡片屬於互動介面；Markdown 匯出以靜態問題清單替代（見下）。輸入框工具條與輪播沒有紙面對應物。
+
+## Markdown 匯出降級
+
+`/raw/*.md` 降級把卡片變為粗體標題（品牌名加「MCP 範例提示詞」，存在 `label` 參數時用它）加 `prompts` 的項目符號清單。沒有問題但有 `text` 參數時改輸出引用區塊。複製載荷、約束條款與輪播只屬於互動，不匯出，閱讀 raw Markdown 的 Agent 仍以純文字拿到展示問題。
+
+## 相關元件
+
+- [接入 AI Agent](/zh-tw/ai/connect/)：完整的訪客側 MCP 接入指南。
+- [自建 /mcp](/zh-tw/ai/self-host/)：在 12 個平台部署 MCP 端點。
+- [CopyPrompt 複製提示詞](/zh-tw/components/code/copy-prompt/)：任意文字的純複製區塊。
+- [EncryptedContent 加密內容](/zh-tw/components/containers/encrypted-content/)：受保護頁面上的密碼閘控段落。

@@ -1,0 +1,50 @@
+---
+title: Markdown e front matter
+description: Alternâncias das extensões remark e rehype do Markdown e campos de front matter por página habilitados pelo folioSchema.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [primeiros-passos, configuracao, markdown]
+printable: true
+---
+
+## Extensões Markdown
+| Chave | Padrão | Finalidade |
+| --- | --- | --- |
+| `includes` | `true` | Inclusão de trechos via `<!-- @include: file{10-25} -->` e `#region` |
+| `marker` | `true` | `==highlight=={.variant}` em 8 tons de marca-texto mais aliases semânticos (`info`, `tip`, `note` → roxo, `caution`/`warn`, `danger`; sem sufixo usa `orange`) |
+| `abbreviations` | `true` | `*[SSR]: Server-Side Rendering` renderizado como `<abbr>` acessível por toque, teclado e hover |
+| `imageZoom` | `true` | Lightbox de imagem por clique e teclado (ignora automaticamente ícones inline minúsculos) |
+| `figureMath` | `true` | Fórmulas inline dentro de `<figcaption>` e `<svg><text>` |
+| `mermaid` | `true` | Transformação de blocos Mermaid e renderizador interativo com pan/zoom |
+| `mindmap` | `true` | Transformação de blocos ```` ```mindmap ```` em HAST puro (funciona em `.md` e `.mdx`, carrega JSON sob demanda sem poluir `public/`) |
+| `tableLayout` | `true` | Wrapper inteligente de tabelas (`.folio-table-wrap`), dimensionamento fit/fixed/dense e dicas de quebra `<wbr>`, em par com a exibição de tabela em 3 estados do ReaderPrefs |
+| `richTable` | `true` | DSL de nível de bloco ```` ```table ```` em HAST puro para múltiplas colunas, com suporte a blocos de código, fórmulas, listas e spans de célula |
+| `prompt` | `true` | Compila blocos ```` ```prompt ```` em marcação CopyPrompt (HAST puro `<figure class="folio-copy-prompt folio-code not-content">` com botão de cópia, visualmente igual ao `CopyPrompt`; implementado por `remarkPrompt` e montado via `createFolioMarkdownPlugins`) |
+
+Duas transformações estruturais estão sempre ativas: o agrupamento automático em CSS Grid para 2 ou mais cartões adjacentes com `layout="half"` (`rehypeCardGrid`) e os blocos de código com abas `<!-- folio-code-tabs -->` em Markdown puro (`remarkCodeTabs`). `remarkPrompt` também é exportado de `markdown/index.ts`; defina `markdown: { prompt: false }` para desativar a compilação de ```` ```prompt ````. Montar esses plugins Markdown exige que o host use `unified()` de `@astrojs/markdown-remark` (veja a condição de montagem em `index.ts`).
+
+[Voltar à tabela de nível superior](/pt/getting-started/configuration/index/#opções-de-nível-superior)
+
+## Extensões de front matter
+Anexe `docsSchema({ extend: folioSchema })` para habilitar estes campos opcionais (trecho de configuração em [Configuração mínima](/pt/getting-started/configuration/index/#configuração-mínima)):
+
+| Campo | Tipo | Padrão | Finalidade |
+| --- | --- | --- | --- |
+| `tocCompact` | `[number, number]` | nenhum | `[level, every N]` agrupa entradas consecutivas do sumário no mesmo nível (`0` = nível mais profundo) |
+| `printable` | `boolean` | nenhum | `true` emite `/print/...` e mostra o gatilho de impressão; `false` explícito acrescenta a proteção de conteúdo aos prompts de Ask AI e MCP (omitido permanece um doc comum) |
+| `watermark` | `boolean` | nenhum | Defina `false` para suprimir a marca-d'água global na visualização de impressão desta página |
+| `copyable` | `boolean` | `true` | Permite copiar o texto e exportar Markdown bruto (`false` ativa a proteção de seleção/cópia e acrescenta a proteção de conteúdo aos prompts de Ask AI e MCP) |
+| `aiReadHref` | `string` | nenhum | Substitui a URL passada aos prompts do Ask AI |
+| `cover` | `image \| string` | nenhum | Banner de capa estilo Notion, em largura total, acima do título |
+| `contentPassword` | `string` | nenhum | Ativa a criptografia de conteúdo no build com `encrypted: true` |
+| `foldQuestionHeadings` | `boolean` | `false` | Permite recolher seções sob títulos em forma de pergunta correspondentes |
+| `tags` | `string[]` | `[]` | Tags da página, também usadas para recomendações relacionadas |
+| `pubDatetime` | `Date` | nenhum | Data de publicação para ordenação na barra lateral e nas categorias |
+| `modDatetime` | `Date \| null` | nenhum | Carimbo da última modificação |
+| `unlisted` | `boolean` | `false` | Oculta a página da barra lateral, categorias, RSS e posts relacionados, e emite `noindex` |
+
+[Voltar à tabela de nível superior](/pt/getting-started/configuration/index/#opções-de-nível-superior)
+
+## Próximos passos
+
+- Volte para [Visão geral e receitas de configuração](/pt/getting-started/configuration/) para perfis prontos e padrões de nível superior.
+- Continue em [Markdown e sintaxe](/pt/writing/markdown/) para ver a sintaxe e os recursos Markdown de build em contexto.

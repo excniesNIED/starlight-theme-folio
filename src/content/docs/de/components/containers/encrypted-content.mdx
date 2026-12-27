@@ -1,0 +1,130 @@
+---
+title: EncryptedContent
+description: "Passwortgeschützte Passagen, zur Build-Zeit mit AES-256-GCM verschlüsselt und lokal über Web Crypto entsperrt; der Klartext wird nie im statischen HTML ausgeliefert."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, encryption]
+printable: true
+---
+
+import { EncryptedContent, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`EncryptedContent` schützt eine Passage statischer Inhalte mit einer Passphrase. Zur Build-Zeit wird der Slot in eine AES-256-GCM-Nutzlast verschlüsselt (PBKDF2-SHA-256-Schlüsselableitung, 310.000 Iterationen, zufälliges 16-Byte-Salz und 12-Byte-IV); das statische HTML liefert nur Chiffretext und öffentliche Parameter, nie den Klartext-Body oder das Passwort. Im Browser leitet die Passphrase des Besuchers den Schlüssel über die native Web Crypto API ab und entschlüsselt lokal. Nutzen Sie es für Mitgliedernotizen, Entwurfskapitel und Lösungsschlüssel auf ansonsten öffentlichen Seiten.
+
+Die clientseitige Entsperr-Laufzeit wird nur gebündelt, wenn die Theme-Option `encrypted: true` gesetzt ist (Standard ist `false`). Dieselbe Maschinerie treibt die Seiten-Gate über das Front-Matter-Feld `contentPassword` an.
+
+## Grundlegende Verwendung
+
+Das Demo unten entsperrt mit dem Passwort `folio`:
+
+<EncryptedContent password="folio" scope="docs-encrypted-demo" hint="Demo-Passwort: folio">
+  Sauber im Browser entsperrt mit Web Crypto AES-256-GCM und PBKDF2-SHA-256. Die Passphrase blieb nur im Speicher; nichts wurde in Storage, URL oder Logs geschrieben.
+</EncryptedContent>
+
+```mdx
+import { EncryptedContent } from "starlight-theme-folio/kit";
+
+<EncryptedContent password="folio" scope="chapter-1" hint="Ask the editor for the passphrase.">
+  Protected notes decrypted only after the visitor enters the password.
+</EncryptedContent>
+```
+
+Bei Erfolg wird das Gate entfernt, der entschlüsselte Body in einen `.folio-prose-slot`-Container injiziert, `<html>` erhält die Klasse `content-unlocked`, und sowohl `folio:content-unlocked` als auch `folio:container-reveal` werden ausgelöst, sodass Mermaid-Diagramme im geschützten Body rendern und Deep-Link-Anker, die vor der Entschlüsselung nicht existierten, in den Sichtbereich gescrollt werden. Ein falsches Passwort scheitert an der GCM-Authentifizierung: Die Fehlerzeile (über `role="alert"` angesagt) erscheint und die Eingabe wird geleert.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    password: {
+      type: "string",
+      description:
+        "Inline-Passphrase. Wenn weggelassen, wird das contentPassword im Front Matter der Seite geerbt. Fehlen beide, wirft der Build einen Fehler; ein leeres oder nur aus Leerzeichen bestehendes Passwort wirft ebenfalls.",
+    },
+    scope: {
+      type: "string",
+      default: '"page:<entry id>"',
+      description:
+        "Scope-String, der in die zusätzlichen authentifizierten Daten von AES-GCM gebunden wird (folio-protected-content:1:<scope>). Er verhindert das Wiederverwenden einer Chiffretext-Nutzlast auf einer anderen Seite; er ist kein Schlüssel für Sitzungspersistenz; Besucher geben das Passwort nach einem Neuladen erneut ein.",
+    },
+    hint: {
+      type: "string",
+      description: "Optionale Hinweiszeile, die unter dem Entsperrformular gerendert wird.",
+    },
+    pageGate: {
+      type: "boolean",
+      default: "false",
+      description:
+        "Markiert ein Gate für die ganze Seite. Wird automatisch gesetzt, wenn contentPassword im Front Matter den gesamten Body umschließt; blendet das rechte Sidebar-TOC und das mobile TOC aus, bis die Seite entsperrt ist.",
+    },
+    labels: {
+      type: "Partial<EncryptedGateLabels>",
+      description:
+        "Überschreibt die Gate-Texte: title, description, placeholder, unlock, showPassword, hidePassword, errorMessage. Nicht gesetzte Schlüssel fallen auf lokalisierte Standardwerte zurück.",
+    },
+  }}
+/>
+
+<Callout type="warning" title="Zuerst die Laufzeit aktivieren">
+  Ohne `encrypted: true` in den Optionen der `folio()`-Integration wird das clientseitige Entschlüsselungsskript nicht gebündelt, und das Entsperrformular kann nicht erfolgreich sein. Die Verschlüsselung zur Build-Zeit findet weiterhin statt; der Inhalt bleibt einfach gesperrt.
+</Callout>
+
+## Varianten
+
+### Seiten-Gate über contentPassword
+
+Setzen Sie `contentPassword` im Front Matter, um den gesamten Seiten-Body zu verschlüsseln. Das Theme hüllt ihn automatisch in einen `pageGate`-Block: Das Inhaltsverzeichnis bleibt bis zum Entsperren ausgeblendet, sodass geschützte Überschriften nie über das TOC durchsickern:
+
+```yaml
+---
+title: Draft chapter
+contentPassword: "share-with-reviewers"
+---
+```
+
+```js
+folio({
+  encrypted: true,
+});
+```
+
+### Eigene Labels und Hinweis
+
+Überschreiben Sie die Gate-Texte pro Block; nützlich für gebrandete Mitgliederbereiche oder nicht-standardmäßige Sprachen:
+
+<EncryptedContent
+  password="folio"
+  scope="docs-encrypted-labels"
+  hint="Das Demo-Passwort ist folio."
+  labels={{ title: "Nur für Mitglieder", description: "Dieser Abschnitt ist Prüfern vorbehalten.", unlock: "Abschnitt entsperren" }}
+>
+  Eigene Gate-Texte, dieselbe Kryptografie. Der Scope unterscheidet sich vom ersten Demo, sodass sein Chiffretext dort nicht wiederverwendet werden kann.
+</EncryptedContent>
+
+```mdx
+<EncryptedContent
+  password="folio"
+  scope="reviewers"
+  hint="The demo password is folio."
+  labels={{ title: "Members only", description: "Reserved for reviewers.", unlock: "Unlock section" }}
+>
+  Custom gate copy, same cryptography.
+</EncryptedContent>
+```
+
+## Barrierefreiheit & Druck
+
+- Das Gate ist ein echtes Formular mit beschriftetem Passwort-Eingabefeld, Absenden-Button und einem Sichtbarkeitsschalter, der `aria-pressed` und seinen barrierefreien Namen aktualisiert („Passwort anzeigen“ / „Passwort ausblenden“).
+- Fehler rendern in einem `role="alert"`-Bereich; der Fokus kehrt nach einem Fehlversuch zur Eingabe zurück, und der Absenden-Button ist deaktiviert, während die Entschlüsselung läuft.
+- Nichts Geschütztes wird gedruckt: Die statische Ausgabe enthält nur Chiffretext, daher zeigen Browser-Druck und die `/print/`-Shell das Gate, nicht den Body. Entsperren ist ein Browser-seitiger Akt und bleibt nicht in Druckartefakten erhalten.
+
+## Markdown-Export
+
+Die `/raw/*.md`-Degradierung versucht nie zu entschlüsseln. Jeder `EncryptedContent`-Block wird zu einem einzelnen Blockquote-Platzhalter: „[Passwortgeschützter Inhalt: Öffnen Sie die Originalseite zum Entsperren]“ (auf zh-Seiten lokalisiert). KI-Agenten und Markdown-Konsumenten sehen, dass geschützter Inhalt existiert, ohne ihn je zu erhalten.
+
+## Verwandte Komponenten
+
+- [Front-Matter-Referenz](/de/reference/frontmatter/): das Feld `contentPassword` und sein Schema.
+- [Optionsreferenz](/de/getting-started/configuration/): die Theme-Option `encrypted`.
+- [McpExample](/de/components/containers/mcp-example/): die KI-Prompt-Schutzklausel für geschützte Seiten.

@@ -1,0 +1,125 @@
+---
+title: 印刷と透かし
+description: 印刷スイッチと独立した /print/[...slug] 白紙シェル、3 段階の画像サイズ、全幅のテーブル、そして印刷とすべての MindMap エクスポート形式をカバーする単一の透かしカーネル。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [読書, 印刷, 透かし]
+printable: true
+---
+
+import { Callout, Steps } from "starlight-theme-folio/kit";
+
+どのページもきれいな白紙の PDF にできます。`print` を有効にし、ページを `printable` にし、ページタイトルから独立した印刷シェルを開きます。1 つの透かし設定が、印刷とすべての MindMap エクスポート形式にそのまま付いて回ります。
+
+## 印刷エクスポートを有効にする
+
+`print: true` は独立した `/print/[...slug]` ルートを注入します。ページに印刷ルートとタイトル操作の印刷ボタンが付くのは、front matter が `printable: true` を宣言しているときだけです。これにはコンテンツ設定に `folioSchema` が接続されている必要があります。下書きページと `contentPassword` 付きのページは印刷ルートを出力しません。サイトがすでに `src/pages/print` ルートを定義している場合、黙って上書きするのではなく、明確な競合エラーで設定が失敗します。
+
+```js
+folio({
+  print: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+  },
+});
+```
+
+```mdx
+---
+title: Course Notes
+printable: true
+---
+```
+
+このページは印刷可能です。[印刷プレビュー](/print/ja/reading/print-watermark/)を開いてシェルを確認してください。`?autoprint=1` を付けると、画像の読み込みが終わり次第ブラウザーの印刷ダイアログが開きます。
+
+## 白紙 PDF をエクスポートする
+
+<Steps>
+1. 画面プレビューは、有効な紙面テーマと CJK/Latin フォントの選択に同期します。
+2. 文字サイズ、段落間隔、1〜3 段、3 段階の画像サイズ（compact / auto / full）、解答モード（展開、折りたたみ、文末の付録）を調整します。
+3. PDF へのエクスポートは、遅延画像を即座に読み込み、純白の紙と黒インクを強制し、content-visibility をリセットし、インタラクティブなツールバーを隠します。
+</Steps>
+
+同じ手順のソース：
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. The screen preview syncs with your active paper theme and CJK/Latin font choices.
+2. Adjust font size, paragraph spacing, 1–3 columns, three-tier image sizing (compact / auto / full), and answer modes (expanded, collapsed, or end appendix).
+3. Exporting to PDF eagerly loads lazy images, forces pure white paper and black ink, resets content-visibility, and hides interactive toolbars.
+</Steps>
+```
+
+Folio は通常のページで `Ctrl+P` を横取りしません。ブラウザーはいつもどおり印刷します。印刷シェルの中では、ネイティブの `beforeprint` イベントが遅延画像を即時読み込みに切り替え、レイアウトのヒントを更新するので、ブラウザーから始めた印刷もエクスポートボタンと同じだけ完全です。URL パラメーターはパネルの設定を上書きします：`?cols=`、`?img=`、`?answers=`、`?fs=`、`?gap=`。
+
+| 設定 | モード | 永続化 |
+| --- | --- | --- |
+| 段数 | 1 / 2 / 3 | URL の `?cols=` |
+| 画像サイズ | compact / auto / full | `folio-print-img-size` + `?img=` |
+| 解答 | expanded / collapsed / appendix | `folio-answers-default` + `?answers=` |
+
+<Callout type="tip" title="紙面でのコールアウトとハイライト">
+  コールアウトと <mark class="folio-mark folio-mark--yellow">紙に安全な</mark> <mark class="folio-mark folio-mark--purple">8 色の</mark> ==ハイライト== は、画面プレビューと白紙 PDF の間で同じ視覚構造を保ちます。
+</Callout>
+
+## 紙面での画像と表
+
+画像はエクスポート前に分類されます。テキストコンテナ内のインライン画像はインラインのまま、画像だけの段落はブロックとして印が付き、選んだ compact / auto / full のティアに従ってアスペクト比でサイズが決まります。コロンで終わる短い導入段落（1〜85 文字、「下の表を参照：」など）は `break-after: avoid` で後続の表や図に接着され、ページの末尾で取り残されることがありません。
+
+表は枠線を畳んで全幅でエクスポートされます。コンテナクエリのサイズ指定は無効になり、固定の列幅と nowrap のセルは緩められ、`thead` はページをまたいで繰り返され、1 行が分割されることはありません。カードグリッドは CSS のカラムフローにフォールバックします：2 カラム（修飾子付きなら 3 カラム）、またはシート自体が 2 段か 3 段に設定されているときは 1 カラムのカード列になります。
+
+![Starlight Folio のマーク](/favicon.svg)
+
+影は `@media print` の下で、カード、コールアウト、アコーディオン、リンクカード、解答ブロック、ページネーション、関連記事から取り除かれ、紙面はきれいなままです。
+
+## 統一透かしを設定する
+
+1 つのレンダリングカーネルが、ジオメトリ、色の合成、座標のスケーリングを共有し、`/print/` のプレビューと PDF、ライブな MindMap ビューポート、エクスポートする SVG / PNG / 透明 PNG / JPG / PDF、そしてビューアー内の SVG エクスポートを含むオフラインのインタラクティブ HTML ビューアーを動かします。設定は一度だけです：
+
+| オプション | 既定値 | 用途 |
+| --- | --- | --- |
+| `title` | 必須 | 透かしの主行 |
+| `description` | なし | 副行。通常は URL |
+| `layout` | `auto` | 1400×1000 までは中央に 1 つのマーク、それ以上は穏やかなタイル。`center` / `tile` を強制も可 |
+| `angle` | `-28` | 度単位の回転。−90…90 にクランプ |
+| `color` / `darkColor` | `#000000` / `#ffffff` | 明るい面 / 暗い面のインク色 |
+| `opacity` / `darkOpacity` | `0.07` / `0.08` | インクの不透明度。0.01〜0.5 にクランプ |
+| `gapX` / `gapY` | `1100` / `800` | タイル間隔の参照値（px） |
+| `targets` | すべて `true` | 対象面ごとのトグル：`print`、`mindmapPreview`、`mindmapExport`、`mindmapHtml` |
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "tile",
+    angle: -28,
+    color: "#1e1d1a",
+    opacity: 0.07,
+    darkOpacity: 0.08,
+    targets: { print: true, mindmapPreview: true, mindmapExport: true, mindmapHtml: true },
+  },
+});
+```
+
+主行は既定でセリフ体、説明は Maple Mono になります。`titleFont`、`descriptionFont`、サイズ、ウェイト、字間はすべて調整できます。ページ単位では front matter の `watermark: false` で無効にでき、そのページの印刷プレビューでマークが隠れます。このページの印刷シェルを開いて、紙面に表示される透かしをご覧ください。
+
+## 注意点
+
+- <strong>`folioSchema` がなければ `printable` は剥がれます。</strong>スキーマ拡張がないとフィールドは捨てられ、印刷ルートは 1 つも生成されません。まず `docsSchema({ extend: folioSchema })` を接続してください。
+- <strong>`content-visibility` のリセットを保ってください。</strong>印刷スタイルは `visible` を強制します。`auto` に戻すカスタム CSS があると、長いドキュメントの末尾が PDF から黙って落ちます。
+- <strong>保護されたページは保護されたままです。</strong>`contentPassword` と `draft` のページは、`printable` に関係なく印刷ルートを出力しません。
+- <strong>ルートの衝突は大きく失敗します。</strong>既存の `src/pages/print` ルートがあると、設定は対処可能なエラーで中止します。
+- <strong>テーブルでコンテナクエリを再有効化しないでください。</strong>印刷ルールは `.folio-table-box` に `container-type: normal` を設定します。詳細度を `inline-size` に戻すと、紙面で狭い画面向けの列幅が再適用されます。
+- <strong>透かしの無効化には 2 つのスコープがあります。</strong>`watermark: false` はページ単位、`targets` のトグルはサイト全体の対象面単位です。
+
+## 次のステップ
+
+- 印刷シェルが引き継ぐリズムを [読書設定と BlockTOC](/ja/reading/reader-settings/)で設定します。
+- プレビューに同期する紙面を [テーマとコードハイライト](/ja/reading/themes/)で選びます。
+- 同じ透かし付きで図をエクスポートする方法を [MindMap](/ja/writing/mindmap/)で確認します。
+- [front matter リファレンス](/ja/reference/frontmatter/)で `printable` と `watermark` を確認します。

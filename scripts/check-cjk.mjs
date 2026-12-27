@@ -33,10 +33,11 @@ function isChineseDocPath(relPath) {
   const normalized = relPath.replaceAll("\\", "/");
   if (normalized.endsWith(".en.md") || normalized.endsWith(".en.mdx")) return false;
   if (!normalized.endsWith(".md") && !normalized.endsWith(".mdx")) return false;
-  // On demo branch, `src/content/docs/` root is English while `src/content/docs/zh/` is Chinese.
+  // On demo branch, `src/content/docs/` root is English; `zh/` and `zh-tw/` are Chinese.
   if (
     normalized.startsWith("src/content/docs/") &&
-    !normalized.startsWith("src/content/docs/zh/")
+    !normalized.startsWith("src/content/docs/zh/") &&
+    !normalized.startsWith("src/content/docs/zh-tw/")
   ) {
     return false;
   }

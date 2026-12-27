@@ -1,0 +1,62 @@
+---
+title: 解答、印刷、透かし
+description: 折りたたみ式の解答スタイル、白紙印刷ルート、統一された透かしパラメーター、独立した MindMap ワークベンチの設定。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [はじめに, 設定, 印刷]
+printable: true
+---
+
+## 解答の折りたたみと印刷
+- `answers: true` は `<details data-answer>` ブロックにスタイルを付け、ヘッダーに 3 状態のトグル（折りたたみ / 展開 / 非表示）を追加し、ReaderPrefs に 4 状態の既定値と文末の解答付録の操作を公開します。
+- `print: true` は独立した `/print/[...slug]` シェルを注入します。「印刷時の解答」設定セクションは、ドキュメントに折りたたみ式の解答が実際に含まれるときだけ表示されます。画面プレビューは有効なテーマとフォントに従い、PDF エクスポートは白紙に黒インクのままです。
+- サイトがすでに `/print` を持っている場合、起動時に競合エラーで即座に失敗します。
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "Course Notes",
+      plugins: [
+        folio({
+          answers: true,
+          print: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+印刷トリガーを公開したいドキュメントの front matter に `printable: true` を追加します（`folioSchema` が必要です）。
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## 透かしと MindMap
+- `watermark` は単一の統一レンダリングカーネルで、`/print/` のプレビューと PDF、ライブな MindMap ビューポート、エクスポートする SVG、PNG / 透明 PNG / JPG / PDF、オフラインのインタラクティブ HTML（ビューアー内の SVG エクスポートを含む）を動かします。`title`、`description`、`layout`（`'auto' | 'center' | 'tile'`）、`angle`（既定 `-28`）、`color` / `darkColor`、`opacity` / `darkOpacity`、`titleFont` / `descriptionFont`、`titleSize` / `descriptionSize`、`gapX` / `gapY`、対象面ごとの `targets` に対応し、ページ単位で front matter の `watermark: false` により無効化できます。
+- `mindmap: true`（または `{ basePath: '/mindmap' }`）は `FullscreenShell` 上に構築した独立のフルスクリーン MindMap ワークベンチを注入します。```` ```mindmap ```` フェンスや `<MindMap />` と 14 レイアウトのエンジン、エクスポート一式を共有します。
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://folio.hxcn.dev",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## 次のステップ
+
+- [設定の概要とレシピ](/ja/getting-started/configuration/)に戻り、すぐ使えるプロファイルとトップレベルの既定値を確認します。
+- [印刷と透かし](/ja/reading/print-watermark/)へ進み、印刷レイアウトと透かしの描画を学びます。

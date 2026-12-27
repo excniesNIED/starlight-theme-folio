@@ -1,0 +1,90 @@
+---
+title: Badge
+description: "Semantische Statuspille im Fließtext: sieben Töne, drei Größen und eine kontrastreiche Ink-Variante für Labels wie „Latest“ oder „Stable“."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, badges, inline]
+printable: true
+---
+
+import { Badge, PropsTable } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`Badge` rendert eine kurze Statuspille im Fließtext: Versions-Tags, Schwierigkeitsstufen, Zustandsmarker. Sieben semantische Töne sind auf die Starlight-Palette abgebildet, sodass Badges in allen vier Farbschemata konsistent bleiben. Badges sind dekorative Textmarker, keine Links oder Buttons; für Hinweisblöcke auf Blockebene verwenden Sie [Callout](/de/components/containers/callout/).
+
+## Grundlegende Verwendung
+
+Töne inline in einem Satz; beachten Sie das explizite `{" "}` zwischen benachbarten JSX-Tags, das MDX braucht, um ein sichtbares Leerzeichen zu erhalten:
+
+Dieses Release ist <Badge text="Stabil" variant="success" />{" "}
+mit <Badge text="Hinweis" variant="note" />{" "}
+<Badge text="Tipp" variant="tip" />{" "}
+<Badge text="Achtung" variant="caution" />{" "}
+<Badge text="Gefahr" variant="danger" />{" "}
+und <Badge text="Standard" /> an Tönen verfügbar.
+
+```mdx
+import { Badge } from "starlight-theme-folio/kit";
+
+This release is <Badge text="Stable" variant="success" />{" "}
+with <Badge text="Note" variant="note" />{" "}
+<Badge text="Tip" variant="tip" />{" "}
+<Badge text="Caution" variant="caution" />{" "}
+<Badge text="Danger" variant="danger" />{" "}
+and <Badge text="Default" /> tones available.
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    text: { type: "string", required: true, description: "Kurzes Badge-Label." },
+    variant: {
+      type: '"default" | "note" | "tip" | "caution" | "danger" | "success" | "ink"',
+      default: '"default"',
+      description: "Semantischer Ton, abgebildet auf Starlight-Paletten-Tokens: note blau, tip violett, caution orange, danger rot, success grün, default Akzent. ink rendert eine kontrastreiche Vollton-Pille.",
+    },
+    size: { type: '"small" | "medium" | "large"', default: '"small"', description: "Stufe für Schriftgröße und Innenabstand." },
+    class: { type: "string", description: "Zusätzliche Klassennamen am Badge-Span." },
+  }}
+/>
+
+Props werden durch ein Zod-Schema mit verständlichen Build-Fehlern validiert: Ein unbekanntes `variant` oder `size` lässt den Build mit einer Meldung scheitern, die die Komponente nennt, statt still falsch zu rendern. Jedes weitere HTML-Attribut eines `<span>` wird an das Wurzelelement weitergegeben.
+
+## Varianten
+
+Die `ink`-Variante ist die vollfarbige Hervorhebungspille für Labels wie „Latest“ und „Best match“; die Größen skalieren von der Inline-Fußnote bis zur Überschriften-Begleitung:
+
+<Badge text="Aktuell" variant="ink" />{" "}
+<Badge text="Klein" size="small" />{" "}
+<Badge text="Mittel" size="medium" variant="note" />{" "}
+<Badge text="Groß" size="large" variant="success" />
+
+```mdx
+<Badge text="Latest" variant="ink" />{" "}
+<Badge text="Small" size="small" />{" "}
+<Badge text="Medium" size="medium" variant="note" />{" "}
+<Badge text="Large" size="large" variant="success" />
+```
+
+## Barrierefreiheit & Druck
+
+- Ein Badge ist ein einfaches `<span>`: Das Label ist echter Text, für Screenreader lesbar und auswählbar. Kodieren Sie die Bedeutung nie allein über Farbe; der Text muss den Zustand tragen („Gefahr“ statt nur einer roten Pille).
+- Badges richten sich mittig am umgebenden Text aus und sitzen auch in Überschriften stimmig.
+- Druckstile erhalten jeden Ton (`print-doc-body .sl-badge`-Regeln), sodass Status-Labels mit ihren semantischen Farben im Papierexport erhalten bleiben.
+
+## Markdown-Export
+
+Badges degradieren zu Text in Klammern: `[Stable]` in englischen Exporten und `【稳定】` in chinesischen Exporten. Ein Badge mit leerem `text` verschwindet vollständig:
+
+```md
+This release is [Stable] with [Note] [Tip] [Caution] [Danger] and [Default] tones available.
+```
+
+## Verwandte Komponenten
+
+- [Callout](/de/components/containers/callout/): semantische Hinweisblöcke auf Blockebene.
+- [Kbd](/de/components/cards/kbd/): Tastenkappen im Fließtext.
+- [Icon](/de/components/cards/icon/): Vektoricons im Fließtext.
+- Alle Komponenten finden Sie in der [Kit-Referenz](/de/components/).

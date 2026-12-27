@@ -1,0 +1,62 @@
+---
+title: 정답, 인쇄 및 워터마크
+description: "접이식 정답 스타일, 흰 종이 인쇄 라우트, 통합 워터마크 매개변수, 독립 실행형 마인드맵 작업대."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [시작하기, 구성, 인쇄]
+printable: true
+---
+
+## 정답 접기와 인쇄
+- `answers: true`는 `<details data-answer>` 블록에 스타일을 적용하고, 머리글의 세 상태 전환(접힘 / 펼침 / 숨김)을 추가하며, ReaderPrefs에서 네 상태 기본값과 페이지 끝 부록 제어를 제공합니다.
+- `print: true`는 독립 실행형 `/print/[...slug]` 셸을 주입합니다. "인쇄 시 정답" 설정 영역은 문서에 실제로 접이식 정답이 있을 때만 나타납니다. 화면 미리보기는 현재 테마와 글꼴을 따르고, PDF 내보내기는 흰 종이에 검은 잉크로 고정됩니다.
+- 사이트에 이미 `/print`가 있으면 시작 시 충돌 오류로 중단됩니다.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "Course Notes",
+      plugins: [
+        folio({
+          answers: true,
+          print: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+인쇄 실행 버튼을 노출할 문서에는 front matter에 `printable: true`를 추가합니다(`folioSchema` 필요).
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## 워터마크와 마인드맵
+- `watermark`는 하나의 렌더링 커널로 `/print/` 미리보기와 PDF, 실시간 마인드맵 화면, 내보낸 SVG / PNG / 투명 PNG / JPG / PDF, 오프라인 대화형 HTML(뷰어 내부의 Export SVG 포함)을 모두 제어합니다. `title`, `description`, `layout`(`'auto' | 'center' | 'tile'`), `angle`(기본값 `-28`), `color` / `darkColor`, `opacity` / `darkOpacity`, `titleFont` / `descriptionFont`, `titleSize` / `descriptionSize`, `gapX` / `gapY`, 화면별 `targets`를 지원하며, 개별 페이지는 front matter에 `watermark: false`를 지정해 제외할 수 있습니다.
+- `mindmap: true`(또는 `{ basePath: '/mindmap' }`)는 `FullscreenShell`을 기반으로 한 독립 실행형 전체 화면 마인드맵 작업대를 주입하며, ```` ```mindmap ```` 펜스 및 `<MindMap />`와 14종 레이아웃 엔진과 내보내기 도구를 공유합니다.
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://folio.hxcn.dev",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## 다음 단계
+
+- 준비된 구성 프로필과 최상위 기본값은 [구성 개요 및 레시피](/ko/getting-started/configuration/)로 돌아가 확인합니다.
+- 인쇄 레이아웃과 워터마크 렌더링은 [인쇄와 워터마크](/ko/reading/print-watermark/)에서 이어 봅니다.

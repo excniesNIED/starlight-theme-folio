@@ -1,0 +1,97 @@
+---
+title: Analytics
+description: "Branchement d'Umami via footer.analytics : injection différée unique au repos, désactivation via umami.disabled, compteurs de pied de page sans interrogation périodique et pages vues virtuelles trackFolioPageview pour les ateliers utilisant replaceState."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [fonctionnalités, analytique, umami]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio traite les analytics comme une fonctionnalité de pied de page respectueuse du lecteur : les scripts Umami se chargent une seule fois, une fois la page au repos ; les compteurs publics ne sont récupérés qu'une fois par entrée de page, sans aucune interrogation périodique ; et les ateliers interactifs déclarent des pages vues virtuelles que le traqueur automatique d'Umami manquerait autrement. Tout se fait sur activation explicite via `footer.analytics`.
+
+## Brancher Umami dans le pied de page
+
+`footer.analytics` vaut `false` par défaut. Fournissez l'identifiant de votre site Umami, l'URL de partage publique et les URL des scripts à charger, généralement `script.js` pour les pages vues et `recorder.js` pour l'enregistrement de session. `showViews` et `showOnline` valent tous deux `true` par défaut ; `cacheTtlMs` vaut `0` par défaut (une récupération par entrée de page) et est plafonné à une heure maximum.
+
+```js
+folio({
+  footer: {
+    analytics: {
+      websiteId: "your-umami-id",
+      shareUrl: "https://analytics.example.com/share/your-share-slug",
+      scripts: [
+        "https://analytics.example.com/script.js",
+        "https://analytics.example.com/recorder.js",
+      ],
+      showViews: true,
+      showOnline: true,
+      cacheTtlMs: 0,
+    },
+  },
+});
+```
+
+`websiteId` est facultatif lorsque vous n'affichez que les statistiques publiques de partage ; il est écrit sous forme d'attribut `data-website-id` sur les scripts injectés. Le code source du thème ne code en dur aucun identifiant de site ni aucune marque privée ; tout provient de votre configuration.
+
+## Injection différée, unique et au repos
+
+`scheduleFolioAnalytics` est partagé par le `Footer` habituel et le `FullscreenShell` plein écran (utilisé par l'atelier MindMap), si bien que chaque type de page charge les scripts exactement de la même façon :
+
+```text
+window.load
+  → requestIdleCallback (timeout 2000 ms; fallback setTimeout 1200 ms)
+    → check document.scripts for the URL (skip if present)
+      → inject <script defer> into <head>
+        → script.js load: sync PV baseline, flush queued virtual PV
+```
+
+Avant d'injecter, l'ordonnanceur analyse le DOM en direct (`data-folio-analytics-src`, `src` absolu ou l'attribut brut) plutôt que de faire confiance à un indicateur en mémoire. Si une transition de vue ou un script tiers a supprimé le nœud, la clé obsolète est effacée et le script est réinjecté ; des appels concurrents dans la même image n'insèrent jamais deux fois.
+
+## Respecter le désengagement du lecteur
+
+Définir `localStorage["umami.disabled"]` sur `"1"` supprime tout ce qui est personnel : l'ordonnanceur saute l'injection, et `trackFolioPageview` comme la boucle d'injection retournent immédiatement. Aucun script, aucune page vue, aucune page vue virtuelle.
+
+```js
+localStorage.setItem("umami.disabled", "1"); // opt out
+localStorage.removeItem("umami.disabled");   // opt back in
+```
+
+Les compteurs publics du pied de page sont des chiffres agrégés, et non un suivi personnel : ils restent donc affichés pour les lecteurs désengagés.
+
+<Callout type="note" title="Exemple en direct">
+  Les compteurs dans le pied de page de ce site sont la fonctionnalité décrite ici : une seule récupération à l'entrée de la page, les libellés Vues et En ligne, et un tiret cadratin lorsque l'API de partage est injoignable.
+</Callout>
+
+## Compteurs de pied de page sans interrogation périodique
+
+`mountFolioFooterAnalytics` interroge l'API de partage (`/api/share/<slug>`, dérivée de `shareUrl`) exactement une fois à l'entrée de la page. Les résultats sont mis en cache en mémoire et dans `sessionStorage` sous des clés `folio-umami:` avec le TTL configuré ; il n'y a ni minuteur en arrière-plan ni boucle d'interrogation. Le pied de page affiche <strong>Vues</strong> (total des pages vues) et <strong>En ligne</strong> (visiteurs de la dernière heure), et rend `—` lorsque les données sont indisponibles.
+
+## Pages vues virtuelles pour les ateliers
+
+Le traqueur automatique d'Umami n'observe pas `history.replaceState` ; les changements d'état à l'intérieur d'un atelier interactif passeraient donc inaperçus. `trackFolioPageview(url, title)`, exporté à la racine du paquet, déclare une page vue virtuelle incluant la chaîne de requête :
+
+```js
+import { trackFolioPageview } from "starlight-theme-folio";
+
+// After a workbench state change synced via history.replaceState:
+window.history.replaceState(null, "", "/mindmap?view=radial&theme=dark");
+trackFolioPageview("/mindmap?view=radial&theme=dark", "MindMap: radial view");
+```
+
+L'appel déduplique par rapport à la base complète `pathname + search` (maintenue synchronisée avec le chargement initial et les chargements de page du ClientRouter), si bien que l'initialisation et la navigation ordinaire ne déclarent jamais deux fois. Si `script.js` n'a pas fini son chargement au repos, la dernière PV virtuelle est mise en file et vidée au chargement du script. L'atelier MindMap emprunte exactement ce chemin lorsque vous changez de structure, de thème ou d'état d'affichage.
+
+## Pièges à éviter
+
+- N'écrivez pas d'injection de script maison avec un indicateur booléen « déjà chargé » : les échanges SPA peuvent retirer le nœud alors que l'indicateur reste à vrai, et le suivi s'arrête en silence. Utilisez `scheduleFolioAnalytics`, qui vérifie le DOM réel.
+- `cacheTtlMs: 0` signifie « une récupération par entrée de page », pas « interroger en continu » ; aucune configuration de cette fonctionnalité ne crée de minuteur en arrière-plan.
+- Les PV virtuelles ne servent qu'aux changements d'état ; les déclarer à l'initialisation dupliquerait la page vue automatique et n'est donc délibérément pas fait.
+- Gardez les vrais identifiants de site et slugs de partage dans la configuration de votre site, jamais dans le code du thème ni dans des exemples partagés ; les valeurs fictives ci-dessus sont intentionnelles.
+- AdSense est une option distincte (`adsense`) avec son propre chargeur différé ; il ignore complètement les pages `/print/` et n'a aucun rapport avec les compteurs Umami.
+
+## Étapes suivantes
+
+- [Navigation et catégories](/fr/features/navigation/) couvre les emplacements de pied de page autour des compteurs.
+- [MindMap](/fr/writing/mindmap/) est l'atelier qui déclare les pages vues virtuelles.
+- [SEO et GEO](/fr/features/seo-geo/) couvre le reste du câblage de l'en-tête et du pied de page.
+- La [référence des options](/fr/getting-started/configuration/) liste chaque champ de `footer.analytics`.

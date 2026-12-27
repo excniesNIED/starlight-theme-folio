@@ -1,0 +1,34 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: pt
+en: src/content/docs/components/containers/mcp-example.mdx
+sections:
+  s0:
+    pt: "548fbb680c3eccec"
+    en: "548fbb680c3eccec"
+  s1:
+    pt: "7a235cf9a2464ac1"
+    en: "26ecf6e2fd27f8e0"
+  s2:
+    pt: "280da87c5a8ee40f"
+    en: "b7e24a093718561f"
+  s3:
+    pt: "a3d5e3d33d0dbbe9"
+    en: "ff1fc0278303a07e"
+  s4:
+    pt: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s5:
+    pt: "d24a3c8ef460e9d1"
+    en: "99aaa105b53e70fb"
+  s6:
+    pt: "fa02b119b3d88ecb"
+    en: "7e209b1bde7e542a"
+  s7:
+    pt: "e8da0e816e4e02ab"
+    en: "b16a0dc8b21b7b3b"
+  s8:
+    pt: "6b79b0c1a38f8a0e"
+    en: "6b3eb17e39531d7d"
+  s9:
+    pt: "9d2567d32574a039"
+    en: "097d137f590ba52e"

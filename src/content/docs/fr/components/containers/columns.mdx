@@ -1,0 +1,190 @@
+---
+title: Columns
+description: "Mise en page côte à côte adaptative pour la prose, le code et les formules, avec pistes proportionnelles, raccourcis d’écart, empilement au viewport et teintes de surface isolées."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, colonnes, mise-en-page]
+printable: true
+---
+
+import { Columns, Column, Card, Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`Columns` place le contenu côte à côte sur une grille CSS qui s’empile automatiquement sur les viewports étroits : une formule à côté de son explication, deux cartes de comparaison, un exemple de code à côté de notes. Chaque `Column` retrouve la typographie de prose via `.folio-prose-slot` et possède un `--folio-surface-bg` isolé, si bien qu’une colonne teintée ne déborde jamais dans les cartes ou encadrés imbriqués. Utilisez-le pour la comparaison spatiale ; utilisez [RichTable](/fr/components/data/rich-table/) quand le contenu est réellement tabulaire.
+
+## Utilisation de base
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Surfaces papier-et-encre" subtitle="Quatre schémas calibrés" padding="compact">
+      Basculez entre Gris, Vert, Crème et Sombre sans casser les ratios de contraste imbriqués.
+    </Card>
+    <Callout type="note" title="Encadré note">
+      Les encadrés s’imbriquent dans les colonnes avec toute la typographie de prose.
+    </Callout>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Encadré astuce">
+      Utilisez `ratio="1:2"` pour apparier une formule à côté d’une prose explicative.
+    </Callout>
+    <Callout type="caution" title="Encadré attention">
+      Les viewports étroits empilent les colonnes sous `48rem`, sauf si `stack="never"` est défini.
+    </Callout>
+  </Column>
+</Columns>
+
+```mdx
+import { Columns, Column, Card, Callout } from "starlight-theme-folio/kit";
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Paper-and-ink surfaces" padding="compact">
+      Four calibrated schemes keep nested contrast intact.
+    </Card>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Tip callout">
+      Use ratio="1:2" to pair a formula beside prose.
+    </Callout>
+  </Column>
+</Columns>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    cols: {
+      type: "number",
+      default: "2",
+      description: "Nombre de pistes de largeur égale. Ignoré quand ratio est fourni.",
+    },
+    ratio: {
+      type: "string | string[]",
+      description:
+        'Tailles de pistes explicites : "1:2" (ratio fr), "2fr 3fr" (les jetons fr nus sont enveloppés dans minmax(0, …)), tout modèle de grille CSS tel que "40% 60%", ou un tableau comme ["40%", "60%"].',
+    },
+    gap: {
+      type: "string",
+      default: '"1rem"',
+      description: 'Écart entre colonnes. Raccourcis : sm = 0.65rem, md = 1rem, lg = 1.5rem ; toute autre longueur CSS valide passe telle quelle.',
+    },
+    valign: {
+      type: '"start" | "center" | "end" | "stretch"',
+      default: '"stretch"',
+      description: "Alignement vertical des pistes (grid align-items).",
+    },
+    stack: {
+      type: '"md" | "sm" | "never"',
+      default: '"md"',
+      description: "Point d’arrêt d’empilement sur petit écran : md empile sous 48rem, sm sous 36rem, never garde les pistes côte à côte à toutes les largeurs.",
+    },
+    class: {
+      type: "string",
+      description: "Noms de classe supplémentaires sur l’enveloppe de grille.",
+    },
+  }}
+/>
+
+Chaque piste est basée sur `minmax(0, …)` et les enfants reçoivent `min-width: 0`, pour que les longues lignes de code et les tableaux larges rétrécissent dans leur piste au lieu de faire exploser la grille.
+
+## Column
+
+Une piste dans `Columns`. Le corps siège dans un `.folio-prose-slot` ; définir `color` ou `bordered` transforme la piste en surface encadrée avec marge intérieure, cadre fin et coins arrondis.
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    span: {
+      type: "number",
+      description: "Étendue de colonnes de grille. Les valeurs supérieures à 1 émettent grid-column: span N ; par défaut, une piste.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        'Teinte de surface. Les noms sémantiques (muted, accent, blue, green, orange, purple, red, yellow, cyan) s’adaptent aux quatre thèmes et à l’impression ; les valeurs personnalisées acceptent "#hex", "light:#… dark:#…" ou un objet { light, dark }. Définir color active automatiquement le cadre encadré.',
+    },
+    bordered: {
+      type: "boolean",
+      default: "false",
+      description: "Affiche le cadre encadré (marge intérieure, bordure, rayon, fond de surface) sans teinte.",
+    },
+    class: {
+      type: "string",
+      description: "Noms de classe supplémentaires sur l’élément de piste.",
+    },
+    style: {
+      type: "string",
+      description: "CSS en ligne supplémentaire ajouté au style généré de la piste.",
+    },
+  }}
+/>
+
+La teinte vit dans `--folio-surface-bg`, délibérément séparé de `--folio-cell-bg` utilisé par les cellules de tableau ; une carte dans une colonne teintée garde sa propre surface, et inversement.
+
+## Variantes
+
+### Pistes inégales
+
+`ratio="1:2"` donne à l’explication deux fois la largeur de la formule. Les mathématiques se rendent nativement via MathML dans n’importe quelle colonne :
+
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    Le problème de Bâle, résolu par Euler en 1734. La série converge lentement, ce qui en fait un cas de test classique pour l’accélération de la convergence, et une démo pratique de mathématiques à côté de prose dans des pistes inégales.
+  </Column>
+</Columns>
+
+```mdx
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    The Basel problem, solved by Euler in 1734.
+  </Column>
+</Columns>
+```
+
+### Trois colonnes et fusion
+
+`cols={3}` construit trois pistes égales ; une `Column` avec `span={2}` en revendique deux. Les teintes sémantiques restent sensibles au thème :
+
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    Une piste teintée et fusionnée pour l’argument principal. Elle occupe deux des trois colonnes de la grille.
+  </Column>
+  <Column bordered>
+    Une barre latérale sur une seule piste pour les apartés et les renvois.
+  </Column>
+</Columns>
+
+```mdx
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    A spanning, tinted track for the main argument.
+  </Column>
+  <Column bordered>
+    A single-track sidebar for asides.
+  </Column>
+</Columns>
+```
+
+## Accessibilité et impression
+
+- L’ordre de lecture est l’ordre DOM : les lecteurs d’écran et la navigation clavier parcourent les colonnes dans l’ordre source, et l’empilement sur petits écrans préserve cet ordre.
+- Les pistes sont de simples `<div>` ; aucune sémantique de repère ou de liste n’est inventée, les titres et listes imbriqués gardent donc leur propre sens.
+- Dans la coque `/print/`, les teintes de surface sémantiques sont mappées sur des couleurs sûres pour le papier (y compris un repli dédié pour les teintes sombres), et les cadres encadrés gardent leurs filets. Les mises en page très larges peuvent être plus lisibles empilées ; `stack` ne réagit qu’à la largeur du viewport, choisissez donc des ratios qui survivent à une colonne d’impression étroite.
+
+## Export Markdown
+
+La dégradation `/raw/*.md` aplatit la grille : le corps de chaque `Column` est dégradé dans l’ordre et joint par des lignes vides, et un `Columns` sans enfants `Column` dégrade son corps brut. Les teintes, étendues et écarts sont purement visuels et disparaissent ; tout le contenu survit en prose séquentielle.
+
+## Voir aussi
+
+- [Card](/fr/components/cards/card/) : la surface encadrée la plus souvent placée dans les colonnes.
+- [Callout](/fr/components/containers/callout/) : mises en évidence sémantiques qui s’imbriquent proprement dans les pistes.
+- [RichTable](/fr/components/data/rich-table/) : quand le contenu côte à côte est réellement un tableau avec fusions et cellules de code.

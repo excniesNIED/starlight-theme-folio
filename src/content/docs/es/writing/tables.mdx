@@ -1,0 +1,140 @@
+---
+title: Tablas
+description: Tablas GFM con anchos de columna inteligentes en tiempo de compilación y modos de ajuste, ancho completo o desplazamiento controlados por el lector, celdas combinadas y de código de RichTable, y el DSL de bloques de tabla en Markdown puro.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [escritura, tablas]
+printable: true
+---
+
+import { Callout, Cell, RichTable, Row } from "starlight-theme-folio/kit";
+
+Folio le ofrece tres formas de tabla que comparten un mismo solucionador de anchos de columna en tiempo de compilación: tablas de barras verticales GFM, el componente `RichTable` y un bloque `table` en Markdown puro. Los lectores alternan entre ajustar y envolver, estirar y desplazar desde los ajustes de lectura, y todas las formas se imprimen a ancho completo en papel.
+
+## Tablas GFM con anchos inteligentes
+
+Escriba una tabla de barras verticales ordinaria. En tiempo de compilación, Folio estima el ancho visual de cada columna (ASCII alrededor de `0.6em`, caracteres de ancho completo alrededor de `1.0em`), envuelve la tabla en un contenedor de medición y aplica cuatro niveles de contenedor estrecho mediante consultas de contenedor CSS, de modo que las tablas en columnas, barras laterales o paneles plegables responden a su propio ancho, no al viewport. Abra <strong>Ajustes de lectura → Visualización de tablas</strong> para alternar <strong>Ajustar y envolver</strong> (predeterminado), <strong>Estirar</strong> y <strong>Desplazar</strong> en la tabla de abajo:
+
+| Subsistema | Clave de configuración | Valor predeterminado | Comportamiento |
+| --- | --- | --- | --- |
+| Resaltador | `markdown.marker` | `true` | Ocho tonos más alias semánticos, tintes seguros para impresión |
+| Tablas inteligentes | `markdown.tableLayout` | `true` | Anchos de columna con consultas de contenedor y sugerencias de salto suave |
+| Renderizado matemático | `perf.katexOutput` | `"mathml"` | MathML nativo más Latin Modern Math incluido |
+| DSL de tablas | `markdown.richTable` | `true` | Compila bloques `table` en cuadrículas enriquecidas |
+
+```md
+| Subsystem | Config Key | Default | Behavior |
+| --- | --- | --- | --- |
+| Highlighter | `markdown.marker` | `true` | Eight hues plus semantic aliases, print-safe tints |
+| Smart tables | `markdown.tableLayout` | `true` | Container-query column widths with soft break hints |
+| Math rendering | `perf.katexOutput` | `"mathml"` | Native MathML plus bundled Latin Modern Math |
+| Table DSL | `markdown.richTable` | `true` | Compiles `table` fences into rich grids |
+```
+
+## RichTable para celdas combinadas, tintes y celdas de código
+
+`RichTable` con `Row` y `Cell` añade celdas combinadas, tintes de fondo semánticos y celdas de código resaltadas con Shiki. Los tintes de celda (`--folio-cell-bg`) permanecen aislados de los tintes de superficie anidados (`--folio-surface-bg`), de modo que un aviso o una tarjeta dentro de una celda teñida conserva sus propios colores. Las celdas de código (`code="ts"`) se resaltan en tiempo de compilación y llevan un botón de copia.
+
+<RichTable border="all" cols="22%, 40%, 38%" caption="Celdas combinadas, celdas de código y superficies anidadas">
+  <Row header>
+    <Cell>Capa</Cell>
+    <Cell>Capacidades</Cell>
+    <Cell>Código / Anidado</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Núcleo de renderizado</Cell>
+    <Cell>MathML nativo renderiza $E = mc^2$ con la fuente Latin Modern Math incluida.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const perf = {
+  katexOutput: "mathml",
+};`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Callout type="tip" title="Aviso anidado">
+        Los avisos, las listas y las fórmulas se anidan dentro de cualquier celda sin filtrar el tinte del padre.
+      </Callout>
+    </Cell>
+    <Cell>Los tintes por celda permanecen independientes de los contenedores anidados.</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+import { Callout, Cell, RichTable, Row } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="22%, 40%, 38%" caption="Spans, code cells, and nested surfaces">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering Core</Cell>
+    <Cell>Native MathML renders $E = mc^2$ with the bundled Latin Modern Math font.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const perf = {
+  katexOutput: "mathml",
+};`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Callout type="tip" title="Nested callout">
+        Callouts, lists, and formulas nest inside any cell without leaking the parent tint.
+      </Callout>
+    </Cell>
+    <Cell>Per-cell tints stay independent of nested containers.</Cell>
+  </Row>
+</RichTable>
+```
+
+Consulte la [página del componente RichTable](/es/components/data/rich-table/) para todas las props, incluidas `border`, `density`, `striped`, `stickyHeader` y los bordes de celda por lado.
+
+## El bloque table para Markdown puro
+
+Un bloque etiquetado `table` se compila en la misma cuadrícula enriquecida sin importar ningún componente, así que funciona en `.md` sin más. Los atributos meta (`border`, `cols`, `striped`) configuran el marco; las directivas `@row`, `@th` y `@cell` construyen la cuadrícula, y los atributos entre corchetes como `[color="muted" nowrap]` o `[align="center"]` dan estilo a celdas individuales. Las celdas aceptan Markdown de bloque completo, fórmulas y código:
+
+```table border="all" cols="22%, 44%, 17%, 17%" striped
+@row header color="accent"
+@th Distribution
+@th Formula
+@th Mean
+@th Variance
+
+@row
+@cell [color="muted" nowrap] Binomial $X \sim B(n, p)$
+@cell $P(X = k) = \binom{n}{k} p^k (1-p)^{n-k}$
+@cell [align="center"] $np$
+@cell [align="center"] $np(1-p)$
+
+@row
+@cell [color="muted" nowrap] Poisson $X \sim P(\lambda)$
+@cell $P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!}$
+@cell [align="center"] $\lambda$
+@cell [align="center"] $\lambda$
+```
+
+Un esqueleto mínimo:
+
+````md
+```table border="all" cols="30%, 70%"
+@row header
+@th Name
+@th Description
+
+@row
+@cell [color="muted"] Alpha
+@cell The first item, with **bold** and `$x^2$`.
+```
+````
+
+## Errores comunes
+
+- Escriba el bloque `table` como un bloque Markdown real, nunca dentro de una cadena HTML sin procesar, para que las fórmulas, los resaltados y las celdas de código se analicen mediante unified.
+- Un `layout`, `cols` o `nowrap` explícito bloquea la tabla (`data-folio-layout-locked`); los modos globales de estirar/desplazar no sobrescribirán un diseño bloqueado.
+- En el modo de desplazamiento, las reglas de ancho de contenedor estrecho se desactivan por diseño; vuelva a ajustar o ancho completo cuando depure el ajuste en pantallas estrechas.
+- Un recuento de `cols` que no coincide con el número real de columnas de la cuadrícula excluye la tabla por completo del plan de contenedor estrecho.
+- La impresión fuerza el ancho completo, elimina las sombras y las cajas de desplazamiento horizontal, y restablece toda sobrescritura de columna para pantallas estrechas.
+
+## Próximos pasos
+
+- Renderice [fórmulas](/es/writing/math/) dentro de celdas y pies de figura.
+- Lea la referencia completa de props de [RichTable](/es/components/data/rich-table/).
+- Revise la [sintaxis básica de Markdown](/es/writing/markdown/).
+- Ajuste el [modo de visualización de tablas](/es/reading/reader-settings/) orientado al lector.

@@ -1,0 +1,183 @@
+---
+title: Front Matter
+description: "Alle Front-Matter-Felder, die Folio akzeptiert: Starlight-Kernfelder plus die folioSchema-Erweiterungen für Veröffentlichung, Druck, Schutz und SEO."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [Referenz, frontmatter]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+## Überblick
+
+Folio-Seiten verwenden das Schema `docs` der Inhaltssammlung von Starlight, erweitert um `folioSchema`. Verdrahten Sie es einmal in `src/content.config.ts`; danach steht jedes Feld unten im YAML-Front-Matter jeder `.md`-/`.mdx`-Seite zur Verfügung:
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+## Starlight-Kernfelder
+
+Diese Felder stammen von Starlight selbst und funktionieren mit oder ohne Folio:
+
+| Feld | Typ | Standard | Zweck |
+| --- | --- | --- | --- |
+| `title` | `string` | erforderlich | Seitentitel. |
+| `description` | `string` | keiner | Kurze Zusammenfassung; bei Folio speist sie außerdem Untertitel, Open-Graph-Karte, RSS und `llms.txt`. |
+| `template` | `"doc" \| "splash"` | `"doc"` | `splash` rendert ein breiteres Layout ohne Sidebars. |
+| `sidebar` | `object` | `{}` | Navigationssteuerung pro Seite: `order`, `label`, `hidden`, `badge`, `attrs`. |
+| `banner` | `{ content: string }` | keiner | Ankündigungsbanner über der Seite; unterstützt HTML. |
+| `lastUpdated` | `Date \| boolean` | keiner | Überschreibt die globale Konfiguration `lastUpdated` oder das aus Git abgeleitete Datum. |
+| `prev` / `next` | Link-Konfiguration | keiner | Überschreibt Linktext und/oder URL der Paginierungslinks. |
+| `editUrl` | `string \| boolean` | `true` | Eigener Bearbeitungslink; `false` blendet ihn aus. |
+| `head` | `HeadConfig[]` | `[]` | Zusätzliche `<head>`-Tags nur für diese Seite. |
+| `tableOfContents` | `object` | keiner | Überschreibt die globale Inhaltsverzeichnis-Konfiguration für diese Seite. |
+| `hero` | `object` | keiner | Hero-Abschnitt mit Titel, Tagline, Bild und Aktionen. |
+| `pagefind` | `boolean` | `true` | `false` schließt die Seite vom Suchindex aus. |
+| `draft` | `boolean` | `false` | Entwürfe sind von Produktions-Builds ausgeschlossen, aber im Dev-Modus sichtbar. |
+
+## Folio-Erweiterungsfelder
+
+`folioSchema` fügt die folgenden optionalen Felder hinzu. Typen und Standardwerte unten entsprechen exakt `packages/starlight-theme-folio/schema.ts`:
+
+<PropsTable labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    author: {
+      type: "string",
+      description: "Autorenname auf Seitenebene für JSON-LD- und Open-Graph-Metadaten; fällt zurück auf den site-weiten authorName.",
+    },
+    pubDatetime: {
+      type: "Date",
+      description: "Veröffentlichungsdatum (aus ISO-Strings umgewandelt). Steuert Archiv sowie Sidebar-/Kategoriesortierung; zukünftige Daten planen die Veröffentlichung ein.",
+    },
+    modDatetime: {
+      type: "Date | null",
+      description: "Datum der letzten Überarbeitung; null löscht es.",
+    },
+    featured: {
+      type: "boolean",
+      description: "Optionale Markierung, die das Schema für eigene Featured-Listen akzeptiert; eingebaute Komponenten rendern sie nicht automatisch.",
+    },
+    tags: {
+      type: "string[]",
+      default: "[]",
+      description: "Tag-Liste für Tag-Seiten und das Abgleichen von Empfehlungen.",
+    },
+    ogImage: {
+      type: "image | string",
+      description: "Überschreibt das Social-Card-Bild; andernfalls wird das Build-Zeit-OG-Bild oder defaultOgImage der Website verwendet.",
+    },
+    cover: {
+      type: "image | string",
+      description: "Über die volle Breite laufendes Cover-Banner oberhalb des Seitentitels.",
+    },
+    printable: {
+      type: "boolean",
+      description: "true erzeugt die /print/-Route und zeigt den Druckeinstieg; explizites false fügt dem Ask-AI- und den MCP-Prompts einen Hinweis auf geschützte Inhalte hinzu; weggelassen bedeutet ein normales Dokument.",
+    },
+    watermark: {
+      type: "boolean",
+      description: "false blendet das globale Wasserzeichen in der Druckvorschau dieser Seite aus.",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "false aktiviert Auswahl- und Kopiersisten, deaktiviert den rohen Markdown-Export und fügt dem Ask-AI- und den MCP-Prompts einen Hinweis auf geschützte Inhalte hinzu.",
+    },
+    aiReadHref: {
+      type: "string",
+      description: "Überschreibt die in Ask-AI-Prompts zitierte Quell-URL.",
+    },
+    contentPassword: {
+      type: "string",
+      description: "Verschlüsselt mit encrypted: true in der Folio-Konfiguration den Seitenkörper zur Build-Zeit (AES-256-GCM); das Passwort gelangt nie in das statische HTML.",
+    },
+    canonicalURL: {
+      type: "string",
+      description: "Canonical-URL-Metadaten, die das Schema akzeptiert; der eingebaute Head leitet den Canonical-Link aus dem Seitenpfad ab.",
+    },
+    tocCompact: {
+      type: "[number, number]",
+      description: "[level, everyN] komprimiert aufeinanderfolgende Inhaltsverzeichniseinträge gleicher Ebene. Level ist eine Ganzzahl 0–6 (0 = tiefste); everyN ist eine Ganzzahl ≥ 2.",
+    },
+    foldQuestionHeadings: {
+      type: "boolean",
+      default: "false",
+      description: "Klappt Inhalte unter Frage-Überschriften für Übungsseiten ein.",
+    },
+    unlisted: {
+      type: "boolean",
+      default: "false",
+      description: "Blendet die Seite in Sidebar, Kategorien, RSS und verwandten Empfehlungen aus und gibt noindex aus.",
+    },
+  }}
+/>
+
+## Rezepte
+
+### Druckfertige Seite
+
+Öffnen Sie die weiße Papier-Druckroute und nehmen Sie diese Seite vom globalen Wasserzeichen aus:
+
+```yaml
+---
+title: Field guide
+description: "Installation notes and reading conventions for the handbook."
+pubDatetime: 2026-12-27T00:00:00Z
+printable: true
+watermark: false
+---
+```
+
+### Geschützte Seite
+
+Verschlüsseln Sie den Körper und deaktivieren Sie Kopieren und Drucken. Erfordert `encrypted: true` in den Optionen der Folio-Integration; Leserinnen und Leser entsperren zur Laufzeit mit dem gemeinsamen Passwort:
+
+```yaml
+---
+title: Internal answer key
+contentPassword: "shared-secret"
+copyable: false
+printable: false
+---
+```
+
+### Kompaktes Inhaltsverzeichnis für lange Referenzen
+
+Komprimieren Sie Folgen von Überschriften gleicher Ebene im Inhaltsverzeichnis; hier klappt jede Gruppe von 4 aufeinanderfolgenden Einträgen der Ebene 3 zu einem zusammen:
+
+```yaml
+---
+title: API reference
+tocCompact: [3, 4]
+---
+```
+
+### Nicht gelistete Landingpage
+
+Halten Sie eine Splash-Seite über ihre URL erreichbar, aber heraus aus Navigation, Feeds und Suchmaschinen:
+
+```yaml
+---
+title: Campaign landing
+template: splash
+unlisted: true
+---
+```
+
+## Verwandt
+
+- [Optionsreferenz](/de/getting-started/configuration/): Site-weite Konfiguration, einschließlich `encrypted`, `watermark` und SEO-Standardwerten.
+- [Druck & Wasserzeichen](/de/reading/print-watermark/): wie `printable` und `watermark` sich in der Druck-Shell verhalten.
+- [Archiv & Tags](/de/features/archives-tags/): wie `pubDatetime`, `tags` und `unlisted` die Indizes speisen.
+- [SEO & GEO](/de/features/seo-geo/): wie `description`, `ogImage` und `canonicalURL` in Metadaten und KI-Korpora gelangen.

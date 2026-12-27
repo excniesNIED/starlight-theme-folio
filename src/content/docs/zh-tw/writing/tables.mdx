@@ -1,0 +1,140 @@
+---
+title: 表格
+description: 建置期智慧列寬與讀者可控 wrap/full/scroll 三態的 GFM 表格、RichTable 跨行跨列與程式碼單元格，以及純 Markdown 的 table 圍欄 DSL。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [寫作, 表格]
+printable: true
+---
+
+import { Callout, Cell, RichTable, Row } from "starlight-theme-folio/kit";
+
+Folio 提供三種表格寫法，它們共享同一個建置期列寬求解器：GFM 管道表格、`RichTable` 元件、純 Markdown 的 `table` 圍欄。讀者在閱讀設定中切換自適應換行、拉伸鋪滿與左右滑動，三種寫法在紙面上都全寬列印。
+
+## 智慧列寬的 GFM 表格
+
+寫一張普通管道表格即可。建置期 Folio 估算每列的視覺寬度（ASCII 約 `0.6em`，全形字元約 `1.0em`），把表格包進測量容器，並用 CSS 容器查詢施加四檔窄容器規則，因此分欄、側欄或摺疊面板裡的表格響應的是自身寬度，而非視口。開啟<strong>閱讀設定 → 表格顯示</strong>，可在下表即時切換<strong>自適應換行</strong>（預設）、<strong>拉伸鋪滿</strong>與<strong>左右滑動</strong>：
+
+| 子系統 | 設定項 | 預設值 | 行為 |
+| --- | --- | --- | --- |
+| 螢光高亮 | `markdown.marker` | `true` | 八色加語義別名，列印柔和色 |
+| 智慧表格 | `markdown.tableLayout` | `true` | 容器查詢列寬與軟斷點提示 |
+| 數學渲染 | `perf.katexOutput` | `"mathml"` | 原生 MathML 加內建 Latin Modern Math |
+| 表格 DSL | `markdown.richTable` | `true` | 把 `table` 圍欄編譯為富網格 |
+
+```md
+| Subsystem | Config Key | Default | Behavior |
+| --- | --- | --- | --- |
+| Highlighter | `markdown.marker` | `true` | Eight hues plus semantic aliases, print-safe tints |
+| Smart tables | `markdown.tableLayout` | `true` | Container-query column widths with soft break hints |
+| Math rendering | `perf.katexOutput` | `"mathml"` | Native MathML plus bundled Latin Modern Math |
+| Table DSL | `markdown.richTable` | `true` | Compiles `table` fences into rich grids |
+```
+
+## RichTable：跨行跨列、底色與程式碼單元格
+
+`RichTable` 配合 `Row` 與 `Cell` 提供跨行跨列、語義底色與 Shiki 高亮的程式碼單元格。單元格底色（`--folio-cell-bg`）與巢狀表面底色（`--folio-surface-bg`）相互隔離，因此底色單元格裡的提示框或卡片保持自己的配色。程式碼單元格（`code="ts"`）在建置期高亮並帶複製按鈕。
+
+<RichTable border="all" cols="22%, 40%, 38%" caption="跨行、程式碼單元格與巢狀表面">
+  <Row header>
+    <Cell>層級</Cell>
+    <Cell>能力</Cell>
+    <Cell>程式碼 / 巢狀</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">渲染核心</Cell>
+    <Cell>原生 MathML 用內建 Latin Modern Math 字型渲染 $E = mc^2$。</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const perf = {
+  katexOutput: "mathml",
+};`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Callout type="tip" title="巢狀提示框">
+        提示框、列表與公式可巢狀進任意單元格，且不洩漏父級底色。
+      </Callout>
+    </Cell>
+    <Cell>逐單元格底色與巢狀容器相互獨立。</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+import { Callout, Cell, RichTable, Row } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="22%, 40%, 38%" caption="Spans, code cells, and nested surfaces">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering Core</Cell>
+    <Cell>Native MathML renders $E = mc^2$ with the bundled Latin Modern Math font.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const perf = {
+  katexOutput: "mathml",
+};`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Callout type="tip" title="Nested callout">
+        Callouts, lists, and formulas nest inside any cell without leaking the parent tint.
+      </Callout>
+    </Cell>
+    <Cell>Per-cell tints stay independent of nested containers.</Cell>
+  </Row>
+</RichTable>
+```
+
+完整參數（含 `border`、`density`、`striped`、`stickyHeader` 與逐邊單元格邊框）見 [RichTable 元件頁](/zh-tw/components/data/rich-table/)。
+
+## 純 Markdown 的 table 圍欄
+
+標註為 `table` 的圍欄無需匯入任何元件即可編譯成同樣的富網格，因此在純 `.md` 中也能用。meta 屬性（`border`、`cols`、`striped`）設定外框；`@row`、`@th`、`@cell` 指令搭建網格，方括號屬性如 `[color="muted" nowrap]` 或 `[align="center"]` 為單個單元格設樣式。單元格接受完整區塊級 Markdown、公式與程式碼：
+
+```table border="all" cols="22%, 44%, 17%, 17%" striped
+@row header color="accent"
+@th Distribution
+@th Formula
+@th Mean
+@th Variance
+
+@row
+@cell [color="muted" nowrap] Binomial $X \sim B(n, p)$
+@cell $P(X = k) = \binom{n}{k} p^k (1-p)^{n-k}$
+@cell [align="center"] $np$
+@cell [align="center"] $np(1-p)$
+
+@row
+@cell [color="muted" nowrap] Poisson $X \sim P(\lambda)$
+@cell $P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!}$
+@cell [align="center"] $\lambda$
+@cell [align="center"] $\lambda$
+```
+
+最小骨架：
+
+````md
+```table border="all" cols="30%, 70%"
+@row header
+@th Name
+@th Description
+
+@row
+@cell [color="muted"] Alpha
+@cell The first item, with **bold** and `$x^2$`.
+```
+````
+
+## 注意
+
+- `table` 圍欄要寫成真正的 Markdown 圍欄，切勿放進原始 HTML 字串，公式、高亮與程式碼單元格才能經 unified 解析。
+- 顯式指定 `layout`、`cols` 或 `nowrap` 會鎖定表格（`data-folio-layout-locked`）；全域性拉伸/滑動模式不會改寫已鎖定的佈局。
+- 滑動模式下窄容器列寬規則按設計停用；排查窄屏換行時請切回自適應或拉伸。
+- `cols` 數量與實際網格列數不符時，表格會完全退出窄容器計劃。
+- 列印強制全寬，移除陰影與橫向捲動框，並重置所有窄屏列寬覆蓋。
+
+## 下一步
+
+- 在單元格與圖註中渲染 [公式](/zh-tw/writing/math/)。
+- 查閱完整的 [RichTable](/zh-tw/components/data/rich-table/) 參數參考。
+- 回顧基礎 [Markdown 語法](/zh-tw/writing/markdown/)。
+- 調整面向讀者的 [表格顯示模式](/zh-tw/reading/reader-settings/)。

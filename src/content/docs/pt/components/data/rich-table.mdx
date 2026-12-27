@@ -1,0 +1,406 @@
+---
+title: RichTable
+description: "Tabelas de layout com células mescladas, bordas por lado, tonalizações semânticas e células de código destacadas pelo Shiki: props e padrões de RichTable, Row e Cell."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, dados, tabela]
+printable: true
+---
+
+import { Badge, Callout, Card, Cell, PropsTable, RichTable, Row } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`RichTable` é uma tabela de layout em nível de bloco para conteúdo que tabelas GFM com barras verticais não conseguem expressar: células mescladas, trechos de código, fórmulas, cards e callouts dentro de células. Ela compartilha o solucionador de largura de colunas no build com tabelas GFM e com o DSL ```` ```table ````, e segue a preferência de três estados de tabela do leitor (`wrap` / `full` / `scroll`), a menos que você trave o layout explicitamente. Para tabelas Markdown do dia a dia e o DSL em Markdown puro, veja [Tabelas](/pt/writing/tables/).
+
+## Uso básico
+
+Componha linhas com `Row` e células com `Cell`. As células aceitam extensões de célula, filhos MDX arbitrários e destaque de código Shiki no build:
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="Comparação de subsistemas com mesclagem, células de código e superfícies aninhadas">
+  <Row header>
+    <Cell>Camada</Cell>
+    <Cell>Recursos</Cell>
+    <Cell>Código / Contêiner aninhado</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">
+      <strong>Núcleo de renderização</strong> <Badge text="0 JS" variant="ink" size="small" />
+    </Cell>
+    <Cell>
+      MathML nativo renderiza $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$ com a fonte Latin Modern Math integrada.
+    </Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>
+{`export const perf = {
+  katexOutput: "mathml",
+  prosePatch: "apply",
+};`}
+    </Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Card title="Card isolado dentro de uma célula tonalizada" color="green" padding="compact">
+        A tonalização da superfície aninhada permanece independente da tonalização da célula pai.
+      </Card>
+    </Cell>
+    <Cell>
+      <Callout type="tip" title="Callout aninhado">
+        Callouts, listas, badges e fórmulas se aninham dentro de qualquer célula.
+      </Callout>
+    </Cell>
+  </Row>
+</RichTable>
+
+````mdx
+import { RichTable, Row, Cell, Card, Callout } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="Subsystem comparison">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested container</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering core</Cell>
+    <Cell>Supports math $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$ and lists.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const ok = true;`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue"><Card title="Isolated" color="green" padding="compact">Independent surface tint</Card></Cell>
+    <Cell><Callout type="tip" title="Nested callout">Any MDX children work here.</Callout></Cell>
+  </Row>
+</RichTable>
+````
+
+## Props
+
+`RichTable` aceita as seguintes props. Omita `layout` para deixar a preferência de tabela do leitor conduzir o modo de exibição; definir `layout`, `cols` ou `nowrap` trava a tabela contra sobrescritas globais de `full` / `scroll`.
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    border: {
+      type: '"all" | "horizontal" | "outer" | "none"',
+      default: '"all"',
+      description: "Modo de borda da moldura e da grade da tabela.",
+    },
+    layout: {
+      type: '"auto" | "fit" | "fixed" | "full" | "scroll"',
+      description: "Trava explícita de layout. Omita para seguir a preferência do leitor wrap / full / scroll.",
+    },
+    cols: {
+      type: "string | Array<string | number>",
+      description: 'Especificação de largura de coluna: "1:3", "auto 1fr", "18% 82%" ou ["22%", "78%"].',
+    },
+    density: {
+      type: '"compact" | "normal" | "comfortable"',
+      default: '"normal"',
+      description: "Densidade de preenchimento das células.",
+    },
+    striped: {
+      type: "boolean",
+      default: "false",
+      description: "Tonalização zebrada alternada em linhas de corpo sem cor.",
+    },
+    nowrap: {
+      type: "boolean",
+      default: "false",
+      description: "Impede a quebra de texto em todas as células; opta por sair dos planos de contêiner estreito.",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "Alinhamento horizontal padrão das células.",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "Alinhamento vertical padrão das células.",
+    },
+    caption: {
+      type: "string",
+      description: "Legenda opcional renderizada acima da tabela.",
+    },
+    stickyHeader: {
+      type: "boolean",
+      default: "false",
+      description: "Mantém as linhas de <thead> visíveis dentro de contêineres roláveis.",
+    },
+    rounded: {
+      type: "boolean",
+      default: 'border !== "none"',
+      description: "Moldura externa arredondada.",
+    },
+    rows: {
+      type: "RichTableRowData[]",
+      description: "Linhas de dados estruturadas como alternativa aos slots Row / Cell. Cada linha: { header?, color?, textColor?, align?, valign?, border overrides, cells: Array<string | RichTableCellData> }.",
+    },
+    class: {
+      type: "string",
+      description: "Classe extra no invólucro da tabela.",
+    },
+  }}
+/>
+
+## Row
+
+`Row` renderiza um `<tr>` com estilo de cabeçalho, cores adaptáveis ao tema e sobrescritas de borda que as células herdam a menos que definam as próprias. Use `header` para uma faixa de cabeçalho; para semântica real de `<th>` em células individuais, defina `header` em `Cell`.
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    header: {
+      type: "boolean",
+      default: "false",
+      description: "Estiliza a linha inteira como cabeçalho de tabela.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Fundo da linha: nome semântico ou par claro/escuro personalizado.",
+    },
+    textColor: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Cor de texto padrão da linha.",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "Alinhamento horizontal padrão da linha.",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "Alinhamento vertical padrão da linha.",
+    },
+    border: {
+      type: 'boolean | string | { top?, right?, bottom?, left? }',
+      description: 'Sobrescrita de borda por lado: true / false, "none", "top bottom", "-left +bottom" ou um objeto de lados.',
+    },
+    borderTop: { type: "boolean", description: "Desenha a borda superior." },
+    borderRight: { type: "boolean", description: "Desenha a borda direita." },
+    borderBottom: { type: "boolean", description: "Desenha a borda inferior." },
+    borderLeft: { type: "boolean", description: "Desenha a borda esquerda." },
+    borderColor: {
+      type: "string",
+      description: "Cor da borda: nome semântico ou qualquer cor CSS.",
+    },
+    borderStyle: {
+      type: '"solid" | "dashed" | "dotted"',
+      description: "Estilo de linha da borda.",
+    },
+    class: { type: "string", description: "Classe extra no <tr>." },
+    style: { type: "string", description: "CSS em linha extra no <tr>." },
+  }}
+/>
+
+## Cell
+
+`Cell` renderiza `<td>` (ou `<th>` com `header`) e carrega a superfície completa de estilos: extensões, tonalizações semânticas ou personalizadas, bordas por lado, dimensionamento e modo de código. No modo de código, o slot padrão é decodificado de volta para texto-fonte e destacado com Shiki no momento do build; passe `codeText` para fornecer a fonte explicitamente.
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    header: {
+      type: "boolean",
+      default: "false",
+      description: "Renderiza como <th> em vez de <td>.",
+    },
+    colspan: { type: "number", description: "Número de colunas a estender (valores acima de 1 emitem colspan)." },
+    rowspan: { type: "number", description: "Número de linhas a estender (valores acima de 1 emitem rowspan)." },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Fundo: muted / accent / blue / green / orange / purple / red / yellow / cyan, ou um par claro/escuro personalizado.",
+    },
+    textColor: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Cor do texto: nome semântico ou par claro/escuro personalizado.",
+    },
+    highlight: {
+      type: "boolean",
+      default: "false",
+      description: "Barra esquerda sutil de destaque em acento.",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "Alinhamento horizontal do conteúdo da célula.",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "Alinhamento vertical do conteúdo da célula.",
+    },
+    nowrap: { type: "boolean", default: "false", description: "Impede a quebra de texto dentro desta célula." },
+    width: { type: "string", description: "Largura CSS para esta célula." },
+    minWidth: { type: "string", description: "min-width CSS para esta célula." },
+    maxWidth: { type: "string", description: "max-width CSS para esta célula." },
+    padding: {
+      type: '"none" | "compact" | "normal"',
+      description: 'Preenchimento da célula; células de código têm padrão "none".',
+    },
+    code: {
+      type: "boolean | string",
+      description: "Renderiza como trecho de código destacado: um nome de linguagem, ou true para texto simples.",
+    },
+    codeText: {
+      type: "string",
+      description: "Fonte de código explícita; caso contrário, decodificada do slot padrão.",
+    },
+    codeTitle: { type: "string", description: "Título da barra de cabeçalho para células de código." },
+    lineNumbers: { type: "boolean", default: "false", description: "Mostra números de linha no modo de código." },
+    copyable: { type: "boolean", default: "true", description: "Mostra o botão de cópia no modo de código." },
+    border: {
+      type: 'boolean | string | { top?, right?, bottom?, left? }',
+      description: 'Sobrescrita de borda por lado: true / false, "none", "top bottom", "-left +bottom" ou um objeto de lados.',
+    },
+    borderTop: { type: "boolean", description: "Desenha a borda superior." },
+    borderRight: { type: "boolean", description: "Desenha a borda direita." },
+    borderBottom: { type: "boolean", description: "Desenha a borda inferior." },
+    borderLeft: { type: "boolean", description: "Desenha a borda esquerda." },
+    borderColor: { type: "string", description: "Cor da borda: nome semântico ou qualquer cor CSS." },
+    borderStyle: { type: '"solid" | "dashed" | "dotted"', description: "Estilo de linha da borda." },
+    class: { type: "string", description: "Classe extra na célula." },
+    style: { type: "string", description: "CSS em linha extra na célula." },
+  }}
+/>
+
+## Variantes
+
+### Cores e destaques
+
+Tonalizações semânticas se adaptam a todas as paletas e ao modo escuro; `highlight` adiciona uma barra esquerda de acento. Pares personalizados `{ light, dark }` estão disponíveis quando a semântica não basta:
+
+<RichTable cols="1:2:1" caption="Tonalizações semânticas e barras de destaque">
+  <Row header>
+    <Cell>Estado</Cell>
+    <Cell>Significado</Cell>
+    <Cell align="center">Responsável</Cell>
+  </Row>
+  <Row>
+    <Cell color="green" highlight>Entregue</Cell>
+    <Cell>Lançado na versão atual</Cell>
+    <Cell align="center">Núcleo</Cell>
+  </Row>
+  <Row>
+    <Cell color="orange">Em revisão</Cell>
+    <Cell textColor={{ light: "#7c2d12", dark: "#fdba74" }}>Aguardando aprovação</Cell>
+    <Cell align="center">Docs</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable cols="1:2:1" caption="Semantic tints and highlight bars">
+  <Row header>
+    <Cell>State</Cell>
+    <Cell>Meaning</Cell>
+    <Cell align="center">Owner</Cell>
+  </Row>
+  <Row>
+    <Cell color="green" highlight>Shipped</Cell>
+    <Cell>Released in the current version</Cell>
+    <Cell align="center">Core</Cell>
+  </Row>
+  <Row>
+    <Cell color="orange">In review</Cell>
+    <Cell textColor={{ light: "#7c2d12", dark: "#fdba74" }}>Waiting for sign-off</Cell>
+    <Cell align="center">Docs</Cell>
+  </Row>
+</RichTable>
+```
+
+### Células de código
+
+Defina `code` como um id de linguagem. A célula recebe uma barra de título, números de linha opcionais e um botão de cópia; o destaque roda no build sem nenhum JS no cliente:
+
+<RichTable cols="1:1" caption="Células de código lado a lado">
+  <Row header>
+    <Cell>Antes</Cell>
+    <Cell>Depois</Cell>
+  </Row>
+  <Row>
+    <Cell code="js" codeTitle="old.js">{`const total = items.reduce((a, b) => a + b, 0);`}</Cell>
+    <Cell code="ts" codeTitle="new.ts" lineNumbers>{`const total: number = items.reduce((a, b) => a + b, 0);`}</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable cols="1:1" caption="Side-by-side code cells">
+  <Row header>
+    <Cell>Before</Cell>
+    <Cell>After</Cell>
+  </Row>
+  <Row>
+    <Cell code="js" codeTitle="old.js">{`const total = items.reduce((a, b) => a + b, 0);`}</Cell>
+    <Cell code="ts" codeTitle="new.ts" lineNumbers>{`const total: number = items.reduce((a, b) => a + b, 0);`}</Cell>
+  </Row>
+</RichTable>
+```
+
+### Bordas por lado
+
+Combine `border="none"` na tabela com sobrescritas por lado em células para desenhar apenas as linhas que você quer. `borderColor` aceita nomes semânticos (`accent`, `muted`, …) ou qualquer cor CSS:
+
+<RichTable border="none" cols="1:2" caption="Sobrescritas de borda por lado">
+  <Row>
+    <Cell border={{ right: true }} borderColor="accent" padding="compact">
+      <strong>Aparte</strong>
+    </Cell>
+    <Cell border={{ bottom: true }} borderStyle="dashed">
+      Apenas a borda direita da célula esquerda e a borda inferior desta célula desenham uma borda.
+    </Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable border="none" cols="1:2" caption="Per-side border overrides">
+  <Row>
+    <Cell border={{ right: true }} borderColor="accent" padding="compact">
+      <strong>Aside</strong>
+    </Cell>
+    <Cell border={{ bottom: true }} borderStyle="dashed">
+      Only the right edge of the left cell and the bottom edge of this cell draw a border.
+    </Cell>
+  </Row>
+</RichTable>
+```
+
+### Linhas orientadas a dados
+
+Passe `rows` em vez de slots quando a tabela vem de dados. Células em string são atalhos para `{ content }`; células em objeto aceitam os mesmos campos de extensão, cor e alinhamento que `Cell`:
+
+<RichTable
+  striped
+  cols="2:3:1"
+  caption="Checklist de versão a partir de dados estruturados"
+  rows={[
+    { header: true, cells: ["Tarefa", "Detalhe", "Feito"] },
+    { cells: ["Schema", "Verifique cada campo contra schema.ts", "Sim"] },
+    { cells: ["Exemplos", "Renderize cada variante na página", "Sim"] },
+    { cells: [{ content: "Total", colspan: 2, color: "muted" }, "2 / 2"] },
+  ]}
+/>
+
+```mdx
+<RichTable
+  striped
+  cols="2:3:1"
+  caption="Release checklist from structured data"
+  rows={[
+    { header: true, cells: ["Task", "Detail", "Done"] },
+    { cells: ["Schema", "Verify every field against schema.ts", "Yes"] },
+    { cells: ["Examples", "Render each variant on the page", "Yes"] },
+    { cells: [{ content: "Total", colspan: 2, color: "muted" }, "2 / 2"] },
+  ]}
+/>
+```
+
+## Acessibilidade e impressão
+
+- A semântica nativa de `<table>` / `<th>` / `<td>` é preservada, incluindo `colspan`, `rowspan` e o `<caption>` opcional. Use `<Cell header>` para células de cabeçalho reais; `<Row header>` estiliza a linha como faixa de cabeçalho.
+- `stickyHeader` mantém as linhas de `<thead>` fixas dentro de contêineres roláveis horizontalmente.
+- O conteúdo das células reentra na tipografia normal de prosa via `.folio-prose-slot`, então listas, callouts e cards aninhados mantêm seu espaçamento e comportamento de teclado.
+- Na impressão, o solucionador compartilhado de largura de colunas mantém as tabelas dentro da largura do papel, e a folha de estilo de impressão remapeia tonalizações personalizadas do modo escuro para equivalentes de papel claro, enquanto as tonalizações semânticas continuam legíveis.
+
+## Exportação Markdown
+
+Para `/raw/*.md`, `llms.txt` e o corpus MCP, `RichTable` degrada sem perder informação:
+
+- Tabelas sem extensões nem conteúdo de bloco em células viram tabelas GFM com barras verticais; a legenda vira uma linha em negrito acima da tabela, e o alinhamento das colunas segue o `align` da primeira linha.
+- Tabelas com extensões, células de código, listas ou blocos aninhados viram marcação HTML `<table>` com `colspan` / `rowspan` preservados; células de código exportam como `<pre><code class="language-…">` com o título do código como uma linha em negrito.
+
+## Relacionados
+
+- [Guia de tabelas](/pt/writing/tables/): exibição GFM de três estados, o DSL ```` ```table ```` e o solucionador compartilhado de colunas.
+- [Columns](/pt/components/containers/columns/): layouts responsivos lado a lado sem semântica de tabela.
+- [Card](/pt/components/cards/card/): a primitiva de superfície aninhada nas células acima.
+- [PropsTable](/pt/components/code/props-table/): a tabela de contrato usada nesta página.

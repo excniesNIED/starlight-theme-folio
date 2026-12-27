@@ -1,0 +1,78 @@
+---
+title: Icon
+description: "Встроенная SVG-иконка из поставляемых реестров Starlight и seti с размерами в em, окраской currentColor и декоративной доступностью по умолчанию."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, icons, inline]
+printable: true
+---
+
+import { Icon, PropsTable } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`Icon` рендерит одну встроенную SVG-иконку из поставляемого реестра иконок Starlight: глифы интерфейса вроде `star`, `rocket`, `right-arrow`, `setting`, `information` и `warning`, а также иконки типов файлов seti (`seti:javascript`, `seti:folder`, …). Иконки масштабируются вместе с окружающим текстом и наследуют `currentColor`, поэтому естественно встают в текст, заголовки и кнопки. Для иконок карточек [LinkCard](/ru/components/cards/link-card/) дополнительно принимает имена спрайтов Folio (`book-open`, `sparkle`, `github`, …) через свой параметр `icon`.
+
+## Базовое использование
+
+Декоративные иконки в строке с текстом; дополнительная разметка отступов не нужна, кроме обычных слов:
+
+Оцените эту страницу <Icon name="star" /> или запустите краткое руководство <Icon name="rocket" />, чтобы продолжить <Icon name="right-arrow" />.
+
+```mdx
+import { Icon } from "starlight-theme-folio/kit";
+
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" /> to continue <Icon name="right-arrow" />.
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    name: { type: "StarlightIcon", required: true, description: "Идентификатор иконки из поставляемого реестра: встроенное имя Starlight (star, rocket, setting, information, warning, open-book, …) или файловая иконка seti (seti:javascript, seti:folder, …)." },
+    label: { type: "string", description: "Доступная подпись. Если задана, svg получает aria-label; если опущена, иконка получает aria-hidden (декоративная)." },
+    color: { type: "string", description: "Цвет CSS, переопределяющий currentColor, например var(--sl-color-accent)." },
+    size: { type: "string", default: '"1em"', description: "Длина CSS, задающая ширину и высоту (svg имеет размер 1em × 1em при указанном размере шрифта)." },
+    class: { type: "string", description: "Дополнительные имена классов для svg." },
+  }}
+/>
+
+Тип `name` — объединение встроенных ключей и ключей seti; неизвестное имя рендерит пустой svg вместо исключения, поэтому сверяйте написание по реестру.
+
+## Варианты
+
+Размер, цвет, значимая подпись и файловая иконка seti:
+
+<Icon name="star" size="1.5em" color="var(--sl-color-accent)" />{" "}
+<Icon name="information" size="1.25em" label="Информация" />{" "}
+<Icon name="warning" size="1.25em" color="var(--sl-color-orange)" />{" "}
+<Icon name="seti:javascript" size="1.25em" />
+
+```mdx
+<Icon name="star" size="1.5em" color="var(--sl-color-accent)" />{" "}
+<Icon name="information" size="1.25em" label="Information" />{" "}
+<Icon name="warning" size="1.25em" color="var(--sl-color-orange)" />{" "}
+<Icon name="seti:javascript" size="1.25em" />
+```
+
+## Доступность и печать
+
+- Без `label` svg получает `aria-hidden="true"`, что верно для декорации рядом с видимым текстом. Отдельной иконке, несущей смысл, нужен `label` или `aria-label` у её интерактивного родителя.
+- `size` задаётся в em, поэтому иконки растут вместе с настройками размера шрифта читателя и никогда не выходят за строку.
+- `fill="currentColor"` сохраняет иконки читаемыми в любой цветовой схеме; печать наследует те же монохромные токены, что и основной текст.
+
+## Экспорт в Markdown
+
+`Icon` деградирует в пустую строку; чисто декоративная разметка исчезает из экспорта в обычный Markdown, а окружающий текст остаётся нетронутым:
+
+```mdx
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" />.
+```
+
+экспортируется тем же предложением без обеих иконок; держите смысл в словах, а не в глифе.
+
+## См. также
+
+- [LinkCard](/ru/components/cards/link-card/): иконки карточек из спрайта Folio, реестра Starlight, ссылок спрайта или URL изображений.
+- [Badge](/ru/components/cards/badge/): встроенные семантические капсулы статуса.
+- [Kbd](/ru/components/cards/kbd/): встроенные клавиши клавиатуры.
+- Все компоненты в [справочнике Kit](/ru/components/).

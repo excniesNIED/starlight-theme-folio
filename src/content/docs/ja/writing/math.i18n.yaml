@@ -1,0 +1,22 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ja
+en: src/content/docs/writing/math.mdx
+sections:
+  s0:
+    ja: "931db8f3cf8191c7"
+    en: "f884d430f73719d5"
+  s1:
+    ja: "e7045d6f41df82e5"
+    en: "2b85b7e5e1e20f57"
+  s2:
+    ja: "5b7dfe65ba519680"
+    en: "9ab5a36fbc5589a1"
+  s3:
+    ja: "7e01e6290344c569"
+    en: "301d1ed80738af70"
+  s4:
+    ja: "3470269253ebbbed"
+    en: "4edef7d2d4bcad96"
+  s5:
+    ja: "3809d22542b27d33"
+    en: "de2b88395e348483"

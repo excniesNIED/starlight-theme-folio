@@ -1,0 +1,120 @@
+---
+title: Card 卡片
+description: 通用表面容器：可選標題列、語義或自訂底色、三檔內距，用於聚合正文、程式碼與巢狀元件。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, 卡片]
+printable: true
+---
+
+import { Badge, Card, CardGrid, PropsTable } from "starlight-theme-folio/kit";
+
+## 概覽
+
+`Card` 是一個純表面容器：帶邊框的 `<section>`，可選標題列，正文可容納任意 Markdown 與巢狀 Kit 元件。用它聚合相關段落、突顯補充說明或框住演示。它本身不可點選，整卡需要跳轉時請改用 [LinkCard](/zh-tw/components/cards/link-card/)。
+
+## 基本用法
+
+下面這張卡片在本頁即時渲染。`title` 與 `subtitle` 產生標題列，預設插槽成為正文：
+
+<Card title="發布說明" subtitle="2.4 版本">
+  卡片正文是 prose 插槽：Markdown、程式碼圍欄與其他 Kit 元件都可巢狀其中，且不會繼承卡片底色。
+</Card>
+
+```mdx
+import { Card } from "starlight-theme-folio/kit";
+
+<Card title="Release notes" subtitle="Version 2.4">
+  Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+</Card>
+```
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    title: { type: "string", description: "標題列主標題。存在 title、subtitle 或 header 插槽時渲染標題列。" },
+    subtitle: { type: "string", description: "標題列中標題下方的副標題行。" },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "表面底色。可傳語義色名（<code>muted</code>、<code>accent</code>、<code>blue</code>、<code>green</code>、<code>orange</code>、<code>purple</code>、<code>red</code>、<code>yellow</code>、<code>cyan</code>）、任意 CSS 顏色、<code>light:… dark:…</code> 組合，或分別指定明暗值的物件。底色經 <code>--folio-surface-bg</code> 隔離，不會滲入巢狀元件。",
+    },
+    padding: { type: '"compact" | "normal" | "comfortable"', default: '"normal"', description: "正文內距檔位。" },
+    bordered: { type: "boolean", default: "true", description: "設為 false 去掉邊框與陰影（底色保留）。" },
+    class: { type: "string", description: "附加到根 section 的類名。" },
+  }}
+/>
+
+元件提供兩個插槽：預設插槽填充正文；`<Fragment slot="header">…</Fragment>` 向標題列右側注入內容（徽標、按鈕或圖示）。
+
+## 進階用法
+
+內距檔位與無邊框樣式：
+
+<CardGrid columns={3}>
+  <Card title="緊湊" padding="compact">適合密集筆記的小內距。</Card>
+  <Card title="標準">預設正文內距。</Card>
+  <Card title="寬鬆" padding="comfortable" bordered={false}>大內距，無邊框。</Card>
+</CardGrid>
+
+```mdx
+import { Card, CardGrid } from "starlight-theme-folio/kit";
+
+<CardGrid columns={3}>
+  <Card title="Compact" padding="compact">Tight padding for dense notes.</Card>
+  <Card title="Normal">The default body padding.</Card>
+  <Card title="Comfortable" padding="comfortable" bordered={false}>Roomy padding, no border.</Card>
+</CardGrid>
+```
+
+語義底色、明暗雙值與 header 插槽：
+
+<Card color="green" title="語義底色">
+  綠色表面在四套配色方案下自動適配。
+</Card>
+
+<Card title="自訂明暗底色" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="最新" variant="ink" /></Fragment>
+  物件形式可分別設定淺色與深色方案下的底色。
+</Card>
+
+```mdx
+import { Badge, Card } from "starlight-theme-folio/kit";
+
+<Card color="green" title="Semantic tint">
+  The green surface adapts to all four color schemes.
+</Card>
+
+<Card title="Custom light/dark tint" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="New" variant="ink" /></Fragment>
+  Object colors set the light and dark scheme values independently.
+</Card>
+```
+
+## 無障礙與列印
+
+- 根元素是 `<section>` 地標；標題是樣式化 `<div>` 而非 heading，不會污染文件大綱與目錄。
+- `print-color-adjust: exact` 讓底色在紙面保留；列印時去掉盒陰影，僅深色值（`--folio-surface-bg-dark`）回退到淺色值，保證列印可讀。
+- 卡片本身不可聚焦，巢狀互動元件的鍵盤焦點不受影響。
+
+## Markdown 匯出降級
+
+在純 Markdown 匯出（`llms.txt`、複製為 Markdown）中，`Card` 降級為四級標題加斜體副標題，正文遞迴降級：
+
+```md
+#### Release notes
+
+*Version 2.4*
+
+Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+```
+
+`header` 插槽內容會被丟棄；關鍵資訊請放在正文中。
+
+## 相關元件
+
+- [LinkCard](/zh-tw/components/cards/link-card/)：整卡作為一個伸展連結。
+- [LayerCard](/zh-tw/components/cards/layer-card/)：著色外框加邊框內芯的層疊卡片。
+- [CardGrid](/zh-tw/components/cards/card-grid/)：卡片並排網格佈局。
+- [Callout](/zh-tw/components/containers/callout/)：帶圖示的語義提示塊。
+- 全部元件見 [Kit 參考](/zh-tw/components/)。

@@ -1,0 +1,97 @@
+---
+title: Temas e destaque de código
+description: Quatro paletas de papel e tinta com sincronização do sistema, uma transição diagonal de 420 ms interrompível e 12 temas de código Shiki trocados por variáveis CSS sem voltar a destacar o código no cliente.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [leitura, temas, shiki]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Os leitores trocam o site inteiro entre quatro paletas de papel e tinta pelo menu de paletas no cabeçalho, seguem o esquema do sistema operacional e mudam o tema de todos os blocos de código sem recarregar. Os donos do site decidem quais paletas aparecem pela opção `accents`. Toda troca descrita aqui está ativa neste site. Teste-as durante a leitura.
+
+## Alterne paletas de papel
+
+O menu de paletas substitui o alternador claro/escuro do Starlight. `system` sempre vem primeiro; as demais entradas vêm de `accents`. Escolher um papel grava `data-theme` e `data-mode` em `<html>`, atualiza `meta[name="theme-color"]` e persiste a escolha sob `folio-theme` em `localStorage`.
+
+| Esquema | Superfície do papel | Tinta principal | Modo |
+| --- | --- | --- | --- |
+| Gray | `#f4f5f6` | `#191c1f` | `light` |
+| Green | `#eef5eb` | `#1b1f19` | `light` |
+| Cream | `#f7f4ed` | `#1e1d1a` | `light` |
+| Dark | `#222019` | `#eae9e6` | `dark` |
+
+Restrinja o menu listando apenas os papéis que você quer. Esquemas omitidos desaparecem do menu enquanto `system` permanece; o padrão habilita todos os quatro:
+
+```js
+folio({
+  accents: ["gray", "green", "cream", "dark"],
+});
+```
+
+## Siga o esquema do sistema
+
+Com `system` selecionado, o Folio resolve o papel a partir de `prefers-color-scheme`: claro vira Gray, escuro vira Dark. Quando o sistema operacional troca seu esquema, a página acompanha imediatamente, mas somente enquanto a escolha do leitor ainda for `system`; um papel escolhido manualmente nunca é sobrescrito. Valores legados de armazenamento `light` de configurações antigas do Starlight mapeiam para Cream no primeiro carregamento.
+
+O papel resolvido também comanda a cor da interface do navegador através de `meta[name="theme-color"]`:
+
+```ts title="reader-prefs.ts" collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+## A transição de varredura de 420 ms
+
+Trocar de papel reproduz uma varredura diagonal construída sobre a View Transitions API: o novo papel é revelado a partir do canto superior direito por uma máscara em gradiente ao longo de 420 ms, enquanto o instantâneo antigo permanece congelado por baixo. A varredura é totalmente interrompível: qualquer toque de ponteiro, tecla ou navegação no cliente aborta a transição em curso, e a escolha mais recente sempre vence. Os instantâneos da transição nunca bloqueiam a entrada, então cliques durante a varredura atingem a página real.
+
+<Callout type="tip" title="Tente quebrar">
+  Abra o menu de paletas e clique rapidamente entre Gray e Dark no meio da varredura, ou pressione uma tecla enquanto a varredura está rodando. A varredura antiga termina na hora, o papel mais recente é aplicado e nenhuma sobreposição fica para trás.
+</Callout>
+
+Quando o navegador não tem `document.startViewTransition` ou o leitor pede movimento reduzido, o papel é aplicado na hora, sem animação de máscara. Trocas de tema de código, redimensionamentos da janela e mudanças de esquema do sistema operacional nunca reproduzem a varredura; somente trocas explícitas de papel o fazem.
+
+## Temas de código sem re-renderização
+
+Doze temas de destaque de código vêm com o tema: a paleta padrão `folio`, calibrada contra `palette.css` em todos os quatro papéis, mais onze predefinições Shiki selecionadas: `github`, `catppuccin`, `vitesse`, `one`, `rose-pine`, `everforest`, `gruvbox`, `solarized`, `nord`, `tokyo-night` e `dracula`. Troque-os pela seção recolhível de tema de código dentro do menu de paletas, ou pelo menu suspenso de tema de código em [Configurações de leitura](/pt/reading/reader-settings/); ambos os controles permanecem sincronizados.
+
+A troca é uma substituição pura de variáveis CSS associada a `data-folio-code-theme` em `<html>`: zero JavaScript para voltar a destacar o código no cliente, sem recarregar e sem animação de varredura. A escolha persiste sob `folio-code-theme`; selecionar o padrão `folio` remove o atributo por completo. Observe este bloco enquanto você troca:
+
+```rust title="cache_policy.rs" showLineNumbers
+#[derive(Debug, Clone, Copy)]
+pub enum CacheTier {
+    ImmutableAsset, // /_astro/*, /fonts/*, /mindmap-data/*
+    DerivedCorpus,  // /llms*, /raw/*, /pagefind/*
+    HtmlDocument,   // /docs/*, /examples/*, /
+}
+
+pub fn header_value(tier: CacheTier) -> &'static str {
+    match tier {
+        CacheTier::ImmutableAsset => "public, max-age=31536000, immutable",
+        CacheTier::DerivedCorpus => "public, max-age=86400, stale-while-revalidate=604800",
+        CacheTier::HtmlDocument => "public, max-age=300, stale-while-revalidate=86400",
+    }
+}
+```
+
+## Armadilhas
+
+- <strong>Nunca edite `data-theme` manualmente.</strong> Papéis claros também precisam de `data-mode="light"` e das variáveis derivadas claras, ou barras de rolagem e código inline herdarão valores escuros. Troque sempre pelo menu, para que `applyThemeOnly`/`applyAll` gravem o conjunto completo de atributos.
+- <strong>Redefinir mantém o seu papel.</strong> A redefinição das configurações de leitura limpa o tema de código, o layout, a largura, as fontes e o dimensionamento, mas `folio-theme` é deliberadamente excluída, então a paleta de papel sobrevive.
+- <strong>Temas de código não fazem varredura.</strong> Somente trocas de papel executam a transição de 420 ms; uma mudança de tema de código é aplicada na hora via variáveis CSS.
+- <strong>Paridade de teclado.</strong> O menu é totalmente operável com teclas de seta, `Home`/`End` e `Escape`, que o fecha e devolve o foco ao gatilho.
+
+## Próximos passos
+
+- Combine o papel com fontes legíveis em [Fontes e tipografia](/pt/reading/fonts/).
+- Ajuste largura, espaçamento e o esboço em [Configurações de leitura e BlockTOC](/pt/reading/reader-settings/).
+- Leve a paleta para o PDF em [Impressão e marca-d'água](/pt/reading/print-watermark/).
+- Consulte cada variável de cor na [referência de design tokens](/pt/reference/tokens/).

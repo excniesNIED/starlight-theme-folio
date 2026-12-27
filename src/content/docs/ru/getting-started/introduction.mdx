@@ -1,0 +1,36 @@
+---
+title: Введение
+description: "Starlight Folio объединяет вдумчивое чтение длинных текстов в духе бумаги и чернил с высокопроизводительным фреймворком документации Starlight: четыре палитры, MathML без JavaScript, 37 компонентов MDX Kit и содержимое, готовое к работе с агентами."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, overview]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+Starlight Folio — тема для чтения и фреймворк документации для Astro 7 и Starlight 0.43+. Он рассчитан на справочники в несколько сотен страниц, репозитории учебных курсов и технические спецификации: снаружи спокойная типографика «бумага и чернила», внутри почти нулевой клиентский JavaScript, а конвейер Markdown обслуживает и читателей, и агентов написания кода.
+
+## Изучить документацию
+
+<CardGrid>
+  <LinkCard title="Начало работы" description="Установить пакет, подключить схему контента и опубликовать первую страницу за несколько минут." href="/ru/getting-started/installation/" icon="book-open" />
+  <LinkCard title="Написание контента" description="Расширения Markdown, MathML без JS, темы кода, таблицы, выноски, ответы и MindMap." href="/ru/writing/markdown/" icon="keyboard" />
+  <LinkCard title="Опыт чтения" description="Четыре бумажные палитры, раздельные шрифты для CJK и латиницы, настройки чтения, оглавление, печать и водяные знаки." href="/ru/reading/themes/" icon="sparkle" />
+  <LinkCard title="Возможности сайта" description="Категории, поиск Pagefind, архивы, теги, локализация, аналитика и механизмы SEO/GEO." href="/ru/features/navigation/" icon="categories" />
+  <LinkCard title="Компоненты Kit" description="37 MDX-компонентов без фреймворка со справочником по параметрам и живыми примерами." href="/ru/components/" icon="list" />
+  <LinkCard title="AI и MCP" description="llms.txt, зеркала исходного Markdown, меню Ask AI и точка MCP, которую можно разместить самостоятельно." href="/ru/ai/connect/" icon="ai-mcp" />
+  <LinkCard title="Справочник" description="Все параметры конфигурации, поля front matter и дизайн-токены." href="/ru/getting-started/configuration/" icon="bookmark" />
+</CardGrid>
+
+## Принципы устройства
+
+- <strong>Почти нулевой клиентский JavaScript.</strong> Формулы преобразуются в нативный MathML на этапе сборки, темы кода переключаются через CSS-переменные, а шрифты загружаются из WOFF2-фрагментов с изоляцией по unicode-range. Интерактивные элементы гидратируются только при обращении к ним.
+- <strong>Чтение как на бумаге.</strong> Четыре палитры с пониженной утомляемостью глаз (Gray, Green, Cream, Dark) и синхронизацией с системной темой, межстрочный интервал по умолчанию 2.05, а ширину, число колонок и размер шрифта задаёт читатель.
+- <strong>Markdown как единственный источник.</strong> Каждая страница отдаётся читателям как HTML и агентам как чистый Markdown через `/raw/*.md`, `llms.txt` и необязательный корпус MCP.
+- <strong>Одна тема на весь сайт.</strong> Поиск, категории, архивы, теги, экспорт для печати, водяные знаки и рабочая область MindMap используют одни и те же палитры, шрифты и настройки.
+
+## Дальнейшие шаги
+
+- [Установить Folio](/ru/getting-started/installation/) в существующий проект Astro Starlight.
+- Пройти [Краткое руководство](/ru/getting-started/quickstart/) и опубликовать первую страницу.
+- Выбрать [вариант конфигурации](/ru/getting-started/configuration/) под свой сайт, затем расширять его параметр за параметром.

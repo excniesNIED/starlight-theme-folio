@@ -1,0 +1,409 @@
+---
+title: RichTable
+description: 병합 셀, 변별 테두리, 시맨틱 색조, Shiki 하이라이트 코드 셀을 지원하는 레이아웃 표입니다. RichTable, Row, Cell 속성과 패턴을 다룹니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, 데이터, 표]
+printable: true
+---
+
+import { Badge, Callout, Card, Cell, PropsTable, RichTable, Row } from "starlight-theme-folio/kit";
+
+## 개요
+
+`RichTable`은 GFM 파이프 테이블이 표현하지 못하는 콘텐츠를 위한 블록 레벨 레이아웃 표입니다. 병합 셀, 코드 조각, 수식, 셀 안의 카드와 콜아웃이 그렇습니다. GFM 표, ```` ```table ```` DSL과 빌드 시점 열 너비 솔버를 공유하며, 레이아웃을 명시적으로 고정하지 않는 한 독자의 세 상태 표 설정(`wrap` / `full` / `scroll`)을 따릅니다. 일반 Markdown 표와 순수 Markdown DSL은 [표](/ko/writing/tables/)를 참고하십시오.
+
+## 기본 사용법
+
+`Row`로 행을, `Cell`로 셀을 구성합니다. 셀은 span, 임의의 MDX 자식, 빌드 시점 Shiki 코드 하이라이트를 받습니다.
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="span, 코드 셀, 중첩 표면이 있는 서브시스템 비교">
+  <Row header>
+    <Cell>계층</Cell>
+    <Cell>기능</Cell>
+    <Cell>코드 / 중첩 컨테이너</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">
+      <strong>렌더링 코어</strong> <Badge text="0 JS" variant="ink" size="small" />
+    </Cell>
+    <Cell>
+      네이티브 MathML이 번들 Latin Modern Math 글꼴로 $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$를 렌더링합니다.
+    </Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>
+{`export const perf = {
+  katexOutput: "mathml",
+  prosePatch: "apply",
+};`}
+    </Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Card title="색조 셀 안의 격리된 카드" color="green" padding="compact">
+        중첩 표면 색조는 부모 셀 색조와 독립적으로 유지됩니다.
+      </Card>
+    </Cell>
+    <Cell>
+      <Callout type="tip" title="중첩 콜아웃">
+        콜아웃, 목록, 배지, 수식은 어떤 셀 안에든 중첩됩니다.
+      </Callout>
+    </Cell>
+  </Row>
+</RichTable>
+
+````mdx
+import { RichTable, Row, Cell, Card, Callout } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="Subsystem comparison">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested container</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering core</Cell>
+    <Cell>Supports math $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$ and lists.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const ok = true;`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue"><Card title="Isolated" color="green" padding="compact">Independent surface tint</Card></Cell>
+    <Cell><Callout type="tip" title="Nested callout">Any MDX children work here.</Callout></Cell>
+  </Row>
+</RichTable>
+````
+
+## 속성
+
+`RichTable`은 다음 속성을 받습니다. `layout`을 생략하면 독자의 표 설정이 표시 모드를 결정합니다. `layout`, `cols`, `nowrap` 중 하나를 설정하면 전역 `full` / `scroll` 덮어쓰기에서 표가 고정됩니다.
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    border: {
+      type: '"all" | "horizontal" | "outer" | "none"',
+      default: '"all"',
+      description: "표 프레임과 그리드 테두리 모드.",
+    },
+    layout: {
+      type: '"auto" | "fit" | "fixed" | "full" | "scroll"',
+      description: "명시적 레이아웃 고정입니다. 생략하면 독자의 wrap / full / scroll 설정을 따릅니다.",
+    },
+    cols: {
+      type: "string | Array<string | number>",
+      description: '열 너비 스펙: "1:3", "auto 1fr", "18% 82%", 또는 ["22%", "78%"].',
+    },
+    density: {
+      type: '"compact" | "normal" | "comfortable"',
+      default: '"normal"',
+      description: "셀 패딩 밀도.",
+    },
+    striped: {
+      type: "boolean",
+      default: "false",
+      description: "색이 없는 본문 행에 번갈아 얼룩 색조를 넣습니다.",
+    },
+    nowrap: {
+      type: "boolean",
+      default: "false",
+      description: "모든 셀에서 텍스트 줄바꿈을 막습니다. 좁은 컨테이너 대응 계획에서 빠집니다.",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "셀의 기본 가로 정렬.",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "셀의 기본 세로 정렬.",
+    },
+    caption: {
+      type: "string",
+      description: "표 위에 렌더링되는 선택적 캡션.",
+    },
+    stickyHeader: {
+      type: "boolean",
+      default: "false",
+      description: "스크롤 컨테이너 안에서 <thead> 행을 계속 보이게 합니다.",
+    },
+    rounded: {
+      type: "boolean",
+      default: 'border !== "none"',
+      description: "둥근 외곽 프레임.",
+    },
+    rows: {
+      type: "RichTableRowData[]",
+      description: "Row / Cell 슬롯 대신 쓰는 구조화 데이터 행. 각 행: { header?, color?, textColor?, align?, valign?, border overrides, cells: Array<string | RichTableCellData> }.",
+    },
+    class: {
+      type: "string",
+      description: "표 래퍼에 추가할 클래스 이름.",
+    },
+  }}
+/>
+
+## Row
+
+`Row`는 헤더 스타일, 테마 적응 색, 자식이 자기 값을 지정하지 않으면 상속하는 테두리 덮어쓰기를 가진 `<tr>`을 렌더링합니다. 헤더 밴드에는 `header`를 쓰고, 개별 셀에 실제 `<th>` 의미가 필요하면 `Cell`에 `header`를 설정하십시오.
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    header: {
+      type: "boolean",
+      default: "false",
+      description: "행 전체를 표 헤더로 스타일링합니다.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "행 배경: 시맨틱 이름 또는 사용자 지정 light/dark 쌍.",
+    },
+    textColor: {
+      type: "string | { light?: string; dark?: string }",
+      description: "행 기본 텍스트 색.",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "행 기본 가로 정렬.",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "행 기본 세로 정렬.",
+    },
+    border: {
+      type: 'boolean | string | { top?, right?, bottom?, left? }',
+      description: '변별 테두리 덮어쓰기: true / false, "none", "top bottom", "-left +bottom", 또는 변별 객체.',
+    },
+    borderTop: { type: "boolean", description: "위 테두리를 그립니다." },
+    borderRight: { type: "boolean", description: "오른쪽 테두리를 그립니다." },
+    borderBottom: { type: "boolean", description: "아래 테두리를 그립니다." },
+    borderLeft: { type: "boolean", description: "왼쪽 테두리를 그립니다." },
+    borderColor: {
+      type: "string",
+      description: "테두리 색: 시맨틱 이름 또는 임의의 CSS 색.",
+    },
+    borderStyle: {
+      type: '"solid" | "dashed" | "dotted"',
+      description: "테두리 선 스타일.",
+    },
+    class: { type: "string", description: "<tr>에 추가할 클래스 이름." },
+    style: { type: "string", description: "<tr>에 추가할 인라인 CSS." },
+  }}
+/>
+
+## Cell
+
+`Cell`은 `<td>`(또는 `header`가 있으면 `<th>`)를 렌더링하고 span, 시맨틱 또는 사용자 지정 색조, 변별 테두리, 크기, 코드 모드까지 전체 스타일 표면을 제공합니다. 코드 모드에서는 기본 슬롯이 소스 텍스트로 다시 디코딩되어 빌드 시점에 Shiki로 하이라이트됩니다. 소스를 직접 주려면 `codeText`를 전달하십시오.
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    header: {
+      type: "boolean",
+      default: "false",
+      description: "<td> 대신 <th>로 렌더링합니다.",
+    },
+    colspan: { type: "number", description: "병합할 열 수(1보다 큰 값은 colspan을 내보냄)." },
+    rowspan: { type: "number", description: "병합할 행 수(1보다 큰 값은 rowspan을 내보냄)." },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "배경: muted / accent / blue / green / orange / purple / red / yellow / cyan, 또는 사용자 지정 light/dark 쌍.",
+    },
+    textColor: {
+      type: "string | { light?: string; dark?: string }",
+      description: "텍스트 색: 시맨틱 이름 또는 사용자 지정 light/dark 쌍.",
+    },
+    highlight: {
+      type: "boolean",
+      default: "false",
+      description: "은은한 강조색 왼쪽 바 하이라이트.",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "셀 콘텐츠의 가로 정렬.",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "셀 콘텐츠의 세로 정렬.",
+    },
+    nowrap: { type: "boolean", default: "false", description: "이 셀 안에서 텍스트 줄바꿈을 막습니다." },
+    width: { type: "string", description: "이 셀의 CSS width." },
+    minWidth: { type: "string", description: "이 셀의 CSS min-width." },
+    maxWidth: { type: "string", description: "이 셀의 CSS max-width." },
+    padding: {
+      type: '"none" | "compact" | "normal"',
+      description: '셀 패딩. 코드 셀의 기본값은 "none".',
+    },
+    code: {
+      type: "boolean | string",
+      description: "하이라이트 코드 조각으로 렌더링합니다. 언어 이름 또는 일반 텍스트용 true.",
+    },
+    codeText: {
+      type: "string",
+      description: "명시적 코드 소스입니다. 없으면 기본 슬롯에서 디코딩합니다.",
+    },
+    codeTitle: { type: "string", description: "코드 셀의 헤더 바 제목." },
+    lineNumbers: { type: "boolean", default: "false", description: "코드 모드에서 줄 번호를 표시합니다." },
+    copyable: { type: "boolean", default: "true", description: "코드 모드에서 복사 버튼을 표시합니다." },
+    border: {
+      type: 'boolean | string | { top?, right?, bottom?, left? }',
+      description: '변별 테두리 덮어쓰기: true / false, "none", "top bottom", "-left +bottom", 또는 변별 객체.',
+    },
+    borderTop: { type: "boolean", description: "위 테두리를 그립니다." },
+    borderRight: { type: "boolean", description: "오른쪽 테두리를 그립니다." },
+    borderBottom: { type: "boolean", description: "아래 테두리를 그립니다." },
+    borderLeft: { type: "boolean", description: "왼쪽 테두리를 그립니다." },
+    borderColor: { type: "string", description: "테두리 색: 시맨틱 이름 또는 임의의 CSS 색." },
+    borderStyle: { type: '"solid" | "dashed" | "dotted"', description: "테두리 선 스타일." },
+    class: { type: "string", description: "셀에 추가할 클래스 이름." },
+    style: { type: "string", description: "셀에 추가할 인라인 CSS." },
+  }}
+/>
+
+## 변형
+
+### 색과 하이라이트
+
+시맨틱 색조는 모든 팔레트와 다크 모드에 맞춰 바뀌고, `highlight`는 강조색 왼쪽 바를 더합니다. 시맨틱만으로 부족하면 사용자 지정 `{ light, dark }` 쌍을 쓸 수 있습니다.
+
+<RichTable cols="1:2:1" caption="시맨틱 색조와 하이라이트 바">
+  <Row header>
+    <Cell>상태</Cell>
+    <Cell>의미</Cell>
+    <Cell align="center">담당</Cell>
+  </Row>
+  <Row>
+    <Cell color="green" highlight>출시됨</Cell>
+    <Cell>현재 버전에서 출시됨</Cell>
+    <Cell align="center">코어</Cell>
+  </Row>
+  <Row>
+    <Cell color="orange">검토 중</Cell>
+    <Cell textColor={{ light: "#7c2d12", dark: "#fdba74" }}>승인 대기</Cell>
+    <Cell align="center">문서</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable cols="1:2:1" caption="Semantic tints and highlight bars">
+  <Row header>
+    <Cell>State</Cell>
+    <Cell>Meaning</Cell>
+    <Cell align="center">Owner</Cell>
+  </Row>
+  <Row>
+    <Cell color="green" highlight>Shipped</Cell>
+    <Cell>Released in the current version</Cell>
+    <Cell align="center">Core</Cell>
+  </Row>
+  <Row>
+    <Cell color="orange">In review</Cell>
+    <Cell textColor={{ light: "#7c2d12", dark: "#fdba74" }}>Waiting for sign-off</Cell>
+    <Cell align="center">Docs</Cell>
+  </Row>
+</RichTable>
+```
+
+### 코드 셀
+
+`code`에 언어 id를 설정하십시오. 셀에 제목 바, 선택적 줄 번호, 복사 버튼이 붙고, 하이라이트는 클라이언트 JS 없이 빌드 시점에 실행됩니다.
+
+<RichTable cols="1:1" caption="나란한 코드 셀">
+  <Row header>
+    <Cell>이전</Cell>
+    <Cell>이후</Cell>
+  </Row>
+  <Row>
+    <Cell code="js" codeTitle="old.js">{`const total = items.reduce((a, b) => a + b, 0);`}</Cell>
+    <Cell code="ts" codeTitle="new.ts" lineNumbers>{`const total: number = items.reduce((a, b) => a + b, 0);`}</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable cols="1:1" caption="Side-by-side code cells">
+  <Row header>
+    <Cell>Before</Cell>
+    <Cell>After</Cell>
+  </Row>
+  <Row>
+    <Cell code="js" codeTitle="old.js">{`const total = items.reduce((a, b) => a + b, 0);`}</Cell>
+    <Cell code="ts" codeTitle="new.ts" lineNumbers>{`const total: number = items.reduce((a, b) => a + b, 0);`}</Cell>
+  </Row>
+</RichTable>
+```
+
+### 변별 테두리
+
+표에 `border="none"`을 주고 셀별 변별 덮어쓰기를 조합해 원하는 선만 그리십시오. `borderColor`는 시맨틱 이름(`accent`, `muted`, …) 또는 임의의 CSS 색을 받습니다.
+
+<RichTable border="none" cols="1:2" caption="변별 테두리 덮어쓰기">
+  <Row>
+    <Cell border={{ right: true }} borderColor="accent" padding="compact">
+      <strong>곁들임</strong>
+    </Cell>
+    <Cell border={{ bottom: true }} borderStyle="dashed">
+      왼쪽 셀의 오른쪽 가장자리와 이 셀의 아래 가장자리만 테두리를 그립니다.
+    </Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable border="none" cols="1:2" caption="Per-side border overrides">
+  <Row>
+    <Cell border={{ right: true }} borderColor="accent" padding="compact">
+      <strong>Aside</strong>
+    </Cell>
+    <Cell border={{ bottom: true }} borderStyle="dashed">
+      Only the right edge of the left cell and the bottom edge of this cell draw a border.
+    </Cell>
+  </Row>
+</RichTable>
+```
+
+### 데이터 기반 행
+
+표가 데이터에서 나온다면 슬롯 대신 `rows`를 전달하십시오. 문자열 셀은 `{ content }`의 약어이고, 객체 셀은 `Cell`과 같은 span, color, 정렬 필드를 받습니다.
+
+<RichTable
+  striped
+  cols="2:3:1"
+  caption="구조화 데이터에서 만든 릴리스 체크리스트"
+  rows={[
+    { header: true, cells: ["작업", "세부", "완료"] },
+    { cells: ["스키마", "schema.ts와 모든 필드를 대조해 확인", "예"] },
+    { cells: ["예제", "페이지에서 각 변형을 렌더링", "예"] },
+    { cells: [{ content: "합계", colspan: 2, color: "muted" }, "2 / 2"] },
+  ]}
+/>
+
+```mdx
+<RichTable
+  striped
+  cols="2:3:1"
+  caption="Release checklist from structured data"
+  rows={[
+    { header: true, cells: ["Task", "Detail", "Done"] },
+    { cells: ["Schema", "Verify every field against schema.ts", "Yes"] },
+    { cells: ["Examples", "Render each variant on the page", "Yes"] },
+    { cells: [{ content: "Total", colspan: 2, color: "muted" }, "2 / 2"] },
+  ]}
+/>
+```
+
+## 접근성 및 인쇄
+
+- `colspan`, `rowspan`, 선택적 `<caption>`을 포함한 네이티브 `<table>` / `<th>` / `<td>` 의미가 보존됩니다. 실제 헤더 셀에는 `<Cell header>`를 쓰고, `<Row header>`는 행을 헤더 밴드로 스타일링합니다.
+- `stickyHeader`는 가로로 스크롤되는 컨테이너 안에서 `<thead>` 행을 고정합니다.
+- 셀 콘텐츠는 `.folio-prose-slot`을 통해 일반 본문 타이포그래피로 다시 들어가므로 중첩 목록, 콜아웃, 카드가 간격과 키보드 동작을 유지합니다.
+- 인쇄에서는 공유 열 너비 솔버가 표를 종이 너비 안에 유지하고, 인쇄 스타일시트가 다크 모드 사용자 지정 색조를 밝은 종이 대응 색으로 다시 매핑하며 시맨틱 색조는 읽기 쉽게 유지합니다.
+
+## Markdown 내보내기
+
+`/raw/*.md`, `llms.txt`, MCP 코퍼스에서는 정보 손실 없이 `RichTable`이 폴백됩니다.
+
+- span이나 블록 레벨 셀 콘텐츠가 없는 표는 GFM 파이프 테이블이 됩니다. 캡션은 표 위의 굵은 줄이 되고, 열 정렬은 첫 행의 `align`을 따릅니다.
+- span, 코드 셀, 목록, 중첩 블록이 있는 표는 `colspan` / `rowspan`을 보존한 HTML `<table>` 마크업이 됩니다. 코드 셀은 코드 제목을 굵은 줄로 단 `<pre><code class="language-…">`로 내보내집니다.
+
+## 관련 컴포넌트
+
+- [표 안내](/ko/writing/tables/): GFM 세 상태 표시, ```` ```table ```` DSL, 공유 열 솔버.
+- [Columns](/ko/components/containers/columns/): 표 의미 없이 나란히 배치하는 반응형 레이아웃.
+- [Card](/ko/components/cards/card/): 위 셀 안에 중첩된 표면 기본 요소.
+- [PropsTable](/ko/components/code/props-table/): 이 페이지에서 쓰는 계약 테이블.

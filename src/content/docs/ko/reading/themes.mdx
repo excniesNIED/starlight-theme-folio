@@ -1,0 +1,97 @@
+---
+title: 테마와 코드 강조
+description: "시스템 연동 네 가지 종이와 잉크 팔레트, 중단 가능한 420ms 대각선 와이프 전환, CSS 변수만으로 전환되는 12가지 Shiki 코드 테마."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [읽기, 테마, shiki]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+독자는 머리글의 팔레트 메뉴에서 사이트 전체를 네 가지 종이와 잉크 팔레트 사이로 바꾸고, 운영체제 색상 구성에 맞추며, 새로고침 없이 모든 코드 블록의 색을 다시 입힐 수 있습니다. 사이트 소유자는 `accents` 옵션으로 메뉴에 표시할 팔레트를 정합니다. 여기서 설명하는 전환은 모두 이 사이트에서 실제로 동작하므로 읽는 동안 직접 시험해 보십시오.
+
+## 종이 팔레트 전환
+
+팔레트 메뉴는 Starlight의 라이트/다크 전환을 대체합니다. `system`이 항상 첫 항목이며 나머지는 `accents`에서 가져옵니다. 종이를 고르면 `<html>`에 `data-theme`과 `data-mode`가 기록되고 `meta[name="theme-color"]`가 갱신되며, 선택은 `localStorage`의 `folio-theme`에 저장됩니다.
+
+| 구성 | 종이 바탕 | 기본 잉크 | 모드 |
+| --- | --- | --- | --- |
+| Gray | `#f4f5f6` | `#191c1f` | `light` |
+| Green | `#eef5eb` | `#1b1f19` | `light` |
+| Cream | `#f7f4ed` | `#1e1d1a` | `light` |
+| Dark | `#222019` | `#eae9e6` | `dark` |
+
+원하는 종이만 나열해 메뉴를 제한할 수 있습니다. 생략한 구성은 메뉴에서 사라지고 `system`은 남습니다. 기본값은 네 가지 모두 활성화입니다.
+
+```js
+folio({
+  accents: ["gray", "green", "cream", "dark"],
+});
+```
+
+## 시스템 색상 구성 따르기
+
+`system`이 선택되어 있으면 Folio는 `prefers-color-scheme`에서 종이를 해석합니다. 라이트는 Gray, 다크는 Dark가 됩니다. 운영체제 구성이 바뀌면 페이지가 즉시 따라가지만, 독자의 선택이 여전히 `system`일 때만 그렇고 직접 고른 종이를 덮어쓰지 않습니다. 이전 Starlight 설정에서 남은 `light` 저장값은 첫 로드 시 Cream으로 매핑됩니다.
+
+해석된 종이는 `meta[name="theme-color"]`를 통해 브라우저 크롬 색상에도 반영됩니다.
+
+```ts title="reader-prefs.ts" collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+## 420ms 와이프 전환
+
+종이를 바꾸면 View Transitions API 기반의 대각선 와이프가 재생됩니다. 새 종이는 오른쪽 위 모서리에서 그라데이션 마스크로 420ms 동안 드러나고, 이전 스냅샷은 아래에 멈춰 있습니다. 전환은 완전히 중단 가능합니다. 포인터 누름, 키 누름, 클라이언트 이동이 발생하면 진행 중인 전환이 취소되고 가장 최근 선택이 항상 우선 적용됩니다. 전환 스냅샷은 입력을 막지 않으므로 와이프 도중 클릭도 실제 페이지에 닿습니다.
+
+<Callout type="tip" title="깨뜨려 보기">
+  팔레트 메뉴를 열고 와이프가 진행되는 동안 Gray와 Dark를 빠르게 오가거나 키를 눌러 보십시오. 이전 와이프가 즉시 끝나고 가장 최근 종이가 적용되며 오버레이는 남지 않습니다.
+</Callout>
+
+브라우저에 `document.startViewTransition`이 없거나 독자가 모션 감소를 요청하면 마스크 애니메이션 없이 종이가 즉시 적용됩니다. 코드 테마 전환, 창 크기 변경, 운영체제 구성 변경에서는 와이프가 재생되지 않습니다. 종이를 명시적으로 바꿀 때만 재생됩니다.
+
+## 다시 렌더링하지 않는 코드 테마
+
+코드 강조 테마 12종이 테마에 포함됩니다. 네 가지 종이에 맞춰 `palette.css`로 보정한 기본 `folio` 팔레트와 엄선한 Shiki 프리셋 11종(`github`, `catppuccin`, `vitesse`, `one`, `rose-pine`, `everforest`, `gruvbox`, `solarized`, `nord`, `tokyo-night`, `dracula`)입니다. 머리글 팔레트 메뉴의 접이식 코드 테마 영역이나 [읽기 설정](/ko/reading/reader-settings/)의 코드 테마 드롭다운에서 바꿀 수 있으며 두 제어는 항상 동기화됩니다.
+
+전환은 `<html>`의 `data-folio-code-theme` 속성 하나를 바꾸는 순수 CSS 변수 교체입니다. 다시 강조하는 클라이언트 JS는 없고, 새로고침도 없으며, 와이프 애니메이션도 없습니다. 선택은 `folio-code-theme`에 저장되며 기본 `folio`를 고르면 속성을 완전히 제거합니다. 전환하면서 아래 블록의 색이 바뀌는 것을 확인하십시오.
+
+```rust title="cache_policy.rs" showLineNumbers
+#[derive(Debug, Clone, Copy)]
+pub enum CacheTier {
+    ImmutableAsset, // /_astro/*, /fonts/*, /mindmap-data/*
+    DerivedCorpus,  // /llms*, /raw/*, /pagefind/*
+    HtmlDocument,   // /docs/*, /examples/*, /
+}
+
+pub fn header_value(tier: CacheTier) -> &'static str {
+    match tier {
+        CacheTier::ImmutableAsset => "public, max-age=31536000, immutable",
+        CacheTier::DerivedCorpus => "public, max-age=86400, stale-while-revalidate=604800",
+        CacheTier::HtmlDocument => "public, max-age=300, stale-while-revalidate=86400",
+    }
+}
+```
+
+## 주의할 점
+
+- <strong>`data-theme`만 직접 수정하면 안 됩니다.</strong> 라이트 종이에는 `data-mode="light"`와 라이트 파생 변수가 함께 있어야 하며, 그렇지 않으면 스크롤바와 인라인 코드가 다크 값을 물려받습니다. 항상 메뉴를 통해 전환해야 `applyThemeOnly`/`applyAll`이 전체 속성 집합을 기록합니다.
+- <strong>초기화는 종이를 유지합니다.</strong> 읽기 설정 초기화는 코드 테마, 레이아웃, 폭, 글꼴, 크기를 지우지만 `folio-theme`은 의도적으로 제외하므로 종이 팔레트는 남습니다.
+- <strong>코드 테마는 와이프하지 않습니다.</strong> 420ms 전환은 종이 변경에만 적용되며 코드 테마는 CSS 변수로 즉시 바뀝니다.
+- <strong>키보드로도 동등하게 조작할 수 있습니다.</strong> 메뉴는 화살표 키, `Home`/`End`, `Escape`로 완전히 조작할 수 있으며, `Escape`는 메뉴를 닫고 포커스를 트리거로 되돌립니다.
+
+## 다음 단계
+
+- [글꼴과 타이포그래피](/ko/reading/fonts/)에서 종이와 어울리는 글꼴을 고릅니다.
+- [읽기 설정과 BlockTOC](/ko/reading/reader-settings/)에서 폭, 간격, 목차를 조절합니다.
+- [인쇄와 워터마크](/ko/reading/print-watermark/)에서 팔레트를 PDF로 가져갑니다.
+- [디자인 토큰 레퍼런스](/ko/reference/tokens/)에서 모든 색상 변수를 조회합니다.

@@ -1,0 +1,87 @@
+---
+title: Preview
+description: ライブのコンポーネントデモや生の HTML ビルダー出力のためのラベル付きフレーム。任意の大文字ヘッダーと組版スロットの本文を備えます。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, プレビュー, インライン]
+printable: true
+---
+
+import { Badge, Icon, Preview, PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+`Preview` はライブのデモを、任意の大文字ヘッダーラベルを備えた枠付きのボックスに収めます。2 つのモードがあります。子要素を prose スロットに描画するモード（コンポーネントのデモ）と、`html` 文字列をそのまま注入するモード（Kit の HTML ビルダーの出力）です。「これはデモだ」ということを周囲のドキュメントの prose から切り分けるのに使ってください。
+
+## 基本的な使い方
+
+<Preview title="ステータスバッジとインラインアイコン">
+  <Badge text="注記" variant="note" />{" "}
+  <Badge text="ヒント" variant="tip" />{" "}
+  <Badge text="成功" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+
+```mdx
+import { Badge, Icon, Preview } from "starlight-theme-folio/kit";
+
+<Preview title="Status badges & inline icons">
+  <Badge text="Note" variant="note" />{" "}
+  <Badge text="Tip" variant="tip" />{" "}
+  <Badge text="Success" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    html: { type: "string", description: "フレーム内に描画する生の HTML 文字列（既定のスロットとは排他）。Kit ビルダーの出力と、作者が管理する静的なデモ向けです。ユーザー入力を渡さないでください。" },
+    label: { type: "string", description: "任意のフレームヘッダー。小さな大文字ラベルのバーとして描画されます。" },
+    title: { type: "string", description: "インラインの MDX 記述用の label の別名。両方が設定されている場合は label が優先されます。" },
+  }}
+/>
+
+`html` がある場合は子要素より優先されます。文字列は同じ prose スロットの本文へ `set:html` で注入されるので、ビルダーの出力も Folio の prose スタイルを保ちます。
+
+## バリアント
+
+`html` モードは、コンポーネントをインポートせずにビルダーの出力や任意の静的なスニペットを描画します：
+
+<Preview
+  label="生の HTML ビルダーのプレビュー"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendered via the <code>html</code> prop inside <code>Preview</code>.</div>'
+/>
+
+```mdx
+<Preview
+  label="Raw HTML builder preview"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendered via the <code>html</code> prop inside <code>Preview</code>.</div>'
+/>
+```
+
+## アクセシビリティと印刷
+
+- ラベルのバーは単なるスタイル付きの `<div>` で、見出しではありません。プレビューが文書のアウトラインや目次に入ることはありません。
+- 本文は `.folio-prose-slot` です。ネストしたコンポーネントはそれぞれのアクセシビリティのセマンティクスを保ち、フレームはインタラクティブな振る舞いを加えません。
+- フレームはラベル付きの枠付きボックスとして印刷されます。デモの内容は印刷しても安全なものにしてください（ホバーでしか得られない情報は入れない）。
+- `html` は設計上エスケープされません。`set:html` と同じく、作者が管理する信頼できるマークアップだけを扱ってください。
+
+## Markdown エクスポート
+
+フレームは消え、ラベルは太字のテキストになり、本文は再帰的に劣化します。エクスポーターが読むのは `label` だけであることに注意してください。`title` の別名で設定したヘッダーは取り除かれるので、エクスポートで見出しが重要な場合は `label` を使ってください。`html` 文字列はそのまま通ります：
+
+```md
+**Status badges & inline icons**
+
+[Note] [Tip] [Success]
+```
+
+## 関連ページ
+
+- [Badge](/ja/components/cards/badge/)：上のデモで使っているステータスピル。
+- [Icon](/ja/components/cards/icon/)：デモの行に使うインラインアイコン。
+- [PropsTable](/ja/components/code/props-table/)：デモの横にプレビューする契約テーブル。
+- すべてのコンポーネントは [Kit リファレンス](/ja/components/) にあります。

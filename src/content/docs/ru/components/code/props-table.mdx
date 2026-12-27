@@ -1,0 +1,208 @@
+---
+title: PropsTable
+description: "Таблицы API-контрактов в стиле Fumadocs со звёздочками обязательных полей, бейджами устаревших параметров, раскрываемыми сигнатурами типов и значениями по умолчанию, отрендеренные как нативные строки details без клиентского JS."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, code, api]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+Используйте `PropsTable`, чтобы документировать параметры компонентов, параметры REST или ключи конфигурации как структурированную таблицу контракта вместо свободной таблицы Markdown. Каждая строка раскрывается, показывая описание, полную сигнатуру типа и значение по умолчанию.
+
+## Обзор
+
+`PropsTable` — тонкая обёртка Astro над сборщиком `typeTable` на чистом TypeScript, переносом `TypeTable` из Fumadocs без фреймворка. Имена свойств рендерятся полужирным моноширинным шрифтом со звёздочкой `*`, если параметр обязателен, и зачёркиванием с бейджем, если устарел; типы рендерятся встроенными моноширинными тегами. Подробности используют нативные `<details>`, поэтому таблица работает без клиентского JavaScript.
+
+## Базовое использование
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    title: { type: "string", required: true, description: "Заголовок страницы, показываемый в шапке." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Исключить страницу из продакшен-сборок.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    title: { type: "string", required: true, description: "Page title shown in the header." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclude the page from production builds.",
+    },
+  }}
+/>
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    type: {
+      type: "Record<string, TypeNode>",
+      required: true,
+      description: "Отображение имён свойств на спецификации <code>TypeNode</code> (форма ниже).",
+    },
+    labels: {
+      type: "{ prop?: string; type?: string; default?: string }",
+      description:
+        "Переопределения подписей шапки и ключевых строк. По умолчанию: <code>Prop</code>, <code>Type</code>, <code>Default</code>. Китайские страницы передают <code>{ prop: '参数', type: '类型', default: '默认值' }</code>.",
+    },
+  }}
+/>
+
+## Структура TypeNode
+
+Каждая запись в `type` принимает следующие поля. Таблица ниже документирует их с помощью самого компонента:
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    type: {
+      type: "string",
+      required: true,
+      description: "Короткая сигнатура типа, показываемая встроенным моноширинным тегом в строке сводки.",
+    },
+    description: {
+      type: "string",
+      description: "Пояснение поля, раскрываемое при разворачивании. Допускается строчный HTML вроде <code>&lt;code&gt;</code>.",
+    },
+    typeDescription: {
+      type: "string",
+      description: "Полная сигнатура типа для многострочных или сложных типов, показываемая при раскрытии.",
+    },
+    typeDescriptionLink: {
+      type: "string",
+      description: "Ссылка, прикреплённая к полной сигнатуре и ведущая к её каноническому определению.",
+    },
+    default: {
+      type: "string",
+      description: "Значение по умолчанию, рендеримое строкой «ключ-значение» при раскрытии.",
+    },
+    required: {
+      type: "boolean",
+      description: "Добавить звёздочку <code>*</code> после имени свойства.",
+    },
+    deprecated: {
+      type: "boolean",
+      description: "Зачеркнуть имя и добавить бейдж устаревшего параметра.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode.",
+    },
+  }}
+/>
+```
+
+## Варианты
+
+Звёздочки обязательных полей, раскрываемые значения по умолчанию, связанные полные сигнатуры и устаревшие строки в одной таблице:
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    src: { type: "string", required: true, description: "URL источника аудио." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/ru/components/media/audio-player/",
+      description: "Начальный режим повтора; полная сигнатура живёт на странице AudioPlayer.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Удалён; используйте <code>loop</code>.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    src: { type: "string", required: true, description: "Audio source URL." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode; the full signature lives on the AudioPlayer page.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Removed; use <code>loop</code> instead.",
+    },
+  }}
+/>
+```
+
+`labels` локализует шапку и раскрытые строки ключей. Китайские страницы используют его в каждой таблице:
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Активная схема «бумага и чернила».",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Active paper-and-ink scheme.",
+    },
+  }}
+/>
+```
+
+## Доступность и печать
+
+Каждая строка — нативный `<details>` с `<summary>`: раскрытие по Enter или Space, без клиентского JS. Декоративная строка шапки имеет `aria-hidden`, звёздочка обязательного поля несёт `title="required"`, а устаревшие имена остаются читаемыми сквозь зачёркивание. Строки печатаются в том состоянии, в каком их оставил читатель; автономная оболочка печати автоматически раскрывает только блоки ответов, поэтому для полностью раскрытой бумажной копии разверните таблицу через экспорт Markdown.
+
+## Экспорт в Markdown
+
+Деградатор сплющивает контракт в обычную таблицу Markdown со столбцами Prop, Type, Required, Default и Description (локализуемыми через `labels` и локаль страницы). Вертикальные черты внутри сигнатур типов экранируются, а переводы строк в описании превращаются в `<br>`. Таблица из базового примера экспортируется так:
+
+```text
+| Prop | Type | Required | Default | Description |
+| :--- | :--- | :---: | :--- | :--- |
+| `title` | `string` | Yes | — | Page title shown in the header. |
+| `draft` | `boolean` | No | `false` | Exclude the page from production builds. |
+```
+
+## См. также
+
+- [RichTable](/ru/components/data/rich-table/): общие таблицы данных с ячейками кода.
+- [Справочник параметров](/ru/getting-started/configuration/): все параметры Folio в виде контракта.
+- [Справочник front matter](/ru/reference/frontmatter/): поля уровня страницы.
+- [CodeBlock](/ru/components/code/code-block/): фрагменты кода в рамке для примеров сигнатур.

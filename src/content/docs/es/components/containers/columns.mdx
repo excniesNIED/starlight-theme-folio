@@ -1,0 +1,190 @@
+---
+title: Columns
+description: Disposición adaptable en paralelo para prosa, código y fórmulas, con pistas de proporción, atajos de separación, apilamiento según el ancho de pantalla y tintes de superficie aislados.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, columnas, disposición]
+printable: true
+---
+
+import { Columns, Column, Card, Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## Información general
+
+`Columns` coloca contenido en paralelo sobre una cuadrícula CSS que se apila automáticamente en ventanas estrechas: una fórmula junto a su explicación, dos tarjetas comparativas o un fragmento de código al lado de las notas. Cada `Column` reentra en la tipografía de prosa mediante `.folio-prose-slot` y posee un `--folio-surface-bg` aislado, de modo que una columna con tinte nunca se filtra a las tarjetas o avisos anidados. Úsela para comparación espacial; cuando el contenido sea verdaderamente tabular, use [RichTable](/es/components/data/rich-table/).
+
+## Uso básico
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Superficies de papel y tinta" subtitle="Cuatro esquemas calibrados" padding="compact">
+      Cambie entre Gris, Verde, Crema y Oscuro sin romper los contrastes de los componentes anidados.
+    </Card>
+    <Callout type="note" title="Aviso de nota">
+      Los avisos se anidan dentro de las columnas con la tipografía de prosa completa.
+    </Callout>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Aviso de consejo">
+      Use `ratio="1:2"` para colocar una fórmula junto a la prosa explicativa.
+    </Callout>
+    <Callout type="caution" title="Aviso de precaución">
+      Las ventanas estrechas apilan las columnas por debajo de `48rem`, salvo que se defina `stack="never"`.
+    </Callout>
+  </Column>
+</Columns>
+
+```mdx
+import { Columns, Column, Card, Callout } from "starlight-theme-folio/kit";
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Paper-and-ink surfaces" padding="compact">
+      Four calibrated schemes keep nested contrast intact.
+    </Card>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Tip callout">
+      Use ratio="1:2" to pair a formula beside prose.
+    </Callout>
+  </Column>
+</Columns>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    cols: {
+      type: "number",
+      default: "2",
+      description: "Número de pistas de igual anchura. Se ignora cuando se indica ratio.",
+    },
+    ratio: {
+      type: "string | string[]",
+      description:
+        'Tamaños explícitos de pista: "1:2" (proporción fr), "2fr 3fr" (los tokens fr sueltos se envuelven en minmax(0, …)), cualquier plantilla de cuadrícula CSS como "40% 60%" o una matriz como ["40%", "60%"].',
+    },
+    gap: {
+      type: "string",
+      default: '"1rem"',
+      description: 'Separación entre columnas. Atajos: sm = 0,65rem, md = 1rem, lg = 1,5rem; cualquier otra longitud CSS válida se aplica tal cual.',
+    },
+    valign: {
+      type: '"start" | "center" | "end" | "stretch"',
+      default: '"stretch"',
+      description: "Alineación vertical de las pistas (grid align-items).",
+    },
+    stack: {
+      type: '"md" | "sm" | "never"',
+      default: '"md"',
+      description: "Punto de ruptura de apilamiento en pantallas estrechas: md apila por debajo de 48rem, sm por debajo de 36rem y never mantiene las pistas en paralelo a todos los anchos.",
+    },
+    class: {
+      type: "string",
+      description: "Clases adicionales para el envoltorio de la cuadrícula.",
+    },
+  }}
+/>
+
+Todas las pistas se basan en `minmax(0, …)` y los hijos reciben `min-width: 0`, de modo que las líneas largas de código y las tablas anchas se reducen dentro de su pista en lugar de desbordar la cuadrícula.
+
+## Column
+
+Una pista dentro de `Columns`. El cuerpo se sitúa en un `.folio-prose-slot`; al definir `color` o `bordered`, la pista se convierte en una superficie enmarcada con relleno, borde fino y esquinas redondeadas.
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    span: {
+      type: "number",
+      description: "Número de columnas de la cuadrícula que ocupa. Los valores mayores que 1 emiten grid-column: span N; por defecto ocupa una pista.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        'Tinte de la superficie. Los nombres semánticos (muted, accent, blue, green, orange, purple, red, yellow, cyan) se adaptan a los cuatro temas y a la impresión; los valores personalizados aceptan "#hex", "light:#… dark:#…" o un objeto { light, dark }. Definir color activa automáticamente el recuadro.',
+    },
+    bordered: {
+      type: "boolean",
+      default: "false",
+      description: "Muestre el recuadro (relleno, borde, radio y fondo de superficie) sin tinte.",
+    },
+    class: {
+      type: "string",
+      description: "Clases adicionales para el elemento de la pista.",
+    },
+    style: {
+      type: "string",
+      description: "CSS en línea adicional añadido al estilo generado de la pista.",
+    },
+  }}
+/>
+
+El tinte vive en `--folio-surface-bg`, deliberadamente separado de `--folio-cell-bg` que usan las celdas de tabla; una tarjeta dentro de una columna con tinte conserva su propia superficie, y viceversa.
+
+## Variantes
+
+### Pistas desiguales
+
+`ratio="1:2"` da a la explicación el doble de anchura que a la fórmula. Las matemáticas se renderizan de forma nativa mediante MathML dentro de cualquier columna:
+
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    El problema de Basilea, resuelto por Euler en 1734. La serie converge lentamente, lo que la convierte en un caso clásico para probar aceleración de convergencia y en una demostración práctica de matemáticas junto a prosa en pistas desiguales.
+  </Column>
+</Columns>
+
+```mdx
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    The Basel problem, solved by Euler in 1734.
+  </Column>
+</Columns>
+```
+
+### Tres columnas y extensión de pistas
+
+`cols={3}` crea tres pistas iguales; una `Column` con `span={2}` ocupa dos de ellas. Los tintes semánticos siguen adaptándose al tema:
+
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    Una pista extendida con tinte para el argumento principal. Ocupa dos de las tres columnas de la cuadrícula.
+  </Column>
+  <Column bordered>
+    Una barra lateral de una sola pista para notas laterales y referencias cruzadas.
+  </Column>
+</Columns>
+
+```mdx
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    A spanning, tinted track for the main argument.
+  </Column>
+  <Column bordered>
+    A single-track sidebar for asides.
+  </Column>
+</Columns>
+```
+
+## Accesibilidad e impresión
+
+- El orden de lectura es el orden DOM: los lectores de pantalla y la navegación por teclado recorren las columnas en el orden del código, y el apilamiento en pantallas estrechas conserva ese orden.
+- Las pistas son `<div>` simples; no se inventan puntos de referencia ni semántica de lista, de modo que los encabezados y listas anidados conservan su significado.
+- En el entorno `/print/`, los tintes semánticos se asignan a colores aptos para papel (incluida una alternativa para el tinte oscuro) y los marcos conservan sus bordes finos. Las disposiciones muy anchas pueden leerse mejor apiladas; `stack` solo reacciona al ancho de la ventana, así que elija proporciones que resistan una columna estrecha de impresión.
+
+## Exportación a Markdown
+
+La degradación `/raw/*.md` aplana la cuadrícula: el cuerpo de cada `Column` se degrada en orden y se une con líneas en blanco, y un `Columns` sin hijos `Column` degrada su cuerpo directo. Los tintes, las extensiones y las separaciones son puramente visuales y desaparecen; todo el contenido sobrevive como prosa secuencial.
+
+## Relacionados
+
+- [Card](/es/components/cards/card/): la superficie enmarcada que más suele colocarse dentro de columnas.
+- [Callout](/es/components/containers/callout/): resaltados semánticos que se anidan limpiamente en las pistas.
+- [RichTable](/es/components/data/rich-table/): cuando el contenido en paralelo es en realidad una tabla con celdas combinadas y de código.

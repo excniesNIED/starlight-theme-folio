@@ -1,0 +1,166 @@
+---
+title: Accordion
+description: ネイティブの details/summary の上に構築された開閉パネルのグループ。スコープ付きの排他モード、280ms の滑らかな開閉アニメーション、container-reveal イベントを備えます。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, アコーディオン]
+printable: true
+---
+
+import { Accordion, AccordionItem, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概要
+
+`Accordion` は折りたたみ可能なセクションを 1 つの縦のリストにまとめます。FAQ、長めの説明、任意で読む深掘りなどに使います。各 `AccordionItem` はネイティブの `<details>` / `<summary>` の組なので、開閉はキーボードで動作し、JavaScript が実行される前から機能します。読者が飛ばしたいかもしれないコンテンツに使い、同じものの排他的なバリアントを切り替えたい場合は [Tabs](/ja/components/containers/tabs/) を使ってください。
+
+ネイティブ要素の上に 2 つの改良を重ねています：
+
+- <strong>滑らかな動き</strong>：委任された WAAPI エンジンが開閉を 280ms、`cubic-bezier(0.22, 1, 0.36, 1)` でアニメーションします。排他アコーディオンが代わりに閉じる兄弟要素も含みます。`prefers-reduced-motion: reduce`（または WAAPI 非対応）では開閉は即時です。
+- <strong>reveal イベント</strong>：項目を開くと `document` に `folio:container-reveal` がディスパッチされるので、パネル内の Mermaid 図、マインドマップ、その他のサイズに敏感なコンテンツが正しく初期化されます。
+
+## 基本的な使い方
+
+<Accordion>
+  <AccordionItem title="Kit に React や Vue は必要ですか？">
+    いいえ。すべてのコンポーネントは軽量なバニラスクリプトとともに静的な Astro HTML にコンパイルされます。
+  </AccordionItem>
+  <AccordionItem title="印刷エクスポートでもコンテナは読めますか？" open>
+    はい。印刷スタイルは影を取り除き、枠を保ち、パネルがページをまたいで不自然に分割されるのを防ぎます。
+  </AccordionItem>
+</Accordion>
+
+```mdx
+import { Accordion, AccordionItem } from "starlight-theme-folio/kit";
+
+<Accordion>
+  <AccordionItem title="Does Kit require React or Vue?">
+    No. Every component compiles to static Astro HTML with lightweight vanilla scripts.
+  </AccordionItem>
+  <AccordionItem title="Do containers remain readable in print export?" open>
+    Yes. Print styles preserve borders and keep panels intact across pages.
+  </AccordionItem>
+</Accordion>
+```
+
+項目の本文は `.folio-prose-slot` を持つので、リスト、コードフェンス、テーブル、数式、その他の Kit コンポーネントを完全な本文の組版でネストできます。
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    exclusive: {
+      type: "boolean",
+      default: "false",
+      description:
+        "true のとき、1 つの項目を開くと同じアコーディオン内の他の開いている項目が閉じます。排他性は直接の子に限定されます。ネストした Accordion が外側の親の項目を閉じることはありません。",
+    },
+  }}
+/>
+
+<Callout type="note" title="解答ブロックではありません">
+  アコーディオンの項目は一般的なコンテンツのグループ化です。`data-answer` を持たないので、解答のカウント、グローバルの解答トグル、クイズの解答専用の自己テスト非表示ロジックの対象外です。
+</Callout>
+
+## AccordionItem
+
+1 つの開閉パネルです。`title` プロパティは `<summary>` の中にプレーンテキストを描画します。バッジ、アイコン、インラインコードを含むリッチなサマリーには、名前付きの `title` スロット経由で `Fragment` を渡してください：
+
+```mdx
+<AccordionItem title="Fallback plain title">
+  <Fragment slot="title">
+    <strong>Rich title</strong> with a <Badge text="new" variant="ink" size="small" /> badge
+  </Fragment>
+  Panel body.
+</AccordionItem>
+```
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    title: {
+      type: "string",
+      required: true,
+      description: "サマリー見出しのテキスト。名前付きの title スロットでリッチなコンテンツに補足または置換できます。",
+    },
+    open: {
+      type: "boolean",
+      default: "false",
+      description: "パネルを最初から展開して描画します。",
+    },
+  }}
+/>
+
+## バリアント
+
+### 排他モード
+
+`exclusive` では、1 つの項目を開くと兄弟が閉じます。読者が一度に目にする開いているパネルは最大 1 つなので、長い FAQ リストも簡潔に保てます：
+
+<Accordion exclusive>
+  <AccordionItem title="パスワードはどのように保存されますか？" open>
+    保存されることはありません。EncryptedContent は復号の間だけパスフレーズをメモリに置きます。
+  </AccordionItem>
+  <AccordionItem title="タブの選択をページ間で同期できますか？">
+    はい。Tabs のグループに同じ syncKey を付けると、選択は localStorage に保存されます。
+  </AccordionItem>
+  <AccordionItem title="JavaScript がない場合はどうなりますか？">
+    ネイティブの details/summary は依然として開閉でき、スクリプトが必要なのは滑らかなアニメーションと reveal イベントだけです。
+  </AccordionItem>
+</Accordion>
+
+```mdx
+<Accordion exclusive>
+  <AccordionItem title="How is the password stored?" open>
+    It is never stored.
+  </AccordionItem>
+  <AccordionItem title="Can I sync tab choices across pages?">
+    Yes, via a shared syncKey.
+  </AccordionItem>
+</Accordion>
+```
+
+### ネストした排他アコーディオン
+
+排他性は同じアコーディオンの直接の子に厳密に限定されます。下の内側の排他グループで項目を開いても、それを含む外側のパネルは閉じません：
+
+<Accordion exclusive>
+  <AccordionItem title="外側のパネル A（内側の排他アコーディオンを含む）" open>
+    <Accordion exclusive>
+      <AccordionItem title="内側の項目 1" open>
+        内側の項目 2 を切り替えても、排他性はアコーディオンごとに限定されるので外側のパネル A は開いたままです。
+      </AccordionItem>
+      <AccordionItem title="内側の項目 2">
+        スコープ付きの排他性は、任意のネストの深さでもきれいに機能します。
+      </AccordionItem>
+    </Accordion>
+  </AccordionItem>
+  <AccordionItem title="外側のパネル B">
+    外側のパネル B を展開すると外側のパネル A が閉じますが、内側のグループの状態には触れません。
+  </AccordionItem>
+</Accordion>
+
+```mdx
+<Accordion exclusive>
+  <AccordionItem title="Outer panel A" open>
+    <Accordion exclusive>
+      <AccordionItem title="Inner item 1" open>Scoped to the inner group.</AccordionItem>
+      <AccordionItem title="Inner item 2">Outer panel A stays open.</AccordionItem>
+    </Accordion>
+  </AccordionItem>
+  <AccordionItem title="Outer panel B">Closes outer panel A only.</AccordionItem>
+</Accordion>
+```
+
+## アクセシビリティと印刷
+
+- ネイティブの `<details>` / `<summary>` のセマンティクス：`Enter` と `Space` がフォーカスされたサマリーを切り替え、スクリーンリーダーは ARIA のパッチなしで展開/折りたたみの状態を読み上げます。
+- 滑らかな動きのエンジンは `<details>` の内部 DOM 構造を保つので、パーサーや解答付録に影響しません。`event.defaultPrevented` を尊重し、同時に動く本文アニメーションの数を制限します。
+- 印刷スタイルは `.kit-accordion-item` からボックスシャドウを取り除き、パネルがページをまたいで分割されるのを避けます。折りたたまれたパネルは折りたたまれたまま印刷されます。紙面に載せたいパネルは印刷前に開くか、すべての項目を展開できる Markdown エクスポートを使ってください。
+
+## Markdown エクスポート
+
+`/raw/*.md` の劣化は、各項目を本物の `<details><summary>…</summary>…</details>` ブロックとして保ち、`open` 属性も残すので、GitHub などの Markdown レンダラーでも動作する開閉が表示されます。`unwrapDetails` オプション（検索コンテンツのインデックスで使用）を付けると、項目は太字のタイトルと本文に平坦化されます。プレーンテキストの消費者から隠されたままになるものはありません。
+
+## 関連ページ
+
+- [Callout](/ja/components/containers/callout/)：意味付きのハイライトボックス。折りたたみ可能な開閉としても使えます。
+- [Tabs](/ja/components/containers/tabs/)：設定を同期する排他的なパネル。
+- [コールアウトと解答](/ja/writing/callouts-answers/)：クイズコンテンツ用の別系統である `details[data-answer]`。

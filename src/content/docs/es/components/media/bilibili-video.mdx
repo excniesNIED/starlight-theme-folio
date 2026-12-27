@@ -1,0 +1,104 @@
+---
+title: BilibiliVideo
+description: Incrustaciones de Bilibili que cargan al hacer clic, con fachada de portada, resolución de portada y cid en compilación, selección de parte y precarga opcional por área visible; cero iframes en el primer pintado.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, multimedia, bilibili, vídeo]
+printable: true
+---
+
+import { BilibiliVideo, CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+Use `BilibiliVideo` para incrustar un reproductor de Bilibili sin pagar su coste de terceros en cada carga de página. Los visitantes ven una portada y un botón de reproducción; el reproductor real se monta solo cuando lo solicitan.
+
+## Información general
+
+El servidor renderiza una fachada (imagen de portada, botón de reproducción y un pie que enlaza a la página de visionado) sin iframes ni scripts de terceros. En tiempo de compilación el componente resuelve el `aid` del vídeo, el `cid` de la parte correspondiente y la URL de la portada. Al hacer clic, el tiempo de ejecución monta un iframe de `player.bilibili.com` con alta calidad activada y danmaku desactivado. Con `preload="auto"`, un IntersectionObserver monta el reproductor en silencio (sin reproducción automática) cuando la fachada se acerca a 200 px del área visible.
+
+## Uso básico
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Demostración de reproductor con fachada de Bilibili" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade player demo" />
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    bvid: {
+      type: "string",
+      required: true,
+      description: "Id BV del vídeo, validado contra <code>^BV[1-9A-HJ-NP-Za-km-z]{10}$</code>. Las props no válidas fallan en compilación.",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "Texto del pie y nombre accesible tanto del botón de reproducción como del iframe inyectado.",
+    },
+    p: {
+      type: "number",
+      default: "1",
+      description: "Número de parte (entero positivo) para vídeos multiparte; el cid de la parte correspondiente se resuelve en compilación.",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> espera un clic; <code>auto</code> monta el reproductor sin reproducción automática cuando la fachada se acerca al área visible.",
+    },
+  }}
+/>
+
+## Variantes
+
+Precarga por área visible para páginas largas donde el vídeo es el contenido principal:
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Reproductor de Bilibili precargado" preload="auto" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Preloaded Bilibili player" preload="auto" />
+```
+
+Un `CardGrid` explícito empareja dos fachadas en paralelo, también entre proveedores:
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Demostración de fachada de Bilibili" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="Demostración de fachada de YouTube" />
+</CardGrid>
+
+```mdx
+import { BilibiliVideo, CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade demo" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="YouTube facade demo" />
+</CardGrid>
+```
+
+Los vídeos multiparte apuntan a una parte concreta con `p`, por ejemplo `<BilibiliVideo bvid="BV1GJ411x7h7" p={2} title="Parte 2" />`. El enlace de origen del pie abre la página de visionado en esa misma parte.
+
+## Accesibilidad e impresión
+
+El control de reproducción de la fachada es un `<button>` real con un nombre accesible derivado de `title`, alcanzable y activable por teclado. El iframe inyectado lleva el mismo `title`, permite pantalla completa y imagen en imagen, y define `referrerPolicy="strict-origin-when-cross-origin"`. La reproducción automática solo ocurre tras un clic explícito, y la precarga por área visible nunca inicia sonido por sí sola.
+
+La impresión conserva la fachada estática (portada y pie); el reproductor interactivo es una mejora exclusiva del navegador.
+
+## Exportación a Markdown
+
+El degradador sustituye la fachada por un enlace de viñeta a la página de visionado, con `title` como etiqueta:
+
+```text
+- [Bilibili: Bilibili facade player demo](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## Relacionados
+
+- [YouTubeVideo](/es/components/media/youtube-video/): el equivalente nocookie.
+- [BilibiliCard](/es/components/media/bilibili-card/): tarjeta de metadatos para los mismos ids.
+- [CardGrid](/es/components/cards/card-grid/): cuadrículas explícitas para emparejar incrustaciones.

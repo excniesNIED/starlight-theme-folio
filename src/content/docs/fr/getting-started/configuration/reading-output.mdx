@@ -1,0 +1,62 @@
+---
+title: Réponses, impression et filigrane
+description: "Styles de réponses repliables, routes d’impression sur papier blanc, paramètres unifiés du filigrane et atelier MindMap autonome."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [démarrage, configuration, impression]
+printable: true
+---
+
+## Réponses repliables et impression
+- `answers: true` met en forme les blocs `<details data-answer>`, ajoute la bascule à trois états dans l’en-tête (repliées / dépliées / masquées) et expose dans ReaderPrefs les contrôles pour la valeur par défaut à quatre états et l’annexe en fin de page.
+- `print: true` injecte la coque autonome `/print/[...slug]`. La section de paramètres « Réponses à l’impression » n’apparaît que si le document contient réellement des réponses repliables ; l’aperçu à l’écran suit le thème et les polices actifs, tandis que l’export PDF reste en encre noire sur papier blanc.
+- Si un site possède déjà `/print`, le démarrage échoue immédiatement avec une erreur de conflit.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "Course Notes",
+      plugins: [
+        folio({
+          answers: true,
+          print: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+Ajoutez `printable: true` dans le front matter de tout document qui doit exposer le déclencheur d’impression (nécessite `folioSchema`).
+
+[Retour au tableau des options de premier niveau](/fr/getting-started/configuration/index/#options-de-premier-niveau)
+
+## Filigrane et MindMap
+- `watermark` pilote l’aperçu et le PDF `/print/`, les vues MindMap en direct, les exports SVG, PNG / PNG transparent / JPG / PDF et le HTML interactif hors ligne (y compris son bouton Export SVG dans la visionneuse) depuis un seul noyau de rendu unifié. Prend en charge `title`, `description`, `layout` (`'auto' | 'center' | 'tile'`), `angle` (par défaut `-28`), `color` / `darkColor`, `opacity` / `darkOpacity`, `titleFont` / `descriptionFont`, `titleSize` / `descriptionSize`, `gapX` / `gapY`, et `targets` par surface ; chaque page peut s’en exclure via `watermark: false` dans son front matter.
+- `mindmap: true` (ou `{ basePath: '/mindmap' }`) injecte l’atelier MindMap plein écran autonome construit sur `FullscreenShell`, partageant le moteur de 14 dispositions et la suite d’export avec les blocs ```` ```mindmap ```` et `<MindMap />`.
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://folio.hxcn.dev",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+[Retour au tableau des options de premier niveau](/fr/getting-started/configuration/index/#options-de-premier-niveau)
+
+## Étapes suivantes
+
+- Retour à [Vue d’ensemble et recettes de configuration](/fr/getting-started/configuration/) pour les profils prêts à l’emploi et les valeurs par défaut de premier niveau.
+- Continuer avec [Impression et filigrane](/fr/reading/print-watermark/) pour la mise en page d’impression et le rendu du filigrane.

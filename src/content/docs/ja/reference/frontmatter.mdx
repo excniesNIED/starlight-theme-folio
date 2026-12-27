@@ -1,0 +1,183 @@
+---
+title: Front Matter
+description: "Folio が受け付けるすべての front matter フィールド：Starlight のコアフィールドに加え、公開、印刷、保護、SEO のための folioSchema 拡張。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [リファレンス, frontmatter]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+Folio のページは、Starlight の `docs` コレクションスキーマを `folioSchema` で拡張したものを使います。`src/content.config.ts` で一度設定すれば、下記のすべてのフィールドが任意の `.md` / `.mdx` ページの YAML front matter で使えるようになります：
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+## Starlight のコアフィールド
+
+これらのフィールドは Starlight 本体のもので、Folio の有無にかかわらず機能します：
+
+| フィールド | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `title` | `string` | 必須 | ページのタイトル。 |
+| `description` | `string` | なし | 短い要約。Folio ではサブタイトル、Open Graph カード、RSS、`llms.txt` にも使われます。 |
+| `template` | `"doc" \| "splash"` | `"doc"` | `splash` はサイドバーのない広いレイアウトを描画します。 |
+| `sidebar` | `object` | `{}` | ページ単位のナビゲーション制御：`order`、`label`、`hidden`、`badge`、`attrs`。 |
+| `banner` | `{ content: string }` | なし | ページ上部の告知バナー。HTML に対応。 |
+| `lastUpdated` | `Date \| boolean` | なし | グローバルの `lastUpdated` 設定または Git 由来の日付を上書きします。 |
+| `prev` / `next` | リンク設定 | なし | ページネーションリンクのテキストと URL を上書きします。 |
+| `editUrl` | `string \| boolean` | `true` | カスタムの編集リンク。`false` で非表示になります。 |
+| `head` | `HeadConfig[]` | `[]` | このページだけの追加 `<head>` タグ。 |
+| `tableOfContents` | `object` | なし | このページの目次設定をグローバル設定から上書きします。 |
+| `hero` | `object` | なし | タイトル、タグライン、画像、アクションを備えたヒーローセクション。 |
+| `pagefind` | `boolean` | `true` | `false` でこのページを検索インデックスから除外します。 |
+| `draft` | `boolean` | `false` | 下書きは本番ビルドから除外されますが、開発時には表示されます。 |
+
+## Folio 拡張フィールド
+
+`folioSchema` は次のオプションフィールドを追加します。以下の型と既定値は `packages/starlight-theme-folio/schema.ts` と完全に一致します：
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    author: {
+      type: "string",
+      description: "JSON-LD と Open Graph メタデータ用のページ単位の著者名。未指定時はサイトの authorName にフォールバックします。",
+    },
+    pubDatetime: {
+      type: "Date",
+      description: "公開日（ISO 文字列から変換）。アーカイブとサイドバー／カテゴリの並び順を決めます。未来の日付を指定すると公開を予約できます。",
+    },
+    modDatetime: {
+      type: "Date | null",
+      description: "最終更新日。null で解除します。",
+    },
+    featured: {
+      type: "boolean",
+      description: "スキーマが受け付ける任意のマーカーで、カスタムの注目記事リスト用。組み込みコンポーネントは自動的には描画しません。",
+    },
+    tags: {
+      type: "string[]",
+      default: "[]",
+      description: "タグページと関連記事のマッチングに使うタグ一覧。",
+    },
+    ogImage: {
+      type: "image | string",
+      description: "ソーシャルカード画像の上書き。未指定時はビルド時の OG 画像またはサイトの defaultOgImage を使います。",
+    },
+    cover: {
+      type: "image | string",
+      description: "ページタイトルの上に表示する全幅のカバーバナー。",
+    },
+    printable: {
+      type: "boolean",
+      description: "true で /print/ ルートを生成し、印刷エントリを表示します。明示的な false は Ask AI と MCP のプロンプトに保護コンテンツの注記を追加します。省略時は通常のドキュメントとして扱います。",
+    },
+    watermark: {
+      type: "boolean",
+      description: "false でこのページの印刷プレビューからグローバル透かしを隠します。",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "false で選択／コピーをガードし、生 Markdown のエクスポートを無効にし、Ask AI と MCP のプロンプトに保護コンテンツの注記を追加します。",
+    },
+    aiReadHref: {
+      type: "string",
+      description: "Ask AI のプロンプトで引用するソース URL を上書きします。",
+    },
+    contentPassword: {
+      type: "string",
+      description: "Folio 設定で encrypted: true にすると、ビルド時にページ本文を暗号化します（AES-256-GCM）。パスワードが静的 HTML に入ることはありません。",
+    },
+    canonicalURL: {
+      type: "string",
+      description: "スキーマが受け付ける canonical URL メタデータ。組み込みの head はページパスから canonical リンクを導出します。",
+    },
+    tocCompact: {
+      type: "[number, number]",
+      description: "[level, everyN] は連続する同レベルの目次項目を圧縮します。level は 0〜6 の整数（0 が最も深い階層）、everyN は 2 以上の整数です。",
+    },
+    foldQuestionHeadings: {
+      type: "boolean",
+      default: "false",
+      description: "演習形式のページで、疑問形の見出しの下の内容を折りたたみます。",
+    },
+    unlisted: {
+      type: "boolean",
+      default: "false",
+      description: "ページをサイドバー、カテゴリ、RSS、関連記事から隠し、noindex を出力します。",
+    },
+  }}
+/>
+
+## レシピ
+
+### 印刷対応ページ
+
+白紙の印刷ルートを有効にし、このページをグローバル透かしの対象から外します：
+
+```yaml
+---
+title: Field guide
+description: "Installation notes and reading conventions for the handbook."
+pubDatetime: 2026-12-27T00:00:00Z
+printable: true
+watermark: false
+---
+```
+
+### 保護ページ
+
+本文を暗号化し、コピーと印刷を無効にします。Folio 統合オプションで `encrypted: true` が必要です。読者は実行時に共有パスワードで解除します：
+
+```yaml
+---
+title: Internal answer key
+contentPassword: "shared-secret"
+copyable: false
+printable: false
+---
+```
+
+### 長いリファレンス向けのコンパクト目次
+
+目次で同レベルの見出しの連続を圧縮します。ここでは 3 階層の項目を 4 つごとに 1 つへまとめます：
+
+```yaml
+---
+title: API reference
+tocCompact: [3, 4]
+---
+```
+
+### 一覧に出さないランディングページ
+
+スプラッシュページを URL からは到達可能にしつつ、ナビゲーション、フィード、検索エンジンからは外します：
+
+```yaml
+---
+title: Campaign landing
+template: splash
+unlisted: true
+---
+```
+
+## 関連リンク
+
+- [オプションリファレンス](/ja/getting-started/configuration/)：`encrypted`、`watermark`、SEO の既定値を含むサイト全体の設定。
+- [印刷と透かし](/ja/reading/print-watermark/)：`printable` と `watermark` が印刷シェルでどう振る舞うか。
+- [アーカイブとタグ](/ja/features/archives-tags/)：`pubDatetime`、`tags`、`unlisted` が索引にどう反映されるか。
+- [SEO と GEO](/ja/features/seo-geo/)：`description`、`ogImage`、`canonicalURL` がメタデータと AI コーパスにどう届くか。

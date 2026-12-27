@@ -1,0 +1,188 @@
+---
+title: Columns
+description: Layout responsivo lado a lado para prosa, código e fórmulas, com trilhas de proporção, atalhos de espaçamento, empilhamento por viewport e tonalizações de superfície isoladas.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, colunas, layout]
+printable: true
+---
+
+import { Columns, Column, Card, Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`Columns` coloca conteúdo lado a lado em uma grade CSS que se empilha automaticamente em viewports estreitas: uma fórmula ao lado de sua explicação, dois cards de comparação, uma amostra de código ao lado de notas. Cada `Column` reentra na tipografia de prosa via `.folio-prose-slot` e possui um `--folio-surface-bg` isolado, então uma coluna tonalizada nunca vaza para os cards ou callouts aninhados nela. Use-o para comparação espacial; use [RichTable](/pt/components/data/rich-table/) quando o conteúdo for genuinamente tabular.
+
+## Uso básico
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Superfícies de papel e tinta" subtitle="Quatro esquemas calibrados" padding="compact">
+      Alterne entre Cinza, Verde, Creme e Escuro sem quebrar as proporções de contraste aninhadas.
+    </Card>
+    <Callout type="note" title="Callout de nota">
+      Callouts se aninham dentro de colunas com tipografia completa de prosa.
+    </Callout>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Callout de dica">
+      Use `ratio="1:2"` para emparelhar uma fórmula ao lado de prosa explicativa.
+    </Callout>
+    <Callout type="caution" title="Callout de cautela">
+      Viewports estreitas empilham colunas abaixo de `48rem`, a menos que `stack="never"` esteja definido.
+    </Callout>
+  </Column>
+</Columns>
+
+```mdx
+import { Columns, Column, Card, Callout } from "starlight-theme-folio/kit";
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Paper-and-ink surfaces" padding="compact">
+      Four calibrated schemes keep nested contrast intact.
+    </Card>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Tip callout">
+      Use ratio="1:2" to pair a formula beside prose.
+    </Callout>
+  </Column>
+</Columns>
+```
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    cols: {
+      type: "number",
+      default: "2",
+      description: "Número de trilhas de largura igual. Ignorado quando ratio é fornecido.",
+    },
+    ratio: {
+      type: "string | string[]",
+      description:
+        'Tamanhos explícitos de trilha: "1:2" (proporção fr), "2fr 3fr" (tokens fr simples são envolvidos em minmax(0, …)), qualquer modelo de grade CSS como "40% 60%", ou um array como ["40%", "60%"].',
+    },
+    gap: {
+      type: "string",
+      default: '"1rem"',
+      description: 'Espaço entre colunas. Atalhos: sm = 0.65rem, md = 1rem, lg = 1.5rem; qualquer outro comprimento CSS válido passa direto.',
+    },
+    valign: {
+      type: '"start" | "center" | "end" | "stretch"',
+      default: '"stretch"',
+      description: "Alinhamento vertical das trilhas (align-items da grade).",
+    },
+    stack: {
+      type: '"md" | "sm" | "never"',
+      default: '"md"',
+      description: "Ponto de quebra de empilhamento em telas estreitas: md empilha abaixo de 48rem, sm abaixo de 36rem, never mantém as trilhas lado a lado em todas as larguras.",
+    },
+    class: {
+      type: "string",
+      description: "Nomes de classe extras no invólucro da grade.",
+    },
+  }}
+/>
+
+Toda trilha é baseada em `minmax(0, …)` e os filhos recebem `min-width: 0`, então linhas longas de código e tabelas largas encolhem dentro de sua trilha em vez de estourar a grade.
+
+## Column
+
+Uma trilha dentro de `Columns`. O corpo fica em um `.folio-prose-slot`; definir `color` ou `bordered` transforma a trilha em uma superfície em caixa com preenchimento, moldura fina e cantos arredondados.
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    span: {
+      type: "number",
+      description: "Extensão de coluna na grade. Valores maiores que 1 emitem grid-column: span N; o padrão ocupa uma trilha.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        'Tonalização da superfície. Nomes semânticos (muted, accent, blue, green, orange, purple, red, yellow, cyan) se adaptam aos quatro temas e à impressão; valores personalizados aceitam "#hex", "light:#… dark:#…" ou um objeto { light, dark }. Definir color ativa automaticamente a moldura em caixa.',
+    },
+    bordered: {
+      type: "boolean",
+      default: "false",
+      description: "Mostra a moldura em caixa (preenchimento, borda, raio, fundo da superfície) sem tonalização.",
+    },
+    class: {
+      type: "string",
+      description: "Nomes de classe extras no elemento de trilha.",
+    },
+    style: {
+      type: "string",
+      description: "CSS em linha extra anexado ao estilo gerado da trilha.",
+    },
+  }}
+/>
+
+A tonalização vive em `--folio-surface-bg`, que é deliberadamente separado do `--folio-cell-bg` usado por células de tabela; um card dentro de uma coluna tonalizada mantém sua própria superfície, e vice-versa.
+
+## Variantes
+
+### Trilhas desiguais
+
+`ratio="1:2"` dá à explicação o dobro da largura da fórmula. A matemática renderiza nativamente via MathML dentro de qualquer coluna:
+
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    O problema da Basileia, resolvido por Euler em 1734. A série converge lentamente, o que a torna um caso de teste clássico para aceleração de convergência e uma demonstração prática de matemática ao lado de prosa em trilhas desiguais.
+  </Column>
+</Columns>
+
+```mdx
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    The Basel problem, solved by Euler in 1734.
+  </Column>
+</Columns>
+```
+
+### Três colunas e extensão
+
+`cols={3}` constrói três trilhas iguais; uma `Column` com `span={2}` ocupa duas delas. As tonalizações semânticas permanecem cientes do tema:
+
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    Uma trilha estendida e tonalizada para o argumento principal. Ela ocupa duas das três colunas da grade.
+  </Column>
+  <Column bordered>
+    Uma barra lateral de trilha única para apartes e referências cruzadas.
+  </Column>
+</Columns>
+
+```mdx
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    A spanning, tinted track for the main argument.
+  </Column>
+  <Column bordered>
+    A single-track sidebar for asides.
+  </Column>
+</Columns>
+```
+
+## Acessibilidade e impressão
+
+- A ordem de leitura é a ordem do DOM: leitores de tela e a navegação por teclado percorrem as colunas na sequência do código-fonte, e o empilhamento em telas estreitas preserva essa ordem.
+- As trilhas são `<div>`s simples; nenhuma semântica de marco ou lista é inventada, então títulos e listas aninhados mantêm seu próprio significado.
+- Na moldura `/print/`, as tonalizações semânticas de superfície mapeiam para cores seguras para papel (incluindo um fallback dedicado para tonalização escura), e as molduras em caixa mantêm suas linhas finas. Layouts muito largos podem ser mais fáceis de ler empilhados; `stack` só reage à largura da viewport, então escolha proporções que sobrevivam a uma coluna estreita de impressão.
+
+## Exportação Markdown
+
+A degradação em `/raw/*.md` achata a grade: o corpo de cada `Column` é degradado em ordem e unido com linhas em branco, e um `Columns` sem filhos `Column` degrada seu corpo bruto. Tonalizações, extensões e espaçamentos são apenas visuais e desaparecem; todo o conteúdo sobrevive como prosa sequencial.
+
+## Relacionados
+
+- [Card](/pt/components/cards/card/): a superfície em caixa mais frequentemente colocada dentro de colunas.
+- [Callout](/pt/components/containers/callout/): destaques semânticos que se aninham de forma limpa nas trilhas.
+- [RichTable](/pt/components/data/rich-table/): quando o conteúdo lado a lado é na verdade uma tabela com extensões de célula e células de código.

@@ -1,0 +1,163 @@
+---
+title: Tabs
+description: "Wechseln Sie zwischen parallelen Inhalts-Panels mit synchronisierten Präferenzen, Tastaturnavigation, gleitendem Indikator und #hash-Deep-Links in verborgene Panels."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, tabs]
+printable: true
+---
+
+import { Tabs, TabItem, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`Tabs` organisiert parallele Varianten desselben Inhalts hinter einer einzigen WAI-ARIA-Tablist: Paketmanager-Befehle, plattformspezifische Anweisungen, alternative Codebeispiele. Es kompiliert zu statischem Astro-HTML plus einem leichten nativen Custom Element (`starlight-tabs`), ohne Client-Framework. Nutzen Sie es, wenn Leser genau eine Variante zur Zeit brauchen; nutzen Sie [Accordion](/de/components/containers/accordion/), wenn mehrere Abschnitte unabhängig aufklappbar bleiben sollen.
+
+Drei Verhaltensweisen machen den Umschalter funktional:
+
+- <strong>Synchronisierte Präferenzen</strong>: Gruppen, die einen `syncKey` teilen, folgen einander und stellen die letzte Wahl auf jeder Seite aus `localStorage` wieder her.
+- <strong>Deep-Links</strong>: Ein `#hash`, der in ein verborgenes Panel zeigt, aktiviert dieses Panel automatisch, sogar über verschachtelte Tabs hinweg.
+- <strong>Reveal-Events</strong>: Jeder Wechsel löst `folio:container-reveal` aus, sodass Mermaid-Diagramme und Mindmaps in einem neu angezeigten Panel mit korrekten Abmessungen initialisieren.
+
+## Grundlegende Verwendung
+
+Umwickeln Sie eine Variante pro `TabItem`. Das erste Element ist beim Laden aktiv; jedes Panel kehrt über `.folio-prose-slot` in die Fließtext-Typografie zurück, sodass Markdown, Code-Fences und andere Kit-Komponenten darin normal rendern:
+
+<Tabs syncKey="docs-tabs-pkg">
+  <TabItem label="Bun">Führen Sie `bun install` und `bun run dev` aus.</TabItem>
+  <TabItem label="pnpm" icon="approve-check">Führen Sie `pnpm install` und `pnpm dev` aus.</TabItem>
+  <TabItem label="npm">Führen Sie `npm install` und `npm run dev` aus.</TabItem>
+</Tabs>
+
+```mdx
+import { Tabs, TabItem } from "starlight-theme-folio/kit";
+
+<Tabs syncKey="pkg">
+  <TabItem label="Bun">Run `bun install` and `bun run dev`.</TabItem>
+  <TabItem label="pnpm" icon="approve-check">Run `pnpm install` and `pnpm dev`.</TabItem>
+  <TabItem label="npm">Run `npm install` and `npm run dev`.</TabItem>
+</Tabs>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    syncKey: {
+      type: "string",
+      description:
+        "Optionaler Synchronisierungsschlüssel. Alle Tabs-Gruppen auf der Seite mit demselben Schlüssel wechseln gemeinsam, indem sie Tab-Labels abgleichen, und die Wahl bleibt unter dem localStorage-Schlüssel starlight-synced-tabs__<syncKey> erhalten.",
+    },
+  }}
+/>
+
+Ein Inline-Wiederherstellungsskript läuft vor dem Paint, sodass eine synchronisierte Gruppe nie den falschen aktiven Tab aufblitzt. Beim Wechsel wird außerdem die Scrollposition ausgeglichen, wenn Panels unterschiedliche Höhen haben, sodass die Tablist visuell verankert bleibt.
+
+<Callout type="tip" title="Sync gleicht Labels ab, nicht Positionen">
+  Empfänger suchen einen Tab, dessen getrimmter Labeltext dem des Senders entspricht. Halten Sie Labels in synchronisierten Gruppen identisch; eine Gruppe ohne passendes Label bleibt einfach stehen.
+</Callout>
+
+## TabItem
+
+`TabItem` ist das einzige gültige Kind von `Tabs`. Seine Kinder werden zu einem `role="tabpanel"`-Panel; der Build-Zeit-Prozessor vergibt Panel-/Tab-IDs, verbirgt jedes Panel außer dem ersten und fügt einem Panel, das kein fokussierbares Element enthält, `tabindex="0"` hinzu, damit Tastaturnutzer seinen Inhalt trotzdem erreichen.
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "Text des Tab-Buttons. Ein fehlendes label wirft einen Build-Fehler. Wird auch als Sync-Identität und als Quelle für den #hash-Slug verwendet.",
+    },
+    icon: {
+      type: "StarlightIcon",
+      description:
+        'Optionales führendes Icon aus Starlights eingebautem Icon-Set (zum Beispiel "approve-check" oder "seti:npm"), das vor dem Label gerendert wird.',
+    },
+  }}
+/>
+
+Das Label wird zu `data-tab-slug` slugifiziert (kleingeschrieben, Leerzeichen und Unterstriche werden zu Bindestrichen, CJK-Zeichen bleiben erhalten), worauf das `#hash`-Routing direkt zielen kann.
+
+## Varianten
+
+### Mehrere Tab-Gruppen synchronisieren
+
+Geben Sie zwei oder mehr Gruppen denselben `syncKey`. Ein Klick auf einen Tab in einer Gruppe schaltet jede passende Gruppe auf der Seite um, und das gespeicherte Label wird beim nächsten Besuch wiederhergestellt, auch auf anderen Seiten mit demselben Schlüssel:
+
+<Tabs syncKey="docs-tabs-sync">
+  <TabItem label="npm">`npm run build` erzeugt die statische Site in `dist/`.</TabItem>
+  <TabItem label="Bun">`bun run build` erzeugt die statische Site in `dist/`.</TabItem>
+</Tabs>
+
+<Tabs syncKey="docs-tabs-sync">
+  <TabItem label="npm">`npm run preview` liefert die gebaute Site lokal aus.</TabItem>
+  <TabItem label="Bun">`bun run preview` liefert die gebaute Site lokal aus.</TabItem>
+</Tabs>
+
+```mdx
+<Tabs syncKey="build">
+  <TabItem label="npm">`npm run build` produces the static site in `dist/`.</TabItem>
+  <TabItem label="Bun">`bun run build` produces the static site in `dist/`.</TabItem>
+</Tabs>
+
+<Tabs syncKey="build">
+  <TabItem label="npm">`npm run preview` serves the built site locally.</TabItem>
+  <TabItem label="Bun">`bun run preview` serves the built site locally.</TabItem>
+</Tabs>
+```
+
+### Deep-Link in ein verborgenes Panel
+
+Jeder `#hash`, der zu einem Element in einem inaktiven Panel auflöst, aktiviert die gesamte umschließende Tab-Kette, von außen nach innen, und scrollt dann das Ziel in den Sichtbereich. Probieren Sie es aus: [zum verborgenen Panel springen](#tabs-deeplink-target). Das Reveal-Event lässt das Mermaid-Diagramm unten in dem Moment, in dem das Panel aufgeht, in seiner echten Größe rendern:
+
+<Tabs syncKey="docs-tabs-deeplink">
+  <TabItem label="Überblick">
+    Der zweite Tab verbirgt ein Mermaid-Diagramm, bis er angeklickt oder über `#tabs-deeplink-target` verlinkt wird.
+  </TabItem>
+  <TabItem label="Diagramm">
+    <h4 id="tabs-deeplink-target">Über Hash-Anker aufgedeckt</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL hash"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+
+````mdx
+<Tabs syncKey="diagram">
+  <TabItem label="Overview">The second tab hides a Mermaid diagram.</TabItem>
+  <TabItem label="Diagram">
+    <h4 id="tabs-deeplink-target">Revealed via hash anchor</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL hash"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+````
+
+Hash-Routing akzeptiert vier Zielformen: eine Element-ID in einem Panel, eine Panel-ID, eine Tab-ID oder einen Label-Slug (`#diagram` passt zum Tab mit dem Label „Diagram“). Es läuft beim Laden, bei `hashchange`, bei `astro:page-load` und bei Ankerklicks innerhalb der Seite, und es läuft verschachtelte `starlight-tabs`-Ketten ab, sodass tief verschachtelte Panels korrekt aufgehen.
+
+## Barrierefreiheit & Druck
+
+- Vollständiges WAI-ARIA-Muster `tablist` / `tab` / `tabpanel` mit `aria-selected` und wanderndem `tabindex`.
+- Tastatur: `ArrowLeft`/`ArrowRight` bewegen sich zwischen Tabs, `Home`/`End` springen zum ersten/letzten Tab.
+- Der gemeinsame `.tab-glider`-Indikator gleitet im aktiven Tab in jedem `[data-sliding-tabs]`-Container; die Tablist trägt `data-sliding-tabs` mit `data-glider-active='[aria-selected="true"]'`.
+- Inaktive Panels nutzen das `hidden`-Attribut, sodass Browser-Druck nur das aktive Panel enthält. Um jede Variante auf Papier zu bringen, nutzen Sie stattdessen den Markdown-Export; er flacht alle Panels ab.
+
+## Markdown-Export
+
+Die `/raw/*.md`-Degradierung verwandelt jedes `TabItem` in eine `#### label`-Überschrift gefolgt von seinem degradierten Body, in Reihenfolge. Kein Inhalt geht verloren: Alle Varianten erscheinen nacheinander, was genau das ist, was ein KI-Agent oder ein reiner Markdown-Leser braucht. `syncKey`, Hash-Routing und der Glider haben kein Markdown-Äquivalent und entfallen.
+
+## Verwandte Komponenten
+
+- [Accordion](/de/components/containers/accordion/): unabhängig aufklappbare Abschnitte statt sich gegenseitig ausschließender Panels.
+- [Steps](/de/components/containers/steps/): nummerierte sequenzielle Workflows.
+- [CodeBlock](/de/components/code/code-block/): Code-Fences mit Titeln, Zeilennummern und Kopierknöpfen in Panels.

@@ -1,0 +1,31 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: de
+en: src/content/docs/writing/callouts-answers.mdx
+sections:
+  s0:
+    de: "cb3e0c6212654c31"
+    en: "f06b82573d2b6b0d"
+  s1:
+    de: "488481a4fbbeff3c"
+    en: "927715cef9e87947"
+  s2:
+    de: "4b163d9af8ee475e"
+    en: "9effeff17a622b4a"
+  s3:
+    de: "50c17515777b3814"
+    en: "f89a0c162c81cf34"
+  s4:
+    de: "f9457afeda9e3b84"
+    en: "be6e07645d0207ab"
+  s5:
+    de: "2e2f9eb249302f36"
+    en: "8cf8b24555c14574"
+  s6:
+    de: "fdce23b1c4f5f236"
+    en: "1b39bf7bfcc72f9e"
+  s7:
+    de: "ef7128f891741e33"
+    en: "056762d54a929557"
+  s8:
+    de: "e5eb38af4512da3b"
+    en: "4e1ba531e1a7e8a3"

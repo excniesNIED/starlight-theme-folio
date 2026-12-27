@@ -1,0 +1,37 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: es
+en: src/content/docs/components/containers/select-dropdown.mdx
+sections:
+  s0:
+    es: "76f8eb2e8b660912"
+    en: "76f8eb2e8b660912"
+  s1:
+    es: "cef5d9cd844fd04a"
+    en: "53a6a5a20907d69c"
+  s2:
+    es: "6fad226fbfc07e86"
+    en: "d8f98f048887cdde"
+  s3:
+    es: "aae46ea8b68c2ef1"
+    en: "3f2bf8d0560652cf"
+  s4:
+    es: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s5:
+    es: "c809f8bf0634f516"
+    en: "b29b9676f413e0d5"
+  s6:
+    es: "dd659cee40a2e2b8"
+    en: "8c1b163ec19edba6"
+  s7:
+    es: "329a5b6967f97cb0"
+    en: "2926a916b973d4b9"
+  s8:
+    es: "4585f14ff7ee6a55"
+    en: "dee5f44e2d52de27"
+  s9:
+    es: "0f7a330bc90cc082"
+    en: "da4408bf8fca40f8"
+  s10:
+    es: "d9b29f9fd299d6be"
+    en: "8d6b22eee4a24c98"

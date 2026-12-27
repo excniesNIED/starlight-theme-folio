@@ -1,0 +1,163 @@
+---
+title: Tabs
+description: "Passez entre des panneaux de contenu parallèles avec préférences synchronisées, navigation clavier, indicateur glissant et liens profonds #hash vers des panneaux masqués."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, onglets]
+printable: true
+---
+
+import { Tabs, TabItem, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`Tabs` organise des variantes parallèles du même contenu derrière une seule tablist WAI-ARIA : commandes de gestionnaire de paquets, instructions propres à une plateforme, exemples de code alternatifs. Il compile en HTML Astro statique plus un léger élément personnalisé vanilla (`starlight-tabs`), sans framework client. Utilisez-le quand les lecteurs ont besoin d’exactement une variante à la fois ; utilisez [Accordion](/fr/components/containers/accordion/) quand plusieurs sections doivent rester dépliables indépendamment.
+
+Trois comportements rendent le commutateur fonctionnel :
+
+- <strong>Préférences synchronisées</strong> : les groupes partageant un `syncKey` se suivent et restaurent le dernier choix depuis `localStorage` sur chaque page.
+- <strong>Liens profonds</strong> : un `#hash` pointant à l’intérieur d’un panneau masqué active ce panneau automatiquement, même à travers des onglets imbriqués.
+- <strong>Événements de révélation</strong> : chaque bascule émet `folio:container-reveal`, pour que les diagrammes Mermaid et cartes mentales d’un panneau nouvellement affiché s’initialisent avec les bonnes dimensions.
+
+## Utilisation de base
+
+Enveloppez un `TabItem` par variante. Le premier élément est actif au chargement ; chaque panneau retrouve la typographie de prose via `.folio-prose-slot`, si bien que Markdown, fences de code et autres composants Kit s’y rendent normalement :
+
+<Tabs syncKey="docs-tabs-pkg">
+  <TabItem label="Bun">Lancez `bun install` et `bun run dev`.</TabItem>
+  <TabItem label="pnpm" icon="approve-check">Lancez `pnpm install` et `pnpm dev`.</TabItem>
+  <TabItem label="npm">Lancez `npm install` et `npm run dev`.</TabItem>
+</Tabs>
+
+```mdx
+import { Tabs, TabItem } from "starlight-theme-folio/kit";
+
+<Tabs syncKey="pkg">
+  <TabItem label="Bun">Run `bun install` and `bun run dev`.</TabItem>
+  <TabItem label="pnpm" icon="approve-check">Run `pnpm install` and `pnpm dev`.</TabItem>
+  <TabItem label="npm">Run `npm install` and `npm run dev`.</TabItem>
+</Tabs>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    syncKey: {
+      type: "string",
+      description:
+        "Clé de synchronisation facultative. Tous les groupes Tabs de la page ayant la même clé basculent ensemble en faisant correspondre le libellé d’onglet, et le choix persiste sous la clé localStorage starlight-synced-tabs__<syncKey>.",
+    },
+  }}
+/>
+
+Un script de restauration en ligne s’exécute avant le premier rendu, pour qu’un groupe synchronisé n’affiche jamais brièvement le mauvais onglet actif. La bascule compense aussi la position de défilement quand les panneaux ont des hauteurs différentes, pour garder la tablist visuellement ancrée.
+
+<Callout type="tip" title="La synchro fait correspondre les libellés, pas les positions">
+  Les récepteurs cherchent un onglet dont le texte de libellé rogné est égal à celui de l’émetteur. Gardez des libellés identiques entre groupes synchronisés ; un groupe sans libellé correspondant reste simplement sur place.
+</Callout>
+
+## TabItem
+
+`TabItem` est le seul enfant valide de `Tabs`. Ses enfants deviennent un panneau `role="tabpanel"` ; le processeur de build assigne les ids panneau/onglet, masque chaque panneau sauf le premier, et ajoute `tabindex="0"` à un panneau qui ne contient aucun élément focalisable pour que les utilisateurs du clavier puissent tout de même atteindre son contenu.
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "Texte du bouton d’onglet. Un label manquant lève une erreur de build. Sert aussi d’identité de synchronisation et de source de slug #hash.",
+    },
+    icon: {
+      type: "StarlightIcon",
+      description:
+        'Icône initiale facultative issue du jeu d’icônes intégré de Starlight (par exemple "approve-check" ou "seti:npm"), rendue avant le libellé.',
+    },
+  }}
+/>
+
+Le libellé est transformé en slug dans `data-tab-slug` (minuscules, espaces et tirets bas deviennent des traits d’union, caractères CJK préservés), que le routage `#hash` peut cibler directement.
+
+## Variantes
+
+### Synchroniser plusieurs groupes d’onglets
+
+Donnez à deux groupes ou plus la même `syncKey`. Cliquer sur un onglet d’un groupe bascule chaque groupe correspondant de la page, et le libellé persisté se restaure à la visite suivante, y compris sur d’autres pages qui utilisent la même clé :
+
+<Tabs syncKey="docs-tabs-sync">
+  <TabItem label="npm">`npm run build` produit le site statique dans `dist/`.</TabItem>
+  <TabItem label="Bun">`bun run build` produit le site statique dans `dist/`.</TabItem>
+</Tabs>
+
+<Tabs syncKey="docs-tabs-sync">
+  <TabItem label="npm">`npm run preview` sert le site construit en local.</TabItem>
+  <TabItem label="Bun">`bun run preview` sert le site construit en local.</TabItem>
+</Tabs>
+
+```mdx
+<Tabs syncKey="build">
+  <TabItem label="npm">`npm run build` produces the static site in `dist/`.</TabItem>
+  <TabItem label="Bun">`bun run build` produces the static site in `dist/`.</TabItem>
+</Tabs>
+
+<Tabs syncKey="build">
+  <TabItem label="npm">`npm run preview` serves the built site locally.</TabItem>
+  <TabItem label="Bun">`bun run preview` serves the built site locally.</TabItem>
+</Tabs>
+```
+
+### Lien profond vers un panneau masqué
+
+Tout `#hash` qui se résout vers un élément à l’intérieur d’un panneau inactif active toute la chaîne d’onglets contenante, de l’extérieur vers l’intérieur, puis fait défiler la cible dans la vue. Essayez : [aller au panneau masqué](#tabs-deeplink-target). L’événement de révélation permet au diagramme Mermaid ci-dessous de se rendre à sa vraie taille dès l’ouverture du panneau :
+
+<Tabs syncKey="docs-tabs-deeplink">
+  <TabItem label="Vue d’ensemble">
+    Le deuxième onglet cache un diagramme Mermaid jusqu’à ce qu’on clique dessus ou qu’on y renvoie via `#tabs-deeplink-target`.
+  </TabItem>
+  <TabItem label="Diagramme">
+    <h4 id="tabs-deeplink-target">Révélé par ancre de hash</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL hash"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+
+````mdx
+<Tabs syncKey="diagram">
+  <TabItem label="Vue d’ensemble">Le deuxième onglet cache un diagramme Mermaid.</TabItem>
+  <TabItem label="Diagramme">
+    <h4 id="tabs-deeplink-target">Révélé par ancre de hash</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL hash"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+````
+
+Le routage par hash accepte quatre formes de cible : un id d’élément dans un panneau, un id de panneau, un id d’onglet, ou un slug de libellé (`#diagramme` correspond à l’onglet libellé « Diagramme »). Il s’exécute au chargement, sur `hashchange`, sur `astro:page-load` et sur les clics d’ancre dans la page, et il parcourt les chaînes `starlight-tabs` imbriquées pour que les panneaux profondément imbriqués s’ouvrent correctement.
+
+## Accessibilité et impression
+
+- Motif WAI-ARIA complet `tablist` / `tab` / `tabpanel` avec `aria-selected` et `tabindex` itinérant.
+- Clavier : `ArrowLeft` / `ArrowRight` se déplacent entre les onglets, `Home` / `End` sautent au premier / dernier onglet.
+- L’indicateur partagé `.tab-glider` glisse vers l’onglet actif dans tout conteneur `[data-sliding-tabs]` ; la tablist porte `data-sliding-tabs` avec `data-glider-active='[aria-selected="true"]'`.
+- Les panneaux inactifs utilisent l’attribut `hidden`, l’impression navigateur n’inclut donc que le panneau actif. Pour mettre chaque variante sur papier, utilisez plutôt l’export Markdown ; il aplatit tous les panneaux.
+
+## Export Markdown
+
+La dégradation `/raw/*.md` transforme chaque `TabItem` en titre `#### label` suivi de son corps dégradé, dans l’ordre. Aucun contenu n’est perdu : toutes les variantes apparaissent séquentiellement, exactement ce dont un agent IA ou un lecteur Markdown brut a besoin. `syncKey`, le routage par hash et le glider n’ont pas d’équivalent Markdown et sont supprimés.
+
+## Voir aussi
+
+- [Accordion](/fr/components/containers/accordion/) : sections dépliables indépendamment au lieu de panneaux mutuellement exclusifs.
+- [Steps](/fr/components/containers/steps/) : flux de travail séquentiels numérotés.
+- [CodeBlock](/fr/components/code/code-block/) : fences de code avec titres, numéros de ligne et boutons de copie dans les panneaux.

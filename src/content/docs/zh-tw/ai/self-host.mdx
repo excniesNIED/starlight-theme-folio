@@ -1,0 +1,475 @@
+---
+title: 自建 /mcp
+description: 為靜態 Folio 站點部署只讀 MCP Streamable HTTP 端點：建置期語料、平台無關核心處理器，以及 12 種託管平台的完整適配方案。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [AI, MCP, 部署]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+為靜態 Starlight Folio 站點搭配一個遠端 `/mcp` 端點。主題在建置期產生乾淨語料；你只需在所選託管平台部署一個輕量 HTTP 處理器，再把 [接入 Agent](/zh-tw/ai/connect/) 中的客戶端範本交給訪客。
+
+## 為什麼主題套件不內建執行期 MCP 服務
+
+`starlight-theme-folio` 面向純靜態建置的 Starlight 文件站，而 Model Context Protocol（MCP）的 Streamable HTTP 端點依賴伺服器端函式或常駐 HTTP 容器，且不同託管平台的函式目錄、入口簽名、路由重寫與代理緩衝行為差異很大。
+
+因此主題套件遵循<strong>靜態與運算解耦</strong>原則：
+
+1. <strong>建置期語料由主題產生</strong>：開啟 `geo.mcp` 並設定 `outDir` 後，建置自動產生具名匯出的 `catalog.js`（分類樹、中繼資料、`llms.txt`）與 `bodies.js`（乾淨正文 Markdown，已剔除草稿、加密頁與受限頁正文）。
+2. <strong>站點入口由主題銜接</strong>：開啟 `geo.rawMarkdown: true` 與 `geo.mcp` 後，文章標題右側「問問 AI → 在 Agent 中開啟」選單會自動顯示「沒有你的 Agent？用 MCP」，指向 `geo.mcp.docHref`，由你選擇的訪客指南路由（本站為 `/ai/connect`）。
+3. <strong>執行期函式由站點按目標平台部署</strong>：下方給出通用核心工廠與 12 種常見託管平台的完整適配方案。
+
+<Callout type="tip" title="已在 SSR 適配器上？">
+  若站點以 `output: "server"` 或 Astro 適配器（Node、Cloudflare 等）執行，`geo.mcp.serve: true` 會注入內建只讀 `/mcp` 路由，無需膠水程式碼。它需要可選 peer 依賴 `@modelcontextprotocol/server`，並自動開啟 `geo.rawMarkdown`。詳見 [SEO 與 GEO](/zh-tw/features/seo-geo/)。
+</Callout>
+
+## 第一步：開啟 MCP 語料與入口
+
+在 `astro.config.mjs` 中開啟語料與站內入口：
+
+```js
+// astro.config.mjs
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default {
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          geo: {
+            rawMarkdown: true,
+            llms: true,
+            mcp: {
+              endpoint: "https://docs.example.com/mcp",
+              docHref: "/ai/connect",
+              // Emit ESM data modules for static import by your platform function
+              outDir: "functions/_data",
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+};
+```
+
+在部署 MCP 函式的專案或子套件中安裝伺服器端依賴：
+
+```bash
+bun add @modelcontextprotocol/server zod
+```
+
+## 第二步：編寫平台無關的 MCP 核心處理器
+
+下面這份共用模組不依賴特定雲廠商 API，只消費標準的 Web `Request` / `Response`，暴露 4 個只讀工具（`search_posts`、`get_post`、`list_categories`、`get_llms_index`），同時相容 2026 修訂版與 2025-era 無狀態客戶端（Claude Code / Cursor / VS Code），並放開 CORS 供瀏覽器端客戶端呼叫：
+
+```js
+// mcp-core.js
+import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
+import * as z from "zod/v4";
+
+export const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, GET, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Accept, Authorization, Last-Event-ID, Mcp-Session-Id, MCP-Protocol-Version",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id",
+  "Access-Control-Max-Age": "86400",
+};
+
+export function createFolioMcpFetch({ catalog, bodies, serverName = "folio-docs", version = "1.0.0" }) {
+  const byDocId = new Map(catalog.posts.map(p => [p.docId, p]));
+  let lowerCache;
+  const lowered = id => {
+    if (!lowerCache) {
+      lowerCache = new Map(Object.entries(bodies).map(([k, v]) => [k, v.toLowerCase()]));
+    }
+    return lowerCache.get(id) ?? "";
+  };
+
+  const textResult = (text, structuredContent) => ({
+    content: [{ type: "text", text }],
+    ...(structuredContent ? { structuredContent } : {}),
+  });
+  const toolError = text => ({ content: [{ type: "text", text }], isError: true });
+
+  const createServer = () => {
+    const server = new McpServer(
+      { name: serverName, version },
+      {
+        instructions: [
+          `${catalog.site.name} read-only documentation MCP endpoint.`,
+          catalog.restrictedNotice,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      }
+    );
+
+    server.registerTool(
+      "search_posts",
+      {
+        title: "Search documents",
+        description: "Search title, description, tags, and body (space-separated AND keywords).",
+        inputSchema: z.object({
+          query: z.string().min(1),
+          category: z.string().optional(),
+          limit: z.number().int().min(1).max(30).optional(),
+        }),
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      async ({ query, category, limit }) => {
+        const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+        const scoped = category
+          ? catalog.posts.filter(p => p.cata === category || p.cata.startsWith(`${category}/`))
+          : catalog.posts;
+        const hits = [];
+        for (const post of scoped) {
+          const t = post.title.toLowerCase();
+          const d = post.description.toLowerCase();
+          const tags = post.tags.join(" ").toLowerCase();
+          const body = lowered(post.docId);
+          let score = 0;
+          let ok = true;
+          for (const term of terms) {
+            const mT = t.includes(term);
+            const mD = d.includes(term);
+            const mG = tags.includes(term);
+            const mB = body.includes(term);
+            if (!(mT || mD || mG || mB)) {
+              ok = false;
+              break;
+            }
+            score += (mT ? 8 : 0) + (mD ? 3 : 0) + (mG ? 2 : 0) + (mB ? 1 : 0);
+          }
+          if (ok) hits.push({ post, score });
+        }
+        hits.sort((a, b) => b.score - a.score || b.post.date.localeCompare(a.post.date));
+        const results = hits.slice(0, limit ?? 10).map(({ post }) => ({
+          docId: post.docId,
+          title: post.title,
+          url: post.url,
+          category: post.cata,
+          date: post.date,
+          restricted: Boolean(post.restricted),
+        }));
+        if (!results.length) return toolError(`No documents matched "${query}".`);
+        const summary = results.map((r, i) => `${i + 1}. ${r.title} (${r.url})`).join("\n");
+        return textResult(summary, { total: hits.length, results });
+      }
+    );
+
+    server.registerTool(
+      "get_post",
+      {
+        title: "Read document Markdown",
+        description: "Fetch raw Markdown by docId, pathname, or slug.",
+        inputSchema: z.object({ id: z.string().min(1) }),
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      async ({ id }) => {
+        const key = id.trim().replace(/^https?:\/\/[^/]+/, "").replace(/^\/+|\/+$/g, "");
+        const post =
+          byDocId.get(key) ??
+          catalog.posts.find(p => p.slug === key || p.url.endsWith(`/${key}/`));
+        if (!post) return toolError(`Document "${id}" not found.`);
+        if (post.restricted) {
+          return textResult(`# ${post.title}\n\n${catalog.restrictedNotice}`);
+        }
+        const raw = bodies[post.docId];
+        return raw
+          ? textResult(`# ${post.title}\n\n- URL: ${post.url}\n\n---\n\n${raw}`)
+          : toolError(`Body unavailable for "${post.docId}".`);
+      }
+    );
+
+    server.registerTool(
+      "list_categories",
+      {
+        title: "List categories",
+        description: "List declared categories and document counts.",
+        inputSchema: z.object({ category: z.string().optional() }),
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      async ({ category }) => {
+        const nodes = category
+          ? catalog.categories.filter(
+              c => c.fullPath === category || c.fullPath.startsWith(`${category}/`)
+            )
+          : catalog.categories;
+        const lines = nodes.map(n => `- ${n.name} (${n.fullPath}, ${n.count})`);
+        return textResult(lines.join("\n") || "No categories configured.", { categories: nodes });
+      }
+    );
+
+    server.registerTool(
+      "get_llms_index",
+      {
+        title: "Get llms.txt index",
+        description: "Return the full site llms.txt index.",
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      async () => textResult(catalog.llmsIndex || `${catalog.site.url}/llms.txt`)
+    );
+
+    return server;
+  };
+
+  const mcpHandler = createMcpHandler(createServer, { legacy: "stateless" });
+
+  return async function handleMcpRequest(request) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+    const res = await mcpHandler.fetch(request);
+    const headers = new Headers(res.headers);
+    for (const [k, v] of Object.entries(CORS_HEADERS)) headers.set(k, v);
+    headers.set("X-Accel-Buffering", "no");
+    return new Response(res.body, {
+      status: res.status,
+      statusText: res.statusText,
+      headers,
+    });
+  };
+}
+```
+
+## 第三步：主流託管平台比較與適配
+
+### 平台能力矩陣
+
+| 平台 | 執行形態 | 同域掛載 `/mcp` | 典型免費/入門約束 | 關鍵注意事項 |
+| --- | --- | --- | --- | --- |
+| <strong>Cloudflare</strong>（Workers / Pages Functions） | V8 Edge Isolate | 原生（`functions/mcp.js` 或 Worker Assets） | 免費版單 Worker 包體積 3 MB（壓縮後）、10 ms CPU | 語料較大時注意壓縮體積；可用 `nodejs_compat` |
+| <strong>Vercel</strong> | Serverless Functions（Node.js） | 原生（`api/mcp.js` + `vercel.json` 重寫） | 函式執行時長與記憶體受方案限制 | 靜態匯出站透過 `rewrites` 把 `/mcp` 指向 `/api/mcp` |
+| <strong>Netlify</strong> | Netlify Functions（Node.js） | 原生（`export const config = { path: "/mcp" }`） | 函式逾時 10 s–26 s（視方案） | 用具名匯出避免 `_data` 被辨識為函式 |
+| <strong>騰訊雲 EdgeOne</strong> | Pages Cloud Functions（Node.js 20） | 原生（`cloud-functions/mcp.js`） | 免費版 100 萬次/月、128 MB 包體積、120 s 逾時 | 靜態 `import` 語料模組；資料檔案禁用 `export default` |
+| <strong>DigitalOcean App Platform</strong> | 常駐 Node.js Web Service | 同應用多元件路由（Static + Service `/mcp`） | 無免費常駐函式層，按基礎實例計費 | 以標準 Web Service 監聽 `PORT`，非 Worker 任務 |
+| <strong>Render</strong> | 常駐 Node.js Web Service | 靜態站 Rewrite 規則轉發或獨立子域 | 免費 Web Service 閒置會休眠（冷啟動約數十秒） | 避免休眠影響首次 Agent 握手，生產建議常駐實例 |
+| <strong>Fly.io</strong> | Fly Machines 微虛擬機器 | 同機反代靜態與 `/mcp`，或獨立子域 | 按秒計費，支援 `auto_stop_machines` | 原生支援長連線與串流回應，可按就近區域部署 |
+| <strong>Railway</strong> | 常駐 Node.js 容器 | 單容器同時託管 `dist/` 與 `/mcp` 或獨立域 | 按用量計費，無冷啟動 | 監聽 `process.env.PORT`，綁定 `0.0.0.0` |
+| <strong>AWS Amplify</strong> | Amplify Gen 2 + Lambda Function URL / App Runner | Amplify 重寫規則轉發到 Function URL 或子域 | Lambda 免費額度 100 萬次/月 | 必須在 Function URL 與程式碼回應頭兩側同時設定 CORS |
+| <strong>Coolify</strong>（開源自託管） | 自託管 Docker / Nixpacks（Traefik / Nginx） | 單容器託管或同域路由 `/mcp` | 僅受自有伺服器資源限制 | 必須設定 `X-Accel-Buffering: no` 或關閉 Nginx `proxy_buffering` |
+| <strong>Dokku</strong>（開源自託管） | 自託管 Git Push PaaS（Nginx） | 單應用同時託管靜態與 `/mcp` | 僅受自有伺服器資源限制 | 透過 `nginx.conf.sigil` 關閉 `proxy_buffering` 並拉長逾時 |
+| <strong>GitHub Pages</strong> | <strong>僅純靜態託管</strong> | <strong>不支援原生函式</strong>（需配合外部端點） | 無伺服器端運算能力 | 將 `/mcp` 託管到 Cloudflare Worker / Vercel / EdgeOne 等任意外部 HTTPS 端點並啟用 CORS |
+
+### 1. Cloudflare（Pages Functions / Workers）
+
+適合中小規模語料（壓縮後不超過 Worker 體積限制）。將 `geo.mcp.outDir` 設為 `"functions/_data"`，新增 `functions/mcp.js`：
+
+```js
+// functions/mcp.js
+import { catalog } from "./_data/catalog.js";
+import { bodies } from "./_data/bodies.js";
+import { createFolioMcpFetch } from "../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+
+export async function onRequest({ request }) {
+  return handleMcp(request);
+}
+```
+
+若使用獨立 Cloudflare Worker（推薦用於配合 GitHub Pages 或自訂子域 `mcp.example.com`），可在 `wrangler.toml` 開啟 `compatibility_flags = ["nodejs_compat"]` 並匯出 `export default { fetch: handleMcp }`，透過 `npx wrangler deploy` 發佈。
+
+### 2. Vercel（Vercel Functions）
+
+將 `geo.mcp.outDir` 設為 `"api/_data"`，建立 `api/mcp.js` 並使用 Web 標準匯出：
+
+```js
+// api/mcp.js
+import { catalog } from "./_data/catalog.js";
+import { bodies } from "./_data/bodies.js";
+import { createFolioMcpFetch } from "../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+
+export const GET = handleMcp;
+export const POST = handleMcp;
+export const DELETE = handleMcp;
+export const OPTIONS = handleMcp;
+```
+
+在儲存庫根目錄 `vercel.json` 中把 `/mcp` 重寫到 `/api/mcp`：
+
+```json
+{
+  "rewrites": [{ "source": "/mcp", "destination": "/api/mcp" }]
+}
+```
+
+### 3. Netlify（Netlify Functions）
+
+將 `geo.mcp.outDir` 設為 `"netlify/functions/_data"`，建立 `netlify/functions/mcp.mjs`：
+
+```js
+// netlify/functions/mcp.mjs
+import { catalog } from "./_data/catalog.js";
+import { bodies } from "./_data/bodies.js";
+import { createFolioMcpFetch } from "../../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+
+export default async function handler(request) {
+  return handleMcp(request);
+}
+
+export const config = {
+  path: "/mcp",
+};
+```
+
+在 `netlify.toml` 中保留靜態建置目錄 `publish = "dist"` 與 `functions = "netlify/functions"` 即可同域共存。
+
+### 4. 騰訊雲 EdgeOne（Pages Cloud Functions）
+
+線上實測方案，免費版提供 128 MB 函式包與 120 s 執行時長，適合數 MB 級全文語料。將 `geo.mcp.outDir` 設為 `"cloud-functions/data"`，建立 `cloud-functions/mcp.js`：
+
+```js
+// cloud-functions/mcp.js
+import { catalog } from "./data/catalog.js";
+import { bodies } from "./data/bodies.js";
+import { createFolioMcpFetch } from "../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+
+export async function onRequest({ request }) {
+  return handleMcp(request);
+}
+```
+
+<Callout type="warning" title="EdgeOne 關鍵約束">
+  `catalog.js` / `bodies.js` 必須使用靜態 `import` 且不得包含 `export default`（主題生成器已預設採用具名匯出），否則平台會把資料檔案誤辨識為 HTTP 路由或漏打包。
+</Callout>
+
+### 5. 常駐 Node.js 容器平台（DigitalOcean App Platform / Render / Fly.io / Railway）
+
+這四個平台均可直接執行標準 Node.js HTTP 伺服器，無需受 Serverless 包體或冷啟動限制。將 `geo.mcp.outDir` 設為 `"server/data"`，編寫 `server/mcp-server.mjs`：
+
+```js
+// server/mcp-server.mjs
+import http from "node:http";
+import { catalog } from "./data/catalog.js";
+import { bodies } from "./data/bodies.js";
+import { createFolioMcpFetch } from "../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+const port = Number(process.env.PORT || 3000);
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  if (url.pathname !== "/mcp") {
+    res.writeHead(404).end("Not Found");
+    return;
+  }
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const hasBody = req.method !== "GET" && req.method !== "HEAD";
+  const webReq = new Request(url, {
+    method: req.method,
+    headers: req.headers,
+    body: hasBody && chunks.length ? Buffer.concat(chunks) : undefined,
+  });
+  const webRes = await handleMcp(webReq);
+  res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
+  if (webRes.body) {
+    for await (const part of webRes.body) res.write(part);
+  }
+  res.end();
+});
+
+server.listen(port, "0.0.0.0", () => {
+  console.log(`[folio-mcp] listening on :${port}/mcp`);
+});
+```
+
+各平台接入要點：
+
+- <strong>DigitalOcean App Platform</strong>：在同一個 App Spec 中設定兩個元件，即 Static Site（`output_dir: dist`，路由 `/`）與 Web Service（`run_command: node server/mcp-server.mjs`，`routes: [{ path: /mcp }]`）。
+- <strong>Render</strong>：將文件站部署為 Static Site，另建一個 Node Web Service 執行 `node server/mcp-server.mjs`，並在 Static Site 的 Redirects/Rewrites 中將 `/mcp` 以 Rewrite 轉發到該 Web Service URL（或直接對外公佈子域）。
+- <strong>Fly.io</strong>：配合極簡 Node 22+ `Dockerfile` 與 `fly.toml`（`internal_port = 3000`），執行 `fly launch` / `fly deploy` 部署為 Fly Machine；支援按區域就近調度與長連線串流傳輸。
+- <strong>Railway</strong>：連接儲存庫並設定啟動命令 `node server/mcp-server.mjs`（建置前先執行 `bun run build` 產生語料），Railway 自動注入 `PORT` 並簽發 HTTPS 網域。
+
+### 6. AWS Amplify
+
+AWS Amplify Hosting 主打靜態與 SSR 前端；若文件站以純靜態方式部署在 Amplify，推薦以下兩種方式承載 `/mcp`：
+
+1. <strong>AWS Lambda + Function URL（或 Amplify Gen 2 `defineFunction`）</strong>：把 `createFolioMcpFetch` 包裝為 Lambda HTTP 處理函式並開啟 Function URL（同時在 Lambda Function URL 控制台與回應頭中放行 `OPTIONS` 與 `Access-Control-Allow-Origin`），再在 Amplify Rewrites 中把 `/mcp` 反向代理至該 Function URL（`200 (Rewrite)`）。
+2. <strong>AWS App Runner / ECS Fargate</strong>：直接執行第 5 節的 `server/mcp-server.mjs` 容器，再透過 Amplify Rewrite 或 Route 53 子域掛載。
+
+### 7. 開源自託管平台（Coolify / Dokku）
+
+在自有 VPS 上透過 Coolify 或 Dokku 執行 `server/mcp-server.mjs` 時，<strong>最常見的坑是反向代理預設開啟回應緩衝（Proxy Buffering）</strong>，會導致 2025-era 客戶端使用的單事件 SSE 回應卡頓或逾時。
+
+- <strong>Coolify（Traefik / Nginx）</strong>：
+  - 上述 `mcp-core.js` 已統一寫入 `X-Accel-Buffering: no`。
+  - 若前面掛有自訂 Nginx，為 `/mcp` 明確關閉緩衝並拉長逾時：
+    ```nginx
+    location /mcp {
+      proxy_pass http://127.0.0.1:3000;
+      proxy_http_version 1.1;
+      proxy_buffering off;
+      proxy_cache off;
+      proxy_read_timeout 300s;
+      proxy_set_header Connection "";
+    }
+    ```
+- <strong>Dokku（Nginx）</strong>：在儲存庫根目錄加入 `nginx.conf.sigil`（或透過 `dokku nginx:set <app> proxy-buffering off`）禁用緩衝並將 `proxy_read_timeout` 調大後執行 `git push dokku main`。
+
+### 8. GitHub Pages（純靜態託管方案）
+
+GitHub Pages <strong>不支援任何伺服器端函式或動態反向代理</strong>，無法在 `*.github.io/mcp` 上直接執行 MCP 端點。標準做法：
+
+1. 靜態站點繼續部署到 GitHub Pages（`llms.txt`、`llms-full.txt`、`/raw/*.md`、`/robots.txt`、`/rss.xml` 全部原生可用）。
+2. 將 MCP 端點獨立部署到 <strong>Cloudflare Workers</strong>、<strong>Vercel</strong>、<strong>Netlify</strong>、<strong>EdgeOne</strong> 或自有 <strong>Coolify / Dokku</strong> 節點，綁定自訂子域（如 `https://mcp.example.com/mcp`）。
+3. 在 `astro.config.mjs` 中將 `geo.mcp.endpoint` 設為該外部 HTTPS 地址，並確認端點回傳正確的 CORS 回應頭（上述 `mcp-core.js` 已預設開啟）。
+
+## 第四步：驗證端點與客戶端接入
+
+### 用 curl 冒煙驗證
+
+```bash
+curl -s -X POST https://docs.example.com/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+回應的 `result.tools` 中出現 `search_posts`、`get_post`、`list_categories`、`get_llms_index` 即表示端點運作正常。
+
+### 常見 Agent 客戶端設定速查
+
+| 客戶端 | 設定檔案 / 命令 | 遠端 URL 欄位差異 |
+| --- | --- | --- |
+| <strong>Claude Code</strong> | `claude mcp add --transport http docs https://docs.example.com/mcp` | `--transport http` |
+| <strong>Cursor / Trae / Cline / Roo Code</strong> | `~/.cursor/mcp.json`：`{ "mcpServers": { "docs": { "url": "..." } } }` | 根鍵 `mcpServers`，欄位 `url` |
+| <strong>VS Code</strong> | `.vscode/mcp.json`：`{ "servers": { "docs": { "type": "http", "url": "..." } } }` | 根鍵 `servers`（非 `mcpServers`） |
+| <strong>Antigravity（IDE / `agy`）</strong> | `agy mcp add docs https://docs.example.com/mcp` 或 `mcp_config.json` | JSON 欄位為 `serverUrl` |
+| <strong>Codex</strong> | `codex mcp add docs --url https://docs.example.com/mcp` | `~/.codex/config.toml` 根鍵 `mcp_servers` |
+| <strong>opencode</strong> | `opencode mcp add docs --url https://docs.example.com/mcp` | `type: "remote"`、`oauth: false` |
+| <strong>Devin（Desktop / CLI）</strong> | `devin mcp add docs https://docs.example.com/mcp` | `transport: "http"` + `url` |
+| <strong>GitHub Copilot CLI</strong> | `copilot mcp add --transport http docs https://docs.example.com/mcp` | 根鍵 `mcpServers`，`type: "http"` |
+| <strong>WorkBuddy / ZCode</strong> | 分別為 `mcpServers`（`type: "http"`）與 `mcp.servers`（`type: "http"`） | 注意不要把 `http` 誤寫成 `streamableHttp` |
+| <strong>僅支援 stdio 的舊客戶端</strong> | `command: "npx"`、`args: ["-y", "mcp-remote", "https://docs.example.com/mcp"]` | 透過 `mcp-remote` 橋接 |
+
+站點內建議保留與 `geo.mcp.docHref` 對應的訪客接入頁，本站為 `src/content/docs/ai/connect.mdx`（[/zh-tw/ai/connect](/zh-tw/ai/connect/)）。搭配 Kit 元件 `<McpExample />` 可展示互動式提示詞範例。
+
+## 注意
+
+- <strong>代理緩衝會卡住 SSE。</strong>Coolify/Dokku 的 Nginx 預設緩衝回應；保留 `X-Accel-Buffering: no`（`mcp-core.js` 已設定），並關閉 `proxy_buffering`、拉長 `proxy_read_timeout`。
+- <strong>EdgeOne 資料檔案必須保持輔助模組身分。</strong>只能靜態 `import` 加具名匯出；`catalog.js` / `bodies.js` 一旦出現 `export default` 就會被辨識為 HTTP 路由或漏打包。
+- <strong>Render 免費實例會休眠。</strong>閒置休眠會拖慢首次 Agent 握手；生產環境建議常駐實例。
+- <strong>Cloudflare 免費版體積限制。</strong>免費方案壓縮後包體積 3 MB、CPU 10 ms；注意語料規模並開啟 `nodejs_compat`。
+- <strong>Amplify 需要兩側 CORS。</strong>Lambda Function URL 設定與程式碼回應頭必須同時放行 CORS。
+- <strong>不內建鑑權。</strong>端點為公開只讀，預設 `Access-Control-Allow-Origin: *`；私有語料請在 CDN 或反向代理層加存取控制。
+
+## 下一步
+
+- 把[客戶端接入範本](/zh-tw/ai/connect/)交給訪客。
+- 在 [SEO 與 GEO](/zh-tw/features/seo-geo/) 中了解語料與 `llms.txt` 管線。
+- 在[設定選項](/zh-tw/getting-started/configuration/)中查閱全部 `geo.*` 選項。

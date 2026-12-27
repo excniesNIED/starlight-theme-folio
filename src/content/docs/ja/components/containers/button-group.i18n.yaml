@@ -1,0 +1,34 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ja
+en: src/content/docs/components/containers/button-group.mdx
+sections:
+  s0:
+    ja: "ac2ebc4e1ad2a103"
+    en: "ac2ebc4e1ad2a103"
+  s1:
+    ja: "f73c53f8cb95aeb0"
+    en: "0ccfb75ed3147323"
+  s2:
+    ja: "b1de489943fdc21f"
+    en: "ba461219451d14a5"
+  s3:
+    ja: "fb9d3ea9004fe092"
+    en: "6783f6e960f6c961"
+  s4:
+    ja: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s5:
+    ja: "1e00dc8d254a8a27"
+    en: "78ca8908c58b7aa4"
+  s6:
+    ja: "43bf987528cb7ce5"
+    en: "68413e7577d9772f"
+  s7:
+    ja: "2ff224db778f4878"
+    en: "14c26d463803e8bd"
+  s8:
+    ja: "89e101e64da77a33"
+    en: "909ac9efd5fc7cc0"
+  s9:
+    ja: "083cdea2a15510b0"
+    en: "603f1e58579683be"

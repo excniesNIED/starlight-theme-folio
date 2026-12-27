@@ -1,0 +1,232 @@
+---
+title: SelectDropdown
+description: "O menu suspenso personalizado do site que substitui o select nativo: um popover role=listbox que se limita à viewport, inverte para cima e desliza seu indicador de seleção."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, lista-suspensa]
+printable: true
+---
+
+import { SelectDropdown, Columns, Column, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`SelectDropdown` é o controle de menu suspenso unificado do Folio. Elementos `<select>` nativos são proibidos em todo o site: seus menus renderizados pelo sistema operacional não podem ser temáticos, recortados ou animados de forma consistente. Este componente renderiza um botão de acionamento mais um menu `role="listbox"` posicionado com `position: fixed`, então o menu se limita à viewport, inverte para cima quando o espaço abaixo acaba e nunca é cortado por ancestrais com `overflow: hidden`. A opção selecionada é acompanhada pelo indicador deslizante compartilhado `.tab-glider`, o mesmo usado pelas abas, em vez de marcas de verificação.
+
+Use-o para predefinições de exibição, escolhas de barra de ferramentas e qualquer configuração pequena enumerada. É um controle, não um contêiner de conteúdo: seu valor vive em `data-value` no elemento raiz e as mudanças disparam um evento `change` que borbulha.
+
+## Uso básico
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="Predefinição de exibição da tabela"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Ajustar e quebrar linha" },
+    { value: "full", label: "Estender à largura total" },
+    { value: "scroll", label: "Rolagem horizontal" },
+  ]}
+/>
+
+```mdx
+import { SelectDropdown } from "starlight-theme-folio/kit";
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="Table display preset"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Fit & wrap" },
+    { value: "full", label: "Stretch full width" },
+    { value: "scroll", label: "Horizontal scroll" },
+  ]}
+/>
+```
+
+Quando `value` é omitido, a primeira opção não oculta e não desativada vira a seleção inicial. O rótulo do acionador sempre espelha o `label` da opção selecionada.
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    options: {
+      type: "DropdownOption[]",
+      default: "[]",
+      description: "Escolhas do menu: { value, label, disabled?, hidden? }. Opções desativadas são puladas pela navegação por teclado; opções ocultas são removidas dela por completo.",
+    },
+    value: {
+      type: "string",
+      description: "Valor selecionado inicial. O padrão é a primeira opção disponível.",
+    },
+    placeholder: {
+      type: "string",
+      default: '""',
+      description: "Texto do acionador quando nenhuma opção corresponde ao valor inicial.",
+    },
+    ariaLabel: {
+      type: "string",
+      description: "Nome acessível para o botão acionador. No modo somente ícone, ele também prefixa o tooltip title sincronizado.",
+    },
+    ariaLabelledby: {
+      type: "string",
+      description: "Id de um elemento externo que rotula o acionador.",
+    },
+    align: {
+      type: '"start" | "end"',
+      default: '"start"',
+      description: "Alinhamento horizontal do menu de posição fixa em relação ao acionador.",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "Altura compacta para barras de ferramentas densas.",
+    },
+    fullWidth: {
+      type: "boolean",
+      default: "false",
+      description: "Estende o controle à largura total do contêiner.",
+    },
+    icon: {
+      type: "FolioIconName",
+      description: 'Renderiza um acionador quadrado somente ícone (um nome do sprite do Folio como "columns"); o atributo title fica sincronizado com a opção ativa.',
+    },
+    disabled: {
+      type: "boolean",
+      default: "false",
+      description: "Desativa o acionador e o menu.",
+    },
+    id: {
+      type: "string",
+      description: "Id no elemento raiz: o identificador para scripts e listeners de change.",
+    },
+    class: {
+      type: "string",
+      description: "Nomes de classe extras no elemento raiz.",
+    },
+    attrs: {
+      type: "Record<string, string | number | boolean | undefined>",
+      default: "{}",
+      description: "Atributos extras espalhados no elemento raiz (ganchos de dados, etc.).",
+    },
+  }}
+/>
+
+<Callout type="danger" title="Nenhum select nativo em lugar nenhum">
+  Nunca escreva `<select>` / `<option>` no conteúdo do Folio. O menu suspenso personalizado é a única forma sancionada de escolha enumerada, em todas as páginas e em todas as barras de ferramentas.
+</Callout>
+
+## Variantes
+
+### Compacto e largura total
+
+<Columns ratio="1:1" gap="md">
+  <Column>
+    <SelectDropdown
+      compact
+      ariaLabel="Densidade"
+      value="cozy"
+      options={[
+        { value: "cozy", label: "Confortável" },
+        { value: "compact", label: "Compacto" },
+      ]}
+    />
+  </Column>
+  <Column>
+    <SelectDropdown
+      fullWidth
+      ariaLabel="Largura de leitura"
+      value="normal"
+      options={[
+        { value: "normal", label: "Medida normal" },
+        { value: "wide", label: "Medida larga" },
+      ]}
+    />
+  </Column>
+</Columns>
+
+```mdx
+<SelectDropdown
+  compact
+  ariaLabel="Density"
+  value="cozy"
+  options={[
+    { value: "cozy", label: "Cozy" },
+    { value: "compact", label: "Compact" },
+  ]}
+/>
+
+<SelectDropdown
+  fullWidth
+  ariaLabel="Reading width"
+  value="normal"
+  options={[
+    { value: "normal", label: "Normal measure" },
+    { value: "wide", label: "Wide measure" },
+  ]}
+/>
+```
+
+### Acionador somente ícone
+
+Passe um `icon` do sprite do Folio para renderizar um botão quadrado cujo tooltip combina `ariaLabel` com o rótulo da opção ativa:
+
+<SelectDropdown
+  icon="columns"
+  ariaLabel="Layout"
+  value="single"
+  options={[
+    { value: "single", label: "Coluna única" },
+    { value: "double", label: "Duas colunas" },
+  ]}
+/>
+
+```mdx
+<SelectDropdown
+  icon="columns"
+  ariaLabel="Layout"
+  value="single"
+  options={[
+    { value: "single", label: "Single column" },
+    { value: "double", label: "Two columns" },
+  ]}
+/>
+```
+
+### Controle programático
+
+O elemento raiz é a superfície da API: leia `data-value`, ouça o evento `change` que borbulha ou controle o componente com os auxiliares exportados de `starlight-theme-folio/lib/select-dropdown`:
+
+```ts
+import {
+  getSelectValue,
+  setSelectValue,
+  setSelectOptions,
+} from "starlight-theme-folio/lib/select-dropdown";
+
+const preset = document.querySelector("#docs-select-demo");
+
+preset.addEventListener("change", () => {
+  console.log(getSelectValue(preset)); // "wrap" | "full" | "scroll"
+});
+
+setSelectValue(preset, "scroll", true); // update + emit change
+setSelectOptions(preset, [{ value: "auto", label: "Auto" }], "auto");
+```
+
+`setSelectValue(el, value, emitChange)` atualiza o acionador e o estado de seleção; `setSelectOptions` substitui o menu; `setSelectDisabled` e `setSelectOptionHidden` alternam a disponibilidade. Todos eles mantêm o indicador deslizante, o tooltip e o `aria-selected` em sincronia.
+
+## Acessibilidade e impressão
+
+- Acionador: um `<button>` real com `aria-haspopup="listbox"` e um estado `aria-expanded` ao vivo. Menu: `role="listbox"` com botões `role="option"` carregando `aria-selected`.
+- Teclado no acionador: `ArrowDown` / `Enter` / `Space` abrem na opção selecionada, `ArrowUp` / `End` abrem na última, `Home` na primeira. Dentro do menu: `ArrowUp` / `ArrowDown` circulam pelas opções visíveis, `Home` / `End` saltam, `Enter` / `Space` selecionam, `Escape` fecha e devolve o foco ao acionador, `Tab` fecha sem roubar o foco.
+- O menu se coordena com o PopoverManager compartilhado: abrir um menu suspenso fecha os outros, cliques fora e rolagem o reposicionam ou o dispensam, e o posicionamento fixo sobrevive a ancestrais transformados.
+- Impressão: o controle é interface interativa, não prosa. A exportação Markdown o descarta por completo; no papel, as configurações que ele controla devem estar refletidas no próprio conteúdo.
+
+## Exportação Markdown
+
+A degradação em `/raw/*.md` remove `SelectDropdown` por completo: é um controle sem payload de prosa, e suas opções são configuração, não conteúdo. Nada é emitido em seu lugar. Se uma escolha importa para os leitores, declare-a também em prosa.
+
+## Relacionados
+
+- [Tabs](/pt/components/containers/tabs/): compartilha o contrato do indicador deslizante `.tab-glider`.
+- [ButtonGroup](/pt/components/containers/button-group/): emoldura controles relacionados de barra de ferramentas, incluindo menus suspensos, em um único grupo de linha fina.
+- [Configurações do leitor](/pt/reading/reader-settings/): as próprias preferências de leitura do site controladas por menu suspenso.

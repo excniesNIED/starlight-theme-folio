@@ -1,0 +1,94 @@
+---
+title: Краткое руководство
+description: "Публикация первой страницы Folio: front matter, пункты боковой панели, живой компонент Kit, организация по категориям и цикл разработки и сборки."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, quickstart]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Это руководство предполагает, что Folio уже [установлен](/ru/getting-started/installation/). За пять шагов вы получите опубликованную страницу, пункт в боковой панели, живой компонент и дерево категорий.
+
+## Создайте первую страницу
+
+Добавьте `src/content/docs/guides/hello.mdx`. Поле `description` попадает в подзаголовок, карточку Open Graph, RSS и сводку `llms.txt`, поэтому пишите его о содержании страницы:
+
+```mdx
+---
+title: Hello Folio
+description: "First page of the handbook, covering setup notes and reading conventions."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [handbook]
+---
+
+Welcome to the handbook. Switch palettes and fonts from the header toolbar.
+```
+
+## Добавьте пункт в боковую панель
+
+Укажите страницу по её slug (путь к файлу без расширения) в `astro.config.mjs`:
+
+```js
+starlight({
+  sidebar: [
+    {
+      label: "Handbook",
+      items: [{ label: "Hello Folio", slug: "guides/hello" }],
+    },
+  ],
+});
+```
+
+## Используйте компонент Kit
+
+MDX-страницы импортируют компоненты из `starlight-theme-folio/kit`. Эта выноска отображается на странице вживую:
+
+<Callout type="tip" title="Живой компонент">
+  Всё на этом сайте, включая эту выноску, представляет собой компонент Kit или расширение Markdown, обработанное на этапе сборки.
+</Callout>
+
+Исходный код выноски выше:
+
+````mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this site, including this callout, is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+````
+
+Все 37 компонентов собраны в [справочнике Kit](/ru/components/).
+
+## Организуйте страницы по категориям
+
+Объявите дерево категорий один раз: страницы категорий и боковая панель берут данные из одного источника. При `onUncategorized: "error"` каждая страница должна находиться под объявленным путём:
+
+```ts
+import type { FolioCategoryNode } from "starlight-theme-folio";
+
+export const categories: FolioCategoryNode[] = [
+  { path: "guides", name: "Handbook" },
+];
+```
+
+```js
+folio({
+  categories: { tree: categories, onUncategorized: "error" },
+});
+```
+
+Многоуровневые деревья, группы и перенаправления описаны в разделе [Навигация и категории](/ru/features/navigation/).
+
+## Разработка и сборка
+
+```bash
+npx astro dev      # live preview at localhost:4321
+npx astro build    # static output in dist/
+```
+
+## Дальнейшие шаги
+
+- Выберите [вариант конфигурации](/ru/getting-started/configuration/) и расширяйте его.
+- Изучите [расширения Markdown](/ru/writing/markdown/), доступные на каждой странице.
+- Настройте [поиск](/ru/features/search/) и [экспорт для печати](/ru/reading/print-watermark/) для читателей.

@@ -1,0 +1,87 @@
+---
+title: Preview
+description: "Рамка с подписью для живых демонстраций компонентов или вывода HTML-сборщика, с необязательной шапкой в верхнем регистре и телом-слотом для текста."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, preview, inline]
+printable: true
+---
+
+import { Badge, Icon, Preview, PropsTable } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`Preview` обрамляет живую демонстрацию в рамку с необязательной подписью в верхнем регистре. У него два режима: дочерние элементы, отрендеренные в слоте для текста (демонстрации компонентов), или строка `html`, вставляемая дословно (вывод HTML-сборщиков Kit). Используйте его, чтобы отделить «это демонстрация» от окружающего текста документации.
+
+## Базовое использование
+
+<Preview title="Бейджи статуса и встроенные иконки">
+  <Badge text="Примечание" variant="note" />{" "}
+  <Badge text="Совет" variant="tip" />{" "}
+  <Badge text="Готово" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+
+```mdx
+import { Badge, Icon, Preview } from "starlight-theme-folio/kit";
+
+<Preview title="Status badges & inline icons">
+  <Badge text="Note" variant="note" />{" "}
+  <Badge text="Tip" variant="tip" />{" "}
+  <Badge text="Success" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    html: { type: "string", description: "Строка необработанного HTML, рендеримая внутри рамки (взаимоисключающая со слотом по умолчанию). Предназначена для вывода сборщиков Kit и статических демонстраций под контролем автора; никогда не передавайте пользовательский ввод." },
+    label: { type: "string", description: "Необязательная шапка рамки, рендеримая как небольшая полоса с подписью в верхнем регистре." },
+    title: { type: "string", description: "Псевдоним label для записи в MDX в строке. Если заданы оба, побеждает label." },
+  }}
+/>
+
+Когда присутствует `html`, он имеет приоритет над дочерними элементами: строка вставляется через `set:html` в то же тело-слот, поэтому вывод сборщика сохраняет типографику текста Folio.
+
+## Варианты
+
+Режим `html` рендерит вывод сборщика или любой статический фрагмент без импорта компонентов:
+
+<Preview
+  label="Предпросмотр сборщика необработанного HTML"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Отрендерено через параметр <code>html</code> внутри <code>Preview</code>.</div>'
+/>
+
+```mdx
+<Preview
+  label="Raw HTML builder preview"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendered via the <code>html</code> prop inside <code>Preview</code>.</div>'
+/>
+```
+
+## Доступность и печать
+
+- Полоса с подписью — обычный стилизованный `<div>`, а не заголовок; предпросмотры никогда не попадают в структуру документа и оглавление.
+- Тело — `.folio-prose-slot`: вложенные компоненты сохраняют свою семантику доступности; рамка не добавляет интерактивного поведения.
+- Рамка печатается как блок с рамкой и подписью; держите содержимое демонстрации пригодным для печати (никакой информации только по наведению).
+- `html` не экранируется по замыслу. Относитесь к нему как к `set:html`: только доверенная разметка под контролем автора.
+
+## Экспорт в Markdown
+
+Рамка исчезает; подпись становится полужирным текстом, а тело деградирует рекурсивно. Обратите внимание: экспортёр читает только `label`, поэтому шапка, заданная через псевдоним `title`, отбрасывается; предпочитайте `label`, когда заголовок важен в экспорте. Строка `html` проходит дословно:
+
+```md
+**Status badges & inline icons**
+
+[Note] [Tip] [Success]
+```
+
+## См. также
+
+- [Badge](/ru/components/cards/badge/): капсулы статуса из демонстрации выше.
+- [Icon](/ru/components/cards/icon/): встроенные иконки для строк демонстраций.
+- [PropsTable](/ru/components/code/props-table/): таблицы контрактов, которые часто показывают рядом с демонстрациями.
+- Все компоненты в [справочнике Kit](/ru/components/).

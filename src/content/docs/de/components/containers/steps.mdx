@@ -1,0 +1,110 @@
+---
+title: Steps
+description: "Nummerierte Workflow-Listen mit runden Schritt-Badges und einer verbindenden Führungslinie, zur Build-Zeit aus einer einzigen geordneten Liste validiert."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, steps]
+printable: true
+---
+
+import { Steps, Callout } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`Steps` verwandelt eine geordnete Liste in einen nummerierten Workflow: runde Schritt-Badges, eine vertikale Führungslinie, die sie verbindet, und fließtextbündige erste Zeilen. Es ist der richtige Container für Installationsfolgen, Migrations-Checklisten und jede „erst dies, dann das“-Prozedur. Die Komponente ist ein Build-Zeit-Prozessor über Ihrem Markdown; es gibt kein Client-Skript und keinen Laufzeitstatus.
+
+## Grundlegende Verwendung
+
+Schreiben Sie eine einzelne geordnete Top-Level-Liste in `Steps`. Jeder Listenpunkt wird zu einem Schritt; verschachtelter Inhalt (Absätze, Code, Callouts) bleibt in seinem Schritt:
+
+<Steps>
+1. Installieren Sie `starlight-theme-folio`.
+2. Setzen Sie `scopedStyleStrategy: "where"` in `astro.config.mjs`.
+3. Erweitern Sie `docsSchema` mit `folioSchema` in `src/content.config.ts`.
+</Steps>
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. Install `starlight-theme-folio`.
+2. Set `scopedStyleStrategy: "where"` in `astro.config.mjs`.
+3. Extend `docsSchema` with `folioSchema` in `src/content.config.ts`.
+</Steps>
+```
+
+## Props
+
+`Steps` deklariert keine Props. Sein Vertrag betrifft die <strong>Inhaltsform</strong>, die zur Build-Zeit vom Steps-Prozessor erzwungen wird:
+
+- Der Slot muss genau ein Wurzelelement rendern, und es muss ein `<ol>` sein. Null Kinder, mehrere Wurzelelemente oder ein anderer Wurzel-Tag werfen einen `AstroError` mit dem fehlerhaften HTML im Zitat in der Meldung.
+- Der Prozessor fügt `role="list"` hinzu (stellt die Listensemantik wieder her, die `list-style: none` in einigen Screenreadern entfernt) sowie die Klassen `sl-steps` / `not-content`.
+- Die Nummerierung ist ein CSS-Counter. Badges (`::before`) und die Führungslinie (`::after`) sind dekorative Pseudoelemente; der letzte Schritt zeichnet keine Linie.
+- Ein `start`-Attribut an der geordneten Liste wird respektiert: Der Prozessor wandelt es in `--sl-steps-start` um, sodass Badges eine frühere Sequenz fortsetzen, statt bei 1 neu zu beginnen.
+
+<Callout type="caution" title="Nur geordnete Listen">
+  Eine ungeordnete Liste (`- item`) oder ein verirrter Absatz vor der Liste lässt den Build scheitern. Behalten Sie genau eine `1. … 2. …`-Liste als einziges Top-Level-Kind.
+</Callout>
+
+## Varianten
+
+### Nummerierung mitten in einer Sequenz fortsetzen
+
+Teilen Sie eine lange Prozedur über Abschnitte oder Seiten auf, indem Sie `start` an einem rohen `<ol>` übergeben; die Badges setzen dort an, wo die vorherige Liste aufhörte:
+
+<Steps>
+<ol start={4}>
+<li>Registrieren Sie die folio()-Integration.</li>
+<li>Starten Sie den Dev-Server und öffnen Sie die Vorschau.</li>
+</ol>
+</Steps>
+
+```mdx
+<Steps>
+<ol start={4}>
+<li>Register the folio() integration.</li>
+<li>Run the dev server and open the preview.</li>
+</ol>
+</Steps>
+```
+
+### Reichhaltiger Schrittinhalt
+
+Steps sind Fließtext-Container: Code-Fences, Inline-Mathe, Links und andere Kit-Komponenten rendern mit normaler Typografie in einem Schritt. Das erste Kind jedes Schritts ist vertikal an seinem Badge ausgerichtet, selbst wenn es eine Überschrift ist:
+
+<Steps>
+1. Installieren Sie das Paket:
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. Registrieren Sie `folio()` in `astro.config.mjs` und starten Sie dann den Dev-Server neu.
+</Steps>
+
+````mdx
+<Steps>
+1. Install the package:
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. Register `folio()` in `astro.config.mjs`, then restart the dev server.
+</Steps>
+````
+
+## Barrierefreiheit & Druck
+
+- `role="list"` hält die Geordnete-Liste-Semantik für Hilfstechnologien trotz der eigenen Marker intakt; die Schrittfolge ist die DOM-Reihenfolge.
+- Badge-Nummern stammen aus einem CSS-Counter auf echten `<li>`-Elementen, sodass Textextraktion und Kopieren die Schrittinhalte in Reihenfolge enthalten.
+- Druckstile halten `ol.sl-steps` markerfrei mit null Inline-Abstand, bringen für Schritt-Bodys die Fließtext-Typografie zurück und rendern Links in Schritten mit gestrichelten Unterstreichungen, damit sie auf Papier erkennbar bleiben.
+
+## Markdown-Export
+
+Die `/raw/*.md`-Degradierung hüllt `Steps` auf seinen Inneninhalt aus: eine schlichte Markdown-Aufzählung. Badges und Führungslinie sind rein visuell und verschwinden; die Nummerierung überlebt als Standard-`1. … 2. …`-Syntax, die jeder Markdown-Konsument versteht.
+
+## Verwandte Komponenten
+
+- [Tabs](/de/components/containers/tabs/): parallele Varianten statt einer Sequenz.
+- [Accordion](/de/components/containers/accordion/): optionale Vertiefungen neben einer Prozedur.
+- [Schnellstart](/de/getting-started/quickstart/): ein vollständiger fünfschrittiger Erstseiten-Workflow, gebaut mit Steps.

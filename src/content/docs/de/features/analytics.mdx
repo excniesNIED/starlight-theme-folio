@@ -1,0 +1,97 @@
+---
+title: Analytics
+description: "Umami-Anbindung über footer.analytics: verzögerte Einmal-Injektion im Leerlauf, Opt-out über umami.disabled, Footer-Zähler ohne Polling und virtuelle Seitenaufrufe per trackFolioPageview für replaceState-Werkbanken."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [Funktionen, Statistik, umami]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio behandelt Analytics als eine Funktion im Footer, die die Leserschaft respektiert: Umami-Skripte werden einmalig geladen, nachdem die Seite im Leerlauf ist; öffentliche Zähler fragen einmal pro Aufruf der Seite ab, ohne Polling; und interaktive Werkbanken melden virtuelle Seitenaufrufe, die der Auto-Tracker von Umami sonst übersehen würde. Alles wird über `footer.analytics` ausdrücklich aktiviert.
+
+## Umami im Footer einbinden
+
+`footer.analytics` ist standardmäßig `false`. Geben Sie Ihre Umami-Website-ID, die öffentliche Share-URL und die zu ladenden Skript-URLs an, üblicherweise `script.js` für Seitenaufrufe und `recorder.js` für die Sitzungsaufzeichnung. `showViews` und `showOnline` sind standardmäßig `true`; `cacheTtlMs` ist standardmäßig `0` (ein Abruf pro Aufruf der Seite) und wird auf höchstens eine Stunde begrenzt.
+
+```js
+folio({
+  footer: {
+    analytics: {
+      websiteId: "your-umami-id",
+      shareUrl: "https://analytics.example.com/share/your-share-slug",
+      scripts: [
+        "https://analytics.example.com/script.js",
+        "https://analytics.example.com/recorder.js",
+      ],
+      showViews: true,
+      showOnline: true,
+      cacheTtlMs: 0,
+    },
+  },
+});
+```
+
+`websiteId` ist optional, wenn Sie nur öffentliche Share-Statistiken anzeigen; es wird als `data-website-id` auf die injizierten Skripte geschrieben. Der Theme-Quellcode enthält keine fest codierten Website-IDs oder privaten Markennamen; alles stammt aus Ihrer Konfiguration.
+
+## Verzögerte Injektion: im Leerlauf, einmalig
+
+`scheduleFolioAnalytics` wird sowohl vom regulären `Footer` als auch von der Vollbild-`FullscreenShell` (für die MindMap-Werkbank) verwendet, sodass jeder Seitentyp Skripte auf genau dieselbe Weise lädt:
+
+```text
+window.load
+  → requestIdleCallback (timeout 2000 ms; fallback setTimeout 1200 ms)
+    → check document.scripts for the URL (skip if present)
+      → inject <script defer> into <head>
+        → script.js load: sync PV baseline, flush queued virtual PV
+```
+
+Vor der Injektion durchsucht der Scheduler das Live-DOM (`data-folio-analytics-src`, absolutes `src` oder das rohe Attribut), statt einem In-Memory-Flag zu vertrauen. Hat eine View Transition oder ein Drittanbieter-Skript den Knoten entfernt, wird der veraltete Schlüssel gelöscht und das Skript erneut injiziert; gleichzeitige Aufrufe im selben Frame fügen es nie doppelt ein.
+
+## Opt-out der Leserschaft respektieren
+
+Setzen Sie `localStorage["umami.disabled"]` auf `"1"`, wird alles Personenbezogene unterdrückt: Der Scheduler überspringt die Injektion, und sowohl `trackFolioPageview` als auch die Injektionsschleife kehren sofort zurück. Kein Skript, kein Seitenaufruf, kein virtueller Seitenaufruf.
+
+```js
+localStorage.setItem("umami.disabled", "1"); // opt out
+localStorage.removeItem("umami.disabled");   // opt back in
+```
+
+Die öffentlichen Zähler im Footer sind aggregierte Zahlen und kein persönliches Tracking; sie werden daher auch bei deaktiviertem Tracking weiter angezeigt.
+
+<Callout type="note" title="Live-Beispiel">
+  Die Zähler im Footer dieser Website sind genau die hier beschriebene Funktion: ein Abruf beim Aufruf der Seite, die Beschriftungen Aufrufe und Online sowie ein Gedankenstrich, wenn die Share-API nicht erreichbar ist.
+</Callout>
+
+## Footer-Zähler ohne Polling
+
+`mountFolioFooterAnalytics` fragt die Share-API (`/api/share/<slug>`, abgeleitet aus `shareUrl`) genau einmal beim Aufrufen der Seite ab. Ergebnisse werden im Speicher und in `sessionStorage` unter `folio-umami:`-Schlüsseln mit der konfigurierten TTL zwischengespeichert; es gibt weder einen Hintergrund-Timer noch eine Polling-Schleife. Der Footer zeigt <strong>Aufrufe</strong> (Seitenaufrufe gesamt) und <strong>Online</strong> (Besucher der letzten Stunde) und rendert `—`, wenn die Daten nicht verfügbar sind.
+
+## Virtuelle Seitenaufrufe für Werkbanken
+
+Der Auto-Tracker von Umami beobachtet `history.replaceState` nicht, daher blieben Zustandsänderungen innerhalb einer interaktiven Werkbank unsichtbar. `trackFolioPageview(url, title)`, exportiert aus dem Paket-Root, meldet einen virtuellen Seitenaufruf inklusive Query-String:
+
+```js
+import { trackFolioPageview } from "starlight-theme-folio";
+
+// After a workbench state change synced via history.replaceState:
+window.history.replaceState(null, "", "/mindmap?view=radial&theme=dark");
+trackFolioPageview("/mindmap?view=radial&theme=dark", "MindMap: radial view");
+```
+
+Der Aufruf dedupliziert gegen die vollständige `pathname + search`-Basis (die mit dem initialen Laden und den ClientRouter-Seitenladungen synchron gehalten wird), sodass Initialisierung und normale Navigation nie doppelt melden. Hat `script.js` das Laden im Leerlauf noch nicht abgeschlossen, wird der neueste virtuelle PV in eine Warteschlange gestellt und beim Laden des Skripts abgeschickt. Die MindMap-Werkbank nutzt genau diesen Weg, wenn Sie Struktur, Theme oder Ansichtszustand wechseln.
+
+## Fallstricke
+
+- Bauen Sie die Skript-Injektion nicht selbst mit einem booleschen „bereits geladen“-Flag: SPA-Wechsel können den Knoten entfernen, während das Flag gesetzt bleibt, und das Tracking stirbt still. Verwenden Sie `scheduleFolioAnalytics`, das das echte DOM prüft.
+- `cacheTtlMs: 0` bedeutet „ein Abruf pro Aufruf der Seite“, nicht „kontinuierlich pollen“; keine Konfiguration dieser Funktion erzeugt einen Hintergrund-Timer.
+- Virtuelle PVs sind nur für Zustandsänderungen gedacht; eine Meldung bei der Initialisierung würde den automatischen Seitenaufruf duplizieren und unterbleibt daher bewusst.
+- Bewahren Sie echte Website-IDs und Share-Slugs in Ihrer Site-Konfiguration auf, niemals im Theme-Quellcode oder in geteilten Beispielen; die Platzhalter oben sind beabsichtigt.
+- AdSense ist ein separates Opt-in (`adsense`) mit eigenem verzögertem Loader; es überspringt `/print/`-Seiten vollständig und hat nichts mit den Umami-Zählern zu tun.
+
+## Nächste Schritte
+
+- [Navigation & Kategorien](/de/features/navigation/) behandelt die Footer-Slots rund um die Zähler.
+- [MindMap](/de/writing/mindmap/) ist die Werkbank, die virtuelle Seitenaufrufe meldet.
+- [SEO & GEO](/de/features/seo-geo/) behandelt die übrige Verdrahtung von Head und Footer.
+- Die [Optionsreferenz](/de/getting-started/configuration/) listet jedes Feld von `footer.analytics`.

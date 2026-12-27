@@ -1,0 +1,100 @@
+---
+title: Internationalisierung
+description: "Starlight-Locales mit Englisch im Root und einem zh/-Spiegel, langPref-Weiterleitungen nur nach ausdrücklicher Wahl, Sidebar- und Kategorie-Übersetzungen, mitgelieferte UI-Texte für zehn Sprachen (en, zh-CN, zh-TW, fr, es, pt, ru, de, ja, ko) und locale-isolierte Feature-Routen."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [Funktionen, Mehrsprachigkeit, locales]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio baut auf dem Locale-System von Starlight auf: Das Theme liefert die UI-Mechanik (mitgelieferte Beschriftungen, einen reinen Icon-Sprachumschalter, locale-isolierte Feature-Routen und eine Weiterleitung nur nach ausdrücklicher Wahl), während Ihre Website die Inhalts-Spiegel und die Übersetzungs-Maps besitzt. Diese Seite verdrahtet alles davon für eine Website mit englischem Root und einem vereinfachten chinesischen Spiegel.
+
+## Starlight-Locales konfigurieren
+
+Deklarieren Sie Locales in der Starlight-Konfiguration. `defaultLocale: "root"` hält Englisch im Site-Root; das Locale `zh` liegt unter `/zh/`. Die `lang`-Tags steuern die Beschriftungsauflösung von Folio, die Schriftauswahl und die Suchinstanzen:
+
+```js
+starlight({
+  defaultLocale: "root",
+  locales: {
+    root: { label: "English", lang: "en" },
+    zh: { label: "简体中文", lang: "zh-CN" },
+  },
+  plugins: [folio({ langPref: true })],
+});
+```
+
+## Inhalte pro Locale spiegeln
+
+Inhalts-Spiegel sind eine Konvention der Website, keine Funktion des Themes: Schreiben Sie englische Seiten im Docs-Root und spiegeln Sie jede davon unter `zh/` mit demselben relativen Slug. Gepaarte Seiten sollten dieselbe Abschnittsstruktur beibehalten, damit Leserinnen und Leser in jeder Sprache dasselbe Dokument erhalten.
+
+```text
+src/content/docs/
+├── getting-started/quickstart.mdx      # English (root locale)
+├── features/search.mdx
+└── zh/
+    ├── getting-started/quickstart.mdx  # zh-CN mirror
+    └── features/search.mdx
+```
+
+Der Kategorieabgleich entfernt das Locale-Präfix vor der Auflösung, sodass beide Sprachen sich einen `categories.tree` und einen Satz von Indexschlüsseln teilen. Sidebar-Beschriftungen und Kategorie-Anzeigenamen werden über `translations`-Maps lokalisiert, die nach Language-Tag verschlüsselt sind:
+
+```js
+{
+  label: "Search",
+  translations: { "zh-CN": "搜索" },
+  slug: "features/search",
+}
+```
+
+Kategorieknoten nehmen dieselbe Map (`translations: { "zh-CN": "搜索" }`). Die Namensauflösung versucht zuerst den exakten Sprachschlüssel, dann das kleingeschriebene vollständige Tag, dann das Basis-Tag, und fällt schließlich auf `name` und zuletzt auf `path` zurück.
+
+## Sprachweiterleitung nur nach ausdrücklicher Wahl
+
+`langPref` ist standardmäßig `false`. Wenn aktiviert, speichert der Sprachumschalter die ausdrückliche Wahl der Leserschaft in `localStorage["folio-lang"]`, und das Bootstrap vor dem ersten Paint leitet <strong>nur im Site-Root</strong> weiter, wenn das gespeicherte Präfix vom aktuellen Pfad abweicht. Erstbesucher werden niemals per IP oder `Accept-Language` weitergeleitet; die Wahl liegt stets bei der Leserschaft selbst.
+
+```js
+folio({ langPref: true });
+```
+
+<Callout type="note" title="Live-Beispiel">
+  Das reine Icon-Sprachmenü im Header dieser Website ist der von Folio überschriebene LanguageSelect. Wechseln Sie zu 简体中文 und zurück: Ihre Wahl wird gespeichert, und bei der Rückkehr zum Site-Root landen Sie in der gespeicherten Sprache.
+</Callout>
+
+## Mitgelieferte UI-Beschriftungen
+
+Das Theme liefert vollständige Beschriftungstabellen in zehn Sprachen (`en`, `zh-CN`, `zh-TW`, `fr`, `es`, `pt`, `ru`, `de`, `ja`, `ko`) für jeden UI-Bestandteil, den es injiziert: Suchseite, Kategorieseiten, Archiv, Tags, Druck-Shell, Footer und Leseeinstellungen. Injizierte Routen lösen Beschriftungen über `getFolioLabels(lang)` außerhalb der normalen Middleware von Starlight auf, sodass eine `/zh/search`-Seite ohne jede von der Website gelieferte Zeichenkette vollständig chinesisch ist.
+
+Der Umschalter selbst ist ein eigenes reines Icon-Dropdown (kein natives `<select>` irgendwo in Folio). Wenn Sie die `Header`-Komponente überschreiben, behalten Sie `LanguageSelect` darin bei; entfernen Sie sie, verschwindet der einzige Spracheinstiegspunkt auf einer mehrsprachigen Website.
+
+## Locale-isolierte Feature-Routen
+
+Jede injizierte Feature-Route existiert pro Locale, und die Daten jedes Locales bleiben getrennt:
+
+- Die Suche baut ihre Pagefind-Instanz pro Sprache neu auf; Archiv, Tags und Kategorielisten filtern Dokumente nach dem aus ihren IDs aufgelösten Locale.
+- Kategorie-`redirectTo`-Mappings erhalten automatisch `/zh/...`-Varianten für jedes Nicht-Root-Locale.
+- Link-`aliases` nicht: Sie erzeugen nur ihre wörtlichen Pfade, daher gehören mehrsprachige Aliase in Ihre Host-`redirects`.
+
+```text
+/categories/old        → /categories/docs        (root)
+/zh/categories/old     → /zh/categories/docs     (auto-added)
+/astro                 → https://docs.astro.build (alias, literal only)
+```
+
+Mit `perf.sidebarLazy` deckt die externe `/sidebar-data.json`-Nutzlast nur das Root-Locale ab; Nicht-Root-Seiten fallen sicher auf ihre serverseitig gerenderten Sidebar-Links zurück, wenn Gruppenbeschriftungen nicht übereinstimmen, sodass die Navigation auch ohne Lazy-Hydration funktioniert.
+
+## Fallstricke
+
+- Ein eigenes `Header`, das `LanguageSelect` weglässt, entfernt still den Sprachumschalter; das Theme kann ihn nicht für Sie wieder hinzufügen.
+- Das Theme liefert nur UI-Beschriftungen; Inhalts-Spiegel, Sidebar-`translations` und Kategorie-`translations` liegen in der Verantwortung der Website. Fehlende Maps lassen englische Beschriftungen in die chinesische Sidebar durchsickern.
+- Halten Sie gepaarte Seiten strukturell isomorph (gleiche Überschriftenfolge und gleiche Anzahl Code-Fences); diese Demo erzwingt das mit `scripts/i18n-check.mjs`.
+- `langPref`-Weiterleitungen greifen nur im Site-Root. Deep Links respektieren immer das eigene Locale der URL, was geteilte Links stabil macht.
+- Chinesische Prosa folgt den Regeln für Vollbreiten-Satzzeichen und CJK/Latein-Abstände; schreiben Sie Spiegel nach demselben typografischen Standard wie den Rest der Website.
+
+## Nächste Schritte
+
+- [Navigation & Kategorien](/de/features/navigation/) behandelt Baum- und Sidebar-`translations`.
+- [Suche](/de/features/search/) erläutert die sprachweise Index-Isolation.
+- [Archiv & Tags](/de/features/archives-tags/) zeigt locale-begrenzte Listen.
+- [Markdown & Syntax](/de/writing/markdown/) behandelt die Schreibkonventionen, die in beiden Sprachen verwendet werden.

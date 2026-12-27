@@ -1,0 +1,233 @@
+---
+title: SelectDropdown 下拉框
+description: 全站替代原生 select 的自訂下拉：role=listbox 彈出選單吸附視口、向上翻轉，選取狀態由滑動指示器追蹤。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, 下拉框]
+printable: true
+---
+
+import { SelectDropdown, Columns, Column, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概覽
+
+`SelectDropdown` 是 Folio 統一下拉控制項。全站禁用原生 `<select>`：作業系統渲染的選單無法統一套用主題、防止裁切與動畫。本元件渲染一個按鈕觸發器加一個 `role="listbox"` 選單，選單用 `position: fixed` 定位，因此會吸附視口邊界、下方空間不足時平滑向上翻轉，絕不會被 `overflow: hidden` 的祖先裁掉。選取項由共享的 `.tab-glider` 滑動指示器追蹤，與標籤頁同一套，而不是打勾標記。
+
+顯示預設、工具條選項、任何小型列舉設定都適合用它。它是控制項而非內容容器：值存放在根元素的 `data-value` 上，變更會觸發冒泡的 `change` 事件。
+
+## 基本用法
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="表格顯示預設"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "自適應折行" },
+    { value: "full", label: "拉伸鋪滿" },
+    { value: "scroll", label: "左右滑動" },
+  ]}
+/>
+
+```mdx
+import { SelectDropdown } from "starlight-theme-folio/kit";
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="表格顯示預設"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "自適應折行" },
+    { value: "full", label: "拉伸鋪滿" },
+    { value: "scroll", label: "左右滑動" },
+  ]}
+/>
+```
+
+省略 `value` 時，首個未隱藏且未停用的選項成為初始選取項。觸發器文案始終鏡像選取項的 `label`。
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    options: {
+      type: "DropdownOption[]",
+      default: "[]",
+      description: "選單選項：{ value, label, disabled?, hidden? }。停用項被鍵盤導覽跳過；隱藏項完全移出導覽。",
+    },
+    value: {
+      type: "string",
+      description: "初始選取值。預設取首個可用選項。",
+    },
+    placeholder: {
+      type: "string",
+      default: '""',
+      description: "初始值沒有匹配選項時的觸發器文案。",
+    },
+    ariaLabel: {
+      type: "string",
+      description: "觸發按鈕的無障礙名稱。純圖示模式下還會作為同步 title 提示的前綴。",
+    },
+    ariaLabelledby: {
+      type: "string",
+      description: "為觸發器提供標籤的外部元素 id。",
+    },
+    align: {
+      type: '"start" | "end"',
+      default: '"start"',
+      description: "固定定位選單相對觸發器的水平對齊方向。",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "緊湊高度，用於密集工具列。",
+    },
+    fullWidth: {
+      type: "boolean",
+      default: "false",
+      description: "控制項拉伸至容器全寬。",
+    },
+    icon: {
+      type: "FolioIconName",
+      description: '渲染方形純圖示觸發器（Folio sprite 名，如 "columns"）；title 屬性與目前選項保持同步。',
+    },
+    disabled: {
+      type: "boolean",
+      default: "false",
+      description: "停用觸發器與選單。",
+    },
+    id: {
+      type: "string",
+      description: "根元素 id：指令碼與 change 監聽器的把手。",
+    },
+    class: {
+      type: "string",
+      description: "根元素上的額外類名。",
+    },
+    attrs: {
+      type: "Record<string, string | number | boolean | undefined>",
+      default: "{}",
+      description: "展開到根元素上的額外屬性（data 鉤子等）。",
+    },
+  }}
+/>
+
+<Callout type="danger" title="任何地方都不用原生 select">
+  不要在 Folio 內容裡寫 `<select>` / `<option>`。自訂下拉是列舉選擇唯一認可的形態，適用於每個頁面與每條工具列。
+</Callout>
+
+## 進階用法
+
+### 緊湊與全寬
+
+<Columns ratio="1:1" gap="md">
+  <Column>
+    <SelectDropdown
+      compact
+      ariaLabel="密度"
+      value="cozy"
+      options={[
+        { value: "cozy", label: "舒適" },
+        { value: "compact", label: "緊湊" },
+      ]}
+    />
+  </Column>
+  <Column>
+    <SelectDropdown
+      fullWidth
+      ariaLabel="閱讀寬度"
+      value="normal"
+      options={[
+        { value: "normal", label: "標準行寬" },
+        { value: "wide", label: "加寬行寬" },
+      ]}
+    />
+  </Column>
+</Columns>
+
+```mdx
+<SelectDropdown
+  compact
+  ariaLabel="密度"
+  value="cozy"
+  options={[
+    { value: "cozy", label: "舒適" },
+    { value: "compact", label: "緊湊" },
+  ]}
+/>
+
+<SelectDropdown
+  fullWidth
+  ariaLabel="閱讀寬度"
+  value="normal"
+  options={[
+    { value: "normal", label: "標準行寬" },
+    { value: "wide", label: "加寬行寬" },
+  ]}
+/>
+```
+
+### 純圖示觸發器
+
+傳入 Folio sprite `icon` 渲染方形按鈕，其 tooltip 由 `ariaLabel` 與目前選項文案組合而成：
+
+<SelectDropdown
+  icon="columns"
+  ariaLabel="佈局"
+  value="single"
+  options={[
+    { value: "single", label: "單欄" },
+    { value: "double", label: "雙欄" },
+  ]}
+/>
+
+```mdx
+<SelectDropdown
+  icon="columns"
+  ariaLabel="布局"
+  value="single"
+  options={[
+    { value: "single", label: "單欄" },
+    { value: "double", label: "雙欄" },
+  ]}
+/>
+```
+
+### 指令碼讀寫
+
+根元素就是 API 面：讀 `data-value`、監聽冒泡的 `change` 事件，或用 `starlight-theme-folio/lib/select-dropdown` 匯出的輔助函式驅動控制項：
+
+```ts
+import {
+  getSelectValue,
+  setSelectValue,
+  setSelectOptions,
+} from "starlight-theme-folio/lib/select-dropdown";
+
+const preset = document.querySelector("#docs-select-demo");
+
+preset.addEventListener("change", () => {
+  console.log(getSelectValue(preset)); // "wrap" | "full" | "scroll"
+});
+
+setSelectValue(preset, "scroll", true); // 更新並派發 change
+setSelectOptions(preset, [{ value: "auto", label: "自動" }], "auto");
+```
+
+`setSelectValue(el, value, emitChange)` 更新觸發器與選取狀態；`setSelectOptions` 替換選單；`setSelectDisabled` 與 `setSelectOptionHidden` 切換可用性。它們都會讓滑動指示器、tooltip 與 `aria-selected` 保持同步。
+
+## 無障礙與列印
+
+- 觸發器：真實 `<button>`，帶 `aria-haspopup="listbox"` 與即時 `aria-expanded`。選單：`role="listbox"`，選項為帶 `aria-selected` 的 `role="option"` 按鈕。
+- 觸發器鍵盤：`ArrowDown` / `Enter` / `Space` 在選取項處開啟，`ArrowUp` / `End` 在末項開啟，`Home` 在首項開啟。選單內：`ArrowUp` / `ArrowDown` 在可見選項間循環，`Home` / `End` 跳轉，`Enter` / `Space` 選取，`Escape` 關閉並把焦點還給觸發器，`Tab` 關閉但不搶焦點。
+- 選單與共享 PopoverManager 協作：開啟一個下拉會關閉其他下拉，外部點選與捲動會重新定位或收起選單，固定定位在帶變換的祖先下依然成立。
+- 列印：控制項是互動介面而非正文。Markdown 匯出會整體丟棄它；紙面上，它所控制的設定應當體現在內容本身。
+
+## Markdown 匯出降級
+
+`/raw/*.md` 降級完全移除 `SelectDropdown`：它是沒有正文載荷的控制項，選項屬於設定而非內容，原位置不輸出任何替代物。如果某個選擇對讀者重要，請同時在正文裡寫明。
+
+## 相關元件
+
+- [Tabs 標籤頁](/zh-tw/components/containers/tabs/)：共享 `.tab-glider` 滑動指示器契約。
+- [ButtonGroup 按鈕組](/zh-tw/components/containers/button-group/)：把下拉框等相關工具列控制項收進一個細線分組。
+- [閱讀設定](/zh-tw/reading/reader-settings/)：本站由下拉框驅動的閱讀偏好。

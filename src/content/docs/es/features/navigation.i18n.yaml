@@ -1,0 +1,31 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: es
+en: src/content/docs/features/navigation.mdx
+sections:
+  s0:
+    es: "beabbc1410cb455d"
+    en: "fbadda989231d8b3"
+  s1:
+    es: "97ca853c6f24433a"
+    en: "79523c27813ff183"
+  s2:
+    es: "cc6d68680af76df5"
+    en: "7084c26e33fa2f25"
+  s3:
+    es: "4ce6498bd299c88b"
+    en: "4bded30be720cbfb"
+  s4:
+    es: "78435561cacac474"
+    en: "dbf73ade62cea2bf"
+  s5:
+    es: "0f821ca0642876cc"
+    en: "0af9cee8cff90fb5"
+  s6:
+    es: "dc02625c9b5a7d98"
+    en: "dec6de06c067f90b"
+  s7:
+    es: "06b0658b33370a6d"
+    en: "7396cf4d14112fc6"
+  s8:
+    es: "845960bad3f71b26"
+    en: "17906cfb9cf59c65"

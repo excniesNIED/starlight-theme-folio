@@ -1,0 +1,100 @@
+---
+title: Internacionalização
+description: Locales do Starlight com inglês na raiz e espelhos por idioma, redirecionamentos de langPref apenas por escolha explícita, traduções de barra lateral e categorias, rótulos de UI empacotados em dez idiomas (en, zh-CN, zh-TW, fr, es, pt, ru, de, ja, ko) e rotas de recursos isoladas por locale.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [funcionalidades, i18n, locales]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+O Folio se apoia no sistema de locales do Starlight: o tema fornece a infraestrutura de interface (rótulos empacotados, um seletor de idioma só com ícone, rotas de recursos isoladas por locale e um redirecionamento por escolha explícita), enquanto o seu site cuida dos espelhos de conteúdo e dos mapas de tradução. Esta página configura tudo isso para um site com raiz em inglês e um espelho em chinês simplificado.
+
+## Configurar os locales do Starlight
+
+Declare os locales na configuração do Starlight. `defaultLocale: "root"` mantém o inglês na raiz do site; o locale `zh` vive sob `/zh/`. As tags `lang` orientam a resolução de rótulos do Folio, a seleção de fontes e as instâncias de busca:
+
+```js
+starlight({
+  defaultLocale: "root",
+  locales: {
+    root: { label: "English", lang: "en" },
+    zh: { label: "简体中文", lang: "zh-CN" },
+  },
+  plugins: [folio({ langPref: true })],
+});
+```
+
+## Espelhar o conteúdo por locale
+
+Espelhos de conteúdo são uma convenção do site, não um recurso do tema: escreva as páginas em inglês na raiz do docs e espelhe cada uma sob `zh/` com o mesmo slug relativo. As páginas pareadas devem manter a mesma estrutura de seções para que o leitor receba o mesmo documento em qualquer um dos idiomas.
+
+```text
+src/content/docs/
+├── getting-started/quickstart.mdx      # English (root locale)
+├── features/search.mdx
+└── zh/
+    ├── getting-started/quickstart.mdx  # zh-CN mirror
+    └── features/search.mdx
+```
+
+A correspondência de categorias remove o prefixo de locale antes de resolver, então os dois idiomas compartilham uma única `categories.tree` e um único conjunto de chaves de índice. Rótulos da barra lateral e nomes exibidos de categorias são localizados por mapas `translations` indexados pela tag de idioma:
+
+```js
+{
+  label: "Search",
+  translations: { "zh-CN": "搜索" },
+  slug: "features/search",
+}
+```
+
+Nós de categoria recebem o mesmo mapa (`translations: { "zh-CN": "搜索" }`). A resolução de nomes tenta primeiro a chave exata de idioma, depois a tag completa em minúsculas, depois a tag base, e cai para `name` e por fim `path`.
+
+## Redirecionamento de idioma por escolha explícita
+
+`langPref` tem padrão `false`. Quando habilitado, o seletor de idioma salva a escolha explícita do leitor em `localStorage["folio-lang"]`, e o bootstrap pré-pintura redireciona <strong>apenas na raiz do site</strong> quando o prefixo salvo difere do caminho atual. Visitantes de primeira viagem nunca são redirecionados por IP ou `Accept-Language`; a escolha é sempre do próprio leitor.
+
+```js
+folio({ langPref: true });
+```
+
+<Callout type="note" title="Exemplo ao vivo">
+  O menu suspenso de idiomas só com ícone no cabeçalho deste site é o LanguageSelect sobrescrito pelo Folio. Troque para 简体中文 e volte: sua escolha fica lembrada, e retornar à raiz do site abre o idioma salvo.
+</Callout>
+
+## Rótulos de UI empacotados
+
+O tema inclui tabelas completas de rótulos em dez idiomas (`en`, `zh-CN`, `zh-TW`, `fr`, `es`, `pt`, `ru`, `de`, `ja`, `ko`) para cada elemento de interface que injeta: página de busca, páginas de categoria, arquivos, tags, casca de impressão, rodapé e configurações de leitura. As rotas injetadas resolvem os rótulos por `getFolioLabels(lang)` fora do middleware normal do Starlight, então uma página `/zh/search` fica totalmente em chinês sem nenhuma string fornecida pelo site.
+
+O seletor em si é um menu suspenso customizado só com ícone (não há `<select>` nativo em lugar nenhum do Folio). Se você sobrescrever o componente `Header`, mantenha `LanguageSelect` nele; removê-lo elimina o único ponto de entrada de idioma em um site multilíngue.
+
+## Rotas de recursos isoladas por locale
+
+Cada rota de recurso injetada existe por locale, e os dados de cada locale ficam separados:
+
+- A busca reconstrói sua instância do Pagefind por idioma; as listagens de arquivos, tags e categorias filtram os documentos pelo locale resolvido a partir dos seus ids.
+- Os mapeamentos `redirectTo` de categorias ganham automaticamente variantes `/zh/...` para cada locale que não seja a raiz.
+- Os `aliases` de links, não: criam apenas seus caminhos literais, então aliases multilíngues pertencem ao `redirects` do site hospedeiro.
+
+```text
+/categories/old        → /categories/docs        (root)
+/zh/categories/old     → /zh/categories/docs     (auto-added)
+/astro                 → https://docs.astro.build (alias, literal only)
+```
+
+Com `perf.sidebarLazy`, o payload externo `/sidebar-data.json` cobre apenas o locale raiz; páginas que não são da raiz caem de forma segura nos links da barra lateral renderizados no servidor quando os rótulos de grupo não correspondem, então a navegação continua funcionando sem hidratação lazy.
+
+## Armadilhas
+
+- Um `Header` customizado que remove `LanguageSelect` elimina silenciosamente o seletor de idioma; o tema não consegue recolocá-lo por você.
+- O tema inclui apenas os rótulos de UI; espelhos de conteúdo, `translations` da barra lateral e `translations` de categorias são responsabilidade do site. Mapas ausentes deixam rótulos em inglês vazarem para a barra lateral em chinês.
+- Mantenha as páginas pareadas estruturalmente isomórficas (mesma sequência de títulos e mesma contagem de blocos de código); esta demonstração impõe isso com `scripts/i18n-check.mjs`.
+- Os redirecionamentos de `langPref` disparam apenas na raiz do site. Links profundos sempre respeitam o locale da própria URL, o que mantém os links compartilhados estáveis.
+- O texto em chinês segue pontuação de largura total e regras de espaçamento entre CJK e alfabeto latino; escreva os espelhos com o mesmo padrão tipográfico do restante do site.
+
+## Próximos passos
+
+- [Navegação e categorias](/pt/features/navigation/) cobre `translations` na árvore e na barra lateral.
+- [Busca](/pt/features/search/) detalha o isolamento de índices por idioma.
+- [Arquivos e tags](/pt/features/archives-tags/) mostra listagens restritas por locale.
+- [Markdown e sintaxe](/pt/writing/markdown/) cobre as convenções de escrita usadas nos dois idiomas.

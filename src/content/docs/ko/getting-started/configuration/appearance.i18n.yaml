@@ -1,0 +1,19 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ko
+en: src/content/docs/getting-started/configuration/appearance.mdx
+sections:
+  s0:
+    ko: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    ko: "27cbbb27d50ed2bf"
+    en: "674b531cdc95a52e"
+  s2:
+    ko: "3a41542a477eac06"
+    en: "9fa43fbf6dd5a1d8"
+  s3:
+    ko: "bbcf0fe5258b6664"
+    en: "37b18fd969679df6"
+  s4:
+    ko: "311199e2187079a4"
+    en: "1ac9948779b6e908"

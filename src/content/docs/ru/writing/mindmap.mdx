@@ -1,0 +1,108 @@
+---
+title: MindMap
+description: "Интеллект-карты на чистом SVG из блока Markdown или компонента MindMap, полноэкранная рабочая область с 14 раскладками и экспорт с единым водяным знаком, совпадающий с предпросмотром."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [writing, mindmap, export]
+printable: true
+---
+
+import { Callout, LinkCard, MindMap } from "starlight-theme-folio/kit";
+
+В Folio есть движок интеллект-карт на чистом SVG без сторонних библиотек. Карту можно вставить блоком Markdown или компонентом `MindMap`, создать в полноэкранной рабочей области и экспортировать в изображение, документ или структурированный формат; везде работают один движок раскладки и единый водяной знак сайта.
+
+## Вставка карты из блока
+
+Блок с языком `mindmap` компилирует план из Markdown в интерактивную карту (`#`, `##`, `###` задают иерархию). Работает в `.md` и `.mdx` без импортов. Метаатрибуты настраивают вставку: `structure`, `theme`, `expand` (начальный уровень раскрытия), `height`, `readonly`, а также `src` для загрузки сохранённого документа вместо встроенного плана.
+
+```mindmap structure="logic-right" height="320px"
+# Writing Workflow
+## Authoring
+### Markdown & MDX
+### RichTable & table DSL
+### MathML Formulas
+## Verification
+### i18n & CJK checks
+### answers & icons checks
+### select & description checks
+## Delivery
+### Tiered CDN headers
+### White-paper print + watermark
+### Offline HTML export
+```
+
+Данные карт отдаются из `/mindmap-data/*.json`: при `astro dev` они хранятся в памяти middleware разработки, а при сборке записываются прямо в `dist/mindmap-data/`, не загрязняя `public/`.
+
+## Вставка через компонент MindMap
+
+`<MindMap src="..." />` загружает сохранённый документ из `src/content/mindmaps/`. Карта ниже показывает MathML на этапе сборки, код с подсветкой Shiki, встроенное изображение и вложенную подкарту. Для масштабирования внутри страницы используйте Ctrl + колесо, а Fullscreen / Export доступны на панели инструментов. Допускаются и встроенные документы через `data` или `markdown`; `structure`, `theme`, `expandLevel`, `height`, `readonly` и `placeholder` соответствуют метаатрибутам блока.
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+Полный справочник параметров и схема документа см. на [странице компонента MindMap](/ru/components/data/mind-map/).
+
+## Создание в полноэкранной рабочей области
+
+<LinkCard
+  title="Открыть полноэкранную рабочую область MindMap"
+  description="Правьте узлы на месте, переключайте 14 раскладок, импортируйте готовые карты и экспортируйте с единым водяным знаком."
+  href="/ru/mindmap/"
+  icon="columns"
+/>
+
+Рабочая область редактирует узлы на месте и импортирует JSON (`folio-mindmap-v1`), планы Markdown, XMind (`.xmind`), FreeMind / Freeplane (`.mm`), MindManager (`.mmap`), OPML и draw.io (`.drawio`). ZIP-архивы проходят проверку на «бомбу», а импортированные ссылки, источники изображений и формулы очищаются.
+
+## Раскладки, экспорт и водяные знаки
+
+Четырнадцать раскладок доступны в блоке, компоненте и рабочей области:
+
+| Структура | Раскладка |
+| --- | --- |
+| `mindmap` | Двусторонняя интеллект-карта |
+| `logic-right` / `logic-left` | Логическая диаграмма |
+| `org-down` / `org-up` | Организационная диаграмма |
+| `tree-right` / `tree-left` | Дерево |
+| `timeline-h` / `timeline-v` | Шкала времени |
+| `fishbone-left` / `fishbone-right` | Диаграмма «рыбья кость» |
+| `brace-right` / `brace-left` | Скобочная карта |
+| `radial` | Радиальная карта |
+
+Визуальный экспорт охватывает SVG, PNG (2× DPR), прозрачный PNG, JPG, растровый PDF, векторный PDF для печати и автономный интерактивный HTML; структурированный экспорт — JSON, Markdown, XMind, FreeMind, Freeplane, MindManager, OPML и draw.io.
+
+<Callout type="tip" title="Предпросмотр совпадает с экспортом">
+  Экспорт включает шрифты Latin Modern Math и Folio Maple Mono, правила CSS для MathML, рамки блоков кода, встроенные данные изображений и ровно ту геометрию водяного знака, что видна на экране; даже кнопка Export SVG внутри автономного HTML её сохраняет.
+</Callout>
+
+Водяной знак настраивается один раз и разделяется с `/print/`:
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+## Частые ошибки
+
+- `src` должен указывать на файл внутри `src/content/mindmaps/`; отсутствующий файл или неподдерживаемые `structure` / `theme` вызывают ошибку сборки.
+- Импорт ZIP ограничен (32 MB / 2 000 записей), а глубина вложенных подкарт ограничена для защиты от рекурсии.
+- Конфигурация водяного знака общая с печатью; для отдельной страницы укажите `watermark: false` во front matter.
+- `readonly` (параметр компонента или метаатрибут блока) выводит нередактируемую вставку для опубликованных страниц.
+
+## Дальнейшие шаги
+
+- Изучите параметры и схему документа на [странице компонента MindMap](/ru/components/data/mind-map/).
+- Посмотрите, как единый водяной знак ведёт себя при [печати и экспорте](/ru/reading/print-watermark/).
+- Сочетайте карты с [таблицами](/ru/writing/tables/) и [формулами](/ru/writing/math/).

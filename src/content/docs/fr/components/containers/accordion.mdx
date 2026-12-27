@@ -1,0 +1,168 @@
+---
+title: Accordion
+description: "Panneaux de divulgation groupés bâtis sur details/summary natifs, avec mode exclusif limité à leur portée, animation ouverture/fermeture fluide de 280 ms et événements de révélation de conteneur."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, accordéon]
+printable: true
+---
+
+import { Accordion, AccordionItem, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`Accordion` regroupe des sections repliables en une seule liste verticale : FAQ, explications longues, plongées facultatives. Chaque `AccordionItem` est une paire native `<details>` / `<summary>`, la divulgation fonctionne donc au clavier et même avant l’exécution de JavaScript. Utilisez-le pour le contenu que les lecteurs peuvent vouloir sauter ; utilisez [Tabs](/fr/components/containers/tabs/) pour des variantes mutuellement exclusives d’une même chose.
+
+Deux raffinements s’ajoutent à l’élément natif :
+
+- <strong>Mouvement fluide</strong> : un moteur WAAPI délégué anime l’ouverture et la fermeture sur 280 ms avec `cubic-bezier(0.22, 1, 0.36, 1)`, y compris pour le frère qu’un accordéon exclusif ferme pour vous. Avec `prefers-reduced-motion: reduce` (ou sans prise en charge de WAAPI), la bascule est instantanée.
+- <strong>Événements de révélation</strong> : l’ouverture d’un élément émet `folio:container-reveal` sur `document`, pour que les diagrammes Mermaid, cartes mentales et autres contenus sensibles à la taille s’initialisent correctement dans un panneau.
+
+## Utilisation de base
+
+<Accordion>
+  <AccordionItem title="Kit a-t-il besoin de React ou Vue ?">
+    Non. Chaque composant compile en HTML Astro statique avec de légers scripts vanilla.
+  </AccordionItem>
+  <AccordionItem title="Les conteneurs restent-ils lisibles à l’export imprimé ?" open>
+    Oui. Les styles d’impression retirent les ombres, conservent les bordures et empêchent les panneaux de se couper maladroitement entre les pages.
+  </AccordionItem>
+</Accordion>
+
+```mdx
+import { Accordion, AccordionItem } from "starlight-theme-folio/kit";
+
+<Accordion>
+  <AccordionItem title="Does Kit require React or Vue?">
+    No. Every component compiles to static Astro HTML with lightweight vanilla scripts.
+  </AccordionItem>
+  <AccordionItem title="Do containers remain readable in print export?" open>
+    Yes. Print styles preserve borders and keep panels intact across pages.
+  </AccordionItem>
+</Accordion>
+```
+
+Le corps de l’élément porte `.folio-prose-slot`, si bien que listes, fences de code, tableaux, mathématiques et autres composants Kit s’y imbriquent avec toute la typographie de prose.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    exclusive: {
+      type: "boolean",
+      default: "false",
+      description:
+        "Quand true, l’ouverture d’un élément replie les autres éléments ouverts du même accordéon. L’exclusivité est limitée aux enfants directs : un Accordion imbriqué ne replie jamais les éléments de son parent extérieur.",
+    },
+  }}
+/>
+
+<Callout type="note" title="Pas un bloc de réponse">
+  Les éléments d’accordéon servent au regroupement de contenu général. Ils ne portent pas `data-answer`, ils restent donc hors du comptage des réponses, de la bascule globale des réponses et de la logique de masquage d’auto-test réservée aux réponses de quiz.
+</Callout>
+
+## AccordionItem
+
+Un panneau de divulgation. La prop `title` rend du texte brut dans `<summary>` ; pour un résumé riche (badges, icônes, code en ligne), passez plutôt un `Fragment` via le slot nommé `title` :
+
+```mdx
+<AccordionItem title="Fallback plain title">
+  <Fragment slot="title">
+    <strong>Rich title</strong> with a <Badge text="new" variant="ink" size="small" /> badge
+  </Fragment>
+  Panel body.
+</AccordionItem>
+```
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    title: {
+      type: "string",
+      required: true,
+      description: "Texte de titre du résumé. Un slot nommé title peut le compléter ou le remplacer par du contenu riche.",
+    },
+    open: {
+      type: "boolean",
+      default: "false",
+      description: "Rend le panneau déployé au départ.",
+    },
+  }}
+/>
+
+## Variantes
+
+### Mode exclusif
+
+Avec `exclusive`, l’ouverture d’un élément ferme ses frères ; les lecteurs voient toujours au plus un panneau ouvert, ce qui garde les longues listes de FAQ compactes :
+
+<Accordion exclusive>
+  <AccordionItem title="Comment le mot de passe est-il stocké ?" open>
+    Il n’est jamais stocké. EncryptedContent garde la phrase secrète en mémoire uniquement pendant le déchiffrement.
+  </AccordionItem>
+  <AccordionItem title="Puis-je synchroniser les choix d’onglets entre les pages ?">
+    Oui. Donnez aux groupes Tabs le même syncKey et le choix persiste dans localStorage.
+  </AccordionItem>
+  <AccordionItem title="Que se passe-t-il sans JavaScript ?">
+    Les details/summary natifs basculent toujours ; seuls l’animation fluide et les événements de révélation ont besoin de scripts.
+  </AccordionItem>
+</Accordion>
+
+```mdx
+<Accordion exclusive>
+  <AccordionItem title="How is the password stored?" open>
+    It is never stored.
+  </AccordionItem>
+  <AccordionItem title="Can I sync tab choices across pages?">
+    Yes, via a shared syncKey.
+  </AccordionItem>
+</Accordion>
+```
+
+### Accordéons exclusifs imbriqués
+
+L’exclusivité est strictement limitée aux enfants directs d’un même accordéon. L’ouverture d’un élément du groupe exclusif interne ci-dessous ne replie jamais le panneau extérieur qui le contient :
+
+<Accordion exclusive>
+  <AccordionItem title="Panneau extérieur A (contient un accordéon exclusif interne)" open>
+    <Accordion exclusive>
+      <AccordionItem title="Élément interne 1" open>
+        Basculez l’élément interne 2 : le panneau extérieur A reste ouvert car l’exclusivité est limitée à chaque accordéon.
+      </AccordionItem>
+      <AccordionItem title="Élément interne 2">
+        L’exclusivité limitée fonctionne proprement sur des profondeurs d’imbrication arbitraires.
+      </AccordionItem>
+    </Accordion>
+  </AccordionItem>
+  <AccordionItem title="Panneau extérieur B">
+    Déplier le panneau extérieur B ferme le panneau extérieur A, mais ne touche jamais à l’état du groupe interne.
+  </AccordionItem>
+</Accordion>
+
+```mdx
+<Accordion exclusive>
+  <AccordionItem title="Outer panel A" open>
+    <Accordion exclusive>
+      <AccordionItem title="Inner item 1" open>Scoped to the inner group.</AccordionItem>
+      <AccordionItem title="Inner item 2">Outer panel A stays open.</AccordionItem>
+    </Accordion>
+  </AccordionItem>
+  <AccordionItem title="Outer panel B">Closes outer panel A only.</AccordionItem>
+</Accordion>
+```
+
+## Accessibilité et impression
+
+- Sémantique native `<details>` / `<summary>` : `Enter` et `Space` basculent le résumé focalisé, et les lecteurs d’écran annoncent l’état déployé/replié sans aucun correctif ARIA.
+- Le moteur de mouvement fluide préserve la structure DOM interne de `<details>`, les analyseurs et l’annexe de réponses ne sont donc pas affectés ; il respecte `event.defaultPrevented` et plafonne les animations simultanées des corps.
+- Les styles d’impression retirent les ombres portées de `.kit-accordion-item` et évitent de couper un panneau entre deux pages. Un panneau replié s’imprime replié ; ouvrez les panneaux voulus sur papier avant d’imprimer, ou utilisez l’export Markdown, qui peut déplier chaque élément.
+
+## Export Markdown
+
+La dégradation `/raw/*.md` garde chaque élément comme un vrai bloc `<details><summary>…</summary>…</details>`, en préservant l’attribut `open`, pour que GitHub et les autres moteurs de rendu Markdown affichent des divulgations fonctionnelles. Avec l’option `unwrapDetails` (utilisée pour l’index de contenu de recherche), les éléments s’aplatissent en titre gras suivi du corps ; rien ne reste caché aux consommateurs de texte brut.
+
+## Voir aussi
+
+- [Callout](/fr/components/containers/callout/) : boîtes de mise en évidence sémantiques, également disponibles en divulgations repliables.
+- [Tabs](/fr/components/containers/tabs/) : panneaux mutuellement exclusifs avec préférences synchronisées.
+- [Callouts et réponses](/fr/writing/callouts-answers/) : le système distinct `details[data-answer]` pour le contenu de quiz.

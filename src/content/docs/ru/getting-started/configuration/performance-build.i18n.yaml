@@ -1,0 +1,34 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ru
+en: src/content/docs/getting-started/configuration/performance-build.mdx
+sections:
+  s0:
+    ru: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    ru: "29e33ca02fc2a5a2"
+    en: "591c032828248c55"
+  s2:
+    ru: "839f818e21a8a0be"
+    en: "49a0e2e8ead17610"
+  s3:
+    ru: "5a23f7c0f5974557"
+    en: "e9de76a5d4038e4e"
+  s4:
+    ru: "2a852f062e64f39b"
+    en: "873e6d97f5f301b2"
+  s5:
+    ru: "56830a91b83fbb2c"
+    en: "b045634606b49fae"
+  s6:
+    ru: "bfe15748e48f0002"
+    en: "47daea8e03c55628"
+  s7:
+    ru: "fdd458d7b88ef73b"
+    en: "548ad5d32b98642e"
+  s8:
+    ru: "b58060027e940ebe"
+    en: "37a9f80a77534b63"
+  s9:
+    ru: "13380d0b7f0a7460"
+    en: "aad748798b13cad4"

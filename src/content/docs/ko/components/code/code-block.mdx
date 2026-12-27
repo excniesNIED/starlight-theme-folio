@@ -1,0 +1,194 @@
+---
+title: CodeBlock
+description: 다중 탭 스니펫, 컴팩트 설치 바 변형, 셸 프롬프트, 순수 또는 스타일 복사 클립보드 출력을 지원하는 분할 복사 버튼을 갖춘 Shiki 하이라이트 코드 프레임입니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 코드]
+printable: true
+---
+
+import { Callout, CodeBlock, PropsTable } from "starlight-theme-folio/kit";
+
+스니펫에 파일 이름 헤더, 패키지 관리자 탭, 컴팩트 설치 바가 필요할 때 `CodeBlock`을 사용하십시오. Markdown의 일반 코드 펜스도 이미 Folio 하이라이트와 복사 컨트롤을 제공합니다. 코드 펜스를 먼저 쓰는 워크플로는 [코드 블록](/ko/writing/code-blocks/)을 참고하십시오.
+
+## 개요
+
+`CodeBlock`은 빌드 시점에 Shiki 시맨틱 토큰(`--fc-*` CSS 변수)으로 하이라이트하므로 헤더 도구 모음에서 코드 테마를 바꾸면 색이 즉시 따라갑니다. 구조적 공백 모델이 `<pre><code>`를 하나의 HTML 문자열로 조립하므로 템플릿 들여쓰기가 출력에 새지 않고, 복사한 텍스트의 줄바꿈이 표시 내용과 정확히 일치합니다. 컴팩트가 아닌 블록에는 분할 복사 버튼이 붙고, `compact`는 Hero와 설치 행을 위해 프레임을 콘텐츠 너비로 줄입니다.
+
+## 기본 사용법
+
+한 줄짜리 셸 명령과 파일 이름 헤더가 있는 여러 줄 파일입니다.
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+```
+
+셸 언어(`bash`, `sh`, `zsh`, `fish`, `nu`, `console`, `shell-session`)에는 모든 줄에 `$` 프롬프트가 붙습니다. 여러 줄이면서 셸이 아닌 블록은 줄 번호가 자동으로 켜집니다.
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    code: {
+      type: "string",
+      default: '""',
+      description: "소스 코드 텍스트입니다. 비어 있지 않은 <code>tabs</code> 배열을 전달하면 무시됩니다.",
+    },
+    lang: {
+      type: "string",
+      description:
+        "Shiki와 헤더 레이블에 쓰는 언어 슬러그입니다. 루트 셸 프롬프트에는 <code>-root</code>를 붙입니다. 예: <code>bash-root</code>.",
+    },
+    filename: {
+      type: "string",
+      description: "Seti 아이콘이 함께 붙는 헤더 파일 이름입니다. 언어 레이블을 대체합니다.",
+    },
+    tabs: {
+      type: "{ label: string; code: string; lang?: string }[]",
+      description:
+        "다중 탭 모드입니다. <code>code</code>와 <code>filename</code>을 덮어쓰며, 각 탭은 최상위 <code>lang</code>을 사용합니다.",
+    },
+    lineNumbers: {
+      type: "boolean",
+      description:
+        "여러 줄이면서 셸이 아닌 블록은 자동으로 켜집니다. <code>false</code>는 번호를 강제로 끄고, <code>compact</code>는 항상 숨깁니다.",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "복사 버튼 하나만 있는 콘텐츠 너비 축소 변형입니다. 설치 바에 적합합니다.",
+    },
+    class: {
+      type: "string",
+      description: "루트 <code>&lt;figure&gt;</code>에 추가할 클래스 이름.",
+    },
+  }}
+/>
+
+## 변형
+
+패키지 관리자 탭은 슬라이딩 인디케이터를 공유하고, 복사 버튼은 항상 <strong>활성</strong> 탭을 복사합니다. `compact` 변형은 같은 탭을 콘텐츠 너비로 렌더링합니다.
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+```
+
+루트 셸(`#` 프롬프트와 루트 배지)과 줄 번호를 강제로 끈 블록입니다.
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+```
+
+분할 복사 버튼의 기본 동작은 저장된 설정에 따라 복사하고, 캐럿을 누르면 두 항목 메뉴가 열립니다.
+
+- <strong>Styled</strong>(기본값)는 `text/plain` 소스와 활성 코드 테마의 라이트 팔레트에서 파생한 밝은 종이색 `text/html` 버전을 함께 씁니다. 다크 모드에서 복사해도 Word나 WPS에서 읽을 수 있습니다.
+- <strong>Plain</strong>은 `text/plain`만 써서 리치 텍스트 편집기에 스타일 없는 텍스트가 들어가게 합니다.
+
+선택은 `localStorage["folio-code-copy"]`에 저장되며, 코드 펜스와 `RichTable` 코드 셀을 포함한 모든 Folio 코드 표면이 공유합니다. 컴팩트 블록은 같은 설정을 따르는 버튼 하나를 유지합니다.
+
+<Callout type="tip" title="순수 Markdown 탭">
+  연속된 코드 펜스를 `<!-- folio-code-tabs -->`와 `<!-- /folio-code-tabs -->` 주석으로 감싸면 `.md` 페이지에서도 MDX 가져오기 없이 같은 탭 DOM으로 컴파일됩니다. 설치 바 형태를 원하면 여는 주석 뒤에 `compact`를 붙이십시오.
+</Callout>
+
+## 접근성 및 인쇄
+
+탭 바는 동기화된 `aria-selected`와 함께 `role="tablist"`와 `role="tab"`을 노출합니다. 줄 번호 토글과 복사 버튼에는 지역화된 `aria-label`이 붙고, 복사 버튼은 크기 변화 없이 복사/체크 SVG를 제자리에서 바꿉니다. 셸 프롬프트는 CSS 의사 요소이므로 스크린 리더와 클립보드 복사에 `$`나 `#` 글리프가 들어가지 않습니다.
+
+인쇄 셸에서는 도구 버튼이 숨겨지고 블록은 `break-inside: avoid`를 유지하며, 코드는 줄바꿈이 켜진 채 축소된 크기의 인쇄용 모노스페이스 글꼴로 바뀝니다.
+
+## Markdown 내보내기
+
+Markdown 폴백 처리기는 각 블록을 일반 코드 펜스로 평탄화합니다. 단일 블록은 `lang`을 유지하고 `filename`을 굵은 헤더 줄로 출력하며, 각 탭은 굵은 레이블이 붙은 별도 펜스가 됩니다. 위의 다중 탭 예제는 다음과 같이 내보내집니다.
+
+````text
+**bun**
+
+```bash
+bun add starlight-theme-folio
+```
+
+**pnpm**
+
+```bash
+pnpm add starlight-theme-folio
+```
+
+**npm**
+
+```bash
+npm install starlight-theme-folio
+```
+````
+
+## 관련 컴포넌트
+
+- [코드 블록](/ko/writing/code-blocks/): 코드 펜스 하이라이트, 제목, Markdown 탭 그룹.
+- [CopyPrompt](/ko/components/code/copy-prompt/): 순수 텍스트 복사를 지원하는 프롬프트 카드.
+- [FileTree](/ko/components/code/file-tree/): Seti 아이콘이 붙은 디렉터리 트리.
+- [RichTable](/ko/components/data/rich-table/): 코드 셀이 복사 런타임을 공유하는 데이터 테이블.

@@ -1,0 +1,34 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh-tw
+en: src/content/docs/getting-started/configuration/performance-build.mdx
+sections:
+  s0:
+    zh-tw: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    zh-tw: "03e149839f9f6e01"
+    en: "591c032828248c55"
+  s2:
+    zh-tw: "c2571ae3e73c2f9d"
+    en: "49a0e2e8ead17610"
+  s3:
+    zh-tw: "2194fb95d6966710"
+    en: "e9de76a5d4038e4e"
+  s4:
+    zh-tw: "495253b31c319d24"
+    en: "873e6d97f5f301b2"
+  s5:
+    zh-tw: "d618e88c56019bbd"
+    en: "b045634606b49fae"
+  s6:
+    zh-tw: "21735879284f103f"
+    en: "47daea8e03c55628"
+  s7:
+    zh-tw: "f97303b678e54075"
+    en: "548ad5d32b98642e"
+  s8:
+    zh-tw: "eb8653825a50575d"
+    en: "37a9f80a77534b63"
+  s9:
+    zh-tw: "8cf682bfb334bc76"
+    en: "aad748798b13cad4"

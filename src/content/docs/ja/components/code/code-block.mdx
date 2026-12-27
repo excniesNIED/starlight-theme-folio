@@ -1,0 +1,193 @@
+---
+title: CodeBlock
+description: 複数タブのスニペット、コンパクトなインストールバーのバリアント、シェルプロンプト、プレーンまたはスタイル付きのクリップボード出力を選べる分割コピーボタンを備えた、Shiki ハイライトのコードフレーム。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, コード]
+printable: true
+---
+
+import { Callout, CodeBlock, PropsTable } from "starlight-theme-folio/kit";
+
+スニペットにファイル名のヘッダー、パッケージマネージャーのタブ、コンパクトなインストールバーが必要なときは `CodeBlock` を使ってください。Markdown の通常のフェンスコードも、すでに Folio のハイライトとコピー操作を備えています。フェンス優先のワークフローは [コードブロック](/ja/writing/code-blocks/) をご覧ください。
+
+## 概要
+
+`CodeBlock` はビルド時に Shiki のセマンティックトークン（`--fc-*` CSS 変数）でハイライトするので、色はヘッダーツールバーで選んだアクティブなコードテーマに即座に追従します。構造的な空白モデルが `<pre><code>` を 1 つの HTML 文字列として組み立てるので、テンプレートのインデントが出力に漏れることはなく、コピーしたテキストは表示上の改行と正確に一致します。コンパクトでないブロックには分割コピーボタンが付きます。`compact` はフレームをコンテンツ幅に縮め、ヒーローやインストール行向けにします。
+
+## 基本的な使い方
+
+1 行のシェルコマンドと、ファイル名ヘッダー付きの複数行のファイル：
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+```
+
+シェル言語（`bash`、`sh`、`zsh`、`fish`、`nu`、`console`、`shell-session`）は各行に `$` プロンプトを描きます。行番号は複数行の非シェルブロックで自動的に有効になります。
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    code: {
+      type: "string",
+      default: '""',
+      description: "ソースコードのテキスト。空でない <code>tabs</code> 配列を渡した場合は無視されます。",
+    },
+    lang: {
+      type: "string",
+      description:
+        "Shiki とヘッダーラベル用の言語スラッグ。root シェルのプロンプトには <code>-root</code> を付けます（例：<code>bash-root</code>）。",
+    },
+    filename: {
+      type: "string",
+      description: "対応する Seti アイコン付きのヘッダーのファイル名。言語ラベルを置き換えます。",
+    },
+    tabs: {
+      type: "{ label: string; code: string; lang?: string }[]",
+      description:
+        "複数タブモード。<code>code</code> と <code>filename</code> を上書きします。各タブはトップレベルの <code>lang</code> にフォールバックします。",
+    },
+    lineNumbers: {
+      type: "boolean",
+      description:
+        "複数行の非シェルブロックでは自動で有効になります。<code>false</code> は番号を強制的にオフにし、<code>compact</code> は常に番号を隠します。",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "コピーボタン 1 つの、コンテンツに合わせて縮むバリアント。インストールバー向けです。",
+    },
+    class: {
+      type: "string",
+      description: "ルートの <code>&lt;figure&gt;</code> に追加するクラス名。",
+    },
+  }}
+/>
+
+## バリアント
+
+パッケージマネージャーのタブはスライドするインジケーターを共有し、コピーボタンは常に<strong>アクティブな</strong>タブをコピーします。`compact` バリアントは同じタブをコンテンツ幅で描画します：
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+```
+
+ルートシェル（`#` プロンプトと root バッジ）と、番号を強制的にオフにした番号付きブロック：
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+```
+
+分割コピーボタンのメインの操作は保存された設定でコピーし、キャレットは 2 項目のメニューを開きます：
+
+- <strong>スタイル付き</strong>（既定）は `text/plain` のソースと、アクティブなコードテーマのライトパレットから作った紙面ライトの `text/html` 版の両方を書き込みます。ダークモードからコピーしても Word や WPS で読めます。
+- <strong>プレーン</strong>は `text/plain` だけを書き込むので、リッチテキストエディターにはスタイルなしのテキストが渡ります。
+
+選択は `localStorage["folio-code-copy"]` に保存され、フェンスブロックや `RichTable` のコードセルを含む Folio のすべてのコード面で共有されます。コンパクトなブロックは同じ設定に従う 1 つのボタンを保ちます。
+
+<Callout type="tip" title="純粋な Markdown のタブ">
+  `<!-- folio-code-tabs -->` と `<!-- /folio-code-tabs -->` のコメントで囲んだ連続するフェンスは、`.md` ページで同じタブの DOM にコンパイルされます。MDX のインポートは不要です。開始コメントの後に `compact` を付けるとインストールバーの形になります。
+</Callout>
+
+## アクセシビリティと印刷
+
+タブバーは `role="tablist"` と `role="tab"` を持ち、`aria-selected` が同期されます。行番号のトグルとコピーボタンにはローカライズされた `aria-label` が付き、コピーボタンはサイズが変わらずにコピー/チェックの SVG をその場で入れ替えます。シェルプロンプトは CSS の疑似要素なので、スクリーンリーダーやクリップボードのコピーに `$` や `#` のグリフが含まれることはありません。
+
+印刷シェルではツールボタンが隠れ、ブロックは `break-inside: avoid` を保ち、コードは折り返し有効で縮小した印刷用等幅フォントに切り替わります。
+
+## Markdown エクスポート
+
+Markdown の劣化処理は各ブロックをプレーンなフェンスに平坦化します。単一のブロックは `lang` を保ち、`filename` を太字のヘッダー行として出力します。各タブはそれぞれ太字ラベル付きのフェンスになります。上の複数タブの例は次のようにエクスポートされます：
+
+````text
+**bun**
+
+```bash
+bun add starlight-theme-folio
+```
+
+**pnpm**
+
+```bash
+pnpm add starlight-theme-folio
+```
+
+**npm**
+
+```bash
+npm install starlight-theme-folio
+```
+````
+
+## 関連ページ
+
+- [コードブロック](/ja/writing/code-blocks/)：フェンスのハイライト、タイトル、Markdown のタブグループ。
+- [CopyPrompt](/ja/components/code/copy-prompt/)：プレーンテキストをコピーするプロンプトカード。
+- [FileTree](/ja/components/code/file-tree/)：Seti アイコン付きのディレクトリツリー。
+- [RichTable](/ja/components/data/rich-table/)：コードセルがコピー用のランタイムを共有するデータテーブル。

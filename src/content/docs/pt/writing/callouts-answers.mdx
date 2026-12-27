@@ -1,0 +1,155 @@
+---
+title: Callouts e respostas
+description: Asides do Starlight e o Callout de seis tipos do Kit para notas contextuais, além de blocos data-answer recolhíveis com controle de três estados no cabeçalho e um apêndice de respostas no final da página.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [escrita, avisos, respostas]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Destaque o contexto com asides e callouts, e esconda as soluções dos exercícios atrás de blocos de resposta recolhíveis. O Folio estiliza ambos de forma consistente nas quatro paletas, e um controle opcional no cabeçalho permite aos leitores recolher, expandir ou ocultar todas as respostas da página de uma vez.
+
+## Asides do Starlight
+
+As diretivas de contêiner nativas do Starlight oferecem quatro tipos de aside (`note`, `tip`, `caution` e `danger`), cada um com um `[Title]` opcional. Não exigem importação e renderizam tanto em `.md` quanto em `.mdx`:
+
+:::note
+Callouts de nota padrão destacam notas contextuais de arquitetura e comportamentos padrão.
+:::
+
+:::tip[Conforto de leitura]
+Alterne entre Gray, Green, Cream e Dark no menu de paletas do cabeçalho; os tons dos callouts ficam equilibrados em todos os esquemas.
+:::
+
+:::caution[Schema obrigatório]
+Anexe `folioSchema` via `docsSchema({ extend: folioSchema })` em `src/content.config.ts` quando usar `cover`, `printable`, `tocCompact` ou `contentPassword`.
+:::
+
+:::danger[Conflitos de rota]
+Ativar `print: true` ou `search: "page"` verifica `src/pages/` na inicialização e lança erro se uma rota em conflito já existir.
+:::
+
+```md
+:::note
+Standard note callouts highlight contextual architecture notes and default behavior.
+:::
+
+:::tip[Reading comfort]
+Switch between Gray, Green, Cream, and Dark in the header palette menu.
+:::
+
+:::caution[Schema required]
+Attach `folioSchema` via `docsSchema({ extend: folioSchema })` in `src/content.config.ts`.
+:::
+
+:::danger[Route conflicts]
+Enabling `print: true` or `search: "page"` throws if a colliding route already exists.
+:::
+```
+
+## Variantes do Callout do Kit
+
+O `Callout` do Kit acrescenta seis tipos semânticos (`note`, `tip`, `caution`, `danger`, `memory` e `accent`), com `info` como alias de `note` e `warning` como alias de `caution`. Cada tipo traz um ícone padrão e um título padrão localizado; substitua `title`, `color` ou `icon` conforme necessário. Defina `collapsible` (com `open` opcional) para renderizar um disclosure nativo `<details>` que permanece acessível por teclado e imprime sem ocultar o conteúdo. Use callouts do Kit quando precisar de aninhamento, recolhimento ou cores personalizadas; use asides nativos para notas simples de um parágrafo.
+
+<Callout type="tip" title="Componente ao vivo">
+  Tudo nesta página é um componente do Kit ou uma extensão Markdown renderizada no build.
+</Callout>
+
+<Callout type="caution" title="Viewports estreitos">
+  As colunas se empilham abaixo de 48rem, a menos que você opte por não empilhar, então os callouts dentro delas refluem de forma limpa.
+</Callout>
+
+<Callout type="memory" title="Memória recolhível" collapsible open>
+  Callouts recolhíveis se baseiam em details e summary nativos e imprimem de forma limpa sem ocultar o conteúdo.
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Componente ao vivo">
+  Tudo nesta página é um componente do Kit ou uma extensão Markdown renderizada no build.
+</Callout>
+
+<Callout type="caution" title="Viewports estreitos">
+  As colunas se empilham abaixo de 48rem, a menos que você opte por não empilhar, então os callouts dentro delas refluem de forma limpa.
+</Callout>
+
+<Callout type="memory" title="Memória recolhível" collapsible open>
+  Callouts recolhíveis se baseiam em details e summary nativos e imprimem de forma limpa sem ocultar o conteúdo.
+</Callout>
+```
+
+## Respostas recolhíveis
+
+Com `answers: true`, envolva cada solução em `<details data-answer>`. O atributo `data-answer` é obrigatório: um `<details>` sem ele é reservado e rejeitado pela verificação de conteúdo, e o enunciado visível nunca deve entregar a resposta. Tente os dois exercícios abaixo e depois use o controle do cabeçalho descrito na próxima seção.
+
+### Q1. Qual `scopedStyleStrategy` o Folio recomenda?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>Mostrar resposta</summary>
+
+<strong>C</strong>. Definir `scopedStyleStrategy: "where"` mantém as regras com escopo do Astro em especificidade zero e evita injetar atributos por nó em documentos grandes.
+
+</details>
+
+### Q2. Qual atributo controla o destaque de código claro vs escuro?
+
+- A. `data-scheme`
+- B. `data-mode`
+- C. `data-color`
+- D. `data-contrast`
+
+<details data-answer>
+<summary>Mostrar resposta</summary>
+
+<strong>B</strong>. O Folio grava tanto `data-theme` (`gray | green | cream | dark`) quanto `data-mode` (`light | dark`), então os três esquemas claros herdam os tokens derivados claros e as paletas de código claras.
+
+</details>
+
+```mdx
+### Q1. Which `scopedStyleStrategy` does Folio recommend?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>Show answer</summary>
+
+<strong>C</strong>. Setting `scopedStyleStrategy: "where"` keeps Astro's scoped rules at zero specificity.
+
+</details>
+```
+
+## Controles e padrões de respostas
+
+Páginas que contêm blocos de resposta exibem no cabeçalho um botão dividido de três estados que alterna entre <strong>Recolhido</strong>, <strong>Expandido</strong> e <strong>Oculto</strong>. Ele afeta apenas a página atual e nunca grava o padrão persistido. Nas configurações de leitura, a preferência de quatro estados <strong>Respostas padrão</strong> (`expanded`, `collapsed`, `end`, `hidden`) persiste em `localStorage["folio-answers-default"]`. O modo `end` oculta os blocos inline e constrói uma seção de referência `#folio-answers-appendix` que detecta automaticamente perguntas objetivas e as dispõe em colunas paralelas. Defina `foldQuestionHeadings: true` no front matter para também recolher o enunciado de cada pergunta sob seu título.
+
+```js
+folio({
+  answers: true,
+});
+```
+
+## Armadilhas
+
+- Uma solução sem `data-answer` falha na verificação `check:answers` e não pode ser controlada pelo botão do cabeçalho.
+- Um `<details>` sem atributos é reservado para respostas; use `Callout collapsible` ou `Accordion` para outros disclosures.
+- O texto da resposta não pode aparecer no enunciado visível da pergunta.
+- O botão do cabeçalho altera apenas a página atual; ele nunca sobrescreve o padrão persistido.
+- No modo `end`, os blocos inline ficam ocultos e um apêndice é renderizado; voltar para `expanded` remove o apêndice.
+- As respostas sobrevivem à impressão: `content-visibility` se aplica apenas em tela, então blocos fora da tela não são cortados na exportação em PDF.
+
+## Próximos passos
+
+- Veja todas as props na [página do componente Callout](/pt/components/containers/callout/).
+- Revise a [sintaxe Markdown](/pt/writing/markdown/) básica.
+- Ajuste os [padrões](/pt/reading/reader-settings/) voltados ao leitor.
+- Confira o campo `foldQuestionHeadings` na [referência de front matter](/pt/reference/frontmatter/).

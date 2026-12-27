@@ -1,0 +1,116 @@
+---
+title: CardGrid
+description: Grade explícita de duas ou três colunas para cards do Kit, com layout de linhas primeiro e espaços iguais, fluxo em cascata multicoluna e agrupamento automático de cards adjacentes de meia largura.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, cartoes, layout]
+printable: true
+---
+
+import { CardGrid, LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`CardGrid` dispõe cards lado a lado em uma grade CSS. O padrão `flow="row"` mantém a ordem do DOM da esquerda para a direita e de cima para baixo enquanto equaliza os espaços verticais, então cards de alturas diferentes nunca deixam buracos de alvenaria e a ordem de leitura permanece intacta. Use-o para paredes de cards de navegação, comparações de recursos ou qualquer par de filhos [LinkCard](/pt/components/cards/link-card/) / [Card](/pt/components/cards/card/).
+
+## Uso básico
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/pt/components/cards/card/"
+    icon="book-open"
+    description="O contêiner de superfície de uso geral para prosa e componentes aninhados."
+  />
+  <LinkCard
+    title="Referência de opções"
+    href="/pt/getting-started/configuration/"
+    icon="sliders"
+    description="Todas as opções do Folio com trechos executáveis de astro.config.mjs."
+  />
+</CardGrid>
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/components/cards/card/"
+    icon="book-open"
+    description="The general-purpose surface container for prose and nested components."
+  />
+  <LinkCard
+    title="Options reference"
+    href="/getting-started/configuration/"
+    icon="sliders"
+    description="Every Folio option with runnable astro.config.mjs snippets."
+  />
+</CardGrid>
+```
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    columns: { type: "2 | 3", default: "2", description: "Número de colunas no desktop. Viewports estreitas colapsam para uma coluna." },
+    flow: {
+      type: '"row" | "column"',
+      default: '"row"',
+      description: "row mantém a ordem do DOM e equaliza os espaços por coluna via initCardGrids; column troca para uma cascata multicoluna CSS.",
+    },
+    class: { type: "string", description: "Nomes de classe extras no contêiner da grade." },
+  }}
+/>
+
+`CardGrid` espera filhos de card diretamente. Envolver cards em contêineres de bloco extras ou misturar parágrafos de prosa quebra o alinhamento de altura igual.
+
+## Variantes
+
+Três colunas com alturas desiguais; o fluxo de linhas mantém idênticos todos os espaços entre colunas:
+
+<CardGrid columns={3}>
+  <LinkCard title="Card curto" href="/pt/components/cards/card/" />
+  <LinkCard title="Card mais alto" description="Mais linhas de detalhe aqui produzem uma altura desigual." href="/pt/components/cards/link-card/" />
+  <LinkCard title="Terceiro card" href="/pt/components/cards/layer-card/" />
+</CardGrid>
+
+```mdx
+<CardGrid columns={3}>
+  <LinkCard title="Short card" href="/components/cards/card/" />
+  <LinkCard title="Taller card" description="More detail lines here produce an uneven height." href="/components/cards/link-card/" />
+  <LinkCard title="Third card" href="/components/cards/layer-card/" />
+</CardGrid>
+```
+
+Cards `layout="half"` adjacentes também são agrupados automaticamente; não é preciso um `CardGrid` explícito. O plugin `rehype-card-grid` envolve cards consecutivos de meia largura (`LinkCard`, `GitHubCard`, `BilibiliCard`) na mesma grade no momento do build:
+
+<LinkCard layout="half" title="Esquerda agrupada automaticamente" href="/pt/components/cards/link-card/" />
+<LinkCard layout="half" title="Direita agrupada automaticamente" href="/pt/components/cards/card/" />
+
+```mdx
+<LinkCard layout="half" title="Auto-grouped left" href="/components/cards/link-card/" />
+<LinkCard layout="half" title="Auto-grouped right" href="/components/cards/card/" />
+```
+
+## Acessibilidade e impressão
+
+- Nas páginas de conteúdo, `initFolioKitEnhancements()` executa `initCardGrids()` automaticamente; nenhuma configuração manual é necessária. Em templates `.astro` personalizados, importe `initCardGrids` de `starlight-theme-folio/lib/kit/card-grid.ts` e chame-o você mesmo.
+- O fluxo de linhas atribui deslocamentos negativos de `margin-top` para que cada card fique exatamente um espaço de linha abaixo do card acima, sem reordenar o DOM; leitores de tela e a ordem de Tab seguem a sequência visual da esquerda para a direita.
+- O layout é recalculado em mudanças do `ResizeObserver`, em `folio:container-reveal` (abertura de contêineres), em `astro:page-load` e em `document.fonts.ready`.
+- As margens negativas são removidas em contextos de impressão, e os cards mantêm `break-inside: avoid` para que um card nunca seja dividido entre páginas.
+
+## Exportação Markdown
+
+O invólucro da grade é removido e os filhos degradam no lugar, na ordem do DOM. O exemplo básico acima exporta como:
+
+```md
+- [Card](/components/cards/card/) — The general-purpose surface container for prose and nested components.
+- [Options reference](/getting-started/configuration/) — Every Folio option with runnable astro.config.mjs snippets.
+```
+
+## Relacionados
+
+- [LinkCard](/pt/components/cards/link-card/): o card de link esticado feito para grades.
+- [Card](/pt/components/cards/card/): contêiner de superfície sem link.
+- [GitHubCard](/pt/components/media/github-card/): cards de repositório que entram no agrupamento automático de meia largura.
+- Navegue por todos os componentes na [referência do Kit](/pt/components/).

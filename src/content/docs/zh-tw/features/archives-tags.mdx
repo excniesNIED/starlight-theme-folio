@@ -1,0 +1,108 @@
+---
+title: 歸檔與標籤
+description: 按需注入的 /archives、/tags 與 /tags/[tag] 路由：語言隔離、pubDatetime 排序與無日期兜底、tags front matter，以及併入時間軸的 feed 連結。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [功能, 歸檔, 標籤]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+歸檔與標籤是架在現有 front matter 之上的兩層可選導航：`archives: true` 注入按時間排列的 `/archives` 時間軸，`tags: true` 注入 `/tags` 索引與每個標籤的詳情頁。兩者都讀取 `pubDatetime` 與 `tags`，不需要額外內容檔案。
+
+## 開啟路由
+
+兩個選項預設均為 `false`。傳 `true` 使用預設值，或傳物件調整掛載前綴與內容範圍：
+
+```js
+folio({
+  archives: true,
+  tags: true,
+});
+```
+
+```js
+folio({
+  archives: { basePath: "/archives", contentPrefix: "posts" },
+  tags: { basePath: "/tags", skipTopLevel: ["legal"] },
+});
+```
+
+`basePath` 預設 `/archives` 與 `/tags`。`contentPrefix` 與 `skipTopLevel` 在已設定時回退取 `categories` 的對應值，因此已限定分類範圍的站點在這裡得到同樣的範圍。注入的路由為：
+
+| URL | 內容 |
+| --- | --- |
+| `/archives` | 全部頁面按年份分組，最新在前，末尾為無日期區塊 |
+| `/tags` | 標籤索引，按條目數遞減、再按本地化名稱排列 |
+| `/tags/[tag]` | 單個標籤的頁面與 feed 連結，按日期合併 |
+
+每條路由同時存在於每個非根 locale 前綴下（`/zh/archives`、`/zh/tags` 等）。
+
+## 日期 front matter 與排序
+
+`pubDatetime` 是排序鍵。條目按它遞減排列；缺失或非法日期按 0 計，落入底部無日期區塊，同時間按文件 id 決出先後。年份分組使用 UTC 年份，最新年份在前。
+
+```mdx
+---
+title: Release Notes 1.2
+description: Changes in the 1.2 release, including the new tag detail layout.
+pubDatetime: 2026-12-01T00:00:00Z
+modDatetime: 2026-12-20T00:00:00Z
+tags: [release, changelog]
+---
+```
+
+`modDatetime` 是最近更新戳，不是歸檔排序鍵：它供給 `article:modified_time` meta 標籤、頁面標題下顯示的日期（依次回退 `lastUpdated`、`pubDatetime`），以及相關推薦打分中的近期度項。
+
+## 標籤頁
+
+`tags` front matter 是字串陣列，預設 `[]`。每個不同標籤成為一個桶；桶按條目數遞減、再按本地化標籤名排列（中文名按 `zh-Hans-CN` 排序）。標籤路由參數原樣保留 Unicode 文字，只把路徑不安全字元（`/ \ ? # %`）替換為 `-`，因此中文標籤擁有可讀 URL。
+
+<Callout type="tip" title="活元件">
+  瀏覽本站的 [歸檔時間軸](/zh-tw/archives/) 與 [標籤索引](/zh-tw/tags/)。每個條目都來自你在任意頁面寫下的同一份 `pubDatetime` 與 `tags` front matter。
+</Callout>
+
+詳情頁把文件與 feed 連結按日期遞減合併；頭部總數同時包含兩者。標籤還驅動每篇文章文末的相關推薦配對。
+
+## 語言隔離
+
+每個 locale 只看到自己的文件：feed 過濾器從文件 id 解析 locale（`zh/…` id 屬於 `zh` locale），丟棄其餘內容，同時過濾 `draft`、`unlisted` 與 `template: "splash"` 頁面。根語言與本地化標籤詳情路由分別生成，因此只存在於中文內容的標籤會得到 `/zh/tags/…` 頁面，而沒有英文對應頁。
+
+feed 連結與語言無關：它們出現在每個 locale 的時間軸中，標題經各自的 `translations` 映射本地化。
+
+## feed 連結併入時間軸
+
+開啟 `placement.feed`（預設開啟）的 `links` 條目同時併入歸檔與標籤頁，外部資源成為一等時間軸條目，無需佔位文章。帶日期的連結按其 `pubDatetime` 排序；無日期外鏈收進無日期區塊，組標題為本地化的「外部連結」。連結的 `tags` 與文件標籤一樣建立或增大標籤桶。
+
+```js
+folio({
+  links: [
+    {
+      id: "release-feed",
+      title: "Release RSS",
+      href: "https://example.com/releases.xml",
+      category: "docs",
+      pubDatetime: "2026-12-01T00:00:00Z",
+      tags: ["release"],
+      placement: { sidebar: false, category: false, feed: true },
+    },
+  ],
+});
+```
+
+即使是僅 feed 的連結，`category` 也必須是樹中合法的完整路徑；每個條目都要對照 `categories.tree` 校驗。
+
+## 注意
+
+- 歸檔與標籤不依賴 `categories`；未設定分類樹時只是隱藏分類欄。
+- 聚合路由設定 `pagefind: false`，它們的列表絕不出現在搜尋結果中，draft、unlisted 與 splash 頁面同樣不出現。
+- 缺失 `pubDatetime` 不等於「1970 年」：無日期條目自成區塊，而不是排到最舊年份的末尾。
+- 僅路徑不安全字元不同的標籤會坍縮成同一個路由參數（`a/b` 與 `a?b` 都變成 `a-b`）；標籤命名請避免這類衝突。
+- `seo.aggregateDescriptions`（預設 `true`）為這些頁面產生帶數量與範例名稱的富 `<title>` 與 meta 描述，而可見 `<h1>` 保持簡短；不要把這段文案重複寫進頁面正文。
+
+## 下一步
+
+- [導航與分類](/zh-tw/features/navigation/) 覆蓋 feed 連結掛載的分類樹。
+- [搜尋](/zh-tw/features/search/) 解釋這些頁面共享的索引邊界。
+- [Front Matter](/zh-tw/reference/frontmatter/) 列出全部逐頁欄位，含 `pubDatetime` 與 `tags`。
+- [多語言](/zh-tw/features/i18n/) 覆蓋這些路由使用的 locale 前綴。

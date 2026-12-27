@@ -1,0 +1,62 @@
+---
+title: Respuestas, impresión y marca de agua
+description: Estilos de respuestas plegables, rutas de impresión en papel blanco, parámetros unificados de marca de agua y el entorno de trabajo MindMap independiente.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [inicio, configuración, impresión]
+printable: true
+---
+
+## Plegado de respuestas e impresión
+- `answers: true` da estilo a los bloques `<details data-answer>`, añade el interruptor de tres estados en el encabezado (plegado / expandido / oculto) y expone en ReaderPrefs el valor predeterminado de cuatro estados más los controles de apéndice al final de la página.
+- `print: true` inyecta el entorno independiente `/print/[...slug]`. La sección de ajustes "Answers in print" solo se renderiza cuando el documento contiene realmente respuestas plegables; la vista previa en pantalla sigue el tema y las fuentes activos mientras que la exportación a PDF permanece en tinta negra sobre papel blanco.
+- Si un sitio ya tiene su propia ruta `/print`, el inicio falla de inmediato con un error de conflicto.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "Course Notes",
+      plugins: [
+        folio({
+          answers: true,
+          print: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+Añada `printable: true` en el front matter de cualquier documento que deba exponer el disparador de impresión (requiere `folioSchema`).
+
+[Volver a la tabla de nivel superior](/es/getting-started/configuration/index/#opciones-de-nivel-superior)
+
+## Marca de agua y MindMap
+- `watermark` impulsa la vista previa y el PDF de `/print/`, las ventanas de MindMap en vivo, la exportación a SVG, PNG / PNG transparente / JPG / PDF y el HTML interactivo sin conexión (incluida su opción Exportar SVG dentro del visor) desde un único núcleo de renderizado unificado. Admite `title`, `description`, `layout` (`'auto' | 'center' | 'tile'`), `angle` (predeterminado `-28`), `color` / `darkColor`, `opacity` / `darkOpacity`, `titleFont` / `descriptionFont`, `titleSize` / `descriptionSize`, `gapX` / `gapY` y `targets` por superficie; las páginas individuales pueden optar por no mostrarla con `watermark: false` en el front matter.
+- `mindmap: true` (o `{ basePath: '/mindmap' }`) inyecta el entorno de trabajo MindMap independiente a pantalla completa construido sobre `FullscreenShell`, que comparte el motor de 14 diseños y la suite de exportación con los bloques ```` ```mindmap ```` y `<MindMap />`.
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://folio.hxcn.dev",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+[Volver a la tabla de nivel superior](/es/getting-started/configuration/index/#opciones-de-nivel-superior)
+
+## Próximos pasos
+
+- Vuelva a [Descripción general y recetas de configuración](/es/getting-started/configuration/) para perfiles listos y valores predeterminados de nivel superior.
+- Continúe con [Impresión y marca de agua](/es/reading/print-watermark/) para el diseño de impresión y el renderizado de marcas de agua.

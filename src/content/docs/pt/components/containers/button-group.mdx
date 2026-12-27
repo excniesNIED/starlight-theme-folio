@@ -1,0 +1,114 @@
+---
+title: ButtonGroup
+description: "Uma moldura externa com divisórias finas fixas para ações relacionadas: todo grupo e todo botão avulso compartilham a mesma altura total constante de 2rem."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, botao, barra-de-ferramentas]
+printable: true
+---
+
+import { ButtonGroup, FuseButton, PropsTable } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`ButtonGroup` emoldura ações relacionadas, como alternadores de visualização, pares anterior/próximo e um botão de redefinir ao lado de um link, dentro de uma única borda externa com divisórias finas fixas de 1px entre os filhos. Ele impõe o contrato de altura de botão do Folio: a altura externa total do grupo é exatamente `2rem`, a mesma de um `.folio-q-btn` avulso, então barras de ferramentas nunca ficam desiguais quando os controles se misturam. Os filhos abandonam suas próprias bordas, raios, sombras e margens; os estados hover, active, armed e danger nunca mudam nenhuma dimensão externa.
+
+Botões são controles, não prosa: o grupo não aplica `.folio-prose-slot`, e seus filhos devem ser botões, links ou outros controles do Kit, nunca parágrafos.
+
+## Uso básico
+
+Qualquer botão ou link `.folio-q-btn` pode ser um filho. Aqui, três atalhos de documentação compartilham uma única moldura:
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/pt/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/pt/components/">Componentes</a>
+  <a class="folio-q-btn" href="/pt/getting-started/configuration/">Opções</a>
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/components/">Components</a>
+  <a class="folio-q-btn" href="/getting-started/configuration/">Options</a>
+</ButtonGroup>
+```
+
+O invólucro renderiza `role="group"`; cada filho mantém sua própria semântica nativa (um link navega, um botão ativa). O primeiro e o último filho herdam os cantos arredondados da moldura (`--folio-radius-md` menos a borda de 1px); os filhos do meio são quadrados.
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    class: {
+      type: "string",
+      description: "Nomes de classe extras no invólucro do grupo. O grupo em si não recebe outras props; seu contrato é estrutural e visual.",
+    },
+  }}
+/>
+
+O contrato de altura, compartilhado com botões avulsos:
+
+- Altura externa total `2rem`; os filhos dentro de um grupo têm `calc(2rem - 2px)` para contabilizar as bordas superior e inferior da moldura.
+- Fonte `0.8125rem`, altura de linha `1.3`, peso `400`, idênticos dentro e fora da prosa.
+- Moldura externa: borda de 1px `--sl-color-gray-5`, raio `--folio-radius-md` (8px). Divisórias: bordas esquerdas de 1px `--sl-color-hairline` em todo filho exceto o primeiro.
+- Mudanças de estado (hover, `is-active`, `is-fused`, danger) mudam apenas a cor; larguras de borda e dimensões externas nunca se movem.
+
+## Variantes
+
+### Estados de botão
+
+A primitiva compartilhada `.folio-q-btn` carrega as classes de estado; dentro de um grupo elas mantêm a moldura intacta:
+
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Primário</button>
+  <button type="button" class="folio-q-btn is-active">Ativo</button>
+  <button type="button" class="folio-q-btn has-dot">Atualizações</button>
+  <button type="button" class="folio-q-btn" disabled>Desativado</button>
+</ButtonGroup>
+
+```mdx
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Primary</button>
+  <button type="button" class="folio-q-btn is-active">Active</button>
+  <button type="button" class="folio-q-btn has-dot">Updates</button>
+  <button type="button" class="folio-q-btn" disabled>Disabled</button>
+</ButtonGroup>
+```
+
+`is-primary` preenche com a cor de destaque, `is-active` marca a escolha atual com um fundo tonalizado, `has-dot` acrescenta um ponto de destaque de 6px, e `disabled` reduz a opacidade pela metade. Estes são exemplares visuais do contrato de estado.
+
+### Agrupar um FuseButton com links
+
+Um `FuseButton` já carrega `.folio-q-btn`, então se encaixa na mesma moldura na mesma altura; sua contagem regressiva armada nunca estica o grupo:
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/pt/components/containers/fuse-button/">Docs do Fuse</a>
+  <FuseButton label="Redefinir" seconds={3} doneLabel="Feito" id="docs-fuse-group" />
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup, FuseButton } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/components/containers/fuse-button/">Fuse docs</a>
+  <FuseButton label="Reset" seconds={3} doneLabel="Done" id="docs-fuse-group" />
+</ButtonGroup>
+```
+
+## Acessibilidade e impressão
+
+- `role="group"` anuncia os controles como um conjunto relacionado; botões e links individuais mantêm seus papéis, nomes e comportamento de teclado nativos.
+- Divisórias e moldura são bordas decorativas; sem paradas extras de Tab, sem ruído de ARIA. Filhos desativados são realmente `disabled`, então teclado e ponteiro os pulam.
+- O grupo não quebra linha (`flex-wrap: nowrap`), mas se limita a `max-width: 100%`; mantenha os rótulos curtos para que a linha sobreviva a viewports estreitas.
+- Impressão: a moldura é interface de tela. A exportação Markdown desfaz o grupo para o conteúdo degradado dos filhos, e o contrato de altura não tem equivalente em papel.
+
+## Exportação Markdown
+
+A degradação em `/raw/*.md` desfaz `ButtonGroup` para seu conteúdo interno degradado: texto de link, rótulos de botão e qualquer componente aninhado sobrevivem em ordem; a moldura, as divisórias e as classes de estado desaparecem. Um `FuseButton` interno degrada para seu rótulo como em qualquer outro lugar.
+
+## Relacionados
+
+- [FuseButton](/pt/components/containers/fuse-button/): o botão de confirmação atrasada que compartilha o contrato de altura.
+- [SelectDropdown](/pt/components/containers/select-dropdown/): escolhas enumeradas ao lado de ações agrupadas.
+- [Kbd](/pt/components/cards/kbd/): teclas de teclado para dicas de atalho ao lado de barras de ferramentas.

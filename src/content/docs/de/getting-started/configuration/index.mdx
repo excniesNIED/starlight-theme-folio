@@ -1,0 +1,297 @@
+---
+title: Konfigurationsrezepte
+description: Vier fertige folio()-Profile für minimale Doku, Handbuch, vollständige Produktdoku und KI-native Seiten, dazu Ausbaupfad, Standardwerte der obersten Optionen und die vollständige Konfigurationsreferenz.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, recipes]
+printable: true
+---
+
+`folio()` stellt mehr als zwanzig Optionsgruppen bereit, und jede Funktion ist optional. Lesen Sie nicht den ganzen Baum von vornherein, sondern starten Sie mit dem Rezept, das Ihrer Site am nächsten liegt, kopieren Sie es in `astro.config.mjs` und bauen Sie es mit dem [Ausbaupfad](#ausbaupfad) unten aus. Standardwerte und direkt einfügbare Snippets stehen unter [Optionen auf oberster Ebene](#optionen-auf-oberster-ebene) und auf den sechs Themenseiten in [Referenzseiten](#referenzseiten).
+
+## Rezept 1: Minimale Dokumentation
+
+Die Nullkonfigurations-Basis: Papier-und-Tinte-Paletten, Leseeinstellungen, Kit-Komponenten und Markdown-Erweiterungen sind bereits aktiv. Fügen Sie nichts hinzu, bis Sie es brauchen.
+
+```js
+folio({});
+```
+
+Sie erhalten: vier Paletten mit Systemabgleich, das Leseeinstellungen-Panel, 12 Code-Themes, natives MathML und alle 37 Kit-Komponenten. Sie erhalten nicht: Suchseite, Kategorien, Archive, Tags, Druckrouten oder die MindMap-Werkbank.
+
+## Rezept 2: Handbuch oder Kurs
+
+Langform-Lesen mit einklappbaren Antworten, Weißpapier-Druck und vollständiger Navigation:
+
+```js
+folio({
+  prefs: true,
+  answers: true,
+  print: true,
+  search: "page",
+  archives: true,
+  tags: true,
+  categories: {
+    tree: [
+      { path: "guides", name: "Handbook" },
+      { path: "exercises", name: "Exercises" },
+    ],
+    onUncategorized: "error",
+  },
+});
+```
+
+Sie erhalten: die eigenständige Seite `/search`, `/archives`, `/tags`, Kategorieseiten aus demselben Baum wie die Sidebar, `<details data-answer>`-Faltung mit dreistufigem Header-Schalter und den Weißpapier-Export `/print/[...slug]`. Antworten schreiben Sie mit [Callouts & Antworten](/de/writing/callouts-answers/).
+
+## Rezept 3: Vollständige Produktdokumentation
+
+Alles aus Rezept 2 plus MindMap-Werkbank, verschlüsselte Abschnitte, einheitliche Wasserzeichen, OG-Karten und strukturierte Daten:
+
+```js
+folio({
+  accents: ["gray", "green", "cream", "dark"],
+  prefs: true,
+  answers: true,
+  print: true,
+  search: "page",
+  archives: true,
+  tags: true,
+  mindmap: true,
+  encrypted: true,
+  langPref: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+  },
+  categories: { tree: categories, onUncategorized: "error" },
+  seo: {
+    jsonLd: {
+      organizationName: "My Org",
+      authorName: "Docs Team",
+      sameAs: ["https://github.com/my-org/my-docs"],
+    },
+  },
+  build: {
+    og: { outDir: "dist/og", scale: 0.75, concurrency: 4 },
+    optimizeSvg: true,
+  },
+});
+```
+
+`build.og` braucht die optionalen Peers `satori`, `sharp` und `@resvg/resvg-js`; `watermark` deckt Druck, MindMap-Vorschauen und jedes Exportformat aus einem Kernel ab. Siehe [Druck & Wasserzeichen](/de/reading/print-watermark/) und [SEO & GEO](/de/features/seo-geo/).
+
+## Rezept 4: KI-native Dokumentation
+
+Jede Seite für Coding-Agents lesbar machen: Roh-Markdown-Spiegel, ein `llms.txt`-Index und ein MCP-Endpunkt.
+
+```js
+folio({
+  geo: {
+    rawMarkdown: true,
+    llms: {
+      siteName: "My Docs",
+      summary: "What this documentation covers and when an agent should use it.",
+      whenToUse: ["Installing and configuring the product"],
+    },
+    mcp: {
+      endpoint: "https://docs.example.com/mcp",
+      docHref: "/ai/connect",
+    },
+  },
+});
+```
+
+`rawMarkdown` und `llms` funktionieren auf jedem statischen Host. Ein Live-Endpunkt `/mcp` braucht Serverfunktionen, setzen Sie `geo.mcp.serve` also nur mit einem SSR-Adapter und folgen Sie dann [Self-Host /mcp](/de/ai/self-host/) für die Anleitung zur Bereitstellung auf 12 Plattformen. Leser verbinden sich über [Einen Agenten anbinden](/de/ai/connect/).
+
+## Ausbaupfad
+
+| Ziel | Option | Anleitung |
+| --- | --- | --- |
+| Eigene gebündelte Schriften | `fonts.default`, `fonts.cjk`, `fonts.latin` | [Schriften & Typografie](/de/reading/fonts/) |
+| Analysezähler im Footer | `footer.analytics` | [Statistiken](/de/features/analytics/) |
+| Scrollen großer Dokumente | `perf.prosePatch`, `perf.contentVisibility` | [Build & Performance](/de/getting-started/configuration/performance-build/#performance-bei-großen-dokumenten) |
+| Steuerung der MathML-Ausgabe ohne JS | `perf.katexOutput` | [Formeln & Diagramme](/de/writing/math/) |
+| Lazy geladenes Sidebar-JSON | `perf.sidebarLazy` | [Build & Performance](/de/getting-started/configuration/performance-build/#performance-bei-großen-dokumenten) |
+| Fallbacks für ältere Browser | `compat.colorMixFallback`, `compat.legacyBrowsers` | [Build & Performance](/de/getting-started/configuration/performance-build/#kompatibilität-mit-älteren-browsern) |
+| Slots für Header und Footer | `nav`, `footer.links`, `footer.socials` | [Navigation & Kategorien](/de/features/navigation/) |
+| Externe Kurzlinks | `links` | [Navigation & Kategorien](/de/features/navigation/) |
+
+## Nächste Schritte
+
+- [Optionen auf oberster Ebene](#optionen-auf-oberster-ebene) und die [Referenzseiten](#referenzseiten) auf Standardwerte und Typen durchsehen.
+- [Front Matter](/de/reference/frontmatter/) für die Felder pro Seite prüfen.
+- [Internationalisierung](/de/features/i18n/) einbinden, wenn Ihre Leser mehrere Sprachen sprechen.
+
+## Optionen auf oberster Ebene
+| Option | Typ | Standard | Zweck und Beispiel |
+| --- | --- | --- | --- |
+| `accents` | `Array<'gray' \| 'green' \| 'cream' \| 'dark'>` | alle vier | Sichtbare Papier-und-Tinte-Schemata in ThemeSelect; [Beispiel](/de/getting-started/configuration/appearance/#erscheinungsbild-und-leseeinstellungen) |
+| `prefs` | `boolean` | `true` | Leseeinstellungen-Panel (Breite, Spalten, Header, Schriften, Größe, Abstand); [Beispiel](/de/getting-started/configuration/appearance/#erscheinungsbild-und-leseeinstellungen) |
+| `answers` | `boolean` | `false` | Stile zum Einklappen von Antworten, dreistufiger Header-Schalter und Anhangstabellen; [Beispiel](/de/getting-started/configuration/reading-output/#antwortfaltung-und-druck) |
+| `print` | `boolean` | `false` | Injiziert die eigenständige Weißpapier-Route `/print/[...slug]`; [Beispiel](/de/getting-started/configuration/reading-output/#antwortfaltung-und-druck) |
+| `watermark` | `false \| FolioWatermarkOptions` | `false` | Einheitliches konfigurierbares Wasserzeichen (Titel, Beschreibung, Farben, Schriften, Deckkraft, Winkel, Kachelung und Schalter pro Ziel), gemeinsam genutzt von Druck, MindMap-Vorschau und allen Exporten; [Beispiel](/de/getting-started/configuration/reading-output/#wasserzeichen-und-mindmap) |
+| `encrypted` | `boolean` | `false` | Aktiviert die clientseitige AES-256-GCM-Entsperrruntime für `EncryptedContent`; [Beispiel](#vollständige-konfiguration) |
+| `search` | `'page' \| 'native'` | `'page'` | Eigenständige Seite `/search` mit Kategoriebaum-Filtern oder native Suche; [Beispiel](/de/getting-started/configuration/navigation/#suche) |
+| `categories` | `false \| FolioCategoriesOptions` | `false` | Mehrstufige Kategorieseiten, Sidebar-Gruppierung und Build-Validierung; [Beispiel](/de/getting-started/configuration/navigation/#kategorien) |
+| `archives` | `boolean \| FolioArchivesOptions` | `false` | Optionale chronologische Route `/archives`, gruppiert nach Jahr und Monat; [Beispiel](/de/getting-started/configuration/navigation/#kategorien) |
+| `tags` | `boolean \| FolioTagsOptions` | `false` | Optionaler `/tags`-Index als Wolke und Detailseiten `/tags/[tag]`; [Beispiel](/de/getting-started/configuration/navigation/#kategorien) |
+| `mindmap` | `boolean \| FolioMindmapOptions` | `false` | Optionale eigenständige `/mindmap`-Werkbank als reines SVG, gebaut auf `FullscreenShell`; [Beispiel](/de/getting-started/configuration/reading-output/#wasserzeichen-und-mindmap) |
+| `fonts` | `FontsUserConfig` | Heiti + Latein-Monospace | Unabhängige CJK-/Latein-Registry (geschnittene CDN- oder lokale woff2-Dateien); [Beispiel](/de/getting-started/configuration/appearance/#schriften) |
+| `nav` | `FolioNavItem[]` | `[]` | Links in der oberen Leiste mit `translations` pro Locale; [Beispiel](/de/getting-started/configuration/navigation/#navigation-und-footer) |
+| `links` | `FolioLinkEntry[]` | `[]` | Externe Links und Shortcut-Einträge am Kategoriebaum (ohne Platzhalter-Markdown-Dateien); [Beispiel](/de/getting-started/configuration/navigation/#externe-links-und-shortcuts) |
+| `footer` | `FolioFooterOptions` | siehe unten | 2×2-Footer (Links, Copyright, Socials, verzögerte Umami-Statistik, verwandte Beiträge); [Beispiel](/de/getting-started/configuration/navigation/#navigation-und-footer) |
+| `langPref` | `boolean` | `false` | Weiterleitung erst nach ausdrücklicher Sprachwahl durch den Nutzer; [Beispiel](/de/getting-started/configuration/appearance/#sprachpräferenz) |
+| `markdown` | `FolioMarkdownOptions` | alles an | Schalter für die Markdown-remark-/rehype-Erweiterungen; [Beispiel](/de/getting-started/configuration/content/#markdown-erweiterungen) |
+| `build` | `FolioBuildOptions` | siehe unten | OG-Karten, Externalizer für den Data-Store und SVGO-Lauf; [Beispiel](/de/getting-started/configuration/performance-build/#build-erweiterungen) |
+| `perf` | `FolioPerfOptions` | siehe unten | Rendering-Optimierungen für große Dokumente; [Beispiel](/de/getting-started/configuration/performance-build/#performance-bei-großen-dokumenten) |
+| `seo` | `FolioSeoOptions` | Kern an | Head-SEO, JSON-LD, `/robots.txt` und `/rss.xml`; [Beispiel](/de/getting-started/configuration/discoverability/#seo) |
+| `geo` | `FolioGeoOptions` | optional | `/raw/*.md`, geteiltes Ask-AI-Menü, `llms.txt`, MCP-Korpus und optionales SSR-`/mcp`; [Beispiel](/de/getting-started/configuration/discoverability/#geo) |
+| `adsense` | `false \| FolioAdsenseOptions` | `false` | Meta-Tag für das Google-AdSense-Konto und verzögerte Skriptinjektion; [Beispiel](/de/getting-started/configuration/discoverability/#adsense) |
+| `compat` | `FolioCompatOptions` | siehe [Kompatibilität mit älteren Browsern](/de/getting-started/configuration/performance-build/#kompatibilität-mit-älteren-browsern) | CSS-Fallbacks für `color-mix()` und Viewport-Einheiten, Abflachung älterer Layer, MathML-Fallback und Browser-Upgrade-Hinweis; [Beispiel](/de/getting-started/configuration/performance-build/#kompatibilität-mit-älteren-browsern) |
+
+## Minimale Konfiguration
+Zwei Dateien genügen, um das Theme zu aktivieren: `folio()` unter `starlight({ plugins })` in `astro.config.mjs` einhängen und `docsSchema` in `src/content.config.ts` mit `folioSchema` erweitern.
+
+`astro.config.mjs`:
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [folio()],
+    }),
+  ],
+});
+```
+
+`src/content.config.ts` (Erweiterung des `schema`; siehe [Front-Matter-Erweiterungen](/de/getting-started/configuration/content/#front-matter-erweiterungen)):
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+[Zurück zur Tabelle der obersten Optionen](#optionen-auf-oberster-ebene)
+
+## Vollständige Konfiguration
+Alle optionalen Subsysteme in einer Produktions-Dokumentationssite kombiniert:
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import { unified } from "@astrojs/markdown-remark";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  markdown: {
+    processor: unified({}),
+  },
+  integrations: [
+    starlight({
+      title: "My Docs",
+      defaultLocale: "root",
+      locales: {
+        root: { label: "English", lang: "en" },
+        zh: { label: "简体中文", lang: "zh-CN" },
+      },
+      plugins: [
+        folio({
+          accents: ["gray", "green", "cream", "dark"],
+          prefs: true,
+          answers: true,
+          print: true,
+          watermark: {
+            title: "My Docs",
+            description: "https://docs.example.com",
+          },
+          encrypted: true,
+          search: "page",
+          archives: true,
+          tags: true,
+          mindmap: true,
+          langPref: true,
+          nav: [
+            { href: "/docs/", label: "Docs", translations: { "zh-CN": "文档" } },
+            { href: "/categories/", label: "Categories", translations: { "zh-CN": "分类" } },
+          ],
+          categories: {
+            basePath: "/categories",
+            onUncategorized: "error",
+            tree: [
+              {
+                name: "Guides",
+                translations: { "zh-CN": "指南" },
+                path: "guides",
+              },
+            ],
+          },
+          footer: {
+            copyright: "Copyright © 2026 My Docs. All rights reserved.",
+            links: [
+              { href: "/", label: "Home", translations: { "zh-CN": "首页" }, icon: "home" },
+              {
+                href: "/categories/",
+                label: "Categories",
+                translations: { "zh-CN": "分类" },
+                icon: "categories",
+              },
+            ],
+            socials: [
+              { href: "https://github.com/example/docs", label: "GitHub", icon: "github" },
+              { href: "mailto:hello@example.com", label: "Email", icon: "mail", external: false },
+            ],
+            relatedPosts: { limit: 6 },
+            rss: true,
+            sitemap: true,
+            analytics: {
+              websiteId: "00000000-0000-0000-0000-000000000000",
+              shareUrl: "https://analytics.example.com/share/your-share-slug",
+              scripts: ["https://analytics.example.com/script.js"],
+            },
+          },
+          seo: {
+            dedupTitle: true,
+            ogMeta: true,
+            jsonLd: { organizationName: "My Docs" },
+            robots: true,
+            rss: true,
+          },
+          geo: {
+            rawMarkdown: true,
+            llms: { siteName: "My Docs" },
+            mcp: { docHref: "/use-mcp" },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Zurück zur Tabelle der obersten Optionen](#optionen-auf-oberster-ebene)
+
+## Referenzseiten
+
+- [Erscheinungsbild & Schriften](/de/getting-started/configuration/appearance/): Paletten, Leseeinstellungen, CJK-/Latein-Schriftregister und Sprachpräferenz.
+- [Antworten, Druck & Wasserzeichen](/de/getting-started/configuration/reading-output/): Antwortfaltung, Weißpapier-Druck, Wasserzeichen und die MindMap-Werkbank.
+- [Navigation & Suche](/de/getting-started/configuration/navigation/): Suche, Kategorien, externe Links und Shortcuts, Topbar-Navigation und Footer.
+- [Markdown & Front Matter](/de/getting-started/configuration/content/): Schalter für Markdown-Erweiterungen und Front-Matter-Felder pro Seite.
+- [Build & Performance](/de/getting-started/configuration/performance-build/): OG-Karten, Auslagerung des Data-Stores, SVG-Optimierung, Performance und ältere Browser.
+- [SEO, GEO & AdSense](/de/getting-started/configuration/discoverability/): SEO-Metadaten, JSON-LD, RSS, Roh-Markdown, MCP-Endpunkte und AdSense.

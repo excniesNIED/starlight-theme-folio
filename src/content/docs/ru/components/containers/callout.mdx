@@ -1,0 +1,168 @@
+---
+title: Callout
+description: "Семантические блоки выделения в шести визуальных видах с локализованными заголовками по умолчанию, сворачиваемым режимом, своими иконками и оттенками и произвольным вложенным содержимым."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, callout]
+printable: true
+---
+
+import { Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`Callout` рендерит семантический блок выделения, согласованный с визуальной грамматикой выносок Folio: примечание, совет, осторожность, опасность, мнемоника или акцентное выделение. Восемь значений `type` отображаются на шесть визуальных видов (`info` делит вид примечания, `warning` делит вид осторожности), у каждого есть поставляемая SVG-иконка и локализованный заголовок по умолчанию. Тело заново входит в типографику текста через `.folio-prose-slot`, поэтому списки, блоки кода, таблицы, формулы и другие компоненты Kit вкладываются внутрь произвольно. Для простых однопараграфных подсказок работает и нативная директива Starlight `:::note[Title]`; берите `Callout`, когда нужен сворачиваемый режим, свои иконки, оттенки или богатая вложенность.
+
+## Базовое использование
+
+<Callout type="tip" title="Живой компонент">
+  Всё на этом сайте, включая эту выноску, — компонент Kit или расширение Markdown, обработанное на этапе сборки.
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this site is a Kit component or a Markdown extension.
+</Callout>
+```
+
+Если опустить `title`, подставится локализованный заголовок по умолчанию для типа (например, «Совет»); заголовок разрешается через слой i18n Folio на этапе сборки.
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    type: {
+      type: '"note" | "info" | "tip" | "caution" | "warning" | "danger" | "memory" | "accent"',
+      default: '"note"',
+      description:
+        "Семантический вид. note/info рендерят стиль примечания, tip — стиль совета, caution/warning — стиль осторожности, а также danger, memory и accent. Неизвестные значения откатываются к note.",
+    },
+    title: {
+      type: "string",
+      description: "Текст заголовка. По умолчанию локализованный заголовок типа; именованный слот title может добавить насыщенное содержимое.",
+    },
+    collapsible: {
+      type: "boolean",
+      default: "false",
+      description: "Рендерить как нативный раскрывающийся details/summary вместо статичного aside.",
+    },
+    open: {
+      type: "boolean",
+      default: "false",
+      description: "Начальное раскрытое состояние, когда collapsible равно true.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        'Переопределить оттенок поверхности: семантические имена (muted, accent, blue, green, orange, purple, red, yellow, cyan), "#hex", "light:#… dark:#…" или объект { light, dark }. Задаёт --folio-surface-bg, не трогая акцент вида.',
+    },
+    icon: {
+      type: "FolioIconName | string | boolean",
+      default: "true",
+      description:
+        'true использует иконку вида по умолчанию (info, sparkle, alert-triangle, book-open, bookmark); имя спрайта Folio вроде "bookmark" или внешний URL SVG "#i" переопределяет её; false скрывает иконку.',
+    },
+    class: {
+      type: "string",
+      description: "Дополнительные имена классов для элемента aside или details.",
+    },
+  }}
+/>
+
+## Варианты
+
+### Шесть видов
+
+<Callout type="note">
+  Нейтральное примечание: контекст, соглашения и вещи, которые стоит знать.
+</Callout>
+
+<Callout type="tip">
+  Совет: более быстрый путь или удачный приём.
+</Callout>
+
+<Callout type="caution">
+  Осторожность: действуйте внимательно; `warning` — псевдоним этого вида.
+</Callout>
+
+<Callout type="danger">
+  Опасность: разрушительная или необратимая территория.
+</Callout>
+
+<Callout type="memory">
+  Мнемоника: приёмы запоминания и крючки для учебного материала.
+</Callout>
+
+<Callout type="accent">
+  Акцентное выделение: предложение, которое читатели не должны пропустить.
+</Callout>
+
+```mdx
+<Callout type="note">A neutral note.</Callout>
+<Callout type="tip">A tip.</Callout>
+<Callout type="caution">A caution; warning is an alias.</Callout>
+<Callout type="danger">A danger.</Callout>
+<Callout type="memory">A memory aid.</Callout>
+<Callout type="accent">An accent highlight.</Callout>
+```
+
+`info` рендерится как `note` с заголовком «Информация»; `warning` рендерится как `caution` с заголовком «Внимание». Иконки по умолчанию для видов: `info` (note/info), `sparkle` (tip), `alert-triangle` (caution/warning/danger), `book-open` (memory), `bookmark` (accent).
+
+### Сворачиваемые выноски
+
+`collapsible` превращает блок в нативный раскрывающийся `<details>` с той же плавной анимацией открытия и закрытия за 280 мс, что у элементов аккордеона. Открытие отправляет `folio:container-reveal`, поэтому чувствительный к размерам контент внутри инициализируется корректно:
+
+<Callout type="memory" title="Сворачиваемая выноска для запоминания" collapsible open>
+  Сворачиваемые выноски построены на нативных `details` / `summary`: доступны с клавиатуры, работают до JavaScript и печатаются в текущем состоянии.
+</Callout>
+
+```mdx
+<Callout type="memory" title="Collapsible memory callout" collapsible open>
+  Native details/summary under the hood.
+</Callout>
+```
+
+### Вложенность произвольного содержимого
+
+Тело `.folio-prose-slot` принимает всё, что принимает текст; здесь список и блок кода внутри одной выноски со своей иконкой:
+
+<Callout type="note" title="Чек-лист выпуска" icon="bookmark">
+  Перед созданием тега выпуска:
+
+  - Запустите проверки описания и i18n.
+  - Проверьте экспорт необработанного Markdown каждой изменённой страницы:
+
+    ```bash
+    curl -s https://docs.example.com/raw/components/containers/callout.md
+    ```
+</Callout>
+
+````mdx
+<Callout type="note" title="Release checklist" icon="bookmark">
+  Before tagging a release:
+
+  - Run the description and i18n gates.
+  - Verify the raw Markdown export:
+
+    ```bash
+    curl -s https://docs.example.com/raw/components/containers/callout.md
+    ```
+</Callout>
+````
+
+## Доступность и печать
+
+- Статичные выноски рендерятся как `<aside>`, сворачиваемые — как `<details>` / `<summary>`, поэтому `Enter` / `Space` переключают их, а скринридеры объявляют раскрытое состояние нативно.
+- Иконки — декорация с `aria-hidden`; смысл несёт текст заголовка. Цвет никогда не единственный сигнал: у каждого вида своя иконка и заголовок.
+- Стили печати убирают тени, сохраняют акцентную рамку и оттенок (сопоставленные с безопасными для бумаги цветами в оболочке `/print/`) и группируют выноски с блоками, избегающими разрыва между страницами. Сворачиваемые выноски печатаются в текущем открытом или закрытом состоянии.
+
+## Экспорт в Markdown
+
+Деградация `/raw/*.md` преобразует выноски в директивы Starlight: `:::note`, `:::tip`, `:::caution`, `:::danger` с заголовком в квадратных скобках. Псевдонимы нормализуются: `info` становится `:::note[Info]`, `warning` становится `:::caution[Warning]`, `memory` становится `:::note[Memory aid]`, а `accent` — `:::note[Highlight]` (локализованные эквиваленты на zh-страницах). Вложенное содержимое деградирует рекурсивно; состояние сворачивания отбрасывается, а тело всегда экспортируется полностью.
+
+## См. также
+
+- [Accordion](/ru/components/containers/accordion/): сгруппированные раскрывающиеся блоки для более длинного контента в духе FAQ.
+- [Columns](/ru/components/containers/columns/): выноски бок о бок с карточками и формулами.
+- [Выноски и ответы](/ru/writing/callouts-answers/): нативные директивы и отдельная система ответов викторин.

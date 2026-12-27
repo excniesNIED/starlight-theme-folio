@@ -1,0 +1,25 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ru
+en: src/content/docs/reading/print-watermark.mdx
+sections:
+  s0:
+    ru: "d97d4acfefa38276"
+    en: "9e6e57cd73904ca7"
+  s1:
+    ru: "ba97154c97e3c451"
+    en: "d05a38e1f6e442f0"
+  s2:
+    ru: "229dd4bbd3e1d39b"
+    en: "a524df3be2bc0efe"
+  s3:
+    ru: "a63ffa91a0d8654b"
+    en: "cf034e47dc708aa3"
+  s4:
+    ru: "2c8d13191a2e1f67"
+    en: "760b8fcd2a3e4e5d"
+  s5:
+    ru: "ecc662945a275d76"
+    en: "6e926ddcde311641"
+  s6:
+    ru: "2d63af7ce19379a4"
+    en: "f4c8a3a565267cc3"

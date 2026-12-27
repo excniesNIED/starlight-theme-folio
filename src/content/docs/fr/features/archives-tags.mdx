@@ -1,0 +1,108 @@
+---
+title: Archives et étiquettes
+description: Routes /archives, /tags et /tags/[tag] activables, avec isolation par langue, tri par pubDatetime et repli pour les pages sans date, front matter des étiquettes et liens de flux fusionnés dans la chronologie.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [fonctionnalités, archives, étiquettes]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Les archives et les étiquettes sont deux couches de navigation optionnelles par-dessus le front matter existant : `archives: true` injecte une chronologie `/archives`, et `tags: true` injecte un index `/tags` plus une page de détail par étiquette. Les deux lisent `pubDatetime` et `tags`, sans aucun fichier de contenu supplémentaire.
+
+## Activer les routes
+
+Les deux options valent `false` par défaut. Passez `true` pour les valeurs par défaut, ou un objet pour ajuster le préfixe de montage et la portée du contenu :
+
+```js
+folio({
+  archives: true,
+  tags: true,
+});
+```
+
+```js
+folio({
+  archives: { basePath: "/archives", contentPrefix: "posts" },
+  tags: { basePath: "/tags", skipTopLevel: ["legal"] },
+});
+```
+
+`basePath` vaut `/archives` et `/tags` par défaut. `contentPrefix` et `skipTopLevel` reprennent les valeurs correspondantes de `categories` lorsqu'elles sont configurées, si bien qu'un site qui délimite déjà ses catégories obtient la même portée ici. Les routes injectées sont :
+
+| URL | Contenu |
+| --- | --- |
+| `/archives` | Toutes les pages groupées par année, de la plus récente à la plus ancienne, avec une section sans date à la fin |
+| `/tags` | Index des étiquettes trié par nombre de pages, puis par nom localisé |
+| `/tags/[tag]` | Les pages d'une étiquette et ses liens de flux, fusionnés par date |
+
+Chaque route existe aussi sous chaque préfixe de langue non racine (`/zh/archives`, `/zh/tags`, …).
+
+## Front matter des dates et tri
+
+`pubDatetime` est la clé de tri. Les entrées sont triées par ordre décroissant ; les dates manquantes ou invalides comptent pour 0 et atterrissent dans la section sans date, en bas, et les ex æquo sont départagés par l'identifiant du document. Les groupes d'années utilisent l'année UTC et affichent l'année la plus récente en premier.
+
+```mdx
+---
+title: Release Notes 1.2
+description: Changes in the 1.2 release, including the new tag detail layout.
+pubDatetime: 2026-12-01T00:00:00Z
+modDatetime: 2026-12-20T00:00:00Z
+tags: [release, changelog]
+---
+```
+
+`modDatetime` est l'horodatage de dernière mise à jour, pas la clé de tri des archives : il alimente la balise meta `article:modified_time`, la date affichée sous le titre de la page (avec repli sur `lastUpdated`, puis `pubDatetime`) et le terme de récence dans le score des pages associées.
+
+## Pages d'étiquettes
+
+Le front matter `tags` est un tableau de chaînes qui vaut `[]` par défaut. Chaque étiquette distincte forme un groupe ; les groupes sont triés par nombre d'entrées décroissant, puis par nom d'étiquette localisé (les noms chinois sont collationnés avec `zh-Hans-CN`). Les paramètres de route d'étiquette conservent tels quels les lettres Unicode et ne remplacent que les caractères dangereux pour un chemin (`/ \ ? # %`) par `-`, si bien que les étiquettes chinoises obtiennent des URL lisibles.
+
+<Callout type="tip" title="Exemple en direct">
+  Parcourez la [chronologie des archives](/fr/archives/) et l'[index des étiquettes](/fr/tags/) de ce site. Chaque entrée provient du même front matter `pubDatetime` et `tags` que vous écrivez sur n'importe quelle page.
+</Callout>
+
+Les pages de détail fusionnent documents et liens de flux par date décroissante ; le compteur d'en-tête inclut les deux. Les étiquettes alimentent aussi la mise en correspondance des pages associées en fin d'article.
+
+## Isolation par langue
+
+Chaque langue ne voit que ses propres documents : le filtre de flux résout la langue à partir de l'identifiant du document (les identifiants `zh/…` appartiennent à la langue `zh`) et écarte tout le reste, ainsi que les pages `draft`, `unlisted` et `template: "splash"`. Les routes de détail d'étiquette racine et localisées sont générées séparément, si bien qu'une étiquette présente uniquement dans le contenu chinois obtient une page `/zh/tags/…` sans équivalent anglais.
+
+Les liens de flux sont neutres vis-à-vis des langues : ils apparaissent dans la chronologie de chaque langue, avec des titres localisés via leur table `translations`.
+
+## Les liens de flux rejoignent la chronologie
+
+Les entrées `links` avec `placement.feed` activé (valeur par défaut) sont fusionnées dans les archives et dans les pages d'étiquettes, si bien que les ressources externes deviennent des lignes de chronologie à part entière, sans articles fictifs. Les liens datés sont triés par leur `pubDatetime` ; les liens externes sans date se regroupent dans la section sans date sous le libellé de groupe localisé « Lien externe ». Les `tags` d'un lien créent ou agrandissent des groupes d'étiquettes, exactement comme les étiquettes de documents.
+
+```js
+folio({
+  links: [
+    {
+      id: "release-feed",
+      title: "Release RSS",
+      href: "https://example.com/releases.xml",
+      category: "docs",
+      pubDatetime: "2026-12-01T00:00:00Z",
+      tags: ["release"],
+      placement: { sidebar: false, category: false, feed: true },
+    },
+  ],
+});
+```
+
+`category` doit toujours être un chemin complet valide dans l'arbre, même pour les liens réservés au flux ; la validation s'exécute sur `categories.tree` pour chaque entrée.
+
+## Pièges à éviter
+
+- Les archives et les étiquettes fonctionnent sans `categories` ; la colonne de catégorie reste simplement masquée lorsqu'aucun arbre n'est configuré.
+- Les routes agrégées définissent `pagefind: false`, si bien que leurs listes n'apparaissent jamais dans les résultats de recherche, pas plus que les pages brouillon, non listées ou splash.
+- Un `pubDatetime` manquant n'est pas « 1970 » : les entrées sans date forment leur propre section au lieu d'être triées en bas de l'année la plus ancienne.
+- Les étiquettes qui ne diffèrent que par des caractères dangereux pour un chemin fusionnent en un seul paramètre de route (`a/b` et `a?b` deviennent tous deux `a-b`) ; évitez ces collisions dans les noms d'étiquettes.
+- `seo.aggregateDescriptions` (par défaut `true`) enrichit le `<title>` et la description meta de ces pages avec des compteurs et des noms d'exemple, tandis que le `<h1>` visible reste court ; ne dupliquez pas ce texte dans le corps des pages.
+
+## Étapes suivantes
+
+- [Navigation et catégories](/fr/features/navigation/) couvre l'arbre sur lequel se montent les liens de flux.
+- [Recherche](/fr/features/search/) explique la frontière d'indexation que ces pages partagent.
+- [Front matter](/fr/reference/frontmatter/) liste chaque champ par page, dont `pubDatetime` et `tags`.
+- [Internationalisation](/fr/features/i18n/) couvre les préfixes de langue utilisés par ces routes.

@@ -1,0 +1,100 @@
+---
+title: LinkCard
+description: "Навигационная карточка с растянутой ссылкой, иконкой, описанием и тремя вариантами ширины, где вся карточка служит одной доступной ссылкой."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, cards, navigation]
+printable: true
+---
+
+import { LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`LinkCard` превращает всю карточку в одну ссылку: заголовок, необязательную иконку, описание и стрелку в конце. В отличие от [Card](/ru/components/cards/card/) (простого контейнера), `LinkCard` предназначен для навигации: стены «дальнейших шагов», списки связанных страниц и внешние ресурсы. Якорь растянут на всю карточку, поэтому скринридеры объявляют одну краткую ссылку вместо дублирующегося текста.
+
+## Базовое использование
+
+<LinkCard
+  title="Расширения Markdown"
+  href="/ru/writing/markdown/"
+  icon="book-open"
+  description="Все расширения синтаксиса, доступные на страницах Folio, с живыми примерами."
+/>
+
+```mdx
+import { LinkCard } from "starlight-theme-folio/kit";
+
+<LinkCard
+  title="Markdown extensions"
+  href="/writing/markdown/"
+  icon="book-open"
+  description="Every syntax extension available in Folio pages, with live examples."
+/>
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    title: { type: "string", required: true, description: "Заголовок карточки. Рендерится как строчный HTML, поэтому допускаются <code>&lt;code&gt;</code> и другая строчная разметка; передавайте только доверенный контент." },
+    href: { type: "string", description: "Целевой URL, передаваемый в нижележащий якорь. Принимаются любые HTML-атрибуты якоря (<code>target</code>, <code>rel</code>, <code>class</code>, …), которые переносятся на ссылку." },
+    description: { type: "string", description: "Поясняющий текст под заголовком. Также рендерится как строчный HTML." },
+    layout: { type: '"full" | "center" | "half"', default: '"center"', description: "Вариант ширины: full занимает всю строку, center ограничивает одну карточку 480px и центрирует её, half ставит две карточки в строку (соседние half автоматически группируются в сетку)." },
+    icon: { type: "string", description: "Необязательная иконка: поставляемое имя Folio (book-open, sparkle, github, …), имя иконки Starlight (rocket, star, …), ссылка на SVG-спрайт с # или URL изображения. Вместо этого можно передать собственный <code>&lt;Fragment slot=\"icon\"&gt;</code>." },
+  }}
+/>
+
+`title` и `description` принимают строчный HTML, поскольку рендерятся через `set:html`; держите их под контролем автора. Для внешних ссылок добавляйте `target="_blank"` и `rel="noopener"`, как для любого якоря.
+
+## Варианты
+
+Варианты ширины: `full` занимает колонку контента, две подряд идущие карточки `half` стоят бок о бок:
+
+<LinkCard layout="full" title="Карточка на всю ширину" href="/ru/components/" description="Занимает всю колонку контента." />
+<LinkCard layout="half" title="Левая половина" href="/ru/components/cards/card/" />
+<LinkCard layout="half" title="Правая половина" href="/ru/components/cards/card-grid/" />
+
+```mdx
+<LinkCard layout="full" title="Full-width card" href="/components/" description="Spans the whole content column." />
+<LinkCard layout="half" title="Half left" href="/components/cards/card/" />
+<LinkCard layout="half" title="Half right" href="/components/cards/card-grid/" />
+```
+
+Источники иконок: имя спрайта Folio, имя иконки Starlight и собственный слот иконки:
+
+<LinkCard title="Иконка Folio" href="/ru/components/cards/badge/" icon="sparkle" description="icon сначала ищется в поставляемом спрайте Folio." />
+<LinkCard title="Иконка Starlight" href="/ru/components/cards/icon/" icon="rocket" description="Имена, отсутствующие в спрайте Folio, откатываются к иконкам Starlight." />
+<LinkCard title="Свой слот" href="/ru/components/cards/kbd/" description="В слот иконки можно положить любую разметку.">
+  <Fragment slot="icon"><strong>⌘</strong></Fragment>
+</LinkCard>
+
+```mdx
+<LinkCard title="Folio icon" href="/components/cards/badge/" icon="sparkle" description="icon resolves against the bundled Folio sprite first." />
+<LinkCard title="Starlight icon" href="/components/cards/icon/" icon="rocket" description="Names absent from the Folio sprite fall back to Starlight icons." />
+<LinkCard title="Custom slot" href="/components/cards/kbd/" description="Any markup works via the icon slot.">
+  <Fragment slot="icon"><strong>⌘</strong></Fragment>
+</LinkCard>
+```
+
+## Доступность и печать
+
+- Псевдоэлемент `::before` у якоря растягивает область клика на всю карточку (паттерн доступности Starlight); видимый заголовок — текст ссылки, объявляемый один раз.
+- `:has(a:focus-visible)` рисует 2px акцентную обводку вокруг всей карточки для пользователей клавиатуры.
+- При наведении меняются только фон и цвет рамки; вертикального сдвига нет, поэтому цель клика не дёргается.
+- Иконки имеют `aria-hidden`; иконки по URL изображения получают пустой `alt` и ленивую загрузку.
+- В печати карточки сохраняют `break-inside: avoid` и теряют тень; стрелка в конце зеркалируется в раскладках RTL.
+
+## Экспорт в Markdown
+
+`LinkCard` деградирует в элемент списка-ссылку с описанием, добавленным после длинного тире. Пустой `title` откатывается к `href`:
+
+```md
+- [Markdown extensions](/writing/markdown/) — Every syntax extension available in Folio pages, with live examples.
+```
+
+## См. также
+
+- [Card](/ru/components/cards/card/): контейнер-поверхность без ссылки.
+- [CardGrid](/ru/components/cards/card-grid/): явная сетка с равными промежутками и построчным порядком.
+- [GitHubCard](/ru/components/media/github-card/): карточка репозитория с тем же паттерном растянутой ссылки.
+- Все компоненты в [справочнике Kit](/ru/components/).

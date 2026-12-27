@@ -1,0 +1,164 @@
+---
+title: McpExample
+description: "インタラクティブな AI エージェント向けプロンプトのプレビューカード。高さを固定した回転式のショーケース質問、アニメーションから切り離されたコピー用ペイロード、保護ページ向けのガード条項を備えます。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, mcp, AI]
+printable: true
+---
+
+import { McpExample, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概要
+
+`McpExample` は、訪問者の AI エージェントが MCP 経由でドキュメントに接続する様子を実演します。2 行のコンポーザー風カードを描画します。1 行目は等幅のプロジェクト/MCP エンドポイントの文脈、2 行目は回転するショーケースの質問です。コピーボタンは、サイトの絶対 MCP ガイド URL を指す固定の 2 行プロンプトをエージェントに渡します。回転は純粋なショーケースで、クリップボードには入りません。ホームページや AI ガイドのページに置くと、接続の流れが具体的になります。訪問者向けの完全なウォークスルーは [AI エージェントに接続する](/ja/ai/connect/) にあります。
+
+レイアウトの保証は組み込みです。すべてのプロンプトのスライドが同じ CSS グリッドのセル（`grid-area: 1 / 1`）を占めるので、プロンプトのビューポートは最も高いプロンプトに固定され、ツールバーは決して跳ねません。長い質問は `minmax(0, 1fr)` のトラックの中で `overflow-wrap: anywhere` で折り返され、320px のビューポートでも耐えます。
+
+## 基本的な使い方
+
+<McpExample />
+
+```mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+```
+
+プロパティなしでは、カードは自分でローカライズします。バッジ、タイトル、既定のプロンプト、キャプション、コピーのラベルはページのロケールに従い、`brand` は `geo.mcp.siteName` またはサイトのタイトルから解決されます。1 行目は Astro の `site` 設定から導かれた MCP ガイドの URL（`<site>/raw/<docHref>.md`）から作られるので、コピーされるプロンプトは常に絶対的で到達可能なアドレスを指します。
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    badge: {
+      type: "string",
+      default: '"Example" / "示例"',
+      description: "カードの左上に置くラベル。",
+    },
+    title: {
+      type: "string",
+      default: '"What should we explore in" / "在 Agent 中直接查询"',
+      description: "ブランド名の前に置く導入の見出し。title と brand がすでに句読点で終わっていない限り、末尾に疑問符が付きます。",
+    },
+    brand: {
+      type: "string",
+      default: "geo.mcp.siteName or site title",
+      description: "見出しの中でハイライトされるブランド名。",
+    },
+    docUrl: {
+      type: "string",
+      description: "MCP ガイド URL の明示的な上書き。既定は site 設定と geo.mcp から導かれる絶対 URL <site>/raw/<docHref>.md です。",
+    },
+    intro: {
+      type: "string",
+      description: "1 行目の等幅のプロジェクトまたは MCP ドキュメントの文脈。既定は生成されたガイド URL の行です。",
+    },
+    prompts: {
+      type: "string[]",
+      description: "2 行目で回転するショーケースの質問。ショーケース専用で、クリップボードにはコピーされません。空の要素は取り除かれます。",
+    },
+    caption: {
+      type: "string",
+      description: "コンポーザーの下に置く、2 ステップの送信の流れを説明する図注。",
+    },
+    copyText: {
+      type: "string",
+      description: "クリップボードの内容の明示的な上書き。省略すると、固定の 2 行テンプレート（サイトの MCP ガイド URL と、置き換え可能な記事のプレースホルダー）をコピーします。",
+    },
+    protectedContent: {
+      type: "boolean",
+      description: "保護コンテンツ向けの AI/MCP のガード条項を強制的にオンまたはオフにします。省略すると、copyable: false または front matter の明示的な printable: false から自動で検出されます。",
+    },
+    copyLabel: {
+      type: "string",
+      default: '"Copy prompt" / "复制提示词"',
+      description: "コピー前のコピーボタンのラベル。",
+    },
+    copiedLabel: {
+      type: "string",
+      default: '"Copied" / "已复制"',
+      description: "コピー後のコピーボタンのラベル。",
+    },
+    modelLabel: {
+      type: "string",
+      default: '"DeepSeek-V4.1-Flash"',
+      description: "コンポーザーのツールバーに表示するモデルの識別子。",
+    },
+    modelTier: {
+      type: "string",
+      default: '"Max"',
+      description: "モデルのラベルの隣に置く段階のバッジ。",
+    },
+    modelIcon: {
+      type: "FolioIconName",
+      default: '"ai-deepseek"',
+      description: "Folio スプライトから選ぶツールバーのモデルアイコン（ai-claude、ai-openai、ai-mcp、…）。",
+    },
+    intervalMs: {
+      type: "number",
+      default: "3200",
+      description: "回転の間隔（ミリ秒）。最小 1200 に丸められ、有限でない値は 3200 にフォールバックします。",
+    },
+  }}
+/>
+
+## バリアント
+
+### カスタムのブランドとプロンプト
+
+カードを自分のプロジェクトに向け、ドキュメントが実際に答える質問で回転を始めます：
+
+<McpExample
+  brand="Folio Docs"
+  prompts={[
+    "多階層のカテゴリはどう設定しますか？",
+    "最小構成の astro.config.mjs を見せてください。",
+  ]}
+/>
+
+```mdx
+<McpExample
+  brand="Folio Docs"
+  prompts={[
+    "How do I configure multi-level categories?",
+    "Show the minimal astro.config.mjs setup.",
+  ]}
+/>
+```
+
+### 保護コンテンツのガード
+
+`copyable: false`（または明示的に `printable: false`）とされたページでは、コピーされるプロンプトに、保護を尊重するようエージェントに求める AI/MCP のガード条項が自動で追加されます。`protectedContent` は検出をどちらの方向にも上書きできます：
+
+```mdx
+---
+title: Protected chapter
+copyable: false
+---
+
+<McpExample />
+```
+
+ガードはショーケースではなくコピー用ペイロードの一部です。回転する質問は公開向けのまま保ち、クリップボードのテキストが制限を担います。
+
+<Callout type="tip" title="回転はショーケース、コピーは契約">
+  画面にどの質問が表示されていても、訪問者がコピーするのは固定の 2 行テンプレート（1 行目はガイド URL、2 行目は置き換え可能な記事のプレースホルダー）です。まったく別のペイロードが必要なときだけ `copyText` を設定してください。
+</Callout>
+
+## アクセシビリティと印刷
+
+- コピーボタンは `aria-live="polite"` で状態を通知します。フィードバックはアイコン（`copy-alt` → `check-alt`）とラベルの両方を固定の CSS グリッドのセルの中で入れ替えるので、ボタンの幅と高さは変わりません。
+- `prefers-reduced-motion: reduce` は回転をタイマーなしで最初のプロンプトに静的に固定します。カードは完全に読めてコピーできます。
+- プロンプトのビューポートが本来の高さでロックされるので、画面の拡大やフォントの拡縮でも切り替え中にツールバーが揺れません。
+- 印刷：カードはインタラクティブな画面の装飾です。Markdown エクスポートはそれを静的なプロンプトの一覧（下記）に置き換えます。コンポーザーのツールバーと回転に紙面の相当物はありません。
+
+## Markdown エクスポート
+
+`/raw/*.md` の劣化は、カードを太字のタイトル（ブランドと「MCP Prompt Examples」、または `label` プロパティがあればそれ）に変え、その後に `prompts` の箇条書きを続けます。プロンプトがなく `text` プロパティがある場合は、代わりにブロッククォートを出力します。コピー用ペイロード、ガード条項、回転はインタラクション専用でエクスポートされません。生の Markdown を読むエージェントは、ショーケースの質問をプレーンテキストとして受け取れます。
+
+## 関連ページ
+
+- [AI エージェントに接続する](/ja/ai/connect/)：訪問者側の MCP 接続の完全なガイド。
+- [セルフホスト /mcp](/ja/ai/self-host/)：12 のプラットフォームで MCP エンドポイントをデプロイします。
+- [CopyPrompt](/ja/components/code/copy-prompt/)：任意のテキストをクリップボードへコピーするプレーンなブロック。
+- [EncryptedContent](/ja/components/containers/encrypted-content/)：保護されたページのパスワードゲート付きの一節。

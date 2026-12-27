@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh-tw
+en: src/content/docs/writing/markdown.md
+sections:
+  s0:
+    zh-tw: "f8f26ec98754afd5"
+    en: "55193fc36c5b7551"
+  s1:
+    zh-tw: "8fb2e5a23833e278"
+    en: "2368b7a066a1c161"
+  s2:
+    zh-tw: "9ea672467b134cdf"
+    en: "a562189b9e2f8dfb"
+  s3:
+    zh-tw: "9bb4158c759fbbfd"
+    en: "097facc56631cb08"
+  s4:
+    zh-tw: "974ba78741816800"
+    en: "5d0d63da02f15fed"
+  s5:
+    zh-tw: "2fb72b6d3e718b00"
+    en: "d33804187e913349"
+  s6:
+    zh-tw: "1cc3a1f5e09c4864"
+    en: "0cb5d366752a2dc5"
+  s7:
+    zh-tw: "cb5a22ac0953316c"
+    en: "4d901f7232258827"

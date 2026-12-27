@@ -1,0 +1,98 @@
+---
+title: YouTubeVideo
+description: "Встраивания YouTube с загрузкой по клику, обслуживаемые с youtube-nocookie.com, с доступным с клавиатуры фасадом воспроизведения и необязательной предзагрузкой по вьюпорту: ноль iframe на первой отрисовке."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, youtube, video]
+printable: true
+---
+
+import { CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+Используйте `YouTubeVideo`, чтобы встроить проигрыватель YouTube с той же дисциплиной фасада, что у `BilibiliVideo`: ничего стороннего не загружается, пока посетитель не нажмёт воспроизведение, а сам проигрыватель приходит с дружественного к приватности хоста nocookie.
+
+## Обзор
+
+Сервер рендерит сцену с кнопкой воспроизведения и подписью со ссылкой на страницу просмотра: без iframe, без скриптов, без cookies на первой отрисовке. По клику среда выполнения монтирует iframe `youtube-nocookie.com/embed/…` с `rel=0` и скромным брендированием. При `preload="auto"` IntersectionObserver молча монтирует проигрыватель, когда фасад оказывается в пределах 200 px от вьюпорта; звук всё равно ждёт явного нажатия воспроизведения внутри проигрывателя.
+
+## Базовое использование
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Демо фасада проигрывателя YouTube nocookie" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube nocookie facade player demo" />
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    id: {
+      type: "string",
+      required: true,
+      description: "11-символьный идентификатор видео YouTube, проверяемый по <code>^[A-Za-z0-9_-]{11}$</code>. Недопустимые параметры вызывают ошибку на этапе сборки.",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "Текст подписи и доступное имя кнопки воспроизведения и внедряемого iframe.",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> ждёт клика; <code>auto</code> монтирует проигрыватель без автозапуска, когда фасад приближается к вьюпорту.",
+    },
+  }}
+/>
+
+## Варианты
+
+Предзагрузка по вьюпорту:
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Предзагруженный проигрыватель YouTube" preload="auto" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Preloaded YouTube player" preload="auto" />
+```
+
+Явный `CardGrid` ставит два фасада бок о бок:
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="Демо первого фасада" />
+  <YouTubeVideo id="ladprn_jpHY" title="Демо второго фасада" />
+</CardGrid>
+
+```mdx
+import { CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="First facade demo" />
+  <YouTubeVideo id="ladprn_jpHY" title="Second facade demo" />
+</CardGrid>
+```
+
+Та же сетка принимает фасады `BilibiliVideo`, поэтому двуязычное руководство может объединить обе платформы в одном ряду. См. [BilibiliVideo](/ru/components/media/bilibili-video/).
+
+## Доступность и печать
+
+Кнопка воспроизведения — настоящая `<button>` с именем из `title`, достижимая и активируемая с клавиатуры. Внедряемый iframe несёт тот же `title`, разрешает полноэкранный режим и картинку в картинке и задаёт `referrerPolicy="strict-origin-when-cross-origin"`. Встраивание через `youtube-nocookie.com` сводит сторонние cookies к минимуму, пока посетитель не решит посмотреть.
+
+Печать сохраняет статический фасад; интерактивный проигрыватель — улучшение только для браузера.
+
+## Экспорт в Markdown
+
+Деградатор заменяет фасад маркированной ссылкой на страницу просмотра с подписью `title`:
+
+```text
+- [YouTube: YouTube nocookie facade player demo](https://www.youtube.com/watch?v=dsTXcSeAZq8)
+```
+
+## См. также
+
+- [BilibiliVideo](/ru/components/media/bilibili-video/): аналог для Bilibili с фасадами-обложками.
+- [BilibiliCard](/ru/components/media/bilibili-card/): карточки метаданных для идентификаторов Bilibili.
+- [CardGrid](/ru/components/cards/card-grid/): явные сетки для парного встраивания.

@@ -1,0 +1,122 @@
+---
+title: 에이전트 연결
+description: "MCP 호환 에이전트를 이 사이트의 읽기 전용 /mcp 엔드포인트에 연결하는 방법, AI에게 질문 분할 메뉴, 읽기 전용 도구 4개, Claude Code, Cursor, VS Code 등 클라이언트 템플릿을 다룹니다."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [ai, mcp]
+printable: true
+---
+
+import { Callout, CodeBlock, McpExample } from "starlight-theme-folio/kit";
+
+MCP 호환 에이전트를 이 문서 사이트에 연결합니다. 읽기 전용 `/mcp` 엔드포인트를 통해 에이전트는 글을 검색하고, 깨끗한 Markdown을 가져오고, 카테고리를 나열하고, 사이트 색인을 읽을 수 있습니다. 스크래핑도 API 키도 필요 없습니다. 아래 카드는 실제로 동작합니다. 프롬프트를 복사해 첫 줄을 에이전트에 볼내고, 둘째 줄의 글 자리표시자를 질문할 페이지로 바꾸십시오.
+
+<McpExample />
+
+이 카드는 Kit 컴포넌트 `<McpExample />`입니다. 아무 MDX 페이지에나 넣을 수 있습니다. 배지, 제목, 캡션, 예시 프롬프트는 자동으로 현지화되며, 보호 페이지에서는 복사된 프롬프트에 콘텐츠 보호 안내가 덧붙습니다.
+
+````mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+````
+
+`prompts={[…]}`를 전달하면 원하는 예시 질문을 돌려 쓸 수 있습니다. 모든 prop은 [McpExample](/ko/components/containers/mcp-example/)을 참고하십시오.
+
+## AI에게 질문 분할 메뉴
+
+모든 문서 페이지에서 제목 옆의 동작 버튼은 Markdown 복사/다운로드와 두 개의 슬라이딩 탭이 있는 분할 메뉴를 엽니다. <strong>AI로 읽기</strong>(ChatGPT, Claude, Grok, DeepSeek)와 <strong>에이전트에서 열기</strong>(Codex, Claude Desktop, Claude Code, Cursor, Devin, GitHub Copilot, OpenCode, Qoder)입니다. 이 페이지 위쪽 제목에서 직접 사용해 보십시오.
+
+사이트가 `geo.rawMarkdown: true`와 `geo.mcp`를 활성화하면 에이전트 탭 끝에 `geo.mcp.docHref`를 가리키는 <strong>에이전트가 없나요? MCP 사용</strong> 링크가 표시됩니다. 이 사이트는 `docHref: "/ai/connect"`로 설정되어 있으며 지금 읽고 있는 페이지입니다(한국어: `/ko/ai/connect`). MCP Streamable HTTP 엔드포인트는 순수 정적 파일이 아니라 서버 함수나 HTTP 컨테이너가 필요하므로, 테마는 깨끗한 빌드 시 코퍼스(`catalog.js`와 `bodies.js`)를 생성하고 런타임 호스팅은 사이트의 플랫폼에 맡깁니다.
+
+<Callout type="tip" title="자체 사이트를 운영하시나요?">
+  [자체 호스팅 /mcp](/ko/ai/self-host/)에서 12개 플랫폼(Cloudflare, Vercel, Netlify, Tencent EdgeOne, DigitalOcean App Platform, Render, Fly.io, Railway, AWS Amplify, Coolify, Dokku, GitHub Pages 조합)에 `/mcp`를 배포하는 방법을 다룹니다.
+</Callout>
+
+## 읽기 전용 도구 4개
+
+엔드포인트는 정확히 네 개의 도구를 등록하며, 모두 읽기 전용 및 멱등으로 주석이 달려 있습니다.
+
+| 도구 | 용도 | 매개변수 |
+| --- | --- | --- |
+| `search_posts` | 제목, 설명, 태그, Markdown 본문 전체 텍스트 검색; 공백으로 구분된 단어는 모두 일치해야 함 | `query`(필수), `category`, `limit`(1–30, 기본값 10) |
+| `get_post` | 단일 문서의 깨끗한 원본 Markdown; 제한 페이지는 접근 정책만 반환 | `id`(`docId`, pathname 또는 slug) |
+| `list_categories` | 카테고리별 문서 수가 포함된 선언된 카테고리 트리 | `category`(선택적 하위 트리 필터) |
+| `get_llms_index` | 전체 `/llms.txt` 사이트 색인 | 없음 |
+
+## 클라이언트 구성
+
+`https://docs.example.com/mcp`를 배포한 MCP 엔드포인트 URL로 바꾸십시오.
+
+### Claude Code
+
+<CodeBlock
+  lang="bash"
+  filename="Terminal"
+  code={`claude mcp add --transport http folio-docs https://docs.example.com/mcp\nclaude mcp list`}
+/>
+
+### Cursor / Trae / Cline
+
+<CodeBlock
+  lang="json"
+  filename="~/.cursor/mcp.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### VS Code
+
+<CodeBlock
+  lang="json"
+  filename=".vscode/mcp.json"
+  code={`{\n  "servers": {\n    "folio-docs": {\n      "type": "http",\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Antigravity (IDE / `agy` CLI)
+
+<CodeBlock
+  lang="json"
+  filename="~/.gemini/config/mcp_config.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "disabled": false,\n      "serverUrl": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Codex / opencode / Copilot CLI
+
+<CodeBlock
+  tabs={[
+    {
+      label: "Codex",
+      lang: "bash",
+      code: "codex mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "opencode",
+      lang: "bash",
+      code: "opencode mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "Copilot CLI",
+      lang: "bash",
+      code: "copilot mcp add --transport http folio-docs https://docs.example.com/mcp",
+    },
+  ]}
+/>
+
+## 이 사이트의 정적 GEO 엔드포인트
+
+- 사이트 색인: [`/llms.txt`](/llms.txt)
+- 전체 텍스트 익스포트: [`/llms-full.txt`](/llms-full.txt)
+- 이 페이지의 원본 Markdown: [`/raw/ko/ai/connect.md`](/raw/ko/ai/connect.md)
+
+## 주의 사항
+
+- <strong>제한 페이지는 제한된 상태로 유지됩니다.</strong> 페이지에 `copyable: false`가 설정되고 `printable: true`가 아니면 `get_post`는 접근 정책만 반환하며 본문은 반환하지 않습니다. 초안, 비밀번호로 암호화된 페이지, 미래 시점으로 예약된 글은 코퍼스에서 완전히 제외됩니다.
+- <strong>정적 호스트는 `/mcp`를 제공할 수 없습니다.</strong> GitHub Pages 등 순수 정적 호스트에는 서버 컴퓨트가 없습니다. [자체 호스팅 /mcp](/ko/ai/self-host/)에 설명된 대로 외부 HTTPS 엔드포인트와 조합해야 합니다.
+- <strong>stdio 전용 클라이언트에는 브리지가 필요합니다.</strong> stdio만 지원하는 레거시 클라이언트는 `mcp-remote`로 연결합니다. `command: "npx"`, `args: ["-y", "mcp-remote", "https://docs.example.com/mcp"]`.
+- <strong>엔드포인트는 공개되어 있고 인증이 없습니다.</strong> `Access-Control-Allow-Origin: *`와 함께 제공되며 내장 인증이 없습니다. 비공개 코퍼스는 게이트웨이나 리버스 프록시 접근 규칙 뒤에 두어야 합니다.
+- <strong>메뉴 표시는 조건에 따라 달라집니다.</strong> 분할 메뉴는 비밀번호로 암호화된 페이지에서 렌더링되지 않으며, `geo.rawMarkdown`이 꺼져 있으면 인쇄 가능 페이지에 단독 인쇄 버튼만 표시됩니다.
+
+## 다음 단계
+
+- [12개 플랫폼 자체 호스팅 가이드](/ko/ai/self-host/)로 자체 엔드포인트를 배포합니다.
+- [SEO와 GEO](/ko/features/seo-geo/)에서 코퍼스, `llms.txt`, 원본 Markdown 파이프라인을 이해합니다.
+- [McpExample 레퍼런스](/ko/components/containers/mcp-example/)에서 프롬프트 카드를 사용자 지정합니다.

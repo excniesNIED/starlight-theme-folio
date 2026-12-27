@@ -1,0 +1,80 @@
+---
+title: LayerCard
+description: "Card de superfície em camadas construído sobre Card: uma moldura externa tonalizada em volta de um corpo interno com borda, com cabeçalho vertical ou horizontal."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, cartoes]
+printable: true
+---
+
+import { Badge, LayerCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`LayerCard` é uma superfície de duas camadas: uma moldura externa tonalizada (com um pequeno recuo) envolvendo um corpo interno com borda e fundo da página. Ele é construído diretamente sobre [Card](/pt/components/cards/card/) e acrescenta uma chave de orientação do cabeçalho. Use-o quando um card simples precisa de mais peso visual: procedimentos em destaque, trechos em evidência ou blocos no estilo de prompt.
+
+## Uso básico
+
+<LayerCard title="Início rápido">
+  O corpo interno mantém o fundo da página e uma borda nítida, enquanto a moldura externa carrega a tonalização. O conteúdo do corpo é um slot de prosa, então Markdown e componentes aninhados funcionam como de costume.
+</LayerCard>
+
+```mdx
+import { LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Quick start">
+  The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+</LayerCard>
+```
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    title: { type: "string", description: "Título do cabeçalho, repassado para o Card subjacente." },
+    orientation: { type: '"vertical" | "horizontal"', default: '"vertical"', description: "Posição do cabeçalho. vertical empilha o cabeçalho acima do corpo; horizontal coloca o cabeçalho ao lado do corpo quando o card tem pelo menos 28rem de largura (cabeçalho limitado a 35% da largura)." },
+    class: { type: "string", description: "Nomes de classe extras adicionados à raiz do layer-card." },
+  }}
+/>
+
+Os slots espelham `Card`: o slot padrão preenche o corpo interno, e `<Fragment slot="header">…</Fragment>` é repassado para o slot de cabeçalho do Card no lado direito da barra de cabeçalho.
+
+## Variantes
+
+Orientação horizontal com um badge no slot de cabeçalho. Em cards largos o título fica à esquerda do corpo; em contêineres estreitos ele volta a empilhar:
+
+<LayerCard title="Checklist de implantação" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Obrigatório" variant="caution" /></Fragment>
+  Rode o build, verifique a folha de estilo de impressão e publique. O cabeçalho horizontal se reorganiza para vertical abaixo do ponto de quebra de contêiner de 28rem.
+</LayerCard>
+
+```mdx
+import { Badge, LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Deploy checklist" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Required" variant="caution" /></Fragment>
+  Run the build, verify the print stylesheet, then publish. The horizontal header reflows to vertical below the 28rem container breakpoint.
+</LayerCard>
+```
+
+## Acessibilidade e impressão
+
+- A estrutura e a semântica são herdadas de `Card`: uma raiz `<section>` com título sem heading, então o sumário do documento permanece limpo.
+- O layout horizontal é orientado por container query (`container: folio-layer / inline-size`), não pela viewport; o card se adapta dentro de colunas estreitas sem media queries.
+- `break-inside: avoid` mantém o card em camadas inteiro em uma única página impressa; a tonalização da moldura imprime pelas mesmas regras de ajuste de cor que `Card`.
+
+## Exportação Markdown
+
+`LayerCard` usa exatamente a mesma degradação que `Card`: um heading de nível 4 para o título e o corpo degradado recursivamente. O estilo de camadas e o slot de cabeçalho não deixam rastro:
+
+```md
+#### Quick start
+
+The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+```
+
+## Relacionados
+
+- [Card](/pt/components/cards/card/): o contêiner base de camada única.
+- [CopyPrompt](/pt/components/code/copy-prompt/): card de prompt com botão de copiar texto puro.
+- [Callout](/pt/components/containers/callout/): avisos semânticos mais leves.
+- Navegue por todos os componentes na [referência do Kit](/pt/components/).

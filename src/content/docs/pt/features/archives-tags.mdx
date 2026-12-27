@@ -1,0 +1,108 @@
+---
+title: Arquivos e tags
+description: Rotas opcionais /archives, /tags e /tags/[tag] com isolamento por locale, ordenação por pubDatetime e seção para itens sem data, front matter de tags e links de feed integrados à linha do tempo.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [funcionalidades, arquivos, tags]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Arquivos e tags são duas camadas opcionais de navegação sobre o front matter que você já tem: `archives: true` injeta uma linha do tempo cronológica em `/archives`, e `tags: true` injeta um índice `/tags` mais uma página de detalhe por tag. Ambos leem `pubDatetime` e `tags`, então não são necessários arquivos de conteúdo extras.
+
+## Habilitar as rotas
+
+As duas opções têm padrão `false`. Passe `true` para usar os padrões, ou um objeto para ajustar o prefixo de montagem e o escopo de conteúdo:
+
+```js
+folio({
+  archives: true,
+  tags: true,
+});
+```
+
+```js
+folio({
+  archives: { basePath: "/archives", contentPrefix: "posts" },
+  tags: { basePath: "/tags", skipTopLevel: ["legal"] },
+});
+```
+
+`basePath` tem padrão `/archives` e `/tags`. `contentPrefix` e `skipTopLevel` caem nos valores de `categories` correspondentes quando estes estão configurados, então um site que já restringe suas categorias herda o mesmo escopo aqui. As rotas injetadas são:
+
+| URL | Conteúdo |
+| --- | --- |
+| `/archives` | Todas as páginas agrupadas por ano, mais recentes primeiro, com uma seção sem data ao final |
+| `/tags` | Índice de tags ordenado pela contagem de páginas e depois pelo nome localizado |
+| `/tags/[tag]` | Páginas de uma tag e links de feed, mesclados por data |
+
+Cada rota também existe sob o prefixo de cada locale que não seja a raiz (`/zh/archives`, `/zh/tags`, …).
+
+## Front matter de datas e ordenação
+
+`pubDatetime` é a chave de ordenação. As entradas são ordenadas por ele de forma decrescente; datas ausentes ou inválidas contam como 0 e caem na seção sem data no fim, e empates são desfeitos pelo id do documento. Os grupos de ano usam o ano UTC e renderizam o ano mais recente primeiro.
+
+```mdx
+---
+title: Release Notes 1.2
+description: Changes in the 1.2 release, including the new tag detail layout.
+pubDatetime: 2026-12-01T00:00:00Z
+modDatetime: 2026-12-20T00:00:00Z
+tags: [release, changelog]
+---
+```
+
+`modDatetime` é a data da última atualização, não a chave de ordenação dos arquivos: ela alimenta a meta tag `article:modified_time`, a data exibida abaixo do título da página (com fallback para `lastUpdated` e depois `pubDatetime`) e o termo de recência no cálculo de pontuação de artigos relacionados.
+
+## Páginas de tag
+
+O campo `tags` do front matter é um array de strings com padrão `[]`. Cada tag distinta vira um grupo; os grupos são ordenados pela contagem de entradas de forma decrescente e depois pelo nome localizado da tag (nomes em chinês usam colação com `zh-Hans-CN`). Os parâmetros de rota das tags preservam as letras Unicode literalmente e substituem por `-` apenas os caracteres inseguros para caminhos (`/ \ ? # %`), então tags em chinês ganham URLs legíveis.
+
+<Callout type="tip" title="Exemplo ao vivo">
+  Navegue pela [linha do tempo de arquivos](/pt/archives/) e pelo [índice de tags](/pt/tags/) deste site. Cada entrada vem do mesmo `pubDatetime` e dos mesmos `tags` do front matter que você escreve em qualquer página.
+</Callout>
+
+As páginas de detalhe mesclam documentos e links de feed por data decrescente, e a contagem do cabeçalho inclui ambos. As tags também alimentam o pareamento de artigos relacionados no fim de cada post.
+
+## Isolamento por locale
+
+Cada locale vê apenas os seus próprios documentos: o filtro do feed resolve o locale a partir do id do documento (ids `zh/…` pertencem ao locale `zh`) e descarta tudo o mais, junto com páginas `draft`, `unlisted` e `template: "splash"`. As rotas raiz e localizadas de detalhe de tag são geradas separadamente, então uma tag que existe só em conteúdo chinês recebe uma página `/zh/tags/…` sem contraparte em inglês.
+
+Os links de feed são neutros em relação ao locale: aparecem na linha do tempo de todos os locales, com títulos localizados pelo seu mapa `translations`.
+
+## Links de feed entram na linha do tempo
+
+As entradas de `links` com `placement.feed` habilitado (o padrão) são mescladas tanto aos arquivos quanto às páginas de tag, então recursos externos viram linhas de linha do tempo de primeira classe sem precisar de artigos placeholder. Links com data são ordenados pelo seu `pubDatetime`; links externos sem data se reúnem na seção sem data sob um rótulo de grupo localizado "External link". O campo `tags` de um link cria ou amplia grupos de tags exatamente como as tags dos documentos.
+
+```js
+folio({
+  links: [
+    {
+      id: "release-feed",
+      title: "Release RSS",
+      href: "https://example.com/releases.xml",
+      category: "docs",
+      pubDatetime: "2026-12-01T00:00:00Z",
+      tags: ["release"],
+      placement: { sidebar: false, category: false, feed: true },
+    },
+  ],
+});
+```
+
+Mesmo para links que só aparecem no feed, `category` precisa continuar sendo um caminho completo válido na árvore; a validação roda contra `categories.tree` para cada entrada.
+
+## Armadilhas
+
+- Arquivos e tags funcionam sem `categories`; a coluna de categorias simplesmente fica oculta quando nenhuma árvore está configurada.
+- As rotas agregadas definem `pagefind: false`, então suas listagens nunca aparecem nos resultados de busca, assim como páginas draft, unlisted ou splash.
+- Uma `pubDatetime` ausente não vira "1970": as entradas sem data formam sua própria seção em vez de ir para o fim do ano mais antigo.
+- Tags que diferem apenas por caracteres inseguros para caminhos colapsam no mesmo parâmetro de rota (`a/b` e `a?b` viram `a-b`); evite colisões desse tipo nos nomes de tags.
+- `seo.aggregateDescriptions` (padrão `true`) enriquece o `<title>` e a meta description dessas páginas com contagens e nomes de exemplo, enquanto o `<h1>` visível continua curto; não duplique esse texto no corpo da página.
+
+## Próximos passos
+
+- [Navegação e categorias](/pt/features/navigation/) cobre a árvore na qual os links de feed são montados.
+- [Busca](/pt/features/search/) explica a fronteira de indexação que essas páginas compartilham.
+- [Front matter](/pt/reference/frontmatter/) lista todos os campos por página, incluindo `pubDatetime` e `tags`.
+- [Internacionalização](/pt/features/i18n/) cobre os prefixos de locale usados por essas rotas.

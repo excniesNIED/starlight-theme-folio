@@ -1,0 +1,169 @@
+---
+title: Callout
+description: "Semantische Hervorhebungsboxen in sechs visuellen Arten mit lokalisierten Standardüberschriften, einklappbarem Aufklappmodus, eigenen Icons und Tönungen sowie beliebigem verschachteltem Inhalt."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, callout]
+printable: true
+---
+
+import { Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`Callout` rendert eine semantische Hervorhebungsbox in Folios Aside-Visualgrammatik: Hinweis, Tipp, Vorsicht, Gefahr, Merkhilfe oder Akzent-Hervorhebung. Acht `type`-Werte werden auf sechs visuelle Arten abgebildet (`info` teilt die Hinweisart, `warning` teilt die Vorsicht-Art), jede mit mitgeliefertem SVG-Icon und lokalisierter Standardüberschrift. Der Body kehrt über `.folio-prose-slot` in die Fließtext-Typografie zurück, sodass Listen, Code-Fences, Tabellen, Mathe und andere Kit-Komponenten beliebig darin verschachtelt werden können. Für einfache einabsätzige Hinweise funktioniert auch Starlights native `:::note[Title]`-Direktive; greifen Sie zu `Callout`, wenn Sie Einklappmodus, eigene Icons, Tönungen oder reiche Verschachtelung brauchen.
+
+## Grundlegende Verwendung
+
+<Callout type="tip" title="Live-Komponente">
+  Alles auf dieser Site, einschließlich dieses Callouts, ist eine Kit-Komponente oder eine Markdown-Erweiterung, die zur Build-Zeit gerendert wird.
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this site is a Kit component or a Markdown extension.
+</Callout>
+```
+
+Lassen Sie `title` weg, erhalten Sie die lokalisierte Standardüberschrift für den Typ (zum Beispiel „Tipp“ / „技巧“); die Überschrift wird zur Build-Zeit über Folios i18n-Schicht aufgelöst.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    type: {
+      type: '"note" | "info" | "tip" | "caution" | "warning" | "danger" | "memory" | "accent"',
+      default: '"note"',
+      description:
+        "Semantische Art. note/info rendern den Hinweis-Stil, tip den Tipp-Stil, caution/warning den Vorsicht-Stil, dazu danger, memory und accent. Unbekannte Werte fallen auf note zurück.",
+    },
+    title: {
+      type: "string",
+      description: "Überschriftstext. Standardmäßig die lokalisierte Typüberschrift; ein benannter title-Slot kann reiche Inhalte ergänzen.",
+    },
+    collapsible: {
+      type: "boolean",
+      default: "false",
+      description: "Rendert als nativen details/summary-Aufklapper statt als statisches Aside.",
+    },
+    open: {
+      type: "boolean",
+      default: "false",
+      description: "Anfangs ausgeklappter Zustand, wenn collapsible true ist.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        'Überschreibt die Flächentönung: semantische Namen (muted, accent, blue, green, orange, purple, red, yellow, cyan), "#hex", "light:#… dark:#…" oder ein { light, dark }-Objekt. Setzt --folio-surface-bg, ohne den Akzent der Art zu berühren.',
+    },
+    icon: {
+      type: "FolioIconName | string | boolean",
+      default: "true",
+      description:
+        'true nutzt das Standardicon der Art (info, sparkle, alert-triangle, book-open, bookmark); ein Folio-Sprite-Name wie "bookmark" oder eine externe SVG-URL "#i" überschreibt es; false blendet das Icon aus.',
+    },
+    class: {
+      type: "string",
+      description: "Zusätzliche Klassennamen am Aside- oder Details-Element.",
+    },
+  }}
+/>
+
+## Varianten
+
+### Die sechs Arten
+
+<Callout type="note">
+  Ein neutraler Hinweis: Kontext, Konventionen und Wissenswertes.
+</Callout>
+
+<Callout type="tip">
+  Ein Tipp: ein schnellerer Weg oder ein schönerer Trick.
+</Callout>
+
+<Callout type="caution">
+  Eine Vorsicht: Gehen Sie sorgfältig vor; `warning` ist ein Alias dieser Art.
+</Callout>
+
+<Callout type="danger">
+  Eine Gefahr: zerstörerisches oder unumkehrbares Terrain.
+</Callout>
+
+<Callout type="memory">
+  Eine Merkhilfe: Eselsbrücken und Erinnerungshaken für Lerninhalte.
+</Callout>
+
+<Callout type="accent">
+  Eine Akzent-Hervorhebung: der eine Satz, den Leser nicht verpassen dürfen.
+</Callout>
+
+```mdx
+<Callout type="note">A neutral note.</Callout>
+<Callout type="tip">A tip.</Callout>
+<Callout type="caution">A caution; warning is an alias.</Callout>
+<Callout type="danger">A danger.</Callout>
+<Callout type="memory">A memory aid.</Callout>
+<Callout type="accent">An accent highlight.</Callout>
+```
+
+`info` rendert wie `note` mit der Überschrift „Info“; `warning` rendert wie `caution` mit der Überschrift „Warnung“. Standard-Icons pro Art: `info` (note/info), `sparkle` (tip), `alert-triangle` (caution/warning/danger), `book-open` (memory), `bookmark` (accent).
+
+### Einklappbare Callouts
+
+`collapsible` macht die Box zu einem nativen `<details>`-Aufklapper mit derselben weichen 280ms-Animation zum Öffnen und Schließen wie Accordion-Elemente. Das Öffnen löst `folio:container-reveal` aus, sodass größensensible Inhalte darin korrekt initialisieren:
+
+<Callout type="memory" title="Einklappbarer Merkhilfen-Callout" collapsible open>
+  Einklappbare Callouts bauen auf nativem `details`/`summary` auf: tastaturzugänglich, funktionsfähig vor JavaScript und im aktuellen Zustand gedruckt.
+</Callout>
+
+```mdx
+<Callout type="memory" title="Collapsible memory callout" collapsible open>
+  Native details/summary under the hood.
+</Callout>
+```
+
+### Beliebige Inhalte verschachteln
+
+Der `.folio-prose-slot`-Body akzeptiert alles, was Fließtext akzeptiert; hier eine Liste und ein Code-Fence in einem Callout, mit eigenem Icon:
+
+<Callout type="note" title="Release-Checkliste" icon="bookmark">
+  Bevor Sie ein Release taggen:
+
+  - Führen Sie die Beschreibungs- und i18n-Gates aus.
+  - Prüfen Sie den rohen Markdown-Export jeder geänderten Seite:
+
+    ```bash
+    curl -s https://docs.example.com/raw/components/containers/callout.md
+    ```
+</Callout>
+
+````mdx
+<Callout type="note" title="Release checklist" icon="bookmark">
+  Before tagging a release:
+
+  - Run the description and i18n gates.
+  - Verify the raw Markdown export:
+
+    ```bash
+    curl -s https://docs.example.com/raw/components/containers/callout.md
+    ```
+</Callout>
+````
+
+## Barrierefreiheit & Druck
+
+- Statische Callouts rendern als `<aside>`; einklappbare als `<details>`/`<summary>`, sodass `Enter`/`Space` sie umschalten und Screenreader den ausgeklappten Zustand nativ ansagen.
+- Icons sind `aria-hidden`-Dekoration; der Überschriftstext trägt die Bedeutung. Farbe ist nie das einzige Signal; jede Art hat ihr eigenes Icon und ihre eigene Überschrift.
+- Druckstile entfernen Kastenschatten, behalten Akzentrahmen und Tönung (in der `/print/`-Shell auf papiersichere Farben abgebildet) und gruppieren Callouts mit den Blöcken, die nicht über Seiten brechen sollen. Einklappbare Callouts drucken in ihrem aktuellen offenen/geschlossenen Zustand.
+
+## Markdown-Export
+
+Die `/raw/*.md`-Degradierung wandelt Callouts in Starlight-Direktiven um: `:::note`, `:::tip`, `:::caution`, `:::danger`, mit dem Titel in eckigen Klammern. Aliase werden normalisiert: `info` wird zu `:::note[Info]`, `warning` zu `:::caution[Warning]`, `memory` zu `:::note[Memory aid]` und `accent` zu `:::note[Highlight]` (lokalisierte Entsprechungen auf zh-Seiten). Verschachtelter Inhalt degradiert rekursiv; der Einklappzustand entfällt, und der Body exportiert immer vollständig.
+
+## Verwandte Komponenten
+
+- [Accordion](/de/components/containers/accordion/): gruppierte Aufklapper für längere FAQ-artige Inhalte.
+- [Columns](/de/components/containers/columns/): Callouts nebeneinander mit Karten und Formeln platzieren.
+- [Callouts & Antworten](/de/writing/callouts-answers/): native Direktiven und das separate Quizantwort-System.

@@ -1,0 +1,105 @@
+---
+title: 빌드와 성능
+description: "OG 이미지 생성, 데이터 저장소 외부화, SVG 최적화, 대용량 문서 렌더링, 지연 사이드바 하이드레이션, 이전 브라우저 대체 동작."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [시작하기, 구성, 성능]
+printable: true
+---
+
+## 빌드 강화
+| 키 | 타입 | 기본값 | 용도 |
+| --- | --- | --- | --- |
+| `og` | `false \| FolioOgOptions` | `false` | 빌드 후 병렬 OG 카드 렌더링(`scale` 기본값 `0.75`) |
+| `dataStore` | `'auto' \| 'externalize' \| 'off'` | `'auto'` | 용량이 큰 데이터 저장소 외부화 전략 |
+| `optimizeSvg` | `boolean` | `false` | 빌드 후 인라인 콘텐츠 SVG에 SVGO 실행 |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          build: {
+            og: { outDir: "dist/og", scale: 0.75, concurrency: 4, fonts: [] },
+            dataStore: "auto",
+            optimizeSvg: false,
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+`og`에는 선택적 peer 의존성인 `satori`, `sharp`, `@resvg/resvg-js`가 필요하며, `optimizeSvg`에는 `svgo`가 필요합니다. 패키지가 없으면 명확한 경고를 남기고 빌드를 중단하지 않고 건너뜁니다.
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## 대용량 문서 성능
+| 키 | 타입 | 기본값 | 용도 |
+| --- | --- | --- | --- |
+| `prosePatch` | `'off' \| 'warn' \| 'apply'` | `'warn'` | 비용이 큰 Starlight 본문 선택자 3개를 교체. `'apply'`일 때만 CSS를 다시 씀 |
+| `contentVisibility` | `boolean` | `true` | 화면 밖 블록에 `content-visibility` 적용(화면 전용) |
+| `headingLinks` | `boolean` | `false` | 제목 앵커 SVG |
+| `katexOutput` | `'mathml' \| 'html' \| 'htmlAndMathml'` | `'mathml'` | 수식 출력 계층. 기본값은 번들 Latin Modern Math WOFF2를 쓰는 네이티브 MathML(KaTeX CSS 오버헤드 0) |
+| `imageAttrs` | `boolean` | `true` | `decoding` 및 `loading` 속성 주입 |
+| `prefetchStrategy` | `"tap" \| "hover" \| "viewport"` | `undefined` | 선택적 Astro `prefetch.defaultStrategy` 재정의. 기본값 `undefined`는 호스트 `prefetch` 구성을 전혀 건드리지 않음. 설정하면 `index.ts`가 `updateConfig`로 `prefetch.defaultStrategy`를 기록. Folio 공유 요소 `transition:name`과는 별개이며 해당 기능은 계속 켜짐 |
+| `sidebarLazy` | `boolean` | `false` | 전체 사이드바 트리를 `/sidebar-data.json`으로 외부화하고 클라이언트에서 접힌 그룹을 지연 하이드레이션. 켜면 `styles/sidebar-lazy.css`를 `customCss`에 자동 추가 |
+
+### 사이드바 지연 하이드레이션(`perf.sidebarLazy`)
+
+`perf.sidebarLazy: true`일 때 사이드바 SSR 및 클라이언트 동작은 다음과 같습니다(빌드·캐싱 비용은 [`build-perf.en.md`](https://github.com/excniesNIED/starlight-theme-folio/blob/main/docs/subsystems/build-perf.en.md) 참조).
+
+- **사전 렌더링 JSON 엔드포인트**: `/sidebar-data.json`(`routes/sidebar-data.json.ts`, `export const prerender = true`)을 주입해 Starlight의 `getSidebar`가 만든 간결한 전체 사이드바를 제공합니다. 응답에는 `ETag`(페이로드의 SHA-256 16진 요약)와 `Cache-Control: public, max-age=3600, stale-while-revalidate=86400`이 붙고, `If-None-Match`가 일치하면 `304`를 반환합니다. 호스트가 `src/pages/`에 `sidebar-data.json` 페이지(또는 `.ts` / `.js` / `.mjs` 엔드포인트)나 `public/sidebar-data.json` 파일을 정의하면 주입을 자동으로 건너뜁니다. 플러그인이 생성하는 `robots.txt`에도 `Disallow: <base>/sidebar-data.json`을 자동으로 추가합니다.
+- **SSR 가지치기 및 JS 없는 대체 경로**: `Sidebar.astro`는 `pruneSidebarForSSR`로 현재 페이지의 조상 체인과 기본으로 열린 그룹을 온전히 렌더링하고, 그 밖의 접힌 비현재 그룹은 대체 링크(`fallbackHref` / `categoryHref`)가 붙은 가벼운 자리 표시자로 줄입니다. 따라서 JavaScript가 꺼져 있어도 탐색이 동작합니다.
+- **클라이언트 하이드레이션 및 보호 장치**: `<details>`를 펼치면 **6초 `AbortController` 시간 제한**, 유휴 시점 프리페치(`requestIdleCallback`), 포인터 호버·키보드 포커스 예열, 버전 키별 진행 중 Promise 중복 제거와 함께 JSON을 지연 로드합니다. 하이드레이션 시 그룹 레이블을 검증하고 인덱스가 어긋나면 인접 레이블 대체 대조를 시도하며, 그래도 일치하지 않으면 SSR 대체 링크를 그대로 둡니다. `<SidebarPersister>`의 스크롤·열림 상태 저장와 연동되어 열린 상태로 복원된 그룹을 자동으로 하이드레이션합니다. 바로가기 미러 링크(`data-folio-mirror`)는 `fixMirrorCurrent` 덕분에 `aria-current="page"`를 가로채지 않습니다.
+- **로케일 유의점**: `/sidebar-data.json`은 비루트 로케일별 JSON이 아니라 루트/기본 로케일 하나의 페이로드입니다. 비루트 로케일 페이지에서는 클라이언트 레이블 불일치 시 기존 SSR 링크로 안전하게 폴백하므로 탐색은 동작하고 해당 그룹만 지연 교체를 건너뜁니다.
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## 이전 브라우저 호환성
+`compat`(`FolioCompatOptions`)은 CSS 대체 동작과 이전 엔진용 런타임 안내를 묶으며, 기본값은 다음과 같습니다.
+
+| 키 | 타입 | 기본값 | 용도 |
+| --- | --- | --- | --- |
+| `colorMixFallback` | `boolean` | `true` | `color-mix()` 및 동적 뷰포트 단위에 대한 빌드 시 Vite/PostCSS 대체 |
+| `legacyBrowsers` | `boolean` | `false` | Chrome 90 / Safari 14 같은 이전 엔진을 위한 빌드 타입 하향, 계층 평탄화 CSS 산출물, 인라인 로더 |
+| `mathmlFallback` | `boolean` | `legacyBrowsers` 값 | `MathMLElement`가 없는 브라우저에서 KaTeX HTML 렌더링을 지연 로드 |
+| `browserNotice` | `boolean` | `false` | 다운로드 제안이 담긴 업그레이드 `<dialog>` 표시 |
+
+### `colorMixFallback`
+
+- `colorMixFallback` 또는 `legacyBrowsers`가 켜지면 테마는 `createFolioCompatCssPlugin`(`build/compat-vite.ts`, `enforce: "pre"`)을 등록해 `color-mix()` 선언에 대해 정적 색상 대체와 채널 보조 사용자 정의 속성(`-r`, `-g`, `-b`, `-a`)을 내보내고, `@supports (color: color-mix(in srgb, red, red))` 복제 블록을 함께 둡니다. 채널 변수는 `var()` 계산값 무효화로 `color-mix()` 선언 전체가 조용히 버려지는 일을 막으며, 최신 브라우저는 `@supports`를 통해 원래 `color-mix()` 값을 그대로 렌더링합니다.
+- `dvh` / `svh` / `lvh` / `dvw` 단위 앞에 `vh` / `vw` 선언도 삽입하며, 동일한 대체 선언이 이미 앞에 있으면 삽입을 건너뜁니다. Mermaid 테마 색상은 `color-mix` 탐지 대신 순수 JS sRGB `mixColors`를 쓰고, Expressive Code 탭·제목 테두리는 `rgba(var(--sl-color-fg-r), ...)` 채널 형태를 사용합니다.
+
+### `legacyBrowsers`
+
+- **빌드 구성**: 클라이언트 빌드 대상을 `chrome90`, `edge90`, `firefox90`, `safari14`, `ios14`로 추가 설정합니다(`build.target`은 `configEnvironment`를 통해 `client` 환경에서만 변경). Vite `cssTarget`에도 같은 목록을 지정해 `(width >= 768px)` 같은 미디어 범위 구문을 피합니다.
+- **독립 평탄화 스타일시트**: `astro:build:done`에서 `emitFolioLegacyLayersCss`가 Starlight 계층 순서로 평탄화한 `@layer` 규칙만 담은 독립 `dist/folio-legacy-layers.css`를 기록합니다. 원래 최신 CSS 번들에서 계층을 제거하거나 수정하지는 않습니다.
+- **인라인 로더 스크립트**: `Head.astro`가 `legacyLayerInlineLoaderScript(baseUrl)`을 주입합니다. 최신 브라우저는 `CSSLayerBlockRule`을 기본 지원하므로 스크립트가 즉시 반환되어 **추가 요청이 0건**입니다. 계층을 지원하지 않는 이전 브라우저만 `Object.hasOwn`, `Array.prototype.at`, `String.prototype.at`, `findLast`, `findLastIndex`를 폴리필하고, 첫 스타일시트 앞에 이전용 `<link>`를 넣어 계층 없는 규칙이 우선하도록 한 뒤(최신 캐스케이드와 일치) `MutationObserver` 및 `astro:after-swap`으로 인라인 `<style>` 태그의 `@layer`를 평탄화합니다. 패키지 내부의 `lib/locale.ts`와 `lib/font-loader.ts`도 `Object.hasOwn` 대신 안전한 `Object.prototype.hasOwnProperty.call`을 사용합니다.
+- **한계**: 점진적 개선입니다. `:has()`와 `@container`는 폴리필하지 않으며, Pagefind WASM 검색은 Chrome 90 같은 매우 오래된 엔진에서 지원되지 않을 수 있습니다. KaTeX 출력은 계속 `"mathml"`이며 `"html"`로 바뀌지 않습니다.
+
+### `mathmlFallback`
+
+- 켜면 `MarkdownContent.astro`가 `initFolioMathFallback()`(`lib/kit/mathml-fallback.ts`)을 호출하며, 이 함수는 `perf.katexOutput === "mathml"`, `typeof MathMLElement === "undefined"`, 페이지에 TeX `<annotation>`이 붙은 `<math>` 요소가 실제로 존재한다는 세 조건을 스스로 확인합니다.
+- 세 조건을 모두 만족하는 이전 브라우저만 `katex`를 동적 import하고 `katex.min.css`를 한 번 주입한 뒤, `<math>`를 `.folio-math-fallback` 컨테이너로 감싼 KaTeX HTML로 교체합니다. MathML을 지원하는 최신 브라우저는 **KaTeX 클라이언트 JS를 0바이트 다운로드**합니다. `astro:after-swap` 시 자동으로 다시 실행됩니다.
+
+### `browserNotice`
+
+- 켜면 `styles/browser-notice.css`를 `customCss`에 추가하고 `PageFrame.astro`에 `<BrowserNotice />`를 마운트합니다.
+- 순수 UA 엔진 감지(`lib/browser-detector.ts`)와 `lib/browser-notice.ts`의 `detectUaRisk`, `initFolioBrowserNotice`를 조합해 인앱 브라우저(위챗, QQ, 웨이보, DingTalk, Feishu 등)와 오래된 브라우저에 `<dialog>` 안내를 띄웁니다.
+- 다운로드 제안은 `lib/browser-downloads.ts`에서 가져오며, 중국에서 접근하기 쉬운 공식 브라우저 링크와 Windows XP / 구형 Windows용 Supermium 및 이중 언어 안내를 제공합니다. 페이지 URL 복사 버튼(클립보드 폴백 포함), 세션 한정 닫기, `localStorage`의 `folio-ua-risk-ignored:<kind>`(`kind`는 위험 범주)에 저장되는 "다시 알리지 않음" 선택을 지원합니다.
+- `color-mix()`를 지원하지 않는 매우 오래된 브라우저에서는 `@supports not (color: color-mix(...))` 아래의 CSS만으로 클릭 가능한 대체 배지를 렌더링합니다. `/print/` 경로와 iframe은 건너뛰며 단어 도트맵과의 결합은 없습니다.
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## 다음 단계
+
+- 준비된 구성 프로필과 최상위 기본값은 [구성 개요 및 레시피](/ko/getting-started/configuration/)로 돌아가 확인합니다.
+- `build.og` 공유 카드 생성의 실제 활용은 [SEO와 GEO](/ko/features/seo-geo/)에서 이어 봅니다.

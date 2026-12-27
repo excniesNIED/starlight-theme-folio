@@ -1,0 +1,108 @@
+---
+title: Archivos y etiquetas
+description: "Rutas opcionales /archives, /tags y /tags/[tag] con aislamiento por idioma, orden por pubDatetime y respaldo para entradas sin fecha, front matter de etiquetas y enlaces de feed fusionados en la línea de tiempo."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [funciones, archivos, etiquetas]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Archivos y etiquetas son dos capas de navegación opcionales sobre su front matter existente: `archives: true` inyecta una línea de tiempo cronológica en `/archives`, y `tags: true` inyecta un índice en `/tags` más una página de detalle por etiqueta. Ambas leen `pubDatetime` y `tags`, así que no hacen falta archivos de contenido adicionales.
+
+## Active las rutas
+
+Ambas opciones valen `false` de forma predeterminada. Pase `true` para usar los valores predeterminados, o un objeto para ajustar el prefijo de montaje y el alcance del contenido:
+
+```js
+folio({
+  archives: true,
+  tags: true,
+});
+```
+
+```js
+folio({
+  archives: { basePath: "/archives", contentPrefix: "posts" },
+  tags: { basePath: "/tags", skipTopLevel: ["legal"] },
+});
+```
+
+`basePath` vale `/archives` y `/tags` de forma predeterminada. `contentPrefix` y `skipTopLevel` recurren a los valores correspondientes de `categories` cuando están configurados, de modo que un sitio que ya acota sus categorías obtiene aquí el mismo alcance. Las rutas inyectadas son:
+
+| URL | Contenido |
+| --- | --- |
+| `/archives` | Todas las páginas agrupadas por año, de la más reciente a la más antigua, con una sección sin fecha al final |
+| `/tags` | Índice de etiquetas ordenado por número de páginas y luego por nombre localizado |
+| `/tags/[tag]` | Páginas y enlaces de feed de una etiqueta, fusionados por fecha |
+
+Cada ruta existe también bajo cada prefijo de idioma que no sea la raíz (`/zh/archives`, `/zh/tags`, …).
+
+## Front matter de fechas y orden
+
+`pubDatetime` es la clave de orden. Las entradas se ordenan de forma descendente por ella; las fechas ausentes o no válidas cuentan como 0 y caen en la sección sin fecha del final, y los empates se resuelven por id de documento. Los grupos por año usan el año UTC y muestran primero el año más reciente.
+
+```mdx
+---
+title: Release Notes 1.2
+description: Changes in the 1.2 release, including the new tag detail layout.
+pubDatetime: 2026-12-01T00:00:00Z
+modDatetime: 2026-12-20T00:00:00Z
+tags: [release, changelog]
+---
+```
+
+`modDatetime` es la marca de última actualización, no la clave de orden del archivo: alimenta la metaetiqueta `article:modified_time`, la fecha que se muestra bajo el título de la página (con respaldo en `lastUpdated` y luego `pubDatetime`) y el término de actualidad en la puntuación de publicaciones relacionadas.
+
+## Páginas de etiquetas
+
+El front matter `tags` es una matriz de cadenas cuyo valor predeterminado es `[]`. Cada etiqueta distinta forma un cubo; los cubos se ordenan por número de entradas de forma descendente y luego por nombre de etiqueta localizado (los nombres chinos se ordenan con `zh-Hans-CN`). Los parámetros de ruta de etiquetas conservan las letras Unicode tal cual y solo sustituyen los caracteres no seguros para rutas (`/ \ ? # %`) por `-`, así que las etiquetas en chino obtienen URL legibles.
+
+<Callout type="tip" title="Ejemplo en vivo">
+  Explore la [línea de tiempo de archivos](/es/archives/) y el [índice de etiquetas](/es/tags/) de este sitio. Cada entrada proviene del mismo front matter `pubDatetime` y `tags` que usted escribe en cualquier página.
+</Callout>
+
+Las páginas de detalle fusionan documentos y enlaces de feed por fecha descendente; el contador del encabezado incluye ambos. Las etiquetas también alimentan el emparejador de publicaciones relacionadas al final de cada artículo.
+
+## Aislamiento por idioma
+
+Cada idioma ve solo sus propios documentos: el filtro de feed resuelve el idioma a partir del id del documento (los id `zh/…` pertenecen al idioma `zh`) y descarta todo lo demás, junto con las páginas `draft`, `unlisted` y `template: "splash"`. Las rutas de detalle de etiquetas de la raíz y de cada idioma se generan por separado, así que una etiqueta que solo existe en contenido chino obtiene una página `/zh/tags/…` sin equivalente en inglés.
+
+Los enlaces de feed son neutros respecto al idioma: aparecen en la línea de tiempo de todos los idiomas, con títulos localizados mediante su mapa `translations`.
+
+## Los enlaces de feed se suman a la línea de tiempo
+
+Las entradas de `links` con `placement.feed` activado (el valor predeterminado) se fusionan tanto en los archivos como en las páginas de etiquetas, de modo que los recursos externos se convierten en filas de primera clase de la línea de tiempo sin artículos de marcador de posición. Los enlaces con fecha se ordenan por su `pubDatetime`; los enlaces externos sin fecha se agrupan en la sección sin fecha bajo una etiqueta de grupo localizada «Enlace externo». Las `tags` de un enlace crean o hacen crecer cubos de etiquetas igual que las etiquetas de los documentos.
+
+```js
+folio({
+  links: [
+    {
+      id: "release-feed",
+      title: "Release RSS",
+      href: "https://example.com/releases.xml",
+      category: "docs",
+      pubDatetime: "2026-12-01T00:00:00Z",
+      tags: ["release"],
+      placement: { sidebar: false, category: false, feed: true },
+    },
+  ],
+});
+```
+
+`category` debe seguir siendo una ruta completa válida del árbol incluso para enlaces exclusivos de feed; la validación se ejecuta contra `categories.tree` para cada entrada.
+
+## Errores comunes
+
+- Archivos y etiquetas funcionan sin `categories`; la columna de categorías simplemente permanece oculta cuando no hay ningún árbol configurado.
+- Las rutas agregadas establecen `pagefind: false`, así que sus listados nunca aparecen en los resultados de búsqueda, igual que las páginas draft, unlisted o splash.
+- Un `pubDatetime` ausente no es «1970»: las entradas sin fecha forman su propia sección en lugar de ordenarse al final del año más antiguo.
+- Las etiquetas que solo difieren en caracteres no seguros para rutas colapsan en un único parámetro de ruta (`a/b` y `a?b` se convierten ambos en `a-b`); evite esas colisiones en los nombres de etiquetas.
+- `seo.aggregateDescriptions` (valor predeterminado `true`) enriquece el `<title>` y la meta descripción de estas páginas con conteos y nombres de ejemplo mientras el `<h1>` visible sigue siendo corto; no duplique ese texto en el cuerpo de las páginas.
+
+## Próximos pasos
+
+- [Navegación y categorías](/es/features/navigation/) cubre el árbol sobre el que se montan los enlaces de feed.
+- [Búsqueda](/es/features/search/) explica el límite de indexación que comparten estas páginas.
+- [Front matter](/es/reference/frontmatter/) enumera todos los campos por página, incluidos `pubDatetime` y `tags`.
+- [Internacionalización](/es/features/i18n/) cubre los prefijos de idioma que usan estas rutas.

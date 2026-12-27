@@ -1,0 +1,37 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: de
+en: src/content/docs/getting-started/configuration/index.mdx
+sections:
+  s0:
+    de: "24995602147f8384"
+    en: "d7649a740c51a8b7"
+  s1:
+    de: "645b6f28145aba3b"
+    en: "5bc45e0ef8a86b46"
+  s2:
+    de: "1b64c206ff31b674"
+    en: "b36f5c325d17a516"
+  s3:
+    de: "2ff51125cd576a03"
+    en: "1046561866439529"
+  s4:
+    de: "3ce2a0412c56c29a"
+    en: "264b41363a95547f"
+  s5:
+    de: "c2828d42f60a7c7f"
+    en: "5362453bb1f2ab63"
+  s6:
+    de: "72a9fb44a251eaa8"
+    en: "3015a2346d731c19"
+  s7:
+    de: "7f845fc3c1769520"
+    en: "42d469745865950e"
+  s8:
+    de: "1d02c71342f3a1e5"
+    en: "01fb0f575a1bec71"
+  s9:
+    de: "8d9e5577645164bc"
+    en: "3c2f3f7c3e0339b9"
+  s10:
+    de: "7de3f3b708343df1"
+    en: "4676dc23b27a7fd9"

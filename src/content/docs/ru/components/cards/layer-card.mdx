@@ -1,0 +1,80 @@
+---
+title: LayerCard
+description: "Многослойная карточка-поверхность на основе Card: тонированная внешняя рамка вокруг внутреннего тела с рамкой и вертикальной или горизонтальной ориентацией шапки."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, cards]
+printable: true
+---
+
+import { Badge, LayerCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`LayerCard` — поверхность из двух слоёв: тонированная внешняя рамка (с небольшим отступом) оборачивает внутреннее тело с рамкой и фоном страницы. Он построен непосредственно на [Card](/ru/components/cards/card/) и добавляет переключатель ориентации шапки. Используйте его, когда обычной карточке нужно больше визуального веса: выделенные процедуры, избранные фрагменты или блоки в стиле промптов.
+
+## Базовое использование
+
+<LayerCard title="Быстрый старт">
+  Внутреннее тело сохраняет фон страницы и чёткую рамку, а внешняя рамка несёт оттенок. Содержимое тела — слот для текста, поэтому Markdown и вложенные компоненты работают как обычно.
+</LayerCard>
+
+```mdx
+import { LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Quick start">
+  The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+</LayerCard>
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    title: { type: "string", description: "Заголовок шапки, передаваемый в нижележащий Card." },
+    orientation: { type: '"vertical" | "horizontal"', default: '"vertical"', description: "Размещение шапки. vertical ставит шапку над телом; horizontal размещает шапку рядом с телом, когда карточка не уже 28rem (шапка ограничена 35% ширины)." },
+    class: { type: "string", description: "Дополнительные имена классов, добавляемые к корню layer-card." },
+  }}
+/>
+
+Слоты повторяют `Card`: слот по умолчанию заполняет внутреннее тело, а `<Fragment slot="header">…</Fragment>` передаётся в слот шапки Card справа в шапке.
+
+## Варианты
+
+Горизонтальная ориентация с бейджем в слоте шапки. На широких карточках заголовок стоит слева от тела; в узких контейнерах он возвращается к вертикальному расположению:
+
+<LayerCard title="Чек-лист развёртывания" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Обязательно" variant="caution" /></Fragment>
+  Запустите сборку, проверьте стили печати, затем опубликуйте. Горизонтальная шапка перестраивается в вертикальную ниже точки останова контейнера 28rem.
+</LayerCard>
+
+```mdx
+import { Badge, LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Deploy checklist" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Required" variant="caution" /></Fragment>
+  Run the build, verify the print stylesheet, then publish. The horizontal header reflows to vertical below the 28rem container breakpoint.
+</LayerCard>
+```
+
+## Доступность и печать
+
+- Структура и семантика наследуются от `Card`: корневой `<section>` с заголовком не-заголовочного уровня, поэтому структура документа остаётся чистой.
+- Горизонтальная раскладка управляется контейнерными запросами (`container: folio-layer / inline-size`), а не вьюпортом; карточка адаптируется внутри узких колонок без медиазапросов.
+- `break-inside: avoid` удерживает всю многослойную карточку на одной печатной странице; оттенок рамки печатается по тем же правилам color-adjust, что и у `Card`.
+
+## Экспорт в Markdown
+
+`LayerCard` использует ту же деградацию, что и `Card`: заголовок четвёртого уровня для названия и рекурсивно деградированное тело. Слойная стилизация и слот шапки не оставляют следа:
+
+```md
+#### Quick start
+
+The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+```
+
+## См. также
+
+- [Card](/ru/components/cards/card/): базовый однослойный контейнер.
+- [CopyPrompt](/ru/components/code/copy-prompt/): карточка промпта с кнопкой копирования простого текста.
+- [Callout](/ru/components/containers/callout/): более лёгкие семантические предупреждения.
+- Все компоненты в [справочнике Kit](/ru/components/).

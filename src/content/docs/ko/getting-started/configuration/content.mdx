@@ -1,0 +1,50 @@
+---
+title: Markdown과 front matter
+description: "folioSchema가 활성화하는 Markdown remark·rehype 확장 스위치와 페이지별 front matter 필드."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [시작하기, 구성, markdown]
+printable: true
+---
+
+## Markdown 확장
+| 키 | 기본값 | 용도 |
+| --- | --- | --- |
+| `includes` | `true` | `<!-- @include: file{10-25} -->` 및 `#region` 스니펫 포함 |
+| `marker` | `true` | `==highlight=={.variant}` 8가지 형광색 및 의미 별칭(`info`, `tip`, `note` → 보라, `caution`/`warn`, `danger`; 색 생략 시 `orange`) |
+| `abbreviations` | `true` | `*[SSR]: Server-Side Rendering`을 터치·키보드·호버 접근이 가능한 `<abbr>`로 렌더링 |
+| `imageZoom` | `true` | 클릭 및 키보드 이미지 라이트박스(작은 인라인 아이콘은 자동 제외) |
+| `figureMath` | `true` | `<figcaption>` 및 `<svg><text>` 안의 인라인 수식 |
+| `mermaid` | `true` | Mermaid 펜스 변환 및 확대·이동이 가능한 렌더러 |
+| `mindmap` | `true` | 순수 HAST ```` ```mindmap ```` 펜스 변환(`.md`와 `.mdx`에서 동작, JSON 지연 로드, `public/` 오염 없음) |
+| `tableLayout` | `true` | 스마트 표 래퍼(`.folio-table-wrap`), 맞춤/고정/조밀 레이아웃 폭, `<wbr>` 줄바꿈 힌트 및 ReaderPrefs 3상태 표 표시 |
+| `richTable` | `true` | 코드 블록, 수식, 목록, 셀 병합을 지원하는 순수 HAST ```` ```table ```` 블록 DSL |
+| `prompt` | `true` | ```` ```prompt ```` 펜스를 CopyPrompt 마크업으로 컴파일(복사 버튼이 있는 순수 HAST `<figure class="folio-copy-prompt folio-code not-content">`, `CopyPrompt`와 동일한 외형, `remarkPrompt` 구현, `createFolioMarkdownPlugins`로 마운트) |
+
+구조 변환 두 가지는 항상 활성화됩니다. 인접한 `layout="half"` 카드 2개 이상을 자동으로 CSS Grid로 묶는 `rehypeCardGrid`와, 일반 Markdown에서 `<!-- folio-code-tabs -->`로 다중 탭 코드 펜스를 만드는 `remarkCodeTabs`입니다. `remarkPrompt`는 `markdown/index.ts`에서도 내보내며, `markdown: { prompt: false }`로 ```` ```prompt ```` 컴파일을 끌 수 있습니다. 이 플러그인을 마운트하려면 호스트에서 `@astrojs/markdown-remark`의 `unified()`를 사용해야 합니다(`index.ts`의 마운트 조건 참조).
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## front matter 확장
+`docsSchema({ extend: folioSchema })`를 연결해 다음 선택 필드를 활성화합니다(설정 예시는 [최소 구성](/ko/getting-started/configuration/index/#최소-구성)).
+
+| 필드 | 타입 | 기본값 | 용도 |
+| --- | --- | --- | --- |
+| `tocCompact` | `[number, number]` | 없음 | `[level, every N]`로 같은 단계의 연속 목차 항목을 접음(`0`은 가장 깊은 단계) |
+| `printable` | `boolean` | 없음 | `true`면 `/print/...`를 생성하고 인쇄 버튼을 표시하며, 명시적 `false`는 Ask AI 및 MCP 프롬프트에 보호 콘텐츠 안내를 붙임(생략 시 일반 문서) |
+| `watermark` | `boolean` | 없음 | `false`로 설정하면 이 페이지의 인쇄 보기에서 전역 워터마크를 제외 |
+| `copyable` | `boolean` | `true` | 본문 복사와 원본 Markdown 내보내기 허용(`false`는 선택·복사 보호를 켜고 Ask AI 및 MCP 프롬프트에 보호 콘텐츠 안내를 붙임) |
+| `aiReadHref` | `string` | 없음 | Ask AI 프롬프트에 전달할 URL을 재정의 |
+| `cover` | `image \| string` | 없음 | 제목 위에 표시하는 Notion 스타일 전체 너비 커버 배너 |
+| `contentPassword` | `string` | 없음 | `encrypted: true`와 함께 빌드 시 콘텐츠 암호화 활성화 |
+| `foldQuestionHeadings` | `boolean` | `false` | 질문형 제목 아래 구간을 접을 수 있게 함 |
+| `tags` | `string[]` | `[]` | 페이지 태그, 관련 추천에도 사용 |
+| `pubDatetime` | `Date` | 없음 | 사이드바 및 카테고리 정렬에 쓰이는 발행일 |
+| `modDatetime` | `Date \| null` | 없음 | 최종 수정 시각 |
+| `unlisted` | `boolean` | `false` | 사이드바, 카테고리, RSS, 관련 글에서 숨기고 `noindex`를 출력 |
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## 다음 단계
+
+- 준비된 구성 프로필과 최상위 기본값은 [구성 개요 및 레시피](/ko/getting-started/configuration/)로 돌아가 확인합니다.
+- 구문과 빌드 시 Markdown 기능은 [Markdown과 구문](/ko/writing/markdown/)에서 맥락과 함께 살펴봅니다.

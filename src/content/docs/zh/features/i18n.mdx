@@ -1,6 +1,6 @@
 ---
 title: 多语言
-description: Starlight locales 配置（英文根目录 + zh/ 镜像）、仅按显式选择的 langPref 重定向、sidebar 与分类树翻译、主题自带 en/zh-CN 词条，以及按语言隔离的功能路由。
+description: Starlight locales 配置（英文根目录 + 各语言镜像）、仅按显式选择的 langPref 重定向、sidebar 与分类树翻译、主题自带十语言词条，以及按语言隔离的功能路由。
 pubDatetime: 2026-12-27T00:00:00Z
 tags: [功能, 多语言, locales]
 printable: true
@@ -64,7 +64,7 @@ folio({ langPref: true });
 
 ## 主题自带界面词条
 
-主题为其注入的每个界面部件自带完整的 `en` 与 `zh-CN` 词条表：搜索页、分类页、归档、标签、打印壳、页脚与阅读设置。注入路由在 Starlight 常规中间件之外经 `getFolioLabels(lang)` 解析词条，因此 `/zh/search` 页面无需站点提供任何字符串即是完整中文。
+主题为其注入的每个界面部件自带十语言（`en`、`zh-CN`、`zh-TW`、`fr`、`es`、`pt`、`ru`、`de`、`ja`、`ko`）完整词条表：搜索页、分类页、归档、标签、打印壳、页脚与阅读设置。注入路由在 Starlight 常规中间件之外经 `getFolioLabels(lang)` 解析词条，因此 `/zh/search` 页面无需站点提供任何字符串即是完整中文。
 
 切换器本身是自定义纯图标下拉（Folio 全站没有原生 `<select>`）。如果你覆写 `Header` 组件，请保留其中的 `LanguageSelect`；丢掉它就丢掉了多语言站唯一的语言入口。
 

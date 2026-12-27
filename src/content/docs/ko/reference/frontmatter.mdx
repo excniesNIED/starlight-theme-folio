@@ -1,0 +1,183 @@
+---
+title: Front matter
+description: "Folio가 받는 모든 front matter 필드. Starlight 핵심 필드와 게시, 인쇄, 보호, SEO용 folioSchema 확장을 다룹니다."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [레퍼런스, frontmatter]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+## 개요
+
+Folio 페이지는 `folioSchema`로 확장한 Starlight의 `docs` 컬렉션 스키마를 사용합니다. `src/content.config.ts`에서 한 번 연결하면 아래의 모든 필드를 어떤 `.md` / `.mdx` 페이지의 YAML front matter에서도 사용할 수 있습니다.
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+## Starlight 핵심 필드
+
+이 필드는 Starlight 자체에서 오며 Folio 유무와 관계없이 작동합니다.
+
+| 필드 | 타입 | 기본값 | 용도 |
+| --- | --- | --- | --- |
+| `title` | `string` | 필수 | 페이지 제목. |
+| `description` | `string` | 없음 | 짧은 요약. Folio에서는 부제목, Open Graph 카드, RSS, `llms.txt`에도 사용됩니다. |
+| `template` | `"doc" \| "splash"` | `"doc"` | `splash`는 사이드바 없는 더 넓은 레이아웃을 렌더링합니다. |
+| `sidebar` | `object` | `{}` | 페이지별 탐색 제어: `order`, `label`, `hidden`, `badge`, `attrs`. |
+| `banner` | `{ content: string }` | 없음 | 페이지 위 공지 배너. HTML을 지원합니다. |
+| `lastUpdated` | `Date \| boolean` | 없음 | 전역 `lastUpdated` 설정이나 Git에서 파생된 날짜를 덮어씁니다. |
+| `prev` / `next` | 링크 설정 | 없음 | 페이지네이션 링크 텍스트 및/또는 URL을 덮어씁니다. |
+| `editUrl` | `string \| boolean` | `true` | 사용자 지정 편집 링크. `false`는 숨깁니다. |
+| `head` | `HeadConfig[]` | `[]` | 이 페이지에만 추가할 `<head>` 태그. |
+| `tableOfContents` | `object` | 없음 | 이 페이지의 전역 TOC 설정을 덮어씁니다. |
+| `hero` | `object` | 없음 | 제목, 태그라인, 이미지, 작업 버튼이 있는 히어로 섹션. |
+| `pagefind` | `boolean` | `true` | `false`는 페이지를 검색 색인에서 제외합니다. |
+| `draft` | `boolean` | `false` | 초안은 프로덕션 빌드에서 제외되지만 개발 모드에서는 보입니다. |
+
+## Folio 확장 필드
+
+`folioSchema`는 다음 선택 필드를 추가합니다. 아래 타입과 기본값은 `packages/starlight-theme-folio/schema.ts`와 정확히 일치합니다.
+
+<PropsTable labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    author: {
+      type: "string",
+      description: "JSON-LD와 Open Graph 메타데이터에 쓰이는 페이지 단위 작성자 이름. 없으면 사이트 authorName을 사용.",
+    },
+    pubDatetime: {
+      type: "Date",
+      description: "게시일(ISO 문자열에서 변환). 아카이브와 사이드바/카테고리 정렬을 결정하며 미래 날짜는 게시 예약이 됨.",
+    },
+    modDatetime: {
+      type: "Date | null",
+      description: "마지막 수정일. null로 비울 수 있음.",
+    },
+    featured: {
+      type: "boolean",
+      description: "사용자 지정 추천 목록을 위해 스키마가 받는 선택적 표시. 기본 제공 컴포넌트는 자동으로 렌더링하지 않음.",
+    },
+    tags: {
+      type: "string[]",
+      default: "[]",
+      description: "태그 페이지와 관련 글 추천 매칭에 쓰이는 태그 목록.",
+    },
+    ogImage: {
+      type: "image | string",
+      description: "소셜 카드 이미지 재정의. 없으면 빌드 시 OG 이미지나 사이트 defaultOgImage를 사용.",
+    },
+    cover: {
+      type: "image | string",
+      description: "페이지 제목 위에 렌더링되는 전체 너비 커버 배너.",
+    },
+    printable: {
+      type: "boolean",
+      description: "true는 /print/ 라우트를 만들고 인쇄 항목을 표시함. 명시적 false는 AI에게 질문과 MCP 프롬프트에 보호 콘텐츠 안내를 추가함. 생략하면 일반 문서.",
+    },
+    watermark: {
+      type: "boolean",
+      description: "false는 이 페이지의 인쇄 미리보기에서 전역 워터마크를 숨김.",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "false는 선택/복사 제한을 켜고 원본 Markdown 익스포트를 끄며, AI에게 질문과 MCP 프롬프트에 보호 콘텐츠 안내를 추가함.",
+    },
+    aiReadHref: {
+      type: "string",
+      description: "AI에게 질문 프롬프트에 인용되는 원본 URL을 재정의함.",
+    },
+    contentPassword: {
+      type: "string",
+      description: "Folio 설정에 encrypted: true가 있을 때 빌드 시 페이지 본문을 암호화함(AES-256-GCM). 비밀번호는 정적 HTML에 들어가지 않음.",
+    },
+    canonicalURL: {
+      type: "string",
+      description: "스키마가 받는 정식 URL 메타데이터. 기본 head는 페이지 경로에서 정식 링크를 계산함.",
+    },
+    tocCompact: {
+      type: "[number, number]",
+      description: "[level, everyN]은 연속된 같은 수준의 TOC 항목을 압축함. Level은 0–6 정수(0 = 가장 깊음), everyN은 2 이상 정수.",
+    },
+    foldQuestionHeadings: {
+      type: "boolean",
+      default: "false",
+      description: "연습 문제 스타일 페이지에서 질문 헤딩 아래 콘텐츠를 접음.",
+    },
+    unlisted: {
+      type: "boolean",
+      default: "false",
+      description: "사이드바, 카테고리, RSS, 관련 글 추천에서 페이지를 숨기고 noindex를 출력함.",
+    },
+  }}
+/>
+
+## 레시피
+
+### 인쇄 준비 페이지
+
+흰 종이 인쇄 라우트를 열고 이 페이지를 전역 워터마크에서 제외합니다.
+
+```yaml
+---
+title: Field guide
+description: "Installation notes and reading conventions for the handbook."
+pubDatetime: 2026-12-27T00:00:00Z
+printable: true
+watermark: false
+---
+```
+
+### 보호 페이지
+
+본문을 암호화하고 복사와 인쇄를 비활성화합니다. Folio 통합 옵션에서 `encrypted: true`가 필요하며, 독자는 런타임에 공유 비밀번호로 잠금을 해제합니다.
+
+```yaml
+---
+title: Internal answer key
+contentPassword: "shared-secret"
+copyable: false
+printable: false
+---
+```
+
+### 긴 레퍼런스용 압축 TOC
+
+목차에서 같은 수준의 연속 헤딩을 압축합니다. 여기서는 연속된 레벨 3 항목 4개마다 하나로 접힙니다.
+
+```yaml
+---
+title: API reference
+tocCompact: [3, 4]
+---
+```
+
+### 미등록 랜딩 페이지
+
+URL로 접근할 수 있지만 탐색, 피드, 검색 엔진에는 나오지 않는 스플래시 페이지를 만듭니다.
+
+```yaml
+---
+title: Campaign landing
+template: splash
+unlisted: true
+---
+```
+
+## 관련 문서
+
+- [옵션 레퍼런스](/ko/getting-started/configuration/): `encrypted`, `watermark`, SEO 기본값을 포함한 사이트 수준 구성.
+- [인쇄와 워터마크](/ko/reading/print-watermark/): 인쇄 셸에서 `printable`과 `watermark`가 동작하는 방식.
+- [아카이브와 태그](/ko/features/archives-tags/): `pubDatetime`, `tags`, `unlisted`가 색인에 공급되는 방식.
+- [SEO와 GEO](/ko/features/seo-geo/): `description`, `ogImage`, `canonicalURL`이 메타데이터와 AI 코퍼스에 전달되는 방식.

@@ -1,0 +1,107 @@
+---
+title: GitHubCard
+description: Tarjetas de repositorio con descripción, color del lenguaje, estrellas y bifurcaciones obtenidos en compilación; emparejamiento automático de media anchura y alternativa de enlace simple si la API no responde.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, multimedia, github]
+printable: true
+---
+
+import { CardGrid, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+Use `GitHubCard` para citar un repositorio en línea (el tema en que se basa este sitio, una plantilla de partida o una herramienta que recomiende) sin enviar al visitante a leer primero un README.
+
+## Información general
+
+En tiempo de compilación la tarjeta obtiene de la API de GitHub la descripción del repositorio, su lenguaje principal (con el color de linguist), el número de estrellas y el de bifurcaciones. Toda la tarjeta es un único enlace cliqueable. Si la petición falla (límite de tasa, error de red, repositorio privado o inexistente), la tarjeta degrada a una tarjeta de enlace simple en lugar de romper la compilación.
+
+## Uso básico
+
+<GitHubCard owner="withastro" repo="starlight" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" />
+```
+
+El valor predeterminado `layout="center"` centra una sola tarjeta a una anchura legible.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    owner: { type: "string", required: true, description: "Nombre de usuario u organización de GitHub." },
+    repo: { type: "string", required: true, description: "Nombre del repositorio." },
+    target: {
+      type: "string",
+      default: '"_blank"',
+      description: "Destino del enlace. <code>_blank</code> añade <code>rel=&quot;noopener noreferrer&quot;</code>.",
+    },
+    auth: {
+      type: "string",
+      description:
+        "Token de GitHub opcional para la petición en compilación; eleva el límite de tasa de la API. Nunca confirme un token real; páselo desde una variable de entorno.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description:
+        "Modo de anchura. Las tarjetas <code>half</code> consecutivas se agrupan automáticamente en una cuadrícula de dos columnas.",
+    },
+  }}
+/>
+
+## Variantes
+
+Dos tarjetas `half` contiguas se emparejan en una fila. Las líneas en blanco entre ellas no afectan, porque `rehypeCardGrid` agrupa los hermanos de cualquier modo:
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+```
+
+`full` extiende una tarjeta a todo el ancho del contenido. Un `CardGrid` explícito dispone cualquier tarjeta en columnas, incluidas las de ancho completo:
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+
+```mdx
+import { CardGrid, GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+```
+
+Un número impar de tarjetas half se distribuye sin problemas (2 + 1) sin estirar la última fila. No envuelva las tarjetas half en elementos `<div>` adicionales: el plugin de agrupación trabaja sobre hermanos; use un `CardGrid` explícito cuando necesite un envoltorio personalizado.
+
+## Accesibilidad e impresión
+
+Toda la tarjeta es un único `<a>` con el nombre del repositorio como texto accesible, de modo que los usuarios de teclado pulsan Tab una sola vez por tarjeta. Los enlaces externos abiertos con `_blank` llevan `rel="noopener noreferrer"`. La impresión mantiene cada tarjeta entera (`break-inside: avoid`), elimina las sombras y reordena las cuadrículas en columnas equilibradas.
+
+## Exportación a Markdown
+
+El degradador sustituye la tarjeta por un enlace de viñeta simple, descartando las estadísticas obtenidas:
+
+```text
+- [GitHub: withastro/starlight](https://github.com/withastro/starlight)
+```
+
+## Relacionados
+
+- [BilibiliCard](/es/components/media/bilibili-card/): el mismo sistema de maquetación para vídeos de Bilibili.
+- [CardGrid](/es/components/cards/card-grid/): cuadrículas explícitas de columnas y cascada.
+- [LinkCard](/es/components/cards/link-card/): tarjetas de navegación ligeras con iconos.

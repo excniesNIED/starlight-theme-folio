@@ -1,0 +1,125 @@
+---
+title: Druck & Wasserzeichen
+description: Der Druckschalter und die eigenständige Weißpapier-Hülle /print/[...slug], dreistufige Bildgrößen, Tabellen in voller Breite und ein Wasserzeichen-Kernel für Druck und alle MindMap-Exportformate.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [reading, print, watermark]
+printable: true
+---
+
+import { Callout, Steps } from "starlight-theme-folio/kit";
+
+Verwandeln Sie jede Seite in ein sauberes Weißpapier-PDF: `print` aktivieren, die Seite als `printable` markieren und die eigenständige Druckhülle über die Seitenüberschrift öffnen. Eine Wasserzeichen-Konfiguration begleitet die Ausgabe in den Druck und in jedes MindMap-Exportformat.
+
+## Druckexport aktivieren
+
+`print: true` injiziert die eigenständige Route `/print/[...slug]`. Eine Seite bekommt eine Druckroute und einen Druckbutton in den Aktionen neben dem Titel nur dann, wenn ihr Front Matter `printable: true` deklariert, was `folioSchema` in der Content-Konfiguration voraussetzt. Entwurfsseiten und Seiten mit `contentPassword` erzeugen nie Druckrouten. Definiert Ihre Site bereits eine Route `src/pages/print`, scheitert die Konfiguration mit einem expliziten Konfliktfehler, statt sie stillschweigend zu überschreiben.
+
+```js
+folio({
+  print: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+  },
+});
+```
+
+```mdx
+---
+title: Course Notes
+printable: true
+---
+```
+
+Diese Seite ist druckbar; öffnen Sie ihre [Druckvorschau](/print/de/reading/print-watermark/), um die Hülle zu sehen. Hängen Sie `?autoprint=1` an, um den Browser-Druckdialog zu öffnen, sobald alle Bilder geladen sind.
+
+## Weißpapier-PDF exportieren
+
+<Steps>
+1. Die Bildschirmvorschau synchronisiert sich mit dem aktiven Papier-Theme und den CJK-/Latein-Schriftwahlen.
+2. Schriftgröße, Absatzabstand, 1–3 Spalten, dreistufige Bildgröße (kompakt / auto / voll) und Antwortmodi (ausgeklappt, eingeklappt oder Anhang am Ende) anpassen.
+3. Der PDF-Export lädt Lazy-Bilder sofort, erzwingt reines weißes Papier und schwarze Tinte, setzt content-visibility zurück und blendet interaktive Toolbars aus.
+</Steps>
+
+Dieselben Schritte als Quelle:
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. The screen preview syncs with your active paper theme and CJK/Latin font choices.
+2. Adjust font size, paragraph spacing, 1–3 columns, three-tier image sizing (compact / auto / full), and answer modes (expanded, collapsed, or end appendix).
+3. Exporting to PDF eagerly loads lazy images, forces pure white paper and black ink, resets content-visibility, and hides interactive toolbars.
+</Steps>
+```
+
+Folio fängt `Ctrl+P` auf gewöhnlichen Seiten nie ab; der Browser druckt sie wie gewohnt. Innerhalb der Druckhülle stuft das native Ereignis `beforeprint` Lazy-Bilder auf sofortiges Laden hoch und erfrischt Layout-Hinweise, sodass browserinitiierter Druck genauso vollständig ist wie der über den Export-Button. URL-Parameter überschreiben das Panel: `?cols=`, `?img=`, `?answers=`, `?fs=` und `?gap=`.
+
+| Einstellung | Modi | Speicherung |
+| --- | --- | --- |
+| Spalten | 1 / 2 / 3 | URL `?cols=` |
+| Bildgröße | compact / auto / full | `folio-print-img-size` + `?img=` |
+| Antworten | expanded / collapsed / appendix | `folio-answers-default` + `?answers=` |
+
+<Callout type="tip" title="Callouts & Highlights auf Papier">
+  Callouts und ==Highlights== in <mark class="folio-mark folio-mark--yellow">papierverträglichen</mark> <mark class="folio-mark folio-mark--purple">8-Farben</mark>-Tönen behalten zwischen Bildschirmvorschau und Weißpapier-PDF dieselbe visuelle Struktur.
+</Callout>
+
+## Bilder und Tabellen auf Papier
+
+Bilder werden vor dem Export eingestuft: Inline-Bilder in Textcontainern bleiben inline, während Absätze aus nur einem Bild als Block markiert und nach Seitenverhältnis in der Stufe kompakt / auto / voll dimensioniert werden, die Sie gewählt haben. Kurze einleitende Absätze mit Doppelpunkt am Ende (1–85 Zeichen, etwa „siehe Tabelle unten:") werden mit `break-after: avoid` an die folgende Tabelle oder Abbildung gekoppelt, sodass sie nie allein am Seitenende stehen bleiben.
+
+Tabellen exportieren mit zusammengefallenen Rahmen in voller Breite: Container-Query-Größenangaben sind deaktiviert, feste Spaltenbreiten und nowrap-Zellen werden gelockert, `thead` wiederholt sich über Seiten hinweg, und einzelne Zeilen werden nie geteilt. Kartenraster fallen auf CSS-Spaltenfluss zurück: zwei Spalten (drei mit dem Modifier) oder eine einzelne Kartenspalte, wenn das Blatt selbst auf 2 oder 3 Spalten steht.
+
+![Starlight-Folio-Logo](/favicon.svg)
+
+Schatten werden unter `@media print` bei Karten, Callouts, Accordions, Linkkarten, Antwortblöcken, Paginierung und verwandten Beiträgen entfernt, sodass das Blatt sauber bleibt.
+
+## Das einheitliche Wasserzeichen konfigurieren
+
+Ein Rendering-Kernel, der Geometrie, Farbkomposition und Koordinatenskalierung teilt, treibt die `/print/`-Vorschau und das PDF, den Live-MindMap-Viewport, exportiertes SVG / PNG / transparentes PNG / JPG / PDF und den offline interaktiven HTML-Viewer einschließlich seines SVG-Exports an. Einmal konfigurieren:
+
+| Option | Standard | Zweck |
+| --- | --- | --- |
+| `title` | erforderlich | Primäre Wasserzeichenzeile |
+| `description` | keiner | Sekundärzeile, typischerweise eine URL |
+| `layout` | `auto` | Einzelnes zentriertes Zeichen bis 1400×1000, darüber sanfte Kachelung; oder `center` / `tile` erzwingen |
+| `angle` | `-28` | Drehung in Grad, auf −90…90 begrenzt |
+| `color` / `darkColor` | `#000000` / `#ffffff` | Tinte auf hellen / dunklen Flächen |
+| `opacity` / `darkOpacity` | `0.07` / `0.08` | Tintendeckkraft, auf 0.01–0.5 begrenzt |
+| `gapX` / `gapY` | `1100` / `800` | Referenzabstand der Kacheln in px |
+| `targets` | alles `true` | Schalter pro Oberfläche: `print`, `mindmapPreview`, `mindmapExport`, `mindmapHtml` |
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "tile",
+    angle: -28,
+    color: "#1e1d1a",
+    opacity: 0.07,
+    darkOpacity: 0.08,
+    targets: { print: true, mindmapPreview: true, mindmapExport: true, mindmapHtml: true },
+  },
+});
+```
+
+Die Titelzeile nutzt standardmäßig die Serif-Schrift und die Beschreibung Maple Mono; `titleFont`, `descriptionFont`, Größen, Stärken und Laufweite sind alle abstimmbar. Eine einzelne Seite kann mit `watermark: false` im Front Matter aussteigen und verbirgt das Zeichen in ihrer Druckvorschau. Öffnen Sie die Druckhülle dieser Seite, um das Live-Wasserzeichen auf Papier zu sehen.
+
+## Stolperfallen
+
+- <strong>Fehlendes `folioSchema` entfernt `printable`.</strong> Ohne die Schema-Erweiterung wird das Feld verworfen und null Druckrouten erzeugt; binden Sie also zuerst `docsSchema({ extend: folioSchema })` ein.
+- <strong>Halten Sie das Zurücksetzen von `content-visibility` bei.</strong> Druckstile erzwingen `visible`; eigenes CSS, das `auto` wiederherstellt, schneidet im PDF den Schlussteil langer Dokumente stillschweigend ab.
+- <strong>Geschützte Seiten bleiben geschützt.</strong> Seiten mit `contentPassword` und `draft` erzeugen nie Druckrouten, unabhängig von `printable`.
+- <strong>Routenkonflikte scheitern laut.</strong> Eine vorhandene Route `src/pages/print` bricht die Konfiguration mit einer handlungsorientierten Fehlermeldung ab.
+- <strong>Container-Queries für Tabellen nicht reaktivieren.</strong> Druckregeln setzen `container-type: normal` auf `.folio-table-box`; höhere Spezifität zurück auf `inline-size` wendet wieder Spaltenbreiten für schmale Bildschirme auf Papier an.
+- <strong>Wasserzeichen-Ausnahmen haben zwei Ebenen.</strong> `watermark: false` gilt pro Seite; `targets`-Schalter gelten pro Oberfläche für die ganze Site.
+
+## Nächste Schritte
+
+- Den Rhythmus setzen, den die Druckhülle übernimmt, in [Leseeinstellungen & BlockTOC](/de/reading/reader-settings/).
+- Die in die Vorschau synchronisierte Palette in [Themes & Code-Hervorhebung](/de/reading/themes/) wählen.
+- Diagramme mit demselben Wasserzeichen in [MindMap](/de/writing/mindmap/) exportieren.
+- `printable` und `watermark` in der [Front-Matter-Referenz](/de/reference/frontmatter/) prüfen.

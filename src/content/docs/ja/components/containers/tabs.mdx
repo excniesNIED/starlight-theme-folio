@@ -1,0 +1,161 @@
+---
+title: Tabs
+description: 同期する設定、キーボード操作、スライドするインジケーター、隠れたパネルへの #hash ディープリンクを備えた、並列のコンテンツパネルの切り替え。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, タブ]
+printable: true
+---
+
+import { Tabs, TabItem, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概要
+
+`Tabs` は同じコンテンツの並列なバリアントを 1 つの WAI-ARIA のタブリストの背後にまとめます。パッケージマネージャーのコマンド、プラットフォーム別の手順、代替のコード例などです。クライアントフレームワークなしで、静的な Astro HTML と軽量なバニラのカスタム要素（`starlight-tabs`）にコンパイルされます。読者が一度にちょうど 1 つのバリアントを必要とするときに使い、複数のセクションを独立して展開可能に保ちたい場合は [Accordion](/ja/components/containers/accordion/) を使ってください。
+
+3 つの振る舞いが切り替えを機能させます：
+
+- <strong>同期する設定</strong>：同じ `syncKey` を共有するグループは互いに追従し、各ページで最後の選択を `localStorage` から復元します。
+- <strong>ディープリンク</strong>：隠れたパネルの中を指す `#hash` がそのパネルを自動でアクティブにします。ネストしたタブをまたいでも機能します。
+- <strong>reveal イベント</strong>：切り替えのたびに `folio:container-reveal` がディスパッチされるので、新しく表示されたパネル内の Mermaid 図やマインドマップが正しい寸法で初期化されます。
+
+## 基本的な使い方
+
+バリアントごとに 1 つの `TabItem` を包みます。最初の項目が読み込み時にアクティブになり、各パネルは `.folio-prose-slot` で本文の組版に戻るので、Markdown、コードフェンス、その他の Kit コンポーネントが通常どおり内側に描画されます：
+
+<Tabs syncKey="docs-tabs-pkg">
+  <TabItem label="Bun">`bun install` を実行して `bun run dev` します。</TabItem>
+  <TabItem label="pnpm" icon="approve-check">`pnpm install` を実行して `pnpm dev` します。</TabItem>
+  <TabItem label="npm">`npm install` を実行して `npm run dev` します。</TabItem>
+</Tabs>
+
+```mdx
+import { Tabs, TabItem } from "starlight-theme-folio/kit";
+
+<Tabs syncKey="pkg">
+  <TabItem label="Bun">Run `bun install` and `bun run dev`.</TabItem>
+  <TabItem label="pnpm" icon="approve-check">Run `pnpm install` and `pnpm dev`.</TabItem>
+  <TabItem label="npm">Run `npm install` and `npm run dev`.</TabItem>
+</Tabs>
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    syncKey: {
+      type: "string",
+      description:
+        "任意の同期キー。ページ上の同じキーを持つすべての Tabs グループが、一致するタブのラベルで一緒に切り替わり、選択は localStorage のキー starlight-synced-tabs__<syncKey> に保存されます。",
+    },
+  }}
+/>
+
+インラインの復元スクリプトが描画前に走るので、同期されたグループが誤ったアクティブタブを一瞬表示することはありません。切り替えはパネルの高さが異なるときにスクロール位置も補正し、タブリストを見た目に固定します。
+
+<Callout type="tip" title="同期は位置ではなくラベルで照合する">
+  受け側は、トリムしたラベルテキストが送り側と等しいタブを探します。同期するグループ間でラベルを同じに保ってください。一致するラベルがないグループはそのまま留まります。
+</Callout>
+
+## TabItem
+
+`TabItem` は `Tabs` の唯一の有効な子です。その子が 1 つの `role="tabpanel"` のパネルになり、ビルド時のプロセッサーがパネルとタブの id を割り当て、最初のパネル以外をすべて隠し、フォーカス可能な要素を含まないパネルには `tabindex="0"` を追加して、キーボード利用者が内容に届けるようにします。
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "タブボタンのテキスト。label がないとビルドエラーを投げます。同期の識別子と #hash のスラッグの元にも使われます。",
+    },
+    icon: {
+      type: "StarlightIcon",
+      description:
+        'Starlight の組み込みアイコンセット（例："approve-check"、"seti:npm"）から選ぶ任意の先頭アイコン。ラベルの前に描画されます。',
+    },
+  }}
+/>
+
+ラベルは `data-tab-slug` にスラッグ化されます（小文字化、空白とアンダースコアはハイフンに、CJK 文字は保持）。`#hash` のルーティングはこれを直接ターゲットにできます。
+
+## バリアント
+
+### 複数のタブグループを同期する
+
+2 つ以上のグループに同じ `syncKey` を付けます。あるグループでタブをクリックすると、ページ上の一致するすべてのグループが切り替わり、保存されたラベルは次の訪問時に復元されます。同じキーを使う別のページでも同じです：
+
+<Tabs syncKey="docs-tabs-sync">
+  <TabItem label="npm">`npm run build` は `dist/` に静的サイトを生成します。</TabItem>
+  <TabItem label="Bun">`bun run build` は `dist/` に静的サイトを生成します。</TabItem>
+</Tabs>
+
+<Tabs syncKey="docs-tabs-sync">
+  <TabItem label="npm">`npm run preview` はビルド済みのサイトをローカルで配信します。</TabItem>
+  <TabItem label="Bun">`bun run preview` はビルド済みのサイトをローカルで配信します。</TabItem>
+</Tabs>
+
+```mdx
+<Tabs syncKey="build">
+  <TabItem label="npm">`npm run build` produces the static site in `dist/`.</TabItem>
+  <TabItem label="Bun">`bun run build` produces the static site in `dist/`.</TabItem>
+</Tabs>
+
+<Tabs syncKey="build">
+  <TabItem label="npm">`npm run preview` serves the built site locally.</TabItem>
+  <TabItem label="Bun">`bun run preview` serves the built site locally.</TabItem>
+</Tabs>
+```
+
+### 隠れたパネルへのディープリンク
+
+非アクティブなパネル内の要素に解決される `#hash` は、それを含むタブの連鎖全体を外側から順にアクティブにし、その後で対象をビューにスクロールします。試してみてください：[隠れたパネルへジャンプ](#tabs-deeplink-target)。reveal イベントにより、下の Mermaid 図はパネルが開いた瞬間に実際の大きさで描画されます：
+
+<Tabs syncKey="docs-tabs-deeplink">
+  <TabItem label="概要">
+    2 番目のタブは、クリックされるか `#tabs-deeplink-target` でリンクされるまで Mermaid 図を隠します。
+  </TabItem>
+  <TabItem label="図">
+    <h4 id="tabs-deeplink-target">ハッシュのアンカーで表示</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL hash"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+
+````mdx
+<Tabs syncKey="diagram">
+  <TabItem label="Overview">The second tab hides a Mermaid diagram.</TabItem>
+  <TabItem label="Diagram">
+    <h4 id="tabs-deeplink-target">Revealed via hash anchor</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL hash"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+````
+
+ハッシュのルーティングは 4 つの対象形式を受け付けます。パネル内の要素の id、パネルの id、タブの id、またはラベルのスラッグ（`#diagram` は「Diagram」とラベルされたタブに一致）です。読み込み時、`hashchange` 時、`astro:page-load` 時、ページ内のアンカーのクリック時に実行され、ネストした `starlight-tabs` の連鎖をたどるので、深くネストしたパネルも正しく開きます。
+
+## アクセシビリティと印刷
+
+- `aria-selected` と移動する `tabindex` を備えた完全な WAI-ARIA の `tablist` / `tab` / `tabpanel` パターン。
+- キーボード：`ArrowLeft` / `ArrowRight` がタブ間を移動し、`Home` / `End` が最初 / 最後のタブへ飛びます。
+- 共有の `.tab-glider` インジケーターが、任意の `[data-sliding-tabs]` コンテナ内でアクティブなタブへスライドします。タブリストは `data-glider-active='[aria-selected="true"]'` とともに `data-sliding-tabs` を持ちます。
+- 非アクティブなパネルは `hidden` 属性を使うので、ブラウザーの印刷にはアクティブなパネルだけが含まれます。すべてのバリアントを紙面に載せるには、代わりに Markdown エクスポートを使ってください。すべてのパネルを平坦化します。
+
+## Markdown エクスポート
+
+`/raw/*.md` の劣化は各 `TabItem` を `#### label` の見出しとその後に劣化した本文、という形に順に変えます。失われるコンテンツはありません。すべてのバリアントが順に現れ、これは AI エージェントやプレーン Markdown の読者にまさに必要なものです。`syncKey`、ハッシュのルーティング、グライダーに Markdown の相当物はなく、取り除かれます。
+
+## 関連ページ
+
+- [Accordion](/ja/components/containers/accordion/)：排他的なパネルの代わりに、独立して展開できるセクション。
+- [Steps](/ja/components/containers/steps/)：番号付きの連続するワークフロー。
+- [CodeBlock](/ja/components/code/code-block/)：パネル内に置く、タイトル、行番号、コピーボタン付きのコードフェンス。

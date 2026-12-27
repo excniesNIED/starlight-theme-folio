@@ -1,0 +1,165 @@
+---
+title: McpExample
+description: "Carte d’aperçu de prompt pour agent IA : questions vitrines rotatives à hauteur verrouillée, charge utile de copie dissociée de l’animation et clauses de garde pour pages protégées."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, mcp, ia]
+printable: true
+---
+
+import { McpExample, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`McpExample` montre comment l’agent IA d’un visiteur se connecte à votre documentation via MCP. Il rend une carte façon composeur avec deux lignes : un contexte monospace de point de terminaison projet/MCP sur la première ligne, et une question vitrine rotative sur la seconde. Le bouton de copie remet à l’agent un prompt fixe de deux lignes pointant vers l’URL absolue du guide MCP de votre site ; la rotation est purement vitrine et n’entre jamais dans le presse-papiers. Placez-le sur la page d’accueil ou sur une page de guide IA pour rendre le flux de connexion tangible ; la visite guidée complète se trouve dans [Connecter un agent IA](/fr/ai/connect/).
+
+Les garanties de mise en page sont intégrées : chaque diapositive de prompt occupe la même cellule de grille CSS (`grid-area: 1 / 1`), si bien que la fenêtre des prompts est verrouillée sur le prompt le plus haut et que la barre d’outils ne saute jamais ; les questions longues passent à la ligne avec `overflow-wrap: anywhere` dans une piste `minmax(0, 1fr)`, et survivent aux viewports de 320px.
+
+## Utilisation de base
+
+<McpExample />
+
+```mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+```
+
+Sans props, la carte se localise elle-même : badge, titre, prompts par défaut, légende et libellés de copie suivent la locale de la page, et `brand` se résout depuis `geo.mcp.siteName` ou le titre du site. La première ligne est construite à partir de l’URL du guide MCP dérivée de la configuration `site` d’Astro (`<site>/raw/<docHref>.md`), pour que le prompt copié pointe toujours vers une adresse absolue et joignable.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    badge: {
+      type: "string",
+      default: '"Example" / "示例"',
+      description: "Libellé en haut à gauche au-dessus de la carte.",
+    },
+    title: {
+      type: "string",
+      default: '"What should we explore in" / "在 Agent 中直接查询"',
+      description: "Titre d’accroche avant le nom de la marque. Un point d’interrogation final est ajouté sauf si title + brand se termine déjà par une ponctuation.",
+    },
+    brand: {
+      type: "string",
+      default: "geo.mcp.siteName or site title",
+      description: "Nom de marque mis en évidence dans le titre.",
+    },
+    docUrl: {
+      type: "string",
+      description: "Surcharge explicite de l’URL du guide MCP. Par défaut, l’URL absolue <site>/raw/<docHref>.md dérivée de la config site et de geo.mcp.",
+    },
+    intro: {
+      type: "string",
+      description: "Contexte monospace de projet ou de documentation MCP sur la première ligne. Par défaut, la ligne d’URL du guide générée.",
+    },
+    prompts: {
+      type: "string[]",
+      description: "Questions vitrines rotatives sur la seconde ligne. Vitrine uniquement ; jamais copiées dans le presse-papiers. Les entrées vides sont filtrées.",
+    },
+    caption: {
+      type: "string",
+      description: "Légende de figure sous le composeur expliquant le flux d’envoi en deux étapes.",
+    },
+    copyText: {
+      type: "string",
+      description: "Surcharge explicite du presse-papiers. Quand elle est omise, copie le modèle fixe de deux lignes : URL du guide MCP du site plus un espace réservé remplaçable pour l’article.",
+    },
+    protectedContent: {
+      type: "boolean",
+      description: "Force la clause de garde IA/MCP de contenu protégé à true ou false. Quand elle est omise, détectée automatiquement depuis copyable: false ou printable: false explicite dans le front matter.",
+    },
+    copyLabel: {
+      type: "string",
+      default: '"Copy prompt" / "复制提示词"',
+      description: "Libellé du bouton de copie avant la copie.",
+    },
+    copiedLabel: {
+      type: "string",
+      default: '"Copied" / "已复制"',
+      description: "Libellé du bouton de copie après la copie.",
+    },
+    modelLabel: {
+      type: "string",
+      default: '"DeepSeek-V4.1-Flash"',
+      description: "Identifiant de modèle affiché dans la barre d’outils du composeur.",
+    },
+    modelTier: {
+      type: "string",
+      default: '"Max"',
+      description: "Badge de niveau à côté du libellé de modèle.",
+    },
+    modelIcon: {
+      type: "FolioIconName",
+      default: '"ai-deepseek"',
+      description: "Icône de modèle de la barre d’outils issue du sprite Folio (ai-claude, ai-openai, ai-mcp, …).",
+    },
+    intervalMs: {
+      type: "number",
+      default: "3200",
+      description: "Intervalle de rotation en millisecondes. Borné à un minimum de 1200 ; les valeurs non finies retombent sur 3200.",
+    },
+  }}
+/>
+
+## Variantes
+
+### Marque et prompts personnalisés
+
+Pointez la carte vers votre propre projet et amorcez la rotation avec des questions auxquelles votre documentation répond réellement :
+
+<McpExample
+  brand="Folio Docs"
+  prompts={[
+    "Comment configurer des catégories à plusieurs niveaux ?",
+    "Montrez la configuration minimale d’astro.config.mjs.",
+  ]}
+/>
+
+```mdx
+<McpExample
+  brand="Folio Docs"
+  prompts={[
+    "How do I configure multi-level categories?",
+    "Show the minimal astro.config.mjs setup.",
+  ]}
+/>
+```
+
+### Garde de contenu protégé
+
+Sur les pages marquées `copyable: false` (ou explicitement `printable: false`), le prompt copié ajoute automatiquement la clause de garde IA/MCP demandant aux agents de respecter la protection. `protectedContent` remplace la détection dans un sens ou dans l’autre :
+
+```mdx
+---
+title: Protected chapter
+copyable: false
+---
+
+<McpExample />
+```
+
+La garde fait partie de la charge utile de copie plutôt que de la vitrine : les questions rotatives restent tout public tandis que le texte du presse-papiers porte la restriction.
+
+<Callout type="tip" title="La rotation est une vitrine, la copie est un contrat">
+  Les visiteurs copient le modèle fixe de deux lignes, URL du guide d’abord, espace réservé remplaçable pour l’article ensuite, quelle que soit la question affichée. Définissez `copyText` uniquement quand vous avez besoin d’une charge utile entièrement différente.
+</Callout>
+
+## Accessibilité et impression
+
+- Le bouton de copie annonce l’état via `aria-live="polite"` ; le retour échange à la fois l’icône (`copy-alt` → `check-alt`) et le libellé dans des cellules de grille CSS fixes, pour que la largeur et la hauteur du bouton ne bougent jamais.
+- `prefers-reduced-motion: reduce` fige la rotation statiquement sur le premier prompt sans minuteur ; la carte reste entièrement lisible et copiable.
+- Le verrou de hauteur intrinsèque de la fenêtre des prompts fait que l’agrandissement d’écran et la mise à l’échelle des polices ne causent pas de tremblement de la barre d’outils pendant les transitions.
+- Impression : la carte est de l’habillage interactif ; l’export Markdown la remplace par une liste statique de prompts (ci-dessous). La barre d’outils du composeur et la rotation n’ont pas d’équivalent papier.
+
+## Export Markdown
+
+La dégradation `/raw/*.md` transforme la carte en titre gras (la marque plus « MCP Prompt Examples », ou la prop `label` quand elle est présente) suivi d’une liste à puces des `prompts`. Sans prompts mais avec une prop `text`, elle émet plutôt un bloc de citation. La charge utile de copie, la clause de garde et la rotation sont réservées à l’interaction et ne s’exportent pas ; les agents qui lisent le Markdown brut reçoivent tout de même les questions vitrines en texte brut.
+
+## Voir aussi
+
+- [Connecter un agent IA](/fr/ai/connect/) : le guide complet de connexion MCP côté visiteur.
+- [Auto-héberger /mcp](/fr/ai/self-host/) : déployez le point de terminaison MCP sur 12 plateformes.
+- [CopyPrompt](/fr/components/code/copy-prompt/) : un bloc simple de copie dans le presse-papiers pour un texte arbitraire.
+- [EncryptedContent](/fr/components/containers/encrypted-content/) : passages protégés par mot de passe sur les pages protégées.

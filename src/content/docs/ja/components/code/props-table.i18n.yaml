@@ -1,0 +1,31 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ja
+en: src/content/docs/components/code/props-table.mdx
+sections:
+  s0:
+    ja: "5d5bb7c04d8a2ced"
+    en: "da8f16776d8c3b73"
+  s1:
+    ja: "bd2e98b4d3d15f45"
+    en: "d8f4d05cae8d5a92"
+  s2:
+    ja: "745abebe2c5bd2f9"
+    en: "a531affc4c8c97af"
+  s3:
+    ja: "523ac5e9ec25fd56"
+    en: "c72ed4a7ed4e0597"
+  s4:
+    ja: "a793c3bad2c33574"
+    en: "f1e00c79907f5cfa"
+  s5:
+    ja: "81904868768f0054"
+    en: "684b0aea195021c1"
+  s6:
+    ja: "071832b8e81841a2"
+    en: "a7ff639753f85726"
+  s7:
+    ja: "e45bc9f34d0cdbe0"
+    en: "1ca6ee3fda49b869"
+  s8:
+    ja: "5457f756d9932416"
+    en: "724abc53cdbe1a4a"

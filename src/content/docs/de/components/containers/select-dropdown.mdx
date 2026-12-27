@@ -1,0 +1,233 @@
+---
+title: SelectDropdown
+description: "Das siteweite benutzerdefinierte Dropdown als Ersatz für natives select: ein role=listbox-Popover, das am Viewport klemmt, nach oben klappt und seinen Auswahlindikator gleiten lässt."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, dropdown]
+printable: true
+---
+
+import { SelectDropdown, Columns, Column, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`SelectDropdown` ist Folios einheitliches Dropdown-Steuerelement. Native `<select>`-Elemente sind siteweit verboten: Ihre vom Betriebssystem gerenderten Menüs lassen sich nicht konsistent thematisieren, zuschneiden oder animieren. Diese Komponente rendert einen Button-Trigger plus ein `role="listbox"`-Menü mit `position: fixed`, sodass das Menü am Viewport klemmt, nach oben klappt, wenn der Platz darunter ausgeht, und nie von `overflow: hidden`-Vorfahren abgeschnitten wird. Die ausgewählte Option wird vom gemeinsamen gleitenden `.tab-glider`-Indikator verfolgt, demselben, den Tabs nutzen, statt durch Häkchen.
+
+Nutzen Sie es für Anzeige-Presets, Toolbar-Auswahlen und jede kleine aufgezählte Einstellung. Es ist ein Steuerelement und kein Inhalts-Container: Sein Wert liegt in `data-value` am Wurzelelement, und Änderungen feuern ein blubberndes `change`-Event.
+
+## Grundlegende Verwendung
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="Anzeige-Preset der Tabelle"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Einpassen & umbrechen" },
+    { value: "full", label: "Über volle Breite strecken" },
+    { value: "scroll", label: "Horizontal scrollen" },
+  ]}
+/>
+
+```mdx
+import { SelectDropdown } from "starlight-theme-folio/kit";
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="Table display preset"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Fit & wrap" },
+    { value: "full", label: "Stretch full width" },
+    { value: "scroll", label: "Horizontal scroll" },
+  ]}
+/>
+```
+
+Wenn `value` weggelassen wird, wird die erste nicht verborgene, nicht deaktivierte Option zur Anfangswahl. Das Trigger-Label spiegelt immer das `label` der ausgewählten Option.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    options: {
+      type: "DropdownOption[]",
+      default: "[]",
+      description: "Menüoptionen: { value, label, disabled?, hidden? }. Deaktivierte Optionen werden von der Tastaturnavigation übersprungen; verborgene Optionen werden vollständig aus ihr entfernt.",
+    },
+    value: {
+      type: "string",
+      description: "Anfangs ausgewählter Wert. Standard ist die erste verfügbare Option.",
+    },
+    placeholder: {
+      type: "string",
+      default: '""',
+      description: "Trigger-Text, wenn keine Option zum Anfangswert passt.",
+    },
+    ariaLabel: {
+      type: "string",
+      description: "Barrierefreier Name für den Trigger-Button. Im reinen Icon-Modus steht er außerdem dem synchronisierten title-Tooltip voran.",
+    },
+    ariaLabelledby: {
+      type: "string",
+      description: "ID eines externen Elements, das den Trigger beschriftet.",
+    },
+    align: {
+      type: '"start" | "end"',
+      default: '"start"',
+      description: "Horizontale Ausrichtung des fixed-positionierten Menüs relativ zum Trigger.",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "Kompakte Höhe für dichte Toolbars.",
+    },
+    fullWidth: {
+      type: "boolean",
+      default: "false",
+      description: "Streckt das Steuerelement auf die volle Containerbreite.",
+    },
+    icon: {
+      type: "FolioIconName",
+      description: 'Rendert einen quadratischen reinen Icon-Trigger (ein Folio-Sprite-Name wie "columns"); das title-Attribut bleibt mit der aktiven Option synchron.',
+    },
+    disabled: {
+      type: "boolean",
+      default: "false",
+      description: "Deaktiviert Trigger und Menü.",
+    },
+    id: {
+      type: "string",
+      description: "ID am Wurzelelement: der Griff für Skripte und change-Listener.",
+    },
+    class: {
+      type: "string",
+      description: "Zusätzliche Klassennamen am Wurzelelement.",
+    },
+    attrs: {
+      type: "Record<string, string | number | boolean | undefined>",
+      default: "{}",
+      description: "Zusätzliche Attribute, die auf das Wurzelelement verteilt werden (Daten-Hooks usw.).",
+    },
+  }}
+/>
+
+<Callout type="danger" title="Nirgends ein natives select">
+  Schreiben Sie in Folio-Inhalten niemals `<select>` / `<option>`. Das benutzerdefinierte Dropdown ist die einzige zulässige Form aufgezählter Auswahl, auf jeder Seite und in jeder Toolbar.
+</Callout>
+
+## Varianten
+
+### Kompakt und volle Breite
+
+<Columns ratio="1:1" gap="md">
+  <Column>
+    <SelectDropdown
+      compact
+      ariaLabel="Dichte"
+      value="cozy"
+      options={[
+        { value: "cozy", label: "Gemütlich" },
+        { value: "compact", label: "Kompakt" },
+      ]}
+    />
+  </Column>
+  <Column>
+    <SelectDropdown
+      fullWidth
+      ariaLabel="Lesebreite"
+      value="normal"
+      options={[
+        { value: "normal", label: "Normale Zeilenlänge" },
+        { value: "wide", label: "Breite Zeilenlänge" },
+      ]}
+    />
+  </Column>
+</Columns>
+
+```mdx
+<SelectDropdown
+  compact
+  ariaLabel="Density"
+  value="cozy"
+  options={[
+    { value: "cozy", label: "Cozy" },
+    { value: "compact", label: "Compact" },
+  ]}
+/>
+
+<SelectDropdown
+  fullWidth
+  ariaLabel="Reading width"
+  value="normal"
+  options={[
+    { value: "normal", label: "Normal measure" },
+    { value: "wide", label: "Wide measure" },
+  ]}
+/>
+```
+
+### Icon-only-Trigger
+
+Übergeben Sie ein Folio-Sprite-`icon`, um einen quadratischen Button zu rendern, dessen Tooltip `ariaLabel` mit dem Label der aktiven Option kombiniert:
+
+<SelectDropdown
+  icon="columns"
+  ariaLabel="Layout"
+  value="single"
+  options={[
+    { value: "single", label: "Eine Spalte" },
+    { value: "double", label: "Zwei Spalten" },
+  ]}
+/>
+
+```mdx
+<SelectDropdown
+  icon="columns"
+  ariaLabel="Layout"
+  value="single"
+  options={[
+    { value: "single", label: "Single column" },
+    { value: "double", label: "Two columns" },
+  ]}
+/>
+```
+
+### Programmatische Steuerung
+
+Das Wurzelelement ist die API-Oberfläche: Lesen Sie `data-value`, hören Sie auf das blubbernde `change`-Event oder steuern Sie das Element mit den Helfern aus `starlight-theme-folio/lib/select-dropdown`:
+
+```ts
+import {
+  getSelectValue,
+  setSelectValue,
+  setSelectOptions,
+} from "starlight-theme-folio/lib/select-dropdown";
+
+const preset = document.querySelector("#docs-select-demo");
+
+preset.addEventListener("change", () => {
+  console.log(getSelectValue(preset)); // "wrap" | "full" | "scroll"
+});
+
+setSelectValue(preset, "scroll", true); // update + emit change
+setSelectOptions(preset, [{ value: "auto", label: "Auto" }], "auto");
+```
+
+`setSelectValue(el, value, emitChange)` aktualisiert Trigger und Auswahlzustand; `setSelectOptions` ersetzt das Menü; `setSelectDisabled` und `setSelectOptionHidden` schalten die Verfügbarkeit um. Alle halten Glider, Tooltip und `aria-selected` synchron.
+
+## Barrierefreiheit & Druck
+
+- Trigger: ein echter `<button>` mit `aria-haspopup="listbox"` und einem Live-`aria-expanded`-Zustand. Menü: `role="listbox"` mit `role="option"`-Buttons, die `aria-selected` tragen.
+- Tastatur am Trigger: `ArrowDown`/`Enter`/`Space` öffnen bei der ausgewählten Option, `ArrowUp`/`End` öffnen bei der letzten, `Home` bei der ersten. Im Menü: `ArrowUp`/`ArrowDown` laufen zyklisch durch sichtbare Optionen, `Home`/`End` springen, `Enter`/`Space` wählen aus, `Escape` schließt und stellt den Fokus auf den Trigger zurück, `Tab` schließt, ohne den Fokus zu stehlen.
+- Das Menü koordiniert mit dem gemeinsamen PopoverManager: Das Öffnen eines Dropdowns schließt andere, Außenklicks und Scrollen repositionieren oder schließen es, und die Fixed-Positionierung überlebt transformierte Vorfahren.
+- Druck: Das Steuerelement ist interaktives Chrome und kein Fließtext. Der Markdown-Export lässt es vollständig weg; auf Papier sollten Einstellungen, die es steuert, im Inhalt selbst widergespiegelt sein.
+
+## Markdown-Export
+
+Die `/raw/*.md`-Degradierung entfernt `SelectDropdown` vollständig: Es ist ein Steuerelement ohne Fließtext-Nutzlast, und seine Optionen sind Konfiguration und kein Inhalt. An seiner Stelle wird nichts ausgegeben. Wenn eine Auswahl für Leser zählt, formulieren Sie sie zusätzlich im Fließtext.
+
+## Verwandte Komponenten
+
+- [Tabs](/de/components/containers/tabs/): teilt den `.tab-glider`-Vertrag des gleitenden Indikators.
+- [ButtonGroup](/de/components/containers/button-group/): rahmt verwandte Toolbar-Steuerelemente, einschließlich Dropdowns, in einer Haarlinien-Gruppe.
+- [Leseeinstellungen](/de/reading/reader-settings/): die eigenen dropdown-gesteuerten Lesepräferenzen der Site.

@@ -1,0 +1,233 @@
+---
+title: SelectDropdown 드롭다운
+description: 네이티브 select를 대체하는 사이트 공통 사용자 지정 드롭다운입니다. 뷰포트 안에 고정되고 위로 뒤집히며 선택 인디케이터가 미끄러지는 role=listbox 팝오버입니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 드롭다운]
+printable: true
+---
+
+import { SelectDropdown, Columns, Column, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 개요
+
+`SelectDropdown`은 Folio의 통합 드롭다운 컨트롤입니다. 네이티브 `<select>` 요소는 사이트 전체에서 금지되어 있습니다. OS가 렌더링하는 메뉴는 테마를 입히거나 자르거나 일관되게 애니메이션할 수 없기 때문입니다. 이 컴포넌트는 버튼 트리거와 `position: fixed`로 배치된 `role="listbox"` 메뉴를 렌더링하므로, 메뉴가 뷰포트 안에 고정되고 아래 공간이 부족하면 위로 뒤집히며 `overflow: hidden` 조상에 잘리지 않습니다. 선택된 옵션은 체크 표시 대신 탭이 쓰는 것과 같은 공유 `.tab-glider` 슬라이딩 인디케이터로 추적됩니다.
+
+표시 프리셋, 툴바 선택지, 작은 열거형 설정에 사용하십시오. 콘텐츠 컨테이너가 아니라 컨트롤입니다. 값은 루트 요소의 `data-value`에 있고, 변경 시 버블링되는 `change` 이벤트가 발생합니다.
+
+## 기본 사용법
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="표 표시 프리셋"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "맞춤 및 줄바꿈" },
+    { value: "full", label: "전체 너비로 펼치기" },
+    { value: "scroll", label: "가로 스크롤" },
+  ]}
+/>
+
+```mdx
+import { SelectDropdown } from "starlight-theme-folio/kit";
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="Table display preset"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Fit & wrap" },
+    { value: "full", label: "Stretch full width" },
+    { value: "scroll", label: "Horizontal scroll" },
+  ]}
+/>
+```
+
+`value`를 생략하면 숨겨지지 않고 비활성화되지 않은 첫 옵션이 초기 선택이 됩니다. 트리거 레이블은 항상 선택된 옵션의 `label`을 그대로 따릅니다.
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    options: {
+      type: "DropdownOption[]",
+      default: "[]",
+      description: "메뉴 선택지: { value, label, disabled?, hidden? }. 비활성 옵션은 키보드 내비게이션에서 건너뛰고, 숨김 옵션은 완전히 제외됩니다.",
+    },
+    value: {
+      type: "string",
+      description: "초기 선택 값입니다. 기본값은 첫 번째 사용 가능한 옵션.",
+    },
+    placeholder: {
+      type: "string",
+      default: '""',
+      description: "초기 값과 일치하는 옵션이 없을 때의 트리거 텍스트.",
+    },
+    ariaLabel: {
+      type: "string",
+      description: "트리거 버튼의 접근성 이름입니다. 아이콘 전용 모드에서는 동기화된 title 툴팁의 접두사로도 붙습니다.",
+    },
+    ariaLabelledby: {
+      type: "string",
+      description: "트리거에 레이블을 붙이는 외부 요소의 id.",
+    },
+    align: {
+      type: '"start" | "end"',
+      default: '"start"',
+      description: "트리거를 기준으로 한 고정 위치 메뉴의 가로 정렬.",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "빽빽한 툴바용 컴팩트 높이.",
+    },
+    fullWidth: {
+      type: "boolean",
+      default: "false",
+      description: "컨트롤을 컨테이너 전체 너비로 늘립니다.",
+    },
+    icon: {
+      type: "FolioIconName",
+      description: '정사각형 아이콘 전용 트리거를 렌더링합니다("columns" 같은 Folio 스프라이트 이름). title 속성은 활성 옵션과 계속 동기화됩니다.',
+    },
+    disabled: {
+      type: "boolean",
+      default: "false",
+      description: "트리거와 메뉴를 비활성화합니다.",
+    },
+    id: {
+      type: "string",
+      description: "루트 요소의 id입니다. 스크립트와 change 리스너의 핸들.",
+    },
+    class: {
+      type: "string",
+      description: "루트 요소에 추가할 클래스 이름.",
+    },
+    attrs: {
+      type: "Record<string, string | number | boolean | undefined>",
+      default: "{}",
+      description: "루트 요소에 펼쳐서 전달할 추가 속성(data 훅 등).",
+    },
+  }}
+/>
+
+<Callout type="danger" title="어디에도 네이티브 select를 쓰지 마십시오">
+  Folio 콘텐츠에서 `<select>` / `<option>`을 쓰지 마십시오. 사용자 지정 드롭다운이 모든 페이지와 모든 툴바에서 허용되는 유일한 열거형 선택 형식입니다.
+</Callout>
+
+## 변형
+
+### 컴팩트와 전체 너비
+
+<Columns ratio="1:1" gap="md">
+  <Column>
+    <SelectDropdown
+      compact
+      ariaLabel="밀도"
+      value="cozy"
+      options={[
+        { value: "cozy", label: "여유" },
+        { value: "compact", label: "컴팩트" },
+      ]}
+    />
+  </Column>
+  <Column>
+    <SelectDropdown
+      fullWidth
+      ariaLabel="읽기 너비"
+      value="normal"
+      options={[
+        { value: "normal", label: "기본 행 길이" },
+        { value: "wide", label: "넓은 행 길이" },
+      ]}
+    />
+  </Column>
+</Columns>
+
+```mdx
+<SelectDropdown
+  compact
+  ariaLabel="Density"
+  value="cozy"
+  options={[
+    { value: "cozy", label: "Cozy" },
+    { value: "compact", label: "Compact" },
+  ]}
+/>
+
+<SelectDropdown
+  fullWidth
+  ariaLabel="Reading width"
+  value="normal"
+  options={[
+    { value: "normal", label: "Normal measure" },
+    { value: "wide", label: "Wide measure" },
+  ]}
+/>
+```
+
+### 아이콘 전용 트리거
+
+Folio 스프라이트 `icon`을 전달하면 툴팁이 `ariaLabel`과 활성 옵션 레이블을 합친 정사각형 버튼이 렌더링됩니다.
+
+<SelectDropdown
+  icon="columns"
+  ariaLabel="레이아웃"
+  value="single"
+  options={[
+    { value: "single", label: "단일 컬럼" },
+    { value: "double", label: "두 컬럼" },
+  ]}
+/>
+
+```mdx
+<SelectDropdown
+  icon="columns"
+  ariaLabel="Layout"
+  value="single"
+  options={[
+    { value: "single", label: "Single column" },
+    { value: "double", label: "Two columns" },
+  ]}
+/>
+```
+
+### 프로그래밍 방식 제어
+
+루트 요소가 API 표면입니다. `data-value`를 읽거나, 버블링되는 `change` 이벤트를 듣거나, `starlight-theme-folio/lib/select-dropdown`에서 내보내는 헬퍼로 컨트롤을 구동하십시오.
+
+```ts
+import {
+  getSelectValue,
+  setSelectValue,
+  setSelectOptions,
+} from "starlight-theme-folio/lib/select-dropdown";
+
+const preset = document.querySelector("#docs-select-demo");
+
+preset.addEventListener("change", () => {
+  console.log(getSelectValue(preset)); // "wrap" | "full" | "scroll"
+});
+
+setSelectValue(preset, "scroll", true); // update + emit change
+setSelectOptions(preset, [{ value: "auto", label: "Auto" }], "auto");
+```
+
+`setSelectValue(el, value, emitChange)`는 트리거와 선택 상태를 갱신하고, `setSelectOptions`는 메뉴를 교체하며, `setSelectDisabled`와 `setSelectOptionHidden`은 사용 가능 여부를 전환합니다. 모두 글라이더, 툴팁, `aria-selected`를 동기화 상태로 유지합니다.
+
+## 접근성 및 인쇄
+
+- 트리거: `aria-haspopup="listbox"`와 실시간 `aria-expanded` 상태를 가진 실제 `<button>`입니다. 메뉴: `aria-selected`를 가진 `role="option"` 버튼들이 있는 `role="listbox"`입니다.
+- 트리거 키보드: `ArrowDown` / `Enter` / `Space`는 선택된 옵션에서, `ArrowUp` / `End`는 마지막 옵션에서, `Home`은 첫 옵션에서 엽니다. 메뉴 안: `ArrowUp` / `ArrowDown`은 보이는 옵션을 순환하고, `Home` / `End`는 이동하며, `Enter` / `Space`는 선택하고, `Escape`는 닫고 포커스를 트리거로 되돌리며, `Tab`은 포커스를 빼앗지 않고 닫습니다.
+- 메뉴는 공유 PopoverManager와 조율합니다. 드롭다운 하나를 열면 다른 것이 닫히고, 바깥 클릭과 스크롤은 메뉴를 재배치하거나 닫으며, 고정 위치는 변형된 조상 안에서도 유지됩니다.
+- 인쇄: 컨트롤은 본문이 아니라 상호작용 장치입니다. Markdown 내보내기는 이를 완전히 버립니다. 종이에서는 컨트롤이 제어하는 설정이 콘텐츠 자체에 반영되어야 합니다.
+
+## Markdown 내보내기
+
+`/raw/*.md` 폴백은 `SelectDropdown`을 완전히 제거합니다. 본문 페이로드가 없는 컨트롤이고, 옵션은 콘텐츠가 아니라 구성이기 때문입니다. 그 자리에 아무것도 내보내지 않습니다. 독자에게 중요한 선택이라면 본문에도 적으십시오.
+
+## 관련 컴포넌트
+
+- [Tabs](/ko/components/containers/tabs/): `.tab-glider` 슬라이딩 인디케이터 계약을 공유합니다.
+- [ButtonGroup](/ko/components/containers/button-group/): 드롭다운을 포함한 관련 툴바 컨트롤을 하나의 헤어라인 그룹으로 묶습니다.
+- [읽기 설정](/ko/reading/reader-settings/): 드롭다운으로 구동되는 사이트 자체의 읽기 환경 설정.

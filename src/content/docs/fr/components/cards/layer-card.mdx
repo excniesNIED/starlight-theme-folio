@@ -1,0 +1,81 @@
+---
+title: LayerCard
+description: "Carte à surface en couches bâtie sur Card : un cadre extérieur teinté autour d’un corps intérieur bordé, avec en-tête vertical ou horizontal."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, cartes]
+printable: true
+---
+
+import { Badge, LayerCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`LayerCard` est une surface à deux couches : un cadre extérieur teinté (avec un petit retrait) enveloppant un corps intérieur bordé sur fond de page. Il est bâti directement sur [Card](/fr/components/cards/card/) et ajoute un commutateur d’orientation de l’en-tête. Utilisez-le quand une carte simple a besoin de plus de poids visuel : procédures mises en avant, extraits à la une ou blocs de type prompt.
+
+## Utilisation de base
+
+<LayerCard title="Démarrage rapide">
+  Le corps intérieur conserve le fond de la page et une bordure nette, tandis que le cadre extérieur porte la teinte. Le contenu du corps est un slot de prose : Markdown et composants imbriqués fonctionnent comme d’habitude.
+</LayerCard>
+
+```mdx
+import { LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Quick start">
+  The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+</LayerCard>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    title: { type: "string", description: "Titre de l’en-tête, transmis à la Card sous-jacente." },
+    orientation: { type: '"vertical" | "horizontal"', default: '"vertical"', description: "Placement de l’en-tête. vertical empile l’en-tête au-dessus du corps ; horizontal place l’en-tête à côté du corps quand la carte fait au moins 28rem de large (en-tête limité à 35 % de la largeur)." },
+    class: { type: "string", description: "Noms de classe supplémentaires ajoutés à la racine de la layer-card." },
+  }}
+/>
+
+Les slots reflètent `Card` : le slot par défaut remplit le corps intérieur, et `<Fragment slot="header">…</Fragment>` est transmis au slot header de Card, à droite de la barre d’en-tête.
+
+## Variantes
+
+Orientation horizontale avec un badge dans le slot d’en-tête. Sur les cartes larges, le titre se place à gauche du corps ; dans les conteneurs étroits, il retombe en empilement :
+
+<LayerCard title="Liste de déploiement" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Requis" variant="caution" /></Fragment>
+  Lancez le build, vérifiez la feuille de style d’impression, puis publiez. L’en-tête horizontal se réorganise en vertical sous le point d’arrêt de conteneur à 28rem.
+</LayerCard>
+
+```mdx
+import { Badge, LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Deploy checklist" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Required" variant="caution" /></Fragment>
+  Run the build, verify the print stylesheet, then publish. The horizontal header reflows to vertical below the 28rem container breakpoint.
+</LayerCard>
+```
+
+## Accessibilité et impression
+
+- La structure et la sémantique sont héritées de `Card` : une racine `<section>` avec un titre qui n’est pas un titre de section, pour que le plan du document reste propre.
+- La mise en page horizontale est pilotée par requête de conteneur (`container: folio-layer / inline-size`), pas par le viewport ; la carte s’adapte dans les colonnes étroites sans media queries.
+- `break-inside: avoid` garde toute la carte en couches sur une seule page imprimée ; la teinte du cadre s’imprime avec les mêmes règles de color-adjust que `Card`.
+
+## Export Markdown
+
+`LayerCard` utilise exactement la même dégradation que `Card` : un titre de niveau 4 pour le titre et le corps dégradé récursivement. Le style en couches et le slot d’en-tête ne laissent aucune trace :
+
+```md
+#### Quick start
+
+The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+```
+
+## Voir aussi
+
+- [Card](/fr/components/cards/card/) : le conteneur de base à une seule couche.
+- [CopyPrompt](/fr/components/code/copy-prompt/) : carte de prompt avec bouton de copie en texte brut.
+- [Callout](/fr/components/containers/callout/) : avertissements sémantiques plus légers.
+- Parcourez tous les composants dans la [référence Kit](/fr/components/).

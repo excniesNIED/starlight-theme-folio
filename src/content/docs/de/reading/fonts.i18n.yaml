@@ -1,0 +1,25 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: de
+en: src/content/docs/reading/fonts.mdx
+sections:
+  s0:
+    de: "b6bd0762d6ce2acf"
+    en: "197a811ad92e0f7e"
+  s1:
+    de: "d00707fa2d9da093"
+    en: "ab3659d8afe4481b"
+  s2:
+    de: "0eb05d5118723b3c"
+    en: "695ba6f4dc903b85"
+  s3:
+    de: "08200733b6cb8395"
+    en: "411d893b65518eac"
+  s4:
+    de: "ef6ff5ed942a8c0a"
+    en: "0c8bfc4ee671aee8"
+  s5:
+    de: "f2e58a11ebc0f400"
+    en: "d51d3bbc9634c857"
+  s6:
+    de: "5ea767812bdc6a03"
+    en: "6d1933508644cc35"

@@ -1,0 +1,79 @@
+---
+title: Icon
+description: Icono SVG en línea de los registros integrados de Starlight y seti, con tamaño basado en em, tinte currentColor y accesibilidad decorativa por defecto.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, íconos, en-línea]
+printable: true
+---
+
+import { Icon, PropsTable } from "starlight-theme-folio/kit";
+
+## Información general
+
+`Icon` renderiza un único SVG en línea del registro de iconos integrado de Starlight: glifos de interfaz como `star`, `rocket`, `right-arrow`, `setting`, `information` y `warning`, además de los iconos de tipo de archivo de seti (`seti:javascript`, `seti:folder`, …). Los iconos escalan con el texto circundante y heredan `currentColor`, por lo que encajan de forma natural en la prosa, los encabezados y los botones. Para los iconos de tarjetas, [LinkCard](/es/components/cards/link-card/) acepta además los nombres del sprite de Folio (`book-open`, `sparkle`, `github`, …) mediante su prop `icon`.
+
+## Uso básico
+
+Iconos decorativos en línea con el texto; no hace falta marcado de espaciado adicional aparte del de las palabras habituales:
+
+Valore esta página <Icon name="star" /> o inicie la guía rápida <Icon name="rocket" /> para continuar <Icon name="right-arrow" />.
+
+```mdx
+import { Icon } from "starlight-theme-folio/kit";
+
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" /> to continue <Icon name="right-arrow" />.
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    name: { type: "StarlightIcon", required: true, description: "Identificador del icono en el registro integrado: un nombre propio de Starlight (star, rocket, setting, information, warning, open-book, …) o un icono de archivo seti (seti:javascript, seti:folder, …)." },
+    label: { type: "string", description: "Etiqueta accesible. Si se indica, el svg recibe aria-label; si se omite, el icono es aria-hidden (decorativo)." },
+    color: { type: "string", description: "Color CSS que sustituye a currentColor, por ejemplo var(--sl-color-accent)." },
+    size: { type: "string", default: '"1em"', description: "Longitud CSS que define el ancho y el alto (el svg mide 1em × 1em al tamaño de fuente indicado)." },
+    class: { type: "string", description: "Clases adicionales para el svg." },
+  }}
+/>
+
+El tipo de `name` es la unión de las claves integradas y las de seti; un nombre desconocido renderiza un svg vacío en lugar de lanzar un error, así que compruebe la ortografía contra el registro.
+
+## Variantes
+
+Tamaño, tinte, una etiqueta con significado y un icono de archivo seti:
+
+<Icon name="star" size="1.5em" color="var(--sl-color-accent)" />{" "}
+<Icon name="information" size="1.25em" label="Información" />{" "}
+<Icon name="warning" size="1.25em" color="var(--sl-color-orange)" />{" "}
+<Icon name="seti:javascript" size="1.25em" />
+
+```mdx
+<Icon name="star" size="1.5em" color="var(--sl-color-accent)" />{" "}
+<Icon name="information" size="1.25em" label="Information" />{" "}
+<Icon name="warning" size="1.25em" color="var(--sl-color-orange)" />{" "}
+<Icon name="seti:javascript" size="1.25em" />
+```
+
+## Accesibilidad e impresión
+
+- Sin `label`, el svg es `aria-hidden="true"`, lo cual es correcto para decoración junto a texto visible. Un icono aislado que transmita significado necesita `label` o un `aria-label` en su padre interactivo.
+- `size` está basado en em, de modo que los iconos crecen con la preferencia de tamaño de fuente del lector y nunca desbordan su línea.
+- `fill="currentColor"` mantiene los iconos legibles en todos los esquemas de color; la impresión hereda los mismos tokens compatibles con el monocromo que el texto del cuerpo.
+
+## Exportación a Markdown
+
+`Icon` se degrada a una cadena vacía: el marcado puramente decorativo desaparece de las exportaciones a Markdown plano sin tocar el texto circundante:
+
+```mdx
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" />.
+```
+
+exporta como la misma frase sin los dos iconos; mantenga el significado en las palabras, no en el glifo.
+
+## Relacionados
+
+- [LinkCard](/es/components/cards/link-card/): iconos de tarjeta del sprite de Folio, del registro de Starlight, de referencias a sprites o de URL de imagen.
+- [Badge](/es/components/cards/badge/): insignias semánticas en línea.
+- [Kbd](/es/components/cards/kbd/): teclas de teclado en línea.
+- Explore todos los componentes en la [referencia del Kit](/es/components/).

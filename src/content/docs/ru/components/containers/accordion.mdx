@@ -1,0 +1,166 @@
+---
+title: Accordion
+description: "Группы раскрывающихся панелей на нативных details/summary с эксклюзивным режимом в пределах группы, плавной анимацией открытия и закрытия за 280 мс и событиями container-reveal."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, accordion]
+printable: true
+---
+
+import { Accordion, AccordionItem, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`Accordion` собирает сворачиваемые секции в один вертикальный список: FAQ, длинные объяснения, необязательные углублённые разделы. Каждый `AccordionItem` — нативная пара `<details>` / `<summary>`, поэтому раскрытие работает с клавиатуры и даже до выполнения JavaScript. Используйте его для контента, который читатели могут захотеть пропустить; для взаимоисключающих вариантов одного и того же берите [Tabs](/ru/components/containers/tabs/).
+
+Поверх нативного элемента работают два улучшения:
+
+- <strong>Плавное движение</strong>: делегированный движок WAAPI анимирует открытие и закрытие за 280 мс с `cubic-bezier(0.22, 1, 0.36, 1)`, включая соседний элемент, который эксклюзивный аккордеон закрывает за вас. При `prefers-reduced-motion: reduce` (или без поддержки WAAPI) переключение мгновенное.
+- <strong>События раскрытия</strong>: открытие любого элемента отправляет `folio:container-reveal` на `document`, поэтому диаграммы Mermaid, интеллект-карты и другой чувствительный к размерам контент внутри панели инициализируются корректно.
+
+## Базовое использование
+
+<Accordion>
+  <AccordionItem title="Требует ли Kit React или Vue?">
+    Нет. Каждый компонент компилируется в статический HTML Astro с лёгкими скриптами на чистом JavaScript.
+  </AccordionItem>
+  <AccordionItem title="Остаются ли контейнеры читаемыми в печатном экспорте?" open>
+    Да. Стили печати убирают тени, сохраняют рамки и не дают панелям неуклюже разрываться между страницами.
+  </AccordionItem>
+</Accordion>
+
+```mdx
+import { Accordion, AccordionItem } from "starlight-theme-folio/kit";
+
+<Accordion>
+  <AccordionItem title="Does Kit require React or Vue?">
+    No. Every component compiles to static Astro HTML with lightweight vanilla scripts.
+  </AccordionItem>
+  <AccordionItem title="Do containers remain readable in print export?" open>
+    Yes. Print styles preserve borders and keep panels intact across pages.
+  </AccordionItem>
+</Accordion>
+```
+
+Тело элемента несёт `.folio-prose-slot`, поэтому списки, блоки кода, таблицы, формулы и другие компоненты Kit вкладываются внутрь с полной типографикой текста.
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    exclusive: {
+      type: "boolean",
+      default: "false",
+      description:
+        "При true открытие одного элемента сворачивает другие открытые элементы того же аккордеона. Эксклюзивность ограничена прямыми дочерними элементами: вложенный Accordion никогда не сворачивает элементы внешнего родителя.",
+    },
+  }}
+/>
+
+<Callout type="note" title="Не блок ответа">
+  Элементы аккордеона — это обычная группировка контента. Они не несут `data-answer`, поэтому не попадают в подсчёт ответов, глобальный переключатель ответов и логику скрытия самопроверки, зарезервированную для ответов викторин.
+</Callout>
+
+## AccordionItem
+
+Одна раскрывающаяся панель. Параметр `title` рендерит простой текст внутри `<summary>`; для насыщенного заголовка (бейджи, иконки, строчный код) передайте `Fragment` через именованный слот `title`:
+
+```mdx
+<AccordionItem title="Fallback plain title">
+  <Fragment slot="title">
+    <strong>Rich title</strong> with a <Badge text="new" variant="ink" size="small" /> badge
+  </Fragment>
+  Panel body.
+</AccordionItem>
+```
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    title: {
+      type: "string",
+      required: true,
+      description: "Текст заголовка сводки. Именованный слот title может дополнить или заменить его насыщенным содержимым.",
+    },
+    open: {
+      type: "boolean",
+      default: "false",
+      description: "Рендерить панель изначально раскрытой.",
+    },
+  }}
+/>
+
+## Варианты
+
+### Эксклюзивный режим
+
+С `exclusive` открытие одного элемента закрывает его соседей; читатели всегда видят не более одной открытой панели, что делает длинные списки FAQ компактными:
+
+<Accordion exclusive>
+  <AccordionItem title="Как хранится пароль?" open>
+    Он не хранится никогда. EncryptedContent держит парольную фразу в памяти только во время расшифровки.
+  </AccordionItem>
+  <AccordionItem title="Можно ли синхронизировать выбор вкладок между страницами?">
+    Да. Дайте группам Tabs одинаковый syncKey, и выбор сохранится в localStorage.
+  </AccordionItem>
+  <AccordionItem title="Что происходит без JavaScript?">
+    Нативные details/summary всё равно переключаются; скрипты нужны только для плавной анимации и событий раскрытия.
+  </AccordionItem>
+</Accordion>
+
+```mdx
+<Accordion exclusive>
+  <AccordionItem title="How is the password stored?" open>
+    It is never stored.
+  </AccordionItem>
+  <AccordionItem title="Can I sync tab choices across pages?">
+    Yes, via a shared syncKey.
+  </AccordionItem>
+</Accordion>
+```
+
+### Вложенные эксклюзивные аккордеоны
+
+Эксклюзивность строго ограничена прямыми дочерними элементами одного аккордеона. Открытие элемента во внутренней эксклюзивной группе ниже никогда не сворачивает внешнюю панель, которая её содержит:
+
+<Accordion exclusive>
+  <AccordionItem title="Внешняя панель A (содержит внутренний эксклюзивный аккордеон)" open>
+    <Accordion exclusive>
+      <AccordionItem title="Внутренний элемент 1" open>
+        Переключите внутренний элемент 2: внешняя панель A остаётся открытой, потому что эксклюзивность ограничена своим аккордеоном.
+      </AccordionItem>
+      <AccordionItem title="Внутренний элемент 2">
+        Ограниченная эксклюзивность чисто работает на любой глубине вложенности.
+      </AccordionItem>
+    </Accordion>
+  </AccordionItem>
+  <AccordionItem title="Внешняя панель B">
+    Раскрытие внешней панели B закрывает внешнюю панель A, но никогда не затрагивает состояние внутренней группы.
+  </AccordionItem>
+</Accordion>
+
+```mdx
+<Accordion exclusive>
+  <AccordionItem title="Outer panel A" open>
+    <Accordion exclusive>
+      <AccordionItem title="Inner item 1" open>Scoped to the inner group.</AccordionItem>
+      <AccordionItem title="Inner item 2">Outer panel A stays open.</AccordionItem>
+    </Accordion>
+  </AccordionItem>
+  <AccordionItem title="Outer panel B">Closes outer panel A only.</AccordionItem>
+</Accordion>
+```
+
+## Доступность и печать
+
+- Нативная семантика `<details>` / `<summary>`: `Enter` и `Space` переключают сфокусированную сводку, а скринридеры объявляют состояние «раскрыто/свёрнуто» без какой-либо правки ARIA.
+- Движок плавного движения сохраняет внутреннюю DOM-структуру `<details>`, поэтому парсеры и приложение с ответами не затрагиваются; он уважает `event.defaultPrevented` и ограничивает число одновременных анимаций тела.
+- Стили печати снимают тени с `.kit-accordion-item` и не дают панели разрываться между страницами. Свёрнутая панель печатается свёрнутой; откройте нужные панели перед печатью или используйте экспорт Markdown, который может развернуть каждый элемент.
+
+## Экспорт в Markdown
+
+Деградация `/raw/*.md` сохраняет каждый элемент как настоящий блок `<details><summary>…</summary>…</details>` с сохранением атрибута `open`, поэтому GitHub и другие рендереры Markdown всё равно показывают рабочие раскрывающиеся блоки. С опцией `unwrapDetails` (используется для индекса поиска) элементы сплющиваются в полужирный заголовок с телом следом; от потребителей простого текста ничего не скрывается.
+
+## См. также
+
+- [Callout](/ru/components/containers/callout/): семантические блоки выделения, также доступные как сворачиваемые раскрывающиеся блоки.
+- [Tabs](/ru/components/containers/tabs/): взаимоисключающие панели с синхронизированными настройками.
+- [Выноски и ответы](/ru/writing/callouts-answers/): отдельная система `details[data-answer]` для контента викторин.

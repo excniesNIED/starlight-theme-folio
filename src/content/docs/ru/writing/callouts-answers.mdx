@@ -1,0 +1,155 @@
+---
+title: Выноски и ответы
+description: "Врезки Starlight и шесть видов выносок Callout Kit для контекстных примечаний, сворачиваемые блоки ответов с трёхпозиционным управлением и приложение ответов в конце страницы."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [writing, callouts, answers]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Выделяйте контекст врезками и выносками, а решения упражнений скрывайте в сворачиваемых блоках ответов. Folio единообразно оформляет и то и другое во всех четырёх палитрах, а необязательный переключатель в шапке позволяет читателю сразу свернуть, раскрыть или скрыть все ответы на странице.
+
+## Врезки Starlight
+
+Нативные директивы-контейнеры Starlight дают четыре вида врезок (`note`, `tip`, `caution` и `danger`), у каждой есть необязательный `[Заголовок]`. Импорт не нужен, они работают и в `.md`, и в `.mdx`:
+
+:::note
+Обычные выноски-примечания уместны для пояснений архитектуры и поведения по умолчанию.
+:::
+
+:::tip[Комфорт чтения]
+Переключайте Gray, Green, Cream и Dark в меню палитр шапки: оттенки врезок остаются сбалансированными в каждой схеме.
+:::
+
+:::caution[Требуется схема]
+Подключите `folioSchema` через `docsSchema({ extend: folioSchema })` в `src/content.config.ts`, если используете `cover`, `printable`, `tocCompact` или `contentPassword`.
+:::
+
+:::danger[Конфликты маршрутов]
+При включении `print: true` или `search: "page"` на старте проверяется `src/pages/`, и при наличии конфликтующего маршрута возникает ошибка.
+:::
+
+```md
+:::note
+Standard note callouts highlight contextual architecture notes and default behavior.
+:::
+
+:::tip[Reading comfort]
+Switch between Gray, Green, Cream, and Dark in the header palette menu.
+:::
+
+:::caution[Schema required]
+Attach `folioSchema` via `docsSchema({ extend: folioSchema })` in `src/content.config.ts`.
+:::
+
+:::danger[Route conflicts]
+Enabling `print: true` or `search: "page"` throws if a colliding route already exists.
+:::
+```
+
+## Варианты Callout из Kit
+
+Компонент `Callout` из Kit добавляет шесть семантических видов (`note`, `tip`, `caution`, `danger`, `memory` и `accent`), причём `info` выступает псевдонимом `note`, а `warning` — псевдонимом `caution`. У каждого вида есть стандартная иконка и локализованный заголовок; при необходимости переопределите `title`, `color` или `icon`. Параметр `collapsible` (и необязательный `open`) выводит нативное раскрытие `<details>`, доступное с клавиатуры и печатаемое без сокрытия содержимого. Используйте выноски Kit, когда нужны вложенность, сворачивание или собственные цвета; для коротких примечаний в один абзац достаточно нативных врезок.
+
+<Callout type="tip" title="Живой компонент">
+  Всё на этой странице представляет собой компонент Kit или расширение Markdown, обработанное на этапе сборки.
+</Callout>
+
+<Callout type="caution" title="Узкий экран">
+  Ниже 48rem колонки выстраиваются друг под другом, если вы не отключили это, поэтому выноски внутри них аккуратно перетекают.
+</Callout>
+
+<Callout type="memory" title="Сворачиваемое примечание" collapsible open>
+  Сворачиваемые выноски построены на нативных details и summary и печатаются без сокрытия содержимого.
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this page is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+
+<Callout type="caution" title="Narrow viewports">
+  Columns stack below 48rem unless you opt out, so callouts inside them reflow cleanly.
+</Callout>
+
+<Callout type="memory" title="Collapsible memory" collapsible open>
+  Collapsible callouts build on native details and summary, and print cleanly without hiding content.
+</Callout>
+```
+
+## Сворачиваемые ответы
+
+При `answers: true` оборачивайте каждое решение в `<details data-answer>`. Атрибут `data-answer` обязателен: обычный `<details>` зарезервирован и отклоняется проверкой содержимого, а в видимой формулировке вопроса ответ не должен проговариваться. Попробуйте два упражнения ниже, а затем воспользуйтесь управлением в шапке из следующего раздела.
+
+### В1. Какую `scopedStyleStrategy` рекомендует Folio?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>Показать ответ</summary>
+
+<strong>C</strong>. Настройка `scopedStyleStrategy: "where"` даёт правилам области действия Astro нулевую специфичность и избавляет от добавления атрибутов к каждому узлу в больших документах.
+
+</details>
+
+### В2. Какой атрибут определяет светлую или тёмную подсветку кода?
+
+- A. `data-scheme`
+- B. `data-mode`
+- C. `data-color`
+- D. `data-contrast`
+
+<details data-answer>
+<summary>Показать ответ</summary>
+
+<strong>B</strong>. Folio записывает и `data-theme` (`gray | green | cream | dark`), и `data-mode` (`light | dark`), поэтому все три светлые палитры наследуют светлые производные токены и светлые палитры кода.
+
+</details>
+
+```mdx
+### Q1. Which `scopedStyleStrategy` does Folio recommend?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>Show answer</summary>
+
+<strong>C</strong>. Setting `scopedStyleStrategy: "where"` keeps Astro's scoped rules at zero specificity.
+
+</details>
+```
+
+## Управление ответами и значения по умолчанию
+
+На страницах с блоками ответов в шапке появляется разделённая кнопка с тремя состояниями: <strong>Свёрнуто</strong>, <strong>Раскрыто</strong> и <strong>Скрыто</strong>. Она действует только на текущую страницу и не меняет сохранённое значение по умолчанию. В «Настройках чтения» настройка <strong>Режим ответов по умолчанию</strong> с четырьмя состояниями (`expanded`, `collapsed`, `end`, `hidden`) сохраняется в `localStorage["folio-answers-default"]`. Режим `end` скрывает встроенные блоки и строит справочный раздел `#folio-answers-appendix`, автоматически находя тестовые вопросы и раскладывая их в параллельные колонки. Добавьте `foldQuestionHeadings: true` во front matter, чтобы дополнительно сворачивать формулировку каждого вопроса под его заголовком.
+
+```js
+folio({
+  answers: true,
+});
+```
+
+## Частые ошибки
+
+- Решение без `data-answer` не проходит проверку `check:answers` и не управляется кнопкой в шапке.
+- Обычный `<details>` зарезервирован для ответов; для других раскрытий используйте `Callout collapsible` или `Accordion`.
+- Текст ответа не должен появляться в видимой формулировке вопроса.
+- Кнопка в шапке меняет только текущую страницу и никогда не перезаписывает сохранённое значение по умолчанию.
+- В режиме `end` встроенные блоки скрываются и выводится приложение; при возврате к `expanded` приложение исчезает.
+- Ответы сохраняются при печати: `content-visibility` действует только на экране, поэтому блоки вне области просмотра не обрезаются в PDF.
+
+## Дальнейшие шаги
+
+- Все параметры см. на [странице компонента Callout](/ru/components/containers/callout/).
+- Повторите базовый [синтаксис Markdown](/ru/writing/markdown/).
+- Настройте видимые читателю [значения по умолчанию](/ru/reading/reader-settings/).
+- Проверьте поле `foldQuestionHeadings` в [справочнике front matter](/ru/reference/frontmatter/).

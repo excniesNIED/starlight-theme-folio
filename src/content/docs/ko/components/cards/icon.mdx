@@ -1,0 +1,79 @@
+---
+title: Icon 아이콘
+description: 번들에 포함된 Starlight 및 seti 파일 아이콘 레지스트리에서 가져오는 인라인 SVG 아이콘입니다. em 기반 크기 조절, currentColor 색조, 기본 장식용 접근성을 제공합니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 아이콘, 인라인]
+printable: true
+---
+
+import { Icon, PropsTable } from "starlight-theme-folio/kit";
+
+## 개요
+
+`Icon`은 번들에 포함된 Starlight 아이콘 레지스트리에서 인라인 SVG 하나를 렌더링합니다. `star`, `rocket`, `right-arrow`, `setting`, `information`, `warning` 같은 UI 글리프와 seti 파일 형식 아이콘(`seti:javascript`, `seti:folder`, …)을 지원합니다. 아이콘은 주변 텍스트 크기에 맞춰 확장되고 `currentColor`를 상속하므로 본문, 제목, 버튼 안에서 자연스럽게 어울립니다. 카드 아이콘의 경우 [LinkCard](/ko/components/cards/link-card/)가 `icon` 속성으로 Folio 스프라이트 이름(`book-open`, `sparkle`, `github`, …)도 받습니다.
+
+## 기본 사용법
+
+텍스트 사이에 장식용 아이콘을 인라인으로 배치합니다. 일반 단어 사이에 별도의 간격 마크업은 필요 없습니다.
+
+이 페이지를 평가하려면 <Icon name="star" />를 누르고, 빠른 시작을 열려면 <Icon name="rocket" />를 누른 다음 <Icon name="right-arrow" /> 계속하십시오.
+
+```mdx
+import { Icon } from "starlight-theme-folio/kit";
+
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" /> to continue <Icon name="right-arrow" />.
+```
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    name: { type: "StarlightIcon", required: true, description: "번들 레지스트리의 아이콘 식별자입니다. Starlight 내장 이름(star, rocket, setting, information, warning, open-book, …) 또는 seti 파일 아이콘(seti:javascript, seti:folder, …)을 받습니다." },
+    label: { type: "string", description: "접근성 레이블입니다. 지정하면 svg에 aria-label이 붙고, 생략하면 aria-hidden(장식용)이 됩니다." },
+    color: { type: "string", description: "currentColor를 덮어쓰는 CSS 색상입니다. 예: var(--sl-color-accent)." },
+    size: { type: "string", default: '"1em"', description: "너비와 높이를 정하는 CSS 길이입니다. 주어진 font-size에서 svg는 1em × 1em입니다." },
+    class: { type: "string", description: "svg에 추가할 클래스 이름." },
+  }}
+/>
+
+`name` 타입은 내장 키와 seti 키의 유니온입니다. 알 수 없는 이름은 예외를 던지지 않고 빈 svg를 렌더링하므로 레지스트리와 철자를 다시 확인하십시오.
+
+## 변형
+
+크기, 색조, 의미 있는 레이블, seti 파일 아이콘입니다.
+
+<Icon name="star" size="1.5em" color="var(--sl-color-accent)" />{" "}
+<Icon name="information" size="1.25em" label="정보" />{" "}
+<Icon name="warning" size="1.25em" color="var(--sl-color-orange)" />{" "}
+<Icon name="seti:javascript" size="1.25em" />
+
+```mdx
+<Icon name="star" size="1.5em" color="var(--sl-color-accent)" />{" "}
+<Icon name="information" size="1.25em" label="Information" />{" "}
+<Icon name="warning" size="1.25em" color="var(--sl-color-orange)" />{" "}
+<Icon name="seti:javascript" size="1.25em" />
+```
+
+## 접근성 및 인쇄
+
+- `label`이 없으면 svg는 `aria-hidden="true"`가 되며, 보이는 텍스트 옆의 장식에는 적절합니다. 의미를 담은 단독 아이콘에는 `label`이 필요하고, 상호작용 부모 요소에 `aria-label`을 붙여도 됩니다.
+- `size`는 em 기반이므로 아이콘이 독자의 글꼴 크기 설정에 따라 커지며 줄을 넘치지 않습니다.
+- `fill="currentColor"`가 모든 색상 구성표에서 아이콘 가독성을 유지합니다. 인쇄에서도 본문과 같은 흑백 친화 토큰을 상속합니다.
+
+## Markdown 내보내기
+
+`Icon`은 빈 문자열로 폴백됩니다. 순수 Markdown 내보내기에서 순전히 장식용인 마크업은 사라지고 주변 텍스트만 남습니다.
+
+```mdx
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" />.
+```
+
+두 아이콘이 제거된 같은 문장으로 내보내집니다. 의미는 글리프가 아니라 단어에 담으십시오.
+
+## 관련 컴포넌트
+
+- [LinkCard](/ko/components/cards/link-card/): Folio 스프라이트, Starlight 레지스트리, 스프라이트 참조, 이미지 URL에서 가져오는 카드 아이콘.
+- [Badge](/ko/components/cards/badge/): 인라인 시맨틱 상태 배지.
+- [Kbd](/ko/components/cards/kbd/): 인라인 키보드 키캡.
+- 전체 컴포넌트는 [Kit 레퍼런스](/ko/components/)에서 확인하십시오.

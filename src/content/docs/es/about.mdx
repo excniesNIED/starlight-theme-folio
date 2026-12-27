@@ -1,0 +1,126 @@
+---
+title: Acerca de y preguntas frecuentes
+description: "Qué es Starlight Folio, la ingeniería detrás de su ergonomía de lectura y respuestas sobre paletas, fuentes, fórmulas, impresión, MCP y contribuciones."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [acerca-de, preguntas-frecuentes]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+## Qué es Folio
+
+<strong>Starlight Folio</strong> es un tema de lectura de papel y tinta y un framework de documentación de alto rendimiento para Astro 7 y Starlight 0.43+. Combina una tipografía serena para textos extensos con un alto rendimiento documental: cuatro paletas de papel de bajo reflejo, fuentes aisladas por Unicode, 37 componentes del Kit sin framework, mapas mentales en SVG puro y exportación a impresión en papel blanco, todo en un solo paquete con casi nada de JavaScript en el cliente.
+
+Está pensado para manuales de cientos de páginas, repositorios de cursos y especificaciones técnicas; cada superficie se diseña para seguir siendo legible tras horas de lectura. Empiece con la [Introducción](/es/getting-started/introduction/) o vaya directamente a [Instalación](/es/getting-started/installation/).
+
+## Aspectos destacados de la ingeniería
+
+| Pilar | Estrategia de ingeniería | Impacto práctico |
+| --- | --- | --- |
+| Fórmulas MathML sin JavaScript | `perf.katexOutput` vale `"mathml"` de forma predeterminada e incluye Latin Modern Math WOFF2 | Sin `katex.min.css` ni JS de fórmulas en el cliente; Pagefind omite el ruido de las anotaciones |
+| 12 temas de código sin JavaScript | Tokens semánticos de Shiki generados en compilación y asignados mediante `styles/code-themes.css` | Cambio instantáneo de tema sin volver a resaltar en el cliente |
+| CSS e índice para documentos extensos | `perf.prosePatch: "apply"`, `content-visibility: auto` solo en pantalla, BlockToc sin reflujo, `tocCompact` | Documentos de más de 1.000 encabezados se desplazan suavemente sin picos de recálculo de estilos |
+| Fuentes aisladas por Unicode | 12 opciones CJK + 8 latinas; sistema Heiti predeterminado + Maple Mono incluido; WebFonts fragmentadas con `cn-font-split` | Cero solicitudes externas de fuentes en el primer pintado; los glifos CJK y latinos nunca se pisan |
+| Motor MindMap en SVG puro | Hidratación asíncrona de `/mindmap-data/*.json`, importaciones dinámicas del exportador, middleware de desarrollo en memoria | Cero contaminación de `public/`; exportaciones vectoriales, de imagen y HTML sin conexión fieles a la vista previa con marcas de agua unificadas |
+| Encabezados de caché CDN por niveles | `public/_headers` separa `/_astro/*`, `/fonts/*` y `/mindmap-data/*` inmutables del HTML de TTL corto | Altas tasas de acierto en CDN sin páginas de documentación obsoletas tras los despliegues |
+| Analítica de solicitud única | Los contadores de Umami se consultan una vez al entrar (`cacheTtlMs: 0`), sin sondeo en segundo plano; vistas de página virtuales para bancos de trabajo a pantalla completa | Conteos Views y Online con cero temporizadores recurrentes |
+
+Alrededor de este núcleo: cuatro esquemas de papel y tinta (Gray, Green, Cream y Dark de carbón cálido) más sincronización con `system` y barridos diagonales de View Transition; una marca de agua configurable y unificada compartida por `/print/`, los lienzos de MindMap en vivo y todas las exportaciones; y GEO nativo para IA: `/raw/*.md` con degradación de MDX sin dependencias, menús Preguntar a la IA, corpus `llms.txt` y emisión de corpus MCP.
+
+## Preguntas frecuentes
+
+### ¿Cómo cambio de paleta de colores?
+
+Use el menú de paletas del encabezado: Gray, Green, Cream y Dark de carbón cálido, además de una entrada `system` que sigue al sistema operativo. Los cambios pasan por un barrido diagonal de View Transition y persisten por lector. Consulte [Temas](/es/reading/themes/).
+
+### ¿Cómo cambio de fuentes?
+
+Abra los ajustes de lectura y elija por separado las pilas de fuentes china y latina: 12 opciones CJK y 8 latinas, aisladas por `unicode-range` para que los dos sistemas de escritura nunca interfieran. El valor predeterminado es la Heiti del sistema más Maple Mono incluido, sin solicitudes externas. Consulte [Fuentes y tipografía](/es/reading/fonts/).
+
+### ¿Cómo se renderizan las fórmulas?
+
+KaTeX se ejecuta en tiempo de compilación y emite MathML nativo, mostrado con la fuente Latin Modern Math incluida; los navegadores modernos no necesitan JS de fórmulas en el cliente. Una opción de respaldo carga KaTeX solo para navegadores sin soporte de MathML. Consulte [Fórmulas](/es/writing/math/).
+
+### ¿Cómo imprimen o exportan los lectores a PDF?
+
+Establezca `printable: true` en el front matter de una página para generar su ruta `/print/`: un entorno de papel blanco con tipografía de impresión dedicada, manejo de respuestas y la marca de agua unificada. Los lectores imprimen o guardan como PDF desde allí. Consulte [Impresión y marca de agua](/es/reading/print-watermark/) y la [referencia de front matter](/es/reference/frontmatter/).
+
+### ¿Cómo conecto asistentes de IA o MCP?
+
+Los visitantes pueden usar el menú Preguntar a la IA, las exportaciones de Markdown sin procesar y los corpus `llms.txt` sin configuración adicional; la [guía para visitantes](/es/ai/connect/) lo recorre paso a paso. Para servir el corpus usted mismo por MCP, la [guía de autoalojamiento](/es/ai/self-host/) cubre 12 plataformas.
+
+### ¿Cómo puedo contribuir?
+
+Folio tiene licencia MIT; los issues y pull requests son bienvenidos en [GitHub](https://github.com/excniesNIED/starlight-theme-folio). La documentación para colaboradores vive en el directorio `docs/` del repositorio: los [contratos de subsistemas](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/subsystems) describen cada frontera de arquitectura, [develop](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/develop) cubre el mapa del repositorio y las pruebas, y [i18n](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/i18n) reúne las reglas de traducción y la terminología.
+
+## Explore la documentación
+
+<CardGrid>
+  <LinkCard
+    href="/es/getting-started/introduction/"
+    title="Introducción"
+    description="Qué hace Folio, sus pilares de diseño y por dónde continuar."
+    icon="book-open"
+  />
+  <LinkCard
+    href="/es/components/"
+    title="Referencia del Kit"
+    description="Los 37 componentes con ejemplos en vivo, props y comportamiento de exportación."
+    icon="sparkle"
+  />
+  <LinkCard
+    href="/es/mindmap/"
+    title="Banco de trabajo MindMap"
+    description="Editor a pantalla completa en SVG puro con 14 diseños y exportaciones en varios formatos."
+    icon="columns"
+  />
+  <LinkCard
+    href="/es/features/archives-tags/"
+    title="Archivos y etiquetas"
+    description="Línea de tiempo cronológica e índice temático generados a partir de los metadatos del contenido."
+    icon="categories"
+  />
+</CardGrid>
+
+## Proyecto y comunidad
+
+<CardGrid>
+  <LinkCard
+    href="https://github.com/excniesNIED/starlight-theme-folio"
+    title="Repositorio de GitHub"
+    description="Código fuente, seguimiento de incidencias y el paquete del tema con licencia MIT."
+    icon="github"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="https://x.com/excniesHXCN"
+    title="X"
+    description="Novedades de versiones, notas de diseño y consejos de ingeniería sobre Starlight."
+    icon="x"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="https://space.bilibili.com/3494377156511978"
+    title="Bilibili"
+    description="Recorridos y demostraciones técnicas."
+    icon="bilibili"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="mailto:hxcn@cnies.org"
+    title="Correo electrónico"
+    description="Informes de errores, consultas de licencia o colaboraciones."
+    icon="mail"
+  />
+</CardGrid>
+
+El historial de versiones está en el [Registro de cambios](/es/changelog/); los ajustes de nivel de sitio se documentan en la [referencia de opciones](/es/getting-started/configuration/).
+
+## Privacidad y licencia
+
+- <strong>Licencia</strong>: `starlight-theme-folio` es de código abierto bajo la Licencia MIT. Las fuentes incluidas (Maple Mono NL, Latin Modern Math), los iconos (Lucide, LobeHub) y las dependencias de terceros se documentan en `THIRD-PARTY-LICENSES.md`.
+- <strong>Analítica</strong>: esta demo usa Umami autoalojado para mostrar cifras agregadas de Views y Online (visitantes de la última hora) con una sola solicitud al entrar en la página: sin rastreadores de publicidad ni recopilación de datos personales. Establezca `localStorage["umami.disabled"] = "1"` para desactivar de inmediato los scripts de seguimiento y la notificación de vistas de página virtuales. Consulte [Analítica](/es/features/analytics/).

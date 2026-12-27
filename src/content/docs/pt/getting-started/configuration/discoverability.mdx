@@ -1,0 +1,127 @@
+---
+title: SEO, GEO e AdSense
+description: Metadados, JSON-LD, robots.txt e feeds RSS, Markdown bruto legível por IA e endpoints MCP, além do carregamento do Google AdSense.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [primeiros-passos, configuracao, seo]
+printable: true
+---
+
+## SEO
+| Chave | Tipo | Padrão | Finalidade |
+| --- | --- | --- | --- |
+| `dedupTitle` | `boolean` | `true` | Remove sufixos redundantes `\| SiteTitle` quando o título da página coincide com o título do site |
+| `homeTitle` | `string` | nenhum | `<title>` personalizado opcional para a página inicial |
+| `titleTemplate` | `string` | `undefined` | String de modelo do `<title>` de docs (aparada; usada apenas se não vazia), com suporte aos placeholders `{title}`, `{category}`, `{rootCategory}` e `{site}` |
+| `aggregateDescriptions` | `boolean` | `true` | Emite tags `<title>` e `description` de SEO mais ricas nas rotas de categoria, tag e arquivo, mantendo o `<h1>` visível limpo |
+| `ogMeta` | `boolean` | `true` | Emite `og:image:type`, `alt`, `secure_url` e `twitter:image:alt` |
+| `defaultOgImage` | `string` | nenhum | Imagem OG de fallback do site quando não há `ogImage` nem cartão gerado |
+| `jsonLd` | `boolean \| FolioJsonLdOptions` | `true` | Emite `Organization + WebSite + Blog` na página inicial e `BlogPosting + BreadcrumbList` nos docs |
+| `chinaSocialMeta` | `boolean` | `true` | Emite tags de compartilhamento `itemprop`, `qq:*`, `weibo:*` e `bdapp:*` |
+| `robots` | `boolean \| { extraRules?: string[] }` | `true` | Injeta `/robots.txt` (ignorado automaticamente se o site definir um) |
+| `rss` | `boolean \| FolioRssOptions` | `true` | Injeta `/rss.xml` sem dependências e o autodiscovery de RSS (ignorado se já definido) |
+| `noindexUnlisted` | `boolean` | `true` | Emite `noindex, nofollow` em páginas com `unlisted: true` |
+| `keywords` | `string \| string[]` | nenhum | `<meta name="keywords">` opcional |
+| `verification` | `{ google?, baidu?, bing?, yandex? }` | `{}` | Tags de verificação do site em buscadores |
+
+- **Comportamento de `titleTemplate`**: em `Head.astro`, substitui `{title}` (título da página), `{category}` (nome da categoria mais próxima), `{rootCategory}` (nome da categoria de nível superior) e `{site}` (título do site no locale atual). Quando o modelo usa `{category}` e a página não tem cadeia de categorias (ou `categories` está desativado, ou a rota não é uma página de doc), recorre ao título padrão. Resultados não vazios removem o `<title>` original pelo caminho do filtro `dedupTitle` e emitem um único `<title>` substituto, **sem afetar `og:title` nem o `<h1>` visível**.
+- **Comportamento de `aggregateDescriptions`**: ativado por padrão, os builders em `lib/seo-meta.ts` produzem strings de `<title>` e `description` enriquecidas com contagens de itens e nomes de amostra para rotas de categoria, tag e arquivo. Os títulos `<h1>` visíveis mantêm seus títulos curtos, sem essas strings de SEO anexadas. Modelos e regras completos estão em [`seo-geo.en.md`](https://github.com/excniesNIED/starlight-theme-folio/blob/main/docs/subsystems/seo-geo.en.md).
+
+[Voltar à tabela de nível superior](/pt/getting-started/configuration/index/#opções-de-nível-superior)
+
+## GEO
+| Chave | Tipo | Padrão | Finalidade |
+| --- | --- | --- | --- |
+| `rawMarkdown` | `boolean` | `false` | Habilita `/raw/[...id].md`, `rel="alternate" type="text/markdown"` e o botão dividido Copiar Markdown / Ask AI no PageTitle; ativado automaticamente para `true` quando `geo.mcp.serve` injeta com sucesso a rota SSR |
+| `llms` | `boolean \| FolioLlmsOptions` | `false` | Geração no build de `dist/llms.txt`, `dist/llms-full.txt` opcional e fatias `dist/llms/{category}.txt` |
+| `mcp` | `boolean \| FolioMcpOptions` | `false` | Link MCP opcional na aba Agent (`docHref` padrão `/use-mcp`), emissão estática de `catalog.js` / `bodies.js` quando `outDir` está definido e `/mcp` em SSR via `serve: true` (veja [Implantação de MCP](/pt/ai/self-host/)) |
+| `author` | `{ name?, email?, url?, github? }` | `{}` | Metadados de contato do autor para avisos restritos e `llms.txt` |
+| `restrictedPolicy` | `string` | nenhum | Aviso de política personalizado para páginas com `copyable: false && printable: false` |
+| `restrictedPolicySummary` | `string[]` | nenhum | Lista de tópicos da política de nível superior para exportações `llms.txt` |
+
+### Subopções de `geo.llms`
+
+Além de `siteName`, `tagline`, `summary`, `whenToUse`, `notFor`, `navLinks`, `recentLimit` (padrão `15`), `contentPrefix` (padrão `''`) e `extraSources` (padrão `[]`), adiciona:
+
+| Chave | Tipo | Padrão | Finalidade |
+| --- | --- | --- | --- |
+| `maxSliceBytes` | `number` | `0` | Orçamento em bytes por fatia `.txt` de categoria. O padrão `0` é ilimitado e mantém inalteradas as fatias de nível superior não recursivas. Quando `> 0`, fatias acima do orçamento com filhas se dividem recursivamente em shards de subárvore disjuntos (os posts diretos do pai ganham seu próprio shard; fatias-folha acima do orçamento emitem aviso), e shards `.txt` obsoletos são removidos |
+| `full` | `boolean` | `true` | Quando `false`, omite `llms-full.txt`, exclui qualquer `llms-full.txt` obsoleto do diretório de saída e o remove da lista de links de exportação completa do `llms.txt` |
+
+**Correção da regra de anúncio da URL MCP**: o `llms.txt` agora só anuncia uma URL de conexão `/mcp` quando `geo.mcp.endpoint` está definido explicitamente OU `geo.mcp.serve` está ativo em um site com capacidade SSR e foi passado a `generateLlmsFiles` pelo 6º parâmetro `mcpServedUrl`; ele não anuncia mais `/mcp` falsamente só porque os arquivos de dados MCP foram gerados.
+
+### Subopções de `geo.mcp`
+
+| Chave | Tipo | Padrão | Finalidade |
+| --- | --- | --- | --- |
+| `endpoint` | `string` | nenhum | URL explícita de endpoint MCP externo (tem prioridade nas instruções de conexão do `llms.txt`) |
+| `docHref` | `string` | `'/use-mcp'` | Caminho do link do guia "Usar MCP" no menu do Agent |
+| `outDir` | `string` | nenhum | Quando definido, emite os módulos `catalog.js` e `bodies` neste diretório durante o build |
+| `siteName` / `alias` / `description` | `string` | nenhum | Nome do site, alias do servidor e descrição para os corpora MCP e o servidor SSR |
+| `contentPrefix` / `extraSources` | `string` / `FolioGeoContentSource[]` | `''` / `[]` | Filtro de prefixo de ID de doc e diretórios extras de corpus estático (`contentPrefix` também filtra o catálogo SSR) |
+| `maxBodyChunkBytes` | `number` | `0` | O padrão `0` grava um único `bodies.js` (`export const bodies = {...}`). Quando `> 0`, divide em módulos ES `bodies-N.js`, cada um exportando `export const bodies = {...}`, mais um agregador de importação estática `bodies.js` (`export const bodies = Object.assign({}, ...)`), mantendo inalterado o contrato `import { bodies }`. Arquivos `bodies-*.js` obsoletos são limpos antes da escrita em ambos os modos; uma única entrada que exceda o limite vai para seu próprio chunk com um aviso |
+| `serve` | `boolean` | `false` | Injeta a rota `/mcp` em SSR (`prerender = false`) quando `output: "server"` ou `config.adapter` está presente; em sites puramente estáticos registra `logger.warn` e ignora a injeção |
+
+### `geo.mcp.serve` (endpoint MCP em SSR)
+
+`geo.mcp.serve: true` injeta `routes/mcp.ts` (`export const prerender = false`) como endpoint Streamable HTTP. Como `get_post` lê os corpos de `/raw/{docId}.md` no momento da requisição, ele ativa automaticamente `geo.rawMarkdown` (com `logger.info`) quando a rota SSR é injetada; a própria rota `/mcp` também revalida `serve` e retorna 404 quando desativado.
+
+- **Corpus e segurança**: o catálogo vem de `getCollection("docs")` e exclui `draft`, `unlisted`, `splash` (`template: "splash"`), docs com `contentPassword`, posts agendados para o futuro (com margem de 15 minutos) e docs fora de `contentPrefix`, alinhados aos IDs de `/raw`. Os corpos obtidos têm o front matter YAML removido e mantêm `<details data-answer>` recolhido. Docs restritos (`copyable: false` e `printable !== true`) são marcados como `restricted` **antes** de `getBody` rodar e retornam apenas o aviso de política; os corpos nunca são buscados para eles. `getBody` primeiro lê o código-fonte do documento em processo pelo helper compartilhado `loadRawMarkdownText` (degradando `.mdx` via `degradeMdxDocument` e mantendo `<details data-answer>` recolhido) sem loopback HTTP; em caso de ausência, recorre a `/raw` (`routes/raw-md.ts` define `export const prerender = true`, então builds estáticos e SSR pré-renderizam os arquivos estáticos de `/raw`), preferindo `context.locals.runtime.env.ASSETS.fetch` do Cloudflare quando disponível e recorrendo ao `fetch` de mesma origem prefixado com `import.meta.env.BASE_URL` (tentando novamente `site.origin` em respostas não 2xx quando diferente).
+- **Quatro ferramentas somente leitura**: `search_posts` (pontuação apenas de metadados em `title` / `description` / `tags`; `query: string` obrigatório, termos separados por espaço devem corresponder todos; `category?: string` opcional para delimitar uma subárvore; `limit?: number` inteiro `1`–`30`, padrão `10`), `get_post` (`id: string`: `docId`, caminho de URL ou slug), `list_categories` (`category?: string` opcional) e `get_llms_index` (sem parâmetros; lê `/llms.txt`). Todas são somente leitura e idempotentes.
+- **Transporte e CORS**: Streamable HTTP via `createMcpHandler(..., { legacy: "stateless" })`, com cabeçalhos CORS abertos e preflight `OPTIONS` retornando `204` (pensado para corpora públicos somente leitura, sem autenticação embutida; proteja `/mcp` no seu gateway se implantar de forma privada).
+- **Dependência peer opcional**: `@modelcontextprotocol/server` (`^2.4.0`, Apache-2.0, declarada como peer opcional) é importada dinamicamente apenas na primeira requisição a `/mcp`. Quando ausente, o endpoint retorna um payload JSON `503` com dica de instalação, sem afetar builds nem outras páginas. `zod` (importada via `zod/v4`) é obrigatória e já vem na árvore de dependências do Astro.
+
+Trecho mínimo de configuração do host (instale você mesmo o pacote do adaptador):
+
+```js
+import { defineConfig } from "astro/config";
+import node from "@astrojs/node";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  output: "server",
+  adapter: node({ mode: "standalone" }),
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          categories: {
+            tree: [{ name: "Guides", path: "guides" }],
+          },
+          geo: {
+            rawMarkdown: true,
+            llms: true,
+            mcp: { serve: true },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Voltar à tabela de nível superior](/pt/getting-started/configuration/index/#opções-de-nível-superior)
+
+## AdSense
+`adsense` (`false | FolioAdsenseOptions`, padrão `false`) ativa a integração básica com o Google AdSense sem criar automaticamente contêineres de blocos de anúncio:
+
+| Chave | Tipo | Padrão | Finalidade |
+| --- | --- | --- | --- |
+| `client` | `string` | obrigatório (não vazio) | ID de publicador do AdSense (ex.: `'ca-pub-1234567890123456'`); uma string vazia lança erro na inicialização |
+| `scriptSrc` | `string` | `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<client>` | URL personalizada do script carregador (padrão é a URL acima com `client` codificado anexado) |
+
+Quando ativado:
+
+- `Head.astro` emite `<meta name="google-adsense-account" content={client}>`;
+- `Footer.astro` chama `scheduleFolioAdSense(adsense)`: o script só é injetado depois de `window.load`, durante o tempo ocioso do navegador (`requestIdleCallback` com timeout de 2 segundos, recorrendo a um `setTimeout` de `1.2s`);
+- o `<script>` injetado é `async` com `crossorigin="anonymous"`; verificações de scripts no DOM mais uma flag singleton em `window` evitam montagens duplicadas entre navegações do ClientRouter; falhas de carregamento removem a tag e zeram as flags **sem loop de nova tentativa automática**; caminhos contendo `/print/` são ignorados por completo.
+
+[Voltar à tabela de nível superior](/pt/getting-started/configuration/index/#opções-de-nível-superior)
+
+## Próximos passos
+
+- Volte para [Visão geral e receitas de configuração](/pt/getting-started/configuration/) para perfis prontos e padrões de nível superior.
+- Continue em [SEO & GEO](/pt/features/seo-geo/) para metadados de SEO e comportamento de descoberta por IA.

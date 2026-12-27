@@ -1,0 +1,87 @@
+---
+title: Preview
+description: Moldura rotulada para demonstrações ao vivo de componentes ou saída bruta dos builders HTML, com cabeçalho opcional em caixa alta e corpo de slot de prosa.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, pre-visualizacao, em-linha]
+printable: true
+---
+
+import { Badge, Icon, Preview, PropsTable } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`Preview` emoldura uma demonstração ao vivo dentro de uma caixa com borda e um rótulo opcional de cabeçalho em caixa alta. Ele tem dois modos: filhos renderizados em um slot de prosa (demonstrações de componentes) ou uma string `html` injetada literalmente (saída dos builders HTML do Kit). Use-o para separar “isto é uma demonstração” da prosa de documentação ao redor.
+
+## Uso básico
+
+<Preview title="Badges de status e ícones em linha">
+  <Badge text="Nota" variant="note" />{" "}
+  <Badge text="Dica" variant="tip" />{" "}
+  <Badge text="Sucesso" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+
+```mdx
+import { Badge, Icon, Preview } from "starlight-theme-folio/kit";
+
+<Preview title="Status badges & inline icons">
+  <Badge text="Note" variant="note" />{" "}
+  <Badge text="Tip" variant="tip" />{" "}
+  <Badge text="Success" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+```
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    html: { type: "string", description: "String HTML bruta renderizada dentro da moldura (mutuamente exclusiva com o slot padrão). Destinada à saída dos builders do Kit e a demonstrações estáticas controladas pelo autor; nunca passe entrada do usuário." },
+    label: { type: "string", description: "Cabeçalho opcional da moldura, renderizado como uma barra de rótulo pequena em caixa alta." },
+    title: { type: "string", description: "Alias de label para escrita MDX em linha. Quando ambos estão definidos, label vence." },
+  }}
+/>
+
+Quando `html` está presente, ele tem precedência sobre os filhos: a string é injetada com `set:html` no mesmo corpo de slot de prosa, então a saída dos builders mantém o estilo de prosa do Folio.
+
+## Variantes
+
+O modo `html` renderiza a saída de builders ou qualquer trecho estático sem importar componentes:
+
+<Preview
+  label="Pré-visualização de builder HTML bruto"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendered via the <code>html</code> prop inside <code>Preview</code>.</div>'
+/>
+
+```mdx
+<Preview
+  label="Raw HTML builder preview"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendered via the <code>html</code> prop inside <code>Preview</code>.</div>'
+/>
+```
+
+## Acessibilidade e impressão
+
+- A barra de rótulo é um `<div>` estilizado simples, não um heading; pré-visualizações nunca entram no sumário do documento nem no índice.
+- O corpo é um `.folio-prose-slot`: componentes aninhados mantêm sua própria semântica de acessibilidade; a moldura não acrescenta comportamento interativo.
+- A moldura imprime como uma caixa com borda e seu rótulo; mantenha o conteúdo da demonstração seguro para impressão (sem informações só em hover).
+- `html` não é escapado por design. Trate-o como `set:html`: apenas marcação confiável e controlada pelo autor.
+
+## Exportação Markdown
+
+A moldura desaparece; o rótulo vira texto em negrito e o corpo degrada recursivamente. Observe que o exportador lê apenas `label`: um cabeçalho definido pelo alias `title` é descartado, então prefira `label` quando o cabeçalho importa nas exportações. Uma string `html` passa literalmente:
+
+```md
+**Status badges & inline icons**
+
+[Note] [Tip] [Success]
+```
+
+## Relacionados
+
+- [Badge](/pt/components/cards/badge/): as cápsulas de status usadas na demonstração acima.
+- [Icon](/pt/components/cards/icon/): ícones em linha para linhas de demonstração.
+- [PropsTable](/pt/components/code/props-table/): tabelas de contrato frequentemente pré-visualizadas ao lado de demonstrações.
+- Navegue por todos os componentes na [referência do Kit](/pt/components/).

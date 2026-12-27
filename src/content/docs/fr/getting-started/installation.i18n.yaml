@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: fr
+en: src/content/docs/getting-started/installation.mdx
+sections:
+  s0:
+    fr: "642782c7f7d87c13"
+    en: "fe2297c72b280860"
+  s1:
+    fr: "06358472503127b1"
+    en: "8a6fe1c4e2877a1e"
+  s2:
+    fr: "d35f15e9663630f0"
+    en: "d35f15e9663630f0"
+  s3:
+    fr: "39fec286e4e5080d"
+    en: "dd209f6d5e76ff27"
+  s4:
+    fr: "b549bdf9ff3be22f"
+    en: "cecf80473bc05c81"
+  s5:
+    fr: "b2311267feb4dfc3"
+    en: "52749f8615291800"
+  s6:
+    fr: "5e9e4788cd0def58"
+    en: "92981f1ea54efd6c"
+  s7:
+    fr: "120974370276e08f"
+    en: "b949c6ce120e8a75"

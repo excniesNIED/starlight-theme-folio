@@ -1,0 +1,70 @@
+---
+title: Kbd
+description: "Plattformbewusste Tastenkappen: Kürzel-Strings oder Tasten-Arrays, Mod-Auflösung je Betriebssystem, Vektor-Modifikatorglyphen und drei Größen."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, keyboard, inline]
+printable: true
+---
+
+import { Kbd, PropsTable } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`Kbd` rendert Tastaturkürzel als semantische Tastenkappen: <Kbd keys="Ctrl+K" />. Es versteht `+`-getrennte Strings und Tasten-Arrays, tauscht Modifikatorglyphen je Plattform aus (`Mod` wird zu Cmd auf macOS, Win auf Windows, Super auf Linux) und löst `platform="auto"` auf dem Client aus dem User-Agent des Besuchers neu auf.
+
+## Grundlegende Verwendung
+
+Drücken Sie <Kbd keys="Ctrl+K" />, um die Suche zu öffnen, <Kbd keys="Cmd+Shift+P" platform="mac" /> für die Befehlspalette unter macOS, oder übergeben Sie ein explizites Array: <Kbd keys={["Ctrl", "Shift", "K"]} />.
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Press <Kbd keys="Ctrl+K" /> to open search, <Kbd keys="Cmd+Shift+P" platform="mac" /> for the command palette on macOS, or pass an explicit array: <Kbd keys={["Ctrl", "Shift", "K"]} />.
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    keys: { type: "string | string[]", default: '""', description: '+-getrennter Kürzel-String ("Ctrl+F5") oder ein Array von Tastenbezeichnungen (["Ctrl", "Shift", "T"]).' },
+    keyName: { type: "string", default: '""', description: 'Einzel- oder Kürzel-Alias, der verwendet wird, wenn keys leer ist, z. B. <Kbd keyName="Mod+K" />.' },
+    platform: { type: '"auto" | "win" | "linux" | "mac"', default: '"auto"', description: "auto rendert vorab die Win-Form auf dem Server und löst sie auf dem Client aus navigator.userAgent neu auf; explizite Werte legen den Glyphensatz fest." },
+    size: { type: '"sm" | "md" | "lg"', default: '"md"', description: "Größenstufe der Tastenkappe." },
+    separator: { type: "string", default: '"+"', description: "Text, der zwischen Tastenkappen gerendert wird." },
+  }}
+/>
+
+Ohne `keys` und ohne `keyName` rendert die Komponente ein sichtbares `<Kbd />`-Fallback-Code-Tag, statt still zu versagen.
+
+## Varianten
+
+`Mod` passt sich dem Betriebssystem des Besuchers an; Größen und ein eigener Trenner decken Sequenzen und dichten Inline-Text ab:
+
+Drücken Sie <Kbd keyName="Mod+K" /> zum Suchen. Windows: <Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />. Kleiner Inline-Hinweis: <Kbd keys="Esc" size="sm" />. Sequenz: <Kbd keys={["Ctrl", "K", "S"]} separator=" then " />.
+
+```mdx
+Press <Kbd keyName="Mod+K" /> to search. Windows: <Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />. Small inline hint: <Kbd keys="Esc" size="sm" />. Sequence: <Kbd keys={["Ctrl", "K", "S"]} separator=" then " />.
+```
+
+## Barrierefreiheit & Druck
+
+- Jede Tastenkappe ist ein semantisches `<kbd>` mit einem `title` und `aria-label`, die die Taste ausschreiben („Control“, „Shift“); der Wrapper trägt das vollständige Kürzel als `aria-label`, sodass Screenreader die ganze Kombination hören.
+- `Ctrl`, `Option`/`Alt`, `Shift`, `Enter`, `Tab`, `Backspace` und die Plattform-Modifikatoren werden als Vektor-Icon-Tastenkappen gerendert, wo verfügbar; Trennzeichen sind `aria-hidden`.
+- Tastenkappen nutzen den Mono-Schriftstapel; im Druck wechselt der Stapel über `--folio-kit-font-mono` auf `--folio-print-font-mono`, sodass Kürzel auf Papier vom Fließtext unterscheidbar bleiben.
+- Das clientseitige Neu-Rendern escaped generiertes HTML und aktualisiert Labels sowohl am Wrapper als auch an den Tasten; es läuft bei `astro:page-load` erneut.
+
+## Markdown-Export
+
+`Kbd` degradiert zu einfachen `<kbd>`-Elementen, die durch den Trenner verbunden werden, mit normalisierten Token-Aliasen (`ctrl` → `Ctrl`, `cmd`/`command` → `Cmd`, `win`/`windows` → `Win`, `esc` → `Esc`, Pfeile → `↑↓←→`). `keys` fällt auf `keyName` zurück:
+
+```md
+Press <kbd>Ctrl</kbd>+<kbd>K</kbd> to open search.
+```
+
+## Verwandte Komponenten
+
+- [Badge](/de/components/cards/badge/): semantische Statuspillen im Fließtext.
+- [Icon](/de/components/cards/icon/): Vektoricons im Fließtext.
+- [Suche](/de/features/search/): der Pagefind-Dialog, der mit Strg+K geöffnet wird.
+- Alle Komponenten finden Sie in der [Kit-Referenz](/de/components/).

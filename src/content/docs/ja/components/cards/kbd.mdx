@@ -1,0 +1,69 @@
+---
+title: Kbd
+description: "プラットフォームに応じたキーボードキーキャップ。ショートカット文字列またはキー配列、OS ごとの Mod 解決、修飾キーのベクターグリフ、3 つのサイズを備えます。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, キーボード, インライン]
+printable: true
+---
+
+import { Kbd, PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+`Kbd` はキーボードショートカットを意味付きのキーキャップとして描画します：<Kbd keys="Ctrl+K" />。`+` 区切りの文字列とキー配列を解釈し、プラットフォームごとに修飾キーのグリフを差し替え（`Mod` は macOS では Cmd、Windows では Win、Linux では Super になります）、クライアント側で `platform="auto"` を訪問者のユーザーエージェントから再解決します。
+
+## 基本的な使い方
+
+検索を開くには <Kbd keys="Ctrl+K" />、macOS のコマンドパレットには <Kbd keys="Cmd+Shift+P" platform="mac" />、あるいは配列を明示して <Kbd keys={["Ctrl", "Shift", "K"]} /> とします。
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Press <Kbd keys="Ctrl+K" /> to open search, <Kbd keys="Cmd+Shift+P" platform="mac" /> for the command palette on macOS, or pass an explicit array: <Kbd keys={["Ctrl", "Shift", "K"]} />.
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    keys: { type: "string | string[]", default: '""', description: '+ 区切りのショートカット文字列（"Ctrl+F5"）またはキーラベルの配列（["Ctrl", "Shift", "T"]）。' },
+    keyName: { type: "string", default: '""', description: 'keys が空のときに使う単一キーまたはショートカットの別名。例：<Kbd keyName="Mod+K" />。' },
+    platform: { type: '"auto" | "win" | "linux" | "mac"', default: '"auto"', description: "auto はサーバー上で win の形を事前描画し、クライアントで navigator.userAgent から再解決します。明示値はグリフのセットを固定します。" },
+    size: { type: '"sm" | "md" | "lg"', default: '"md"', description: "キーキャップのサイズ段階。" },
+    separator: { type: "string", default: '"+"', description: "キーキャップの間に描画するテキスト。" },
+  }}
+/>
+
+`keys` も `keyName` もない場合、コンポーネントは黙って失敗せず、見える `<Kbd />` のフォールバックコードタグを描画します。
+
+## バリアント
+
+`Mod` は訪問者の OS に適応します。サイズとカスタム区切り文字は連続入力や密なインラインテキストに対応します：
+
+検索には <Kbd keyName="Mod+K" /> を押します。Windows：<Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />。小さなインラインヒント：<Kbd keys="Esc" size="sm" />。連続入力：<Kbd keys={["Ctrl", "K", "S"]} separator=" then " />。
+
+```mdx
+Press <Kbd keyName="Mod+K" /> to search. Windows: <Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />. Small inline hint: <Kbd keys="Esc" size="sm" />. Sequence: <Kbd keys={["Ctrl", "K", "S"]} separator=" then " />.
+```
+
+## アクセシビリティと印刷
+
+- 各キーキャップは意味付きの `<kbd>` で、キー名を綴った `title` と `aria-label`（"Control"、"Shift"）を持ちます。ラッパーは組み合わせ全体を `aria-label` に持つので、スクリーンリーダーはショートカット全体を読み上げます。
+- `Ctrl`、`Option`/`Alt`、`Shift`、`Enter`、`Tab`、`Backspace`、およびプラットフォームの修飾キーは、利用可能な場合にベクターアイコンのキーキャップとして描画されます。区切り文字には `aria-hidden` が付きます。
+- キーキャップは等幅フォントスタックを使います。印刷時は `--folio-kit-font-mono` 経由で `--folio-print-font-mono` に切り替わり、紙面でもショートカットが本文と区別できます。
+- クライアント側の再描画は生成された HTML をエスケープし、ラッパーと各キーのラベルの両方を更新します。`astro:page-load` で再実行されます。
+
+## Markdown エクスポート
+
+`Kbd` はプレーンな `<kbd>` 要素を区切り文字でつないだ形に劣化し、トークンの別名は正規化されます（`ctrl` → `Ctrl`、`cmd`/`command` → `Cmd`、`win`/`windows` → `Win`、`esc` → `Esc`、矢印 → `↑↓←→`）。`keys` が空のときは `keyName` にフォールバックします：
+
+```md
+Press <kbd>Ctrl</kbd>+<kbd>K</kbd> to open search.
+```
+
+## 関連ページ
+
+- [Badge](/ja/components/cards/badge/)：インラインの意味付きステータスピル。
+- [Icon](/ja/components/cards/icon/)：インラインのベクターアイコン。
+- [検索](/ja/features/search/)：Ctrl+K で開く Pagefind ダイアログ。
+- すべてのコンポーネントは [Kit リファレンス](/ja/components/) にあります。

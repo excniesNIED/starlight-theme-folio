@@ -1,0 +1,34 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: fr
+en: src/content/docs/reference/frontmatter.mdx
+sections:
+  s0:
+    fr: "a18a732ce361fc6d"
+    en: "a18a732ce361fc6d"
+  s1:
+    fr: "69a5605c9bdf6ce7"
+    en: "3b41739f0a9464f8"
+  s2:
+    fr: "c1c12ce2509e7a76"
+    en: "1c1ebc6945815e9a"
+  s3:
+    fr: "1bb94110720169f5"
+    en: "650e9af0f5808fb4"
+  s4:
+    fr: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s5:
+    fr: "38dd6c4474793151"
+    en: "df0a6a4d5b32ab80"
+  s6:
+    fr: "fc2df62f9e273bf8"
+    en: "d74c41225935b5f2"
+  s7:
+    fr: "426a6ffa8bfa777d"
+    en: "09dd2ff9afac870e"
+  s8:
+    fr: "45f0fbfa2f7a7bb5"
+    en: "8ee599cd98fe9d3e"
+  s9:
+    fr: "5cc38b4b21399328"
+    en: "0c16a6b8d1eb5772"

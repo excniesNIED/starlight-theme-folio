@@ -1,0 +1,88 @@
+---
+title: Preview
+description: "Beschrifteter Rahmen für Live-Komponentendemos oder rohe HTML-Builder-Ausgaben, mit optionaler Kopfzeile in Großbuchstaben und Body als Prosa-Slot."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, preview, inline]
+printable: true
+---
+
+import { Badge, Icon, Preview, PropsTable } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`Preview` rahmt eine Live-Demo in einen umrandeten Kasten mit optionalem Kopfzeilen-Label in Großbuchstaben. Es gibt zwei Modi: Kinder, die in einem Prosa-Slot gerendert werden (Komponentendemos), oder ein `html`-String, der wörtlich injiziert wird (Ausgabe der Kit-HTML-Builder). Nutzen Sie es, um „das hier ist eine Demo“ vom umgebenden Dokumentations-Fließtext zu trennen.
+
+## Grundlegende Verwendung
+
+<Preview title="Status-Badges & Inline-Icons">
+  <Badge text="Hinweis" variant="note" />{" "}
+  <Badge text="Tipp" variant="tip" />{" "}
+  <Badge text="Erfolg" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+
+```mdx
+import { Badge, Icon, Preview } from "starlight-theme-folio/kit";
+
+<Preview title="Status badges & inline icons">
+  <Badge text="Note" variant="note" />{" "}
+  <Badge text="Tip" variant="tip" />{" "}
+  <Badge text="Success" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    html: { type: "string", description: "Roher HTML-String, der im Rahmen gerendert wird (gegenseitig ausschließend mit dem Standard-Slot). Gedacht für die Ausgabe von Kit-Buildern und autorkontrollierte statische Demos; übergeben Sie nie Benutzereingaben." },
+    label: { type: "string", description: "Optionale Rahmen-Kopfzeile, gerendert als kleine Label-Leiste in Großbuchstaben." },
+    title: { type: "string", description: "Alias für label beim Schreiben von Inline-MDX. Wenn beide gesetzt sind, gewinnt label." },
+  }}
+/>
+
+Wenn `html` vorhanden ist, hat es Vorrang vor Kindern: Der String wird mit `set:html` in denselben Prosa-Slot-Body injiziert, sodass die Builder-Ausgabe das Folio-Fließtext-Styling behält.
+
+## Varianten
+
+Der `html`-Modus rendert Builder-Ausgaben oder beliebige statische Snippets, ohne Komponenten zu importieren:
+
+<Preview
+  label="Vorschau des rohen HTML-Builders"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Gerendert über die <code>html</code>-Prop in <code>Preview</code>.</div>'
+/>
+
+```mdx
+<Preview
+  label="Raw HTML builder preview"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendered via the <code>html</code> prop inside <code>Preview</code>.</div>'
+/>
+```
+
+## Barrierefreiheit & Druck
+
+- Die Label-Leiste ist ein schlichtes gestyltes `<div>`, keine Überschrift; Previews geraten nie in die Dokumentgliederung oder das Inhaltsverzeichnis.
+- Der Body ist ein `.folio-prose-slot`: Verschachtelte Komponenten behalten ihre eigenen Barrierefreiheits-Semantiken; der Rahmen fügt kein interaktives Verhalten hinzu.
+- Der Rahmen druckt als umrandeter Kasten mit seinem Label; halten Sie Demo-Inhalte drucktauglich (keine Informationen nur beim Hover).
+- `html` wird absichtlich nicht escaped. Behandeln Sie es wie `set:html`: nur autorkontrolliertes, vertrauenswürdiges Markup.
+
+## Markdown-Export
+
+Der Rahmen verschwindet; das Label wird zu fettem Text, und der Body degradiert rekursiv. Beachten Sie, dass der Exporter nur `label` liest: Eine über den Alias `title` gesetzte Kopfzeile entfällt, daher bevorzugen Sie `label`, wenn die Überschrift im Export zählt. Ein `html`-String wird wörtlich durchgereicht:
+
+```md
+**Status badges & inline icons**
+
+[Note] [Tip] [Success]
+```
+
+## Verwandte Komponenten
+
+- [Badge](/de/components/cards/badge/): die Statuspillen aus der Demo oben.
+- [Icon](/de/components/cards/icon/): Inline-Icons für Demo-Zeilen.
+- [PropsTable](/de/components/code/props-table/): Vertragstabellen, die oft neben Demos gezeigt werden.
+- Alle Komponenten finden Sie in der [Kit-Referenz](/de/components/).

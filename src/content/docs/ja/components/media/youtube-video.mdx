@@ -1,0 +1,98 @@
+---
+title: YouTubeVideo
+description: "youtube-nocookie.com から配信する、クリックで読み込む YouTube の埋め込み。キーボードで操作できる再生のファサードと任意のビューポートプリロードを備え、初回描画時の iframe はゼロです。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, メディア, youtube, 動画]
+printable: true
+---
+
+import { CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+`YouTubeVideo` は `BilibiliVideo` と同じファサードの作法で YouTube のプレーヤーを埋め込むのに使います。訪問者が再生を押すまでサードパーティは何も読み込まず、プレーヤー自体はプライバシーに配慮した nocookie のホストから来ます。
+
+## 概要
+
+サーバーは再生ボタンと視聴ページへのリンクを添えたキャプションのステージを描画します。初回描画時の iframe、スクリプト、Cookie はありません。クリックすると、ランタイムは `rel=0` と控えめなブランディングで `youtube-nocookie.com/embed/…` の iframe をマウントします。`preload="auto"` では、IntersectionObserver がファサードをビューポートの 200 px 以内に入ったときに音を出さずにプレーヤーをマウントします。音は依然としてプレーヤー内での明示的な再生を待ちます。
+
+## 基本的な使い方
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube の nocookie ファサードプレーヤーのデモ" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube nocookie facade player demo" />
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    id: {
+      type: "string",
+      required: true,
+      description: "11 文字の YouTube の動画 id。<code>^[A-Za-z0-9_-]{11}$</code> に照らして検証されます。無効なプロパティはビルド時に例外を投げます。",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "キャプションのテキストであり、再生ボタンと注入される iframe の両方のアクセシブル名。",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> はクリックを待ちます。<code>auto</code> はファサードがビューポートに近づいたときに、自動再生なしでプレーヤーをマウントします。",
+    },
+  }}
+/>
+
+## バリアント
+
+ビューポートのプリロード：
+
+<YouTubeVideo id="dsTXcSeAZq8" title="プリロードする YouTube プレーヤー" preload="auto" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Preloaded YouTube player" preload="auto" />
+```
+
+明示的な `CardGrid` は 2 つのファサードを横に並べます：
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="1 つ目のファサードのデモ" />
+  <YouTubeVideo id="ladprn_jpHY" title="2 つ目のファサードのデモ" />
+</CardGrid>
+
+```mdx
+import { CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="First facade demo" />
+  <YouTubeVideo id="ladprn_jpHY" title="Second facade demo" />
+</CardGrid>
+```
+
+同じグリッドは `BilibiliVideo` のファサードも受け付けるので、バイリンガルのチュートリアルで両方のプラットフォームを 1 行に並べられます。[BilibiliVideo](/ja/components/media/bilibili-video/) もご覧ください。
+
+## アクセシビリティと印刷
+
+再生のコントロールは本物の `<button>` で、`title` で名前が付けられ、キーボードで到達して起動できます。注入される iframe は同じ `title` を持ち、全画面とピクチャーインピクチャーを許可し、`referrerPolicy="strict-origin-when-cross-origin"` を設定します。`youtube-nocookie.com` 経由で埋め込むことで、訪問者が視聴を選ぶまでのサードパーティの Cookie を最小限にします。
+
+印刷では静的なファサードを保ちます。インタラクティブなプレーヤーはブラウザーだけの強化です。
+
+## Markdown エクスポート
+
+劣化処理はファサードを視聴ページへの箇条書きリンクに置き換え、`title` をラベルにします：
+
+```text
+- [YouTube: YouTube nocookie facade player demo](https://www.youtube.com/watch?v=dsTXcSeAZq8)
+```
+
+## 関連ページ
+
+- [BilibiliVideo](/ja/components/media/bilibili-video/)：カバーのファサードを備えた Bilibili の対応物。
+- [BilibiliCard](/ja/components/media/bilibili-card/)：Bilibili の id のメタデータカード。
+- [CardGrid](/ja/components/cards/card-grid/)：埋め込みを組にする明示的なグリッド。

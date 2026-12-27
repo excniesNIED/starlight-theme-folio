@@ -1,0 +1,115 @@
+---
+title: ButtonGroup 按鈕組
+description: 相關動作共用一個外框與固定細線分隔：所有分組與獨立按鈕共享恆定 2rem 總高度。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, 按鈕, 工具列]
+printable: true
+---
+
+import { ButtonGroup, FuseButton, PropsTable } from "starlight-theme-folio/kit";
+
+## 概覽
+
+`ButtonGroup` 把相關動作，如檢視切換、上一頁 / 下一頁、連結旁的重設，收進單一外框，子項之間是固定的 1px 細線分隔。它強制執行 Folio 的按鈕高度契約：分組總外高恰好 `2rem`，與獨立 `.folio-q-btn` 一致，控制項混排時工具列絕不參差不齊。子項交出自身的邊框、圓角、陰影與外邊距；懸停、作用中、點燃、危險狀態都不改變任何外部尺寸。
+
+按鈕是控制項而非正文：分組不施加 `.folio-prose-slot`，子項應當是按鈕、連結或其他 Kit 控制項，絕不是段落。
+
+## 基本用法
+
+任何 `.folio-q-btn` 按鈕或連結都能作為子項。這裡三個文件快捷入口共用一個外框：
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/zh-tw/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/zh-tw/components/">元件庫</a>
+  <a class="folio-q-btn" href="/zh-tw/getting-started/configuration/">選項</a>
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/zh-tw/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/zh-tw/components/">元件庫</a>
+  <a class="folio-q-btn" href="/zh-tw/getting-started/configuration/">選項</a>
+</ButtonGroup>
+```
+
+包裝器渲染 `role="group"`；每個子項保留自身原生語義（連結負責跳轉，按鈕負責觸發）。首尾子項繼承外框圓角（`--folio-radius-md` 減去 1px 邊框）；中間子項為直角。
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    class: {
+      type: "string",
+      description: "分組包裝器上的額外類名。分組本身沒有其他參數；它的契約是結構與視覺層面的。",
+    },
+  }}
+/>
+
+與獨立按鈕共享的高度契約：
+
+- 總外高 `2rem`；組內子項為 `calc(2rem - 2px)`，以抵消外框上下邊框。
+- 字型大小 `0.8125rem`、行高 `1.3`、字重 `400`，正文內外完全一致。
+- 外框：1px `--sl-color-gray-5` 邊框、`--folio-radius-md`（8px）圓角。分隔線：除首項外每個子項 1px `--sl-color-hairline` 左邊框。
+- 狀態變化（懸停、`is-active`、`is-fused`、危險）只改顏色，邊框寬度與外部尺寸絕不動。
+
+## 進階用法
+
+### 按鈕狀態
+
+共享的 `.folio-q-btn` 原語承載狀態類；在組內它們保持外框完整：
+
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">主要</button>
+  <button type="button" class="folio-q-btn is-active">目前</button>
+  <button type="button" class="folio-q-btn has-dot">有更新</button>
+  <button type="button" class="folio-q-btn" disabled>停用</button>
+</ButtonGroup>
+
+```mdx
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">主要</button>
+  <button type="button" class="folio-q-btn is-active">目前</button>
+  <button type="button" class="folio-q-btn has-dot">有更新</button>
+  <button type="button" class="folio-q-btn" disabled>停用</button>
+</ButtonGroup>
+```
+
+`is-primary` 以強調色填滿，`is-active` 用淺色底標記目前選擇，`has-dot` 附加 6px 強調色圓點，`disabled` 透明度減半。以上是狀態契約的視覺標本。
+
+### 引信按鈕與連結同組
+
+`FuseButton` 自帶 `.folio-q-btn`，因此能以同一高度嵌入同一外框，點燃倒數絕不會撐大分組：
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/zh-tw/components/containers/fuse-button/">引信文件</a>
+  <FuseButton label="重設" seconds={3} doneLabel="完成" id="docs-fuse-group" />
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup, FuseButton } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/zh-tw/components/containers/fuse-button/">引信文件</a>
+  <FuseButton label="重設" seconds={3} doneLabel="完成" id="docs-fuse-group" />
+</ButtonGroup>
+```
+
+## 無障礙與列印
+
+- `role="group"` 把控制項播報為一個相關集合；各按鈕與連結保留原生角色、名稱與鍵盤行為。
+- 分隔線與外框是裝飾性邊框，不增加額外 tab 停靠點，不製造 ARIA 噪音。停用子項是真正的 `disabled`，鍵盤與指標都會跳過。
+- 分組不換行（`flex-wrap: nowrap`），但以 `max-width: 100%` 封頂；請保持文案簡短，讓整行在窄視口下存活。
+- 列印：外框屬於螢幕介面。Markdown 匯出把分組攤平為子項的降級內容，高度契約沒有紙面對應物。
+
+## Markdown 匯出降級
+
+`/raw/*.md` 降級把 `ButtonGroup` 攤平為降級後的內部內容：連結文字、按鈕文案與巢狀元件按順序保留；外框、分隔線與狀態類消失。組內的 `FuseButton` 與其他位置一樣降級為其文案。
+
+## 相關元件
+
+- [FuseButton 引信按鈕](/zh-tw/components/containers/fuse-button/)：共享高度契約的延遲確認按鈕。
+- [SelectDropdown 下拉框](/zh-tw/components/containers/select-dropdown/)：分組動作旁的列舉選擇。
+- [Kbd 鍵帽](/zh-tw/components/cards/kbd/)：工具列旁提示快捷鍵的鍵盤鍵帽。

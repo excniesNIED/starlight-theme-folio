@@ -1,0 +1,230 @@
+---
+title: AudioPlayer
+description: 재생 목록, 탐색과 스크러빙, 0.1–3.0x 배속 팝오버, 저장되는 음량과 음소거, LRC 가사 동기화, 스트리밍 대체를 갖춘 재생 전 캐시 오디오 플레이어입니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 미디어, 오디오]
+printable: true
+---
+
+import { AudioPlayer, PropsTable } from "starlight-theme-folio/kit";
+
+팟캐스트 에피소드, 강좌 오디오, 음악 샘플처럼 소리가 콘텐츠의 일부인 페이지에 `AudioPlayer`를 사용하십시오. 컴포넌트 하나로 단일 트랙과 재생 목록을 모두 다루며, 인라인용 컴팩트 한 줄 형태도 제공합니다.
+
+## 개요
+
+트랙을 처음 재생하기 전에 런타임이 진행 표시기와 함께 오디오를 메모리 내 Blob URL 캐시(같은 `src`의 인스턴스끼리 공유)로 가져옵니다. CORS나 네트워크가 가져오기를 막으면 재생이 직접 스트리밍으로 대체됩니다. 커버와 같은 이름의 `.lrc` 가사는 사이트 로컬 경로에서는 빌드 시점에 발견되고, 그 밖의 경우 런타임에 탐색합니다. 이 페이지의 데모는 SoundHelix의 공개 테스트 트랙을 스트리밍합니다.
+
+## 기본 사용법
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="SoundHelix Song 1"
+  artist="SoundHelix"
+  album="테스트 곡"
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="SoundHelix Song 1"
+  artist="SoundHelix"
+  album="Test songs"
+/>
+```
+
+`src` 또는 비어 있지 않은 `tracks` 배열 중 하나는 필수입니다. 둘 다 없으면 빌드 시점에 예외가 발생합니다. `title`이 없으면 파일 이름(확장자 제외)이 트랙 제목이 됩니다.
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    src: {
+      type: "string",
+      description: "단일 트랙 URL입니다. <code>tracks</code>가 없거나 비어 있을 때 사용합니다.",
+    },
+    title: { type: "string", description: "트랙 제목입니다. 없으면 파일 이름, 그다음 지역화된 기본값으로 대체됩니다." },
+    artist: { type: "string", description: "아티스트 부제목." },
+    album: { type: "string", description: "앨범 부제목으로, 아티스트와 합쳐서 표시됩니다." },
+    duration: {
+      type: "string",
+      description: "초기 길이 텍스트입니다. 메타데이터가 로드되면 실제 길이로 바뀝니다.",
+    },
+    cover: {
+      type: "string | false",
+      default: '"auto"',
+      description:
+        '커버 URL, <code>&quot;auto&quot;</code>(같은 이름 탐색), 또는 <code>&quot;none&quot;</code>/<code>false</code>(음악 아이콘).',
+    },
+    lyrics: {
+      type: "string | false",
+      description:
+        '인라인 LRC 텍스트(<code>[mm:ss</code> 포함), <code>.lrc</code> URL, <code>&quot;auto&quot;</code>, 또는 <code>false</code>.',
+    },
+    lrc: { type: "string | false", description: "<code>lyrics</code>를 전달하지 않을 때 쓰는 별칭." },
+    tracks: {
+      type: "AudioTrackInput[]",
+      description:
+        "재생 목록입니다. 각 항목은 <code>src</code>와 선택적 <code>title</code>, <code>artist</code>, <code>album</code>, <code>duration</code>, <code>cover</code>, <code>lyrics</code>/<code>lrc</code>를 받습니다. 트랙이 두 개 이상이면 이전/다음 버튼과 재생 목록 패널(전체 변형)이 켜집니다.",
+    },
+    variant: {
+      type: '"full" | "compact"',
+      default: '"full"',
+      description: "compact는 재생 목록 패널이 없는 한 줄 형태입니다.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"full"',
+      description: "외부 너비 모드로, 절반 카드 그리드 그룹화와 호환됩니다.",
+    },
+    seekStep: {
+      type: "number",
+      default: "10",
+      description: "뒤로/앞으로 건너뛰기 단계(초)입니다. 컴팩트 변형의 기본값은 5입니다.",
+    },
+    defaultLyricsOpen: {
+      type: "boolean",
+      default: "false",
+      description: "가사 패널을 처음부터 엽니다. 가사가 없으면 토글이 스스로 숨습니다.",
+    },
+    defaultPlaylistOpen: {
+      type: "boolean",
+      default: "false",
+      description: "재생 목록 패널을 처음부터 엽니다.",
+    },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      description: "초기 반복 모드입니다. 반복 버튼은 런타임에 계속 순환합니다.",
+    },
+    class: { type: "string", description: "루트 <code>&lt;figure&gt;</code>에 추가할 클래스 이름." },
+  }}
+/>
+
+## 변형
+
+한 줄 컴팩트 형태로, 단일 트랙 반복이고 커버 없음입니다.
+
+<AudioPlayer
+  variant="compact"
+  loop="one"
+  cover={false}
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  title="컴팩트 반복 데모"
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  variant="compact"
+  loop="one"
+  cover={false}
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  title="Compact loop demo"
+/>
+```
+
+기본으로 열린 세 트랙 재생 목록입니다.
+
+<AudioPlayer
+  defaultPlaylistOpen
+  tracks={[
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      title: "Song 1",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      title: "Song 2",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      title: "Song 3",
+      artist: "SoundHelix",
+    },
+  ]}
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  defaultPlaylistOpen
+  tracks={[
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      title: "Song 1",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      title: "Song 2",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      title: "Song 3",
+      artist: "SoundHelix",
+    },
+  ]}
+/>
+```
+
+타임드 데모 줄이 있는 인라인 LRC 가사입니다(트랙은 연주곡이고, 줄들이 동기화, 클릭 탐색, 스크롤 보호를 보여 줍니다).
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="가사 동기화 데모"
+  cover={false}
+  defaultLyricsOpen
+  lyrics={`[00:00.00]연주곡 테스트 트랙\n[00:08.00]재생에 맞춰 줄이 강조됩니다\n[00:16.00]아무 줄이나 클릭하면 해당 시점으로 이동합니다\n[00:24.00]스크롤하면 자동 따라가기가 멈춥니다\n[00:32.00]동기화 알약이 다시 원래 자리로 데려옵니다`}
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="Lyrics sync demo"
+  cover={false}
+  defaultLyricsOpen
+  lyrics={`[00:00.00]Instrumental test track\n[00:08.00]Lines highlight in sync with playback\n[00:16.00]Click any line to seek to its time\n[00:24.00]Scrolling pauses the auto-follow\n[00:32.00]The sync pill brings you back`}
+/>
+```
+
+사이트 로컬 오디오는 파일을 `public/` 아래에 두고 `/audio/episode.mp3`처럼 참조하십시오. 같은 이름의 커버(`.webp`, `.avif`, `.jpg`, `.jpeg`, `.png`, `.svg`)와 같은 이름의 `.lrc`/`.txt`가 빌드 시점에 잡히며, 최대 64 KiB의 가사가 HTML에 인라인됩니다. 타임스탬프를 공유하는 줄은 원문과 번역으로 합쳐져 이중 언어로 표시됩니다.
+
+## 반복, 배속, 음량
+
+반복 버튼은 <strong>list → one → none</strong>을 순환하며 `aria-pressed`와 단일 트랙 아이콘 변형으로 상태를 나타냅니다. `loop`는 초기 모드만 설정합니다. 목록 반복은 재생 목록을 되돌려 반복하고, 단일 반복은 현재 트랙을 반복하며, none은 마지막 트랙 뒤에 멈춥니다.
+
+배속 버튼은 0.1x–3.0x 연속 슬라이더(0.01 단위)와 0.5 / 1.0 / 1.5 / 2.0 / 2.5 / 3.0 프리셋 칩이 있는, 뷰포트 안에 고정된 팝오버를 엽니다. 배속, 음량, 음소거는 페이지와 세션을 넘어 `localStorage`에 유지됩니다. 키는 `folio-audio-rate`(기본 1), `folio-audio-vol`(0–1, 기본 0.8), `folio-audio-muted`입니다. 음량 슬라이더는 0.02 단위로 움직이고, 음소거 버튼은 높음/낮음/음소거 아이콘을 오갑니다.
+
+외부 스크립트는 플레이어의 `<figure data-folio-audio>` 요소에서 `CustomEvent`를 보내 플레이어를 구동할 수 있습니다(`window`가 아님). `folio:audio-select`는 `{ index, autoPlay? }`를, `folio:audio-seek`는 `{ time, autoPlay? }`를 싣습니다. 트랙 변경은 `{ index, track }`과 함께 `folio:audio-track`으로 버블링됩니다.
+
+## 접근성 및 인쇄
+
+스크러버는 `aria-valuenow` 추적과 호버 시간 미리보기가 있는, 포커스 가능한 `role="slider"`입니다. 재생 제어, 반복, 배속, 음소거, 가사 컨트롤은 레이블이 붙은 버튼이고, 음량 범위에는 `aria-label`이 붙습니다. 가사가 없는 트랙에서는 가사 컨트롤이 완전히 사라집니다. `prefers-reduced-motion`은 커버 배지 애니메이션과 가사 자동 스크롤의 부드러운 이동을 끕니다.
+
+인쇄에서는 플레이어 장식(컨트롤, 진행 행, 배속 팝오버)이 숨겨집니다. 전체 변형은 커버, 제목, 부제목을 유지하고, 컴팩트 변형은 텍스트 메타 줄을 표시하며, 가사와 재생 목록 패널은 흰 배경에서 전체 높이로 펼쳐집니다.
+
+## Markdown 내보내기
+
+폴백 처리기는 모든 트랙을 제목(또는 파일 이름)과 URL이 있는 글머리 링크로 나열하며, `src` 기준으로 중복을 제거하고 `data:`와 `blob:` 소스는 건너뜁니다. 위의 재생 목록 예제는 다음과 같이 내보내집니다.
+
+```text
+- [Song 1](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3)
+- [Song 2](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3)
+- [Song 3](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3)
+```
+
+## 관련 컴포넌트
+
+- [BilibiliVideo](/ko/components/media/bilibili-video/): 같은 지연 방식을 쓰는 동영상 임베드.
+- [YouTubeVideo](/ko/components/media/youtube-video/): nocookie 동영상 플레이스홀더.
+- [Tabs](/ko/components/containers/tabs/): 여러 플레이어나 에피소드 정리.

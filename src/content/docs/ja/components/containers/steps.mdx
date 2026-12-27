@@ -1,0 +1,110 @@
+---
+title: Steps
+description: 円形のステップバッジと接続のガイドラインを備えた番号付きのワークフローリスト。単一の順序付きリストからビルド時に検証します。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, ステップ]
+printable: true
+---
+
+import { Steps, Callout } from "starlight-theme-folio/kit";
+
+## 概要
+
+`Steps` は順序付きリストを番号付きのワークフローに変えます。円形のステップバッジ、それらをつなぐ縦のガイドライン、prose に揃った最初の行を備えます。インストールの手順、移行のチェックリスト、「これをして、次にあれをする」という手続きに適したコンテナです。コンポーネントは Markdown の上で動くビルド時のプロセッサーで、クライアントスクリプトもランタイムの状態もありません。
+
+## 基本的な使い方
+
+`Steps` の中に単一のトップレベルの順序付きリストを書きます。各リスト項目が 1 つのステップになり、ネストしたコンテンツ（段落、コード、コールアウト）はそのステップの中に留まります：
+
+<Steps>
+1. `starlight-theme-folio` をインストールする。
+2. `astro.config.mjs` で `scopedStyleStrategy: "where"` を設定する。
+3. `src/content.config.ts` で `docsSchema` を `folioSchema` で拡張する。
+</Steps>
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. Install `starlight-theme-folio`.
+2. Set `scopedStyleStrategy: "where"` in `astro.config.mjs`.
+3. Extend `docsSchema` with `folioSchema` in `src/content.config.ts`.
+</Steps>
+```
+
+## プロパティ
+
+`Steps` はプロパティを宣言しません。その契約は<strong>コンテンツの形</strong>についてで、steps プロセッサーがビルド時に強制します：
+
+- スロットはちょうど 1 つのルート要素に描画される必要があり、それは `<ol>` でなければなりません。子が 0 個、複数のルート要素、その他のルートタグは、問題の HTML をメッセージに引用した `AstroError` を投げます。
+- プロセッサーは `role="list"` を追加し（`list-style: none` が一部のスクリーンリーダーで取り除くリストのセマンティクスを戻します）、`sl-steps` / `not-content` クラスを付けます。
+- 番号は CSS のカウンターです。バッジ（`::before`）と接続のガイドライン（`::after`）は装飾の疑似要素で、最後のステップにはガイドラインを描きません。
+- 順序付きリストの `start` 属性は尊重されます。プロセッサーがそれを `--sl-steps-start` に変換するので、バッジは 1 からやり直すのではなく、前の連続を続けます。
+
+<Callout type="caution" title="順序付きリストのみ">
+  順序なしリスト（`- item`）や、リストの前にある余計な段落はビルドを失敗させます。トップレベルの子として `1. … 2. …` のリストをちょうど 1 つだけ置いてください。
+</Callout>
+
+## バリアント
+
+### 途中から番号を続ける
+
+生の `<ol>` に `start` を渡すと、長い手続きをセクションやページにまたがって分割できます。バッジは前のリストの続きから番号を拾います：
+
+<Steps>
+<ol start={4}>
+<li>folio() の統合を登録する。</li>
+<li>開発サーバーを実行し、プレビューを開く。</li>
+</ol>
+</Steps>
+
+```mdx
+<Steps>
+<ol start={4}>
+<li>Register the folio() integration.</li>
+<li>Run the dev server and open the preview.</li>
+</ol>
+</Steps>
+```
+
+### リッチなステップの内容
+
+ステップは本文のコンテナです。コードフェンス、インラインの数式、リンク、その他の Kit コンポーネントが通常のタイポグラフィでステップの中に描画されます。各ステップの最初の子は、見出しであってもバッジと縦に揃います：
+
+<Steps>
+1. パッケージをインストールする：
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. `astro.config.mjs` に `folio()` を登録し、開発サーバーを再起動する。
+</Steps>
+
+````mdx
+<Steps>
+1. Install the package:
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. Register `folio()` in `astro.config.mjs`, then restart the dev server.
+</Steps>
+````
+
+## アクセシビリティと印刷
+
+- `role="list"` が、カスタムのマーカーにもかかわらず、支援技術に対して順序付きリストのセマンティクスを保ちます。ステップの順は DOM の順です。
+- バッジの番号は本物の `<li>` 要素の CSS カウンターから来るので、テキストの抽出やコピーにステップの内容が順に含まれます。
+- 印刷スタイルは `ol.sl-steps` をマーカーなし、インラインのパディングなしに保ち、ステップの本文に通常の組版を戻し、ステップ内のリンクには破線の下線を付けて紙面でも見分けられるようにします。
+
+## Markdown エクスポート
+
+`/raw/*.md` の劣化は `Steps` を内側のコンテンツに展開します。プレーンな Markdown の順序付きリストです。バッジとガイドラインは見た目だけのもので消え、番号はすべての Markdown の消費者が理解する標準の `1. … 2. …` 構文として残ります。
+
+## 関連ページ
+
+- [Tabs](/ja/components/containers/tabs/)：連続ではなく並列のバリアント。
+- [Accordion](/ja/components/containers/accordion/)：手順の横に置く任意の深掘り。
+- [クイックスタート](/ja/getting-started/quickstart/)：Steps で作られた、最初のページの 5 ステップのワークフロー全体。

@@ -1,0 +1,130 @@
+---
+title: EncryptedContent 암호화 콘텐츠
+description: 빌드 시점에 AES-256-GCM으로 암호화하고 Web Crypto로 로컬에서 잠금을 해제하는 비밀번호 게이트 구간입니다. 평문은 정적 HTML에 실리지 않습니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 암호화]
+printable: true
+---
+
+import { EncryptedContent, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 개요
+
+`EncryptedContent`는 정적 콘텐츠 구간을 암호로 보호합니다. 빌드 시점에 슬롯이 AES-256-GCM 페이로드로 암호화됩니다(PBKDF2-SHA-256 키 유도, 310,000회 반복, 무작위 16바이트 솔트와 12바이트 IV). 정적 HTML에는 암호문과 공개 매개변수만 실리고 평문 본문과 비밀번호는 절대 실리지 않습니다. 브라우저에서는 방문자의 암호가 네이티브 Web Crypto API로 키를 유도하고 로컬에서 복호화합니다. 공개 페이지 안의 회원 전용 노트, 초안 챕터, 정답 키에 사용하십시오.
+
+클라이언트 잠금 해제 런타임은 테마 옵션 `encrypted: true`를 설정한 경우에만 번들에 포함됩니다(기본값은 `false`). 같은 장치가 front matter 필드 `contentPassword`를 통한 페이지 수준 게이트도 담당합니다.
+
+## 기본 사용법
+
+아래 데모는 비밀번호 `folio`로 잠금이 해제됩니다.
+
+<EncryptedContent password="folio" scope="docs-encrypted-demo" hint="데모 비밀번호: folio">
+  Web Crypto AES-256-GCM과 PBKDF2-SHA-256으로 브라우저에서 깔끔하게 잠금이 해제되었습니다. 암호는 메모리에만 머물렀고 저장소, URL, 로그 어디에도 기록되지 않았습니다.
+</EncryptedContent>
+
+```mdx
+import { EncryptedContent } from "starlight-theme-folio/kit";
+
+<EncryptedContent password="folio" scope="chapter-1" hint="Ask the editor for the passphrase.">
+  Protected notes decrypted only after the visitor enters the password.
+</EncryptedContent>
+```
+
+잠금이 해제되면 게이트가 제거되고, 복호화된 본문이 `.folio-prose-slot` 컨테이너에 주입되며, `<html>`에 `content-unlocked` 클래스가 붙고, `folio:content-unlocked`와 `folio:container-reveal` 이벤트가 모두 발생합니다. 덕분에 보호된 본문 안의 Mermaid 다이어그램이 렌더링되고, 복호화 전에는 없던 딥 링크 앵커로 스크롤됩니다. 비밀번호가 틀리면 GCM 인증이 실패해 `role="alert"`로 알리는 오류 줄이 나타나고 입력이 비워집니다.
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    password: {
+      type: "string",
+      description:
+        "인라인 암호입니다. 생략하면 페이지의 front matter contentPassword를 상속합니다. 둘 다 없으면 빌드 오류가 나며, 비어 있거나 공백만 있는 비밀번호도 오류가 납니다.",
+    },
+    scope: {
+      type: "string",
+      default: '"page:<entry id>"',
+      description:
+        "AES-GCM 추가 인증 데이터(folio-protected-content:1:<scope>)에 바인딩되는 범위 문자열입니다. 다른 페이지에서 암호문 페이로드를 재생하지 못하게 막습니다. 세션 유지 키가 아니므로 방문자는 새로고침 후 비밀번호를 다시 입력합니다.",
+    },
+    hint: {
+      type: "string",
+      description: "잠금 해제 폼 아래에 렌더링되는 선택적 힌트 줄.",
+    },
+    pageGate: {
+      type: "boolean",
+      default: "false",
+      description:
+        "전체 페이지 게이트를 표시합니다. front matter contentPassword가 본문 전체를 감쌀 때 자동으로 설정되며, 페이지가 잠금 해제될 때까지 오른쪽 사이드바 목차와 모바일 목차를 숨깁니다.",
+    },
+    labels: {
+      type: "Partial<EncryptedGateLabels>",
+      description:
+        "게이트 문구를 덮어씁니다: title, description, placeholder, unlock, showPassword, hidePassword, errorMessage. 설정하지 않은 키는 지역화된 기본값으로 대체됩니다.",
+    },
+  }}
+/>
+
+<Callout type="warning" title="먼저 런타임을 활성화하십시오">
+  `folio()` 통합 옵션에 `encrypted: true`가 없으면 클라이언트 복호화 스크립트가 번들에 포함되지 않아 잠금 해제 폼이 성공할 수 없습니다. 빌드 시점 암호화는 여전히 수행되며, 콘텐츠는 잠긴 채로 남습니다.
+</Callout>
+
+## 변형
+
+### contentPassword를 통한 페이지 수준 게이트
+
+front matter에 `contentPassword`를 설정하면 페이지 본문 전체가 암호화됩니다. 테마가 자동으로 `pageGate` 블록으로 감싸며, 잠금 해제 전까지 목차가 숨겨지므로 보호된 제목이 목차를 통해 새지 않습니다.
+
+```yaml
+---
+title: Draft chapter
+contentPassword: "share-with-reviewers"
+---
+```
+
+```js
+folio({
+  encrypted: true,
+});
+```
+
+### 사용자 지정 레이블과 힌트
+
+블록별로 게이트 문구를 덮어씁니다. 브랜드 회원 영역이나 기본이 아닌 언어에 유용합니다.
+
+<EncryptedContent
+  password="folio"
+  scope="docs-encrypted-labels"
+  hint="데모 비밀번호는 folio입니다."
+  labels={{ title: "회원 전용", description: "이 섹션은 검토자 전용입니다.", unlock: "섹션 잠금 해제" }}
+>
+  사용자 지정 게이트 문구, 같은 암호화 방식입니다. 첫 번째 데모와 scope가 달라서 그곳에서 암호문을 재생할 수 없습니다.
+</EncryptedContent>
+
+```mdx
+<EncryptedContent
+  password="folio"
+  scope="reviewers"
+  hint="The demo password is folio."
+  labels={{ title: "Members only", description: "Reserved for reviewers.", unlock: "Unlock section" }}
+>
+  Custom gate copy, same cryptography.
+</EncryptedContent>
+```
+
+## 접근성 및 인쇄
+
+- 게이트는 레이블이 붙은 비밀번호 입력란, 제출 버튼, `aria-pressed`와 접근성 이름(“비밀번호 표시” / “비밀번호 숨기기”)을 갱신하는 표시 전환 버튼을 갖춘 실제 폼입니다.
+- 오류는 `role="alert"` 영역에 렌더링됩니다. 실패 후 포커스는 입력란으로 돌아가고, 복호화가 실행되는 동안 제출 버튼이 비활성화됩니다.
+- 보호된 내용은 인쇄되지 않습니다. 정적 출력에는 암호문만 있으므로 브라우저 인쇄와 `/print/` 셸에는 본문이 아니라 게이트가 표시됩니다. 잠금 해제는 브라우저 측 동작이며 인쇄물에 유지되지 않습니다.
+
+## Markdown 내보내기
+
+`/raw/*.md` 폴백은 복호화를 시도하지 않습니다. 모든 `EncryptedContent` 블록은 단일 인용 블록 자리 표시자 “[Password-protected content — open the original page to unlock]”가 됩니다(zh 페이지에서는 지역화됨). AI 에이전트와 Markdown 소비자는 보호된 콘텐츠가 있다는 사실만 알고 내용은 받지 못합니다.
+
+## 관련 컴포넌트
+
+- [Frontmatter 레퍼런스](/ko/reference/frontmatter/): `contentPassword` 필드와 스키마.
+- [옵션 레퍼런스](/ko/getting-started/configuration/): `encrypted` 테마 옵션.
+- [McpExample](/ko/components/containers/mcp-example/): 보호된 페이지를 위한 AI 프롬프트 가드 절.

@@ -1,0 +1,101 @@
+---
+title: LinkCard
+description: "Navigationskarte mit gestrecktem Link, Icon, Beschreibung und drei Breitenlayouts: Die ganze Karte ist ein einziger barrierefreier Link."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, cards, navigation]
+printable: true
+---
+
+import { LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`LinkCard` macht eine ganze Karte zu einem einzigen Link: Überschrift, optionales Icon, Beschreibung und ein Pfeil am Ende. Anders als [Card](/de/components/cards/card/) (ein schlichter Container) dient `LinkCard` der Navigation: „Nächste Schritte“-Wände, Listen verwandter Seiten und externe Ressourcen. Der Anker ist über die ganze Karte gestreckt, sodass Screenreader einen prägnanten Link ansagen statt doppelten Text.
+
+## Grundlegende Verwendung
+
+<LinkCard
+  title="Markdown-Erweiterungen"
+  href="/de/writing/markdown/"
+  icon="book-open"
+  description="Jede Syntaxerweiterung, die in Folio-Seiten verfügbar ist, mit Live-Beispielen."
+/>
+
+```mdx
+import { LinkCard } from "starlight-theme-folio/kit";
+
+<LinkCard
+  title="Markdown extensions"
+  href="/writing/markdown/"
+  icon="book-open"
+  description="Every syntax extension available in Folio pages, with live examples."
+/>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    title: { type: "string", required: true, description: "Kartenüberschrift. Wird als Inline-HTML gerendert, sodass <code>&lt;code&gt;</code> und anderes Inline-Markup erlaubt sind; übergeben Sie daher nur vertrauenswürdige Inhalte." },
+    href: { type: "string", description: "Ziel-URL, an den zugrunde liegenden Anker weitergegeben. Jedes HTML-Ankerattribut (<code>target</code>, <code>rel</code>, <code>class</code>, …) wird akzeptiert und auf den Link verteilt." },
+    description: { type: "string", description: "Begleitender Text unter der Überschrift. Wird ebenfalls als Inline-HTML gerendert." },
+    layout: { type: '"full" | "center" | "half"', default: '"center"', description: "Breitenstufe: full spannt die Zeile, center begrenzt eine einzelne Karte auf 480px und zentriert sie, half platziert zwei Karten pro Zeile (aufeinanderfolgende half-Karten gruppieren automatisch zu einem Raster)." },
+    icon: { type: "string", description: "Optionales Icon: ein mitgelieferter Folio-Name (book-open, sparkle, github, …), ein Starlight-Icon-Name (rocket, star, …), eine SVG-Sprite-Referenz mit # oder eine Bild-URL. Alternativ übergeben Sie ein eigenes <code>&lt;Fragment slot=\"icon\"&gt;</code>." },
+  }}
+/>
+
+`title` und `description` akzeptieren Inline-HTML, weil sie mit `set:html` gerendert werden; halten Sie sie in Autorenhand. Für externe Links ergänzen Sie `target="_blank"` und `rel="noopener"` wie bei jedem Anker.
+
+## Varianten
+
+Breitenlayouts: `full` spannt die Inhaltsspalte, zwei aufeinanderfolgende `half`-Karten stehen nebeneinander:
+
+<LinkCard layout="full" title="Karte über volle Breite" href="/de/components/" description="Spannt die gesamte Inhaltsspalte." />
+<LinkCard layout="half" title="Halb links" href="/de/components/cards/card/" />
+<LinkCard layout="half" title="Halb rechts" href="/de/components/cards/card-grid/" />
+
+```mdx
+<LinkCard layout="full" title="Full-width card" href="/components/" description="Spans the whole content column." />
+<LinkCard layout="half" title="Half left" href="/components/cards/card/" />
+<LinkCard layout="half" title="Half right" href="/components/cards/card-grid/" />
+```
+
+Icon-Quellen: ein Folio-Sprite-Name, ein Starlight-Icon-Name und ein eigener Icon-Slot:
+
+<LinkCard title="Folio-Icon" href="/de/components/cards/badge/" icon="sparkle" description="icon wird zuerst gegen das mitgelieferte Folio-Sprite aufgelöst." />
+<LinkCard title="Starlight-Icon" href="/de/components/cards/icon/" icon="rocket" description="Namen, die im Folio-Sprite fehlen, fallen auf Starlight-Icons zurück." />
+<LinkCard title="Eigener Slot" href="/de/components/cards/kbd/" description="Über den Icon-Slot funktioniert beliebiges Markup.">
+  <Fragment slot="icon"><strong>⌘</strong></Fragment>
+</LinkCard>
+
+```mdx
+<LinkCard title="Folio icon" href="/components/cards/badge/" icon="sparkle" description="icon resolves against the bundled Folio sprite first." />
+<LinkCard title="Starlight icon" href="/components/cards/icon/" icon="rocket" description="Names absent from the Folio sprite fall back to Starlight icons." />
+<LinkCard title="Custom slot" href="/components/cards/kbd/" description="Any markup works via the icon slot.">
+  <Fragment slot="icon"><strong>⌘</strong></Fragment>
+</LinkCard>
+```
+
+## Barrierefreiheit & Druck
+
+- Das `::before`-Pseudoelement des Ankers streckt die Trefferfläche über die ganze Karte (Starlights A11y-Muster); die sichtbare Überschrift ist der Linktext und wird einmal angesagt.
+- `:has(a:focus-visible)` zeichnet eine 2px-Akzentumrandung um die ganze Karte für Tastaturnutzer.
+- Beim Hover ändern sich nur Hintergrund und Rahmenfarbe; keine vertikale Verschiebung, sodass das Klickziel nie wackelt.
+- Icons sind `aria-hidden`; Icons aus Bild-URLs erhalten ein leeres `alt` und Lazy Loading.
+- Karten behalten `break-inside: avoid` im Druck und verlieren ihren Kastenschatten; der Pfeil am Ende klappt in RTL-Layouts um.
+
+## Markdown-Export
+
+`LinkCard` degradiert zu einem Listenpunkt-Link, wobei die Beschreibung nach einem Gedankenstrich angehängt wird. Ein leerer `title` fällt auf `href` zurück:
+
+```md
+- [Markdown extensions](/writing/markdown/) — Every syntax extension available in Folio pages, with live examples.
+```
+
+## Verwandte Komponenten
+
+- [Card](/de/components/cards/card/): Flächenkarte ohne Link.
+- [CardGrid](/de/components/cards/card-grid/): explizites Raster mit zeilenweisem Ausgleich.
+- [GitHubCard](/de/components/media/github-card/): Repository-Karte mit demselben gestreckten Link-Muster.
+- Alle Komponenten finden Sie in der [Kit-Referenz](/de/components/).

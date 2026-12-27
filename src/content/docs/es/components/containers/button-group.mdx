@@ -1,0 +1,115 @@
+---
+title: ButtonGroup
+description: Un marco exterior con divisores fijos de un píxel para acciones relacionadas; cada grupo y cada botón independiente mantienen una altura total constante de 2rem.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, botón, barra-de-herramientas]
+printable: true
+---
+
+import { ButtonGroup, FuseButton, PropsTable } from "starlight-theme-folio/kit";
+
+## Información general
+
+`ButtonGroup` enmarca acciones relacionadas, como selectores de vista, pares de anterior/siguiente o un botón de reinicio junto a un enlace, dentro de un único borde exterior con divisores fijos de 1px entre los hijos. Aplica el contrato de altura de botones de Folio: la altura exterior total del grupo es exactamente `2rem`, igual que un `.folio-q-btn` independiente, de modo que las barras de herramientas nunca quedan desaliñadas al mezclar controles. Los hijos ceden sus propios bordes, radios, sombras y márgenes; los estados de paso del puntero, activo, armado y peligro nunca alteran ninguna dimensión exterior.
+
+Los botones son controles, no prosa: el grupo no aplica `.folio-prose-slot` y sus hijos deben ser botones, enlaces u otros controles del Kit, nunca párrafos.
+
+## Uso básico
+
+Cualquier botón o enlace `.folio-q-btn` puede ser hijo. Aquí tres accesos directos de documentación comparten un marco:
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/es/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/es/components/">Componentes</a>
+  <a class="folio-q-btn" href="/es/getting-started/configuration/">Opciones</a>
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/components/">Components</a>
+  <a class="folio-q-btn" href="/getting-started/configuration/">Options</a>
+</ButtonGroup>
+```
+
+El envoltorio renderiza `role="group"`; cada hijo conserva su semántica nativa (un enlace navega, un botón se activa). El primer y el último hijo heredan las esquinas redondeadas del marco (`--folio-radius-md` menos el borde de 1px); los hijos intermedios son cuadrados.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    class: {
+      type: "string",
+      description: "Clases adicionales para el envoltorio del grupo. El grupo no acepta otras props; su contrato es estructural y visual.",
+    },
+  }}
+/>
+
+El contrato de altura, compartido con los botones independientes:
+
+- Altura exterior total `2rem`; los hijos dentro de un grupo miden `calc(2rem - 2px)` para compensar los bordes superior e inferior del marco.
+- Fuente `0.8125rem`, interlineado `1.3`, peso `400`, idénticos dentro y fuera de la prosa.
+- Marco exterior: borde de 1px `--sl-color-gray-5`, radio `--folio-radius-md` (8px). Divisores: bordes izquierdos de 1px `--sl-color-hairline` en todos los hijos excepto el primero.
+- Los cambios de estado (paso del puntero, `is-active`, `is-fused`, peligro) solo recoloran; los grosores de borde y las dimensiones exteriores nunca se mueven.
+
+## Variantes
+
+### Estados de los botones
+
+La primitiva compartida `.folio-q-btn` lleva las clases de estado; dentro de un grupo mantienen el marco intacto:
+
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Principal</button>
+  <button type="button" class="folio-q-btn is-active">Activo</button>
+  <button type="button" class="folio-q-btn has-dot">Actualizaciones</button>
+  <button type="button" class="folio-q-btn" disabled>Deshabilitado</button>
+</ButtonGroup>
+
+```mdx
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Primary</button>
+  <button type="button" class="folio-q-btn is-active">Active</button>
+  <button type="button" class="folio-q-btn has-dot">Updates</button>
+  <button type="button" class="folio-q-btn" disabled>Disabled</button>
+</ButtonGroup>
+```
+
+`is-primary` rellena con el color de acento, `is-active` marca la elección actual con un fondo con tinte, `has-dot` añade un punto de acento de 6px y `disabled` reduce la opacidad a la mitad. Son muestras visuales del contrato de estados.
+
+### Agrupar un FuseButton con enlaces
+
+Un `FuseButton` ya lleva `.folio-q-btn`, así que encaja en el mismo marco a la misma altura; su cuenta atrás de armado nunca estira el grupo:
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/es/components/containers/fuse-button/">Documentación de Fuse</a>
+  <FuseButton label="Restablecer" seconds={3} doneLabel="Listo" id="docs-fuse-group" />
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup, FuseButton } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/components/containers/fuse-button/">Fuse docs</a>
+  <FuseButton label="Reset" seconds={3} doneLabel="Done" id="docs-fuse-group" />
+</ButtonGroup>
+```
+
+## Accesibilidad e impresión
+
+- `role="group"` anuncia los controles como un conjunto relacionado; los botones y enlaces individuales conservan sus roles, nombres y comportamiento de teclado nativos.
+- Los divisores y el marco son bordes decorativos; no añaden paradas de Tab ni ruido ARIA. Los hijos deshabilitados están realmente `disabled`, de modo que tanto el teclado como el puntero los omiten.
+- El grupo no se ajusta en varias líneas (`flex-wrap: nowrap`), pero se limita a `max-width: 100%`; mantenga las etiquetas breves para que la fila resista ventanas estrechas.
+- Impresión: el marco es elementos de interfaz. La exportación a Markdown desenvuelve el grupo hasta el contenido degradado de sus hijos, y el contrato de altura no tiene equivalente en papel.
+
+## Exportación a Markdown
+
+La degradación `/raw/*.md` desenvuelve `ButtonGroup` hasta su contenido interior degradado: el texto de los enlaces, las etiquetas de los botones y cualquier componente anidado sobreviven en orden; el marco, los divisores y las clases de estado desaparecen. Un `FuseButton` interior se degrada a su etiqueta como en cualquier otro lugar.
+
+## Relacionados
+
+- [FuseButton](/es/components/containers/fuse-button/): el botón de confirmación diferida que comparte el contrato de altura.
+- [SelectDropdown](/es/components/containers/select-dropdown/): opciones enumeradas junto a acciones agrupadas.
+- [Kbd](/es/components/cards/kbd/): teclas de teclado para indicaciones de atajos junto a las barras de herramientas.

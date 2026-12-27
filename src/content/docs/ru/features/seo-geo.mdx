@@ -1,0 +1,159 @@
+---
+title: SEO и GEO
+description: "Метаданные в head и JSON-LD, OG-карточки при сборке, зеркала исходного Markdown с деградацией MDX, экспорт llms.txt, параметры корпуса MCP, подключение robots/RSS/sitemap и многоуровневые заголовки кэша CDN."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [features, seo, geo]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio делит обнаруживаемость сайта на два слоя: классический SEO (`seo.*`) включён по умолчанию (дедуплицированные заголовки, структурированные данные, социальные метатеги, robots и RSS), тогда как GEO (`geo.*`, оптимизация под генеративные модели) — механизмы, включаемые явно, которые делают каждую страницу читаемой для агентов написания кода: зеркала исходного Markdown, экспорт `llms.txt` и корпус или точка MCP.
+
+## Заголовки и структурированные данные
+
+Значения по умолчанию подходят большинству сайтов: `dedupTitle` убирает дублирование суффикса `Site | Site`, `ogMeta` дополняет теги изображений Open Graph, `chinaSocialMeta` добавляет теги репоста `qq:*` / `weibo:*` / `bdapp:*`, `noindexUnlisted` выводит `noindex, nofollow` для страниц с `unlisted: true`, а `jsonLd` выводит данные Schema.org: `Organization` + `WebSite` (с `SearchAction`) + `Blog` на главной странице, `BlogPosting` и `BreadcrumbList` из дерева на страницах документов.
+
+```js
+folio({
+  seo: {
+    homeTitle: "My Docs: Product Handbook",
+    titleTemplate: "{title} | {category} | {site}",
+    jsonLd: {
+      organizationName: "My Org",
+      authorName: "Docs Team",
+      sameAs: ["https://github.com/my-org/my-docs"],
+    },
+  },
+});
+```
+
+`titleTemplate` поддерживает `{title}`, `{category}` (ближайшее имя категории), `{rootCategory}` и `{site}`. Если шаблон использует `{category}`, а у страницы нет цепочки категорий, Folio оставляет заголовок по умолчанию вместо битых разделителей. Шаблон никогда не трогает `og:title` или видимый `<h1>`. `aggregateDescriptions` (по умолчанию `true`) дополняет `<title>` и метаописание страниц категорий, тегов и архивов числом записей и примерами имён, тогда как их видимые заголовки остаются короткими.
+
+## Карточки репоста и социальные метатеги
+
+`ogImage` во front matter страницы в приоритете; `seo.defaultOgImage` — общий запасной вариант для сайта. Для генерируемых карточек `build.og` отрисовывает прогрессивные JPEG в потоках-исполнителях на этапе `astro:build:done`: макет 1200×630 масштабируется множителем `scale` (по умолчанию `0.75`, получается 900×473), `concurrency` потоков (по умолчанию 4, ограничивается 1–8), файлы записываются в `outDir` (по умолчанию `dist/og`).
+
+```js
+folio({
+  build: {
+    og: {
+      outDir: "dist/og",
+      scale: 0.75,
+      concurrency: 4,
+      brand: "My Docs",
+      fonts: [{ name: "Inter", path: "assets/fonts/inter.ttf", weight: 400 }],
+    },
+  },
+});
+```
+
+Генерации нужны необязательные peer-зависимости `satori`, `sharp` и `@resvg/resvg-js`, а также хотя бы один шрифт TTF/OTF в `build.og.fonts`. Отсутствующие зависимости или шрифты дают понятное предупреждение и пропуск генерации; они никогда не блокируют сборку.
+
+## Исходный Markdown для агентов
+
+`geo.rawMarkdown` (по умолчанию `false`) внедряет `/raw/[...id].md`: зеркало каждой страницы в виде чистого Markdown, адресуемое по идентификатору документа с учётом префикса локали.
+
+```text
+/features/search/        → /raw/features/search.md
+/zh/features/search/     → /raw/zh/features/search.md
+```
+
+Исходники `.mdx` проходят через деградатор без зависимостей (`build/mdx-degrade.ts`): компоненты Kit превращаются в обычный Markdown, а блоки кода, встроенный код и формулы остаются нетронутыми; front matter сохраняется, а блоки `<details data-answer>` сохраняют складную структуру. Маршрут вычисляет ETag, выводит `<link rel="alternate" type="text/markdown">` и включает разделённую кнопку в PageTitle: копирование и скачивание Markdown плюс вкладки «Ask AI» для веба и агентов. Без `rawMarkdown` отдельную кнопку печати показывают только страницы с `printable: true`. Черновики, страницы splash и страницы с паролем никогда не получают зеркала.
+
+<Callout type="tip" title="Живой пример">
+  На этом сайте включён `rawMarkdown`: откройте [/raw/ru/features/seo-geo.md](/raw/ru/features/seo-geo.md), чтобы прочитать текущую страницу как обычный Markdown, или воспользуйтесь разделённой кнопкой рядом с заголовком.
+</Callout>
+
+## Экспорт llms.txt
+
+`geo.llms` (по умолчанию `false`) генерирует экспорт для агентов по завершении сборки: `dist/llms.txt` (индекс), `dist/llms-full.txt` (полный текст, управляется `full`, по умолчанию `true`) и срезы по категориям `dist/llms/{category}.txt`. Тела проходят через тот же деградатор MDX, но с раскрытием свёрнутых ответов, поэтому агенты читают полное содержимое.
+
+```js
+folio({
+  geo: {
+    llms: {
+      siteName: "My Docs",
+      summary: "What this documentation covers and when an agent should use it.",
+      whenToUse: ["Installing and configuring the product"],
+      notFor: ["Private internal runbooks"],
+      maxSliceBytes: 200000,
+      full: true,
+    },
+  },
+});
+```
+
+Помимо `siteName`, `tagline`, `summary`, `whenToUse` и `notFor`, параметры включают `navLinks`, `recentLimit` (по умолчанию 15), `contentPrefix` и `extraSources` для внешних каталогов документации. `maxSliceBytes` по умолчанию `0` (один нерекурсивный срез на категорию верхнего уровня); положительный лимит рекурсивно делит слишком большие срезы на непересекающиеся файлы поддеревьев (каждая статья встречается ровно один раз), а устаревшие срезы `.txt` удаляются автоматически. Установка `full: false` убирает `llms-full.txt` и направляет индекс на срезы.
+
+## Корпус MCP и точка доступа
+
+`geo.mcp` (по умолчанию `false`) добавляет пункт MCP в меню агентов PageTitle (`docHref`, по умолчанию `/use-mcp`) и, при заданном `outDir`, записывает статический корпус с именованными экспортами (`catalog.js` и `bodies.js`) для собственных serverless-функций. `maxBodyChunkBytes` разбивает тела на части `bodies-N.js`, агрегируемые в `bodies.js`, поэтому контракт `import { bodies }` остаётся неизменным.
+
+```js
+folio({
+  geo: {
+    mcp: {
+      endpoint: "https://docs.example.com/mcp",
+      docHref: "/ai/connect",
+      outDir: "dist/mcp",
+    },
+  },
+});
+```
+
+`serve: true` вместо этого внедряет встроенную точку только для чтения `/mcp` (Streamable HTTP, SSR), с четырьмя инструментами: `search_posts`, `get_post`, `list_categories`, `get_llms_index`. Для неё нужны `output: "server"` или SSR-адаптер, она автоматически включает `rawMarkdown` и лениво импортирует необязательную peer-зависимость `@modelcontextprotocol/server`. `llms.txt` рекламирует подключаемый URL `/mcp`, только если `endpoint` задан явно или `serve` действительно внедрил маршрут; одна лишь генерация файлов корпуса никогда не утверждает, что точка существует.
+
+Читатели подключаются через [Подключение агента](/ru/ai/connect/); размещение на 12 платформах описано в [Самостоятельное развёртывание /mcp](/ru/ai/self-host/).
+
+## robots, RSS и sitemap
+
+`seo.robots` (по умолчанию `true`) внедряет `/robots.txt` со строкой `Sitemap:`; `perf.sidebarLazy` добавляет `Disallow` для JSON боковой панели. `seo.rss` (по умолчанию `true`) внедряет `/rss.xml` без зависимостей с автоматическим обнаружением RSS в head. Оба пропускают внедрение, если ваш сайт уже задаёт такой файл или маршрут. `footer.rss` и `footer.sitemap` добавляют соответствующие ссылки в навигацию подвала; ссылка на карту сайта указывает на `sitemap-index.xml`, который генерирует интеграция `@astrojs/sitemap`:
+
+```js
+import sitemap from "@astrojs/sitemap";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  integrations: [
+    sitemap(),
+    starlight({ plugins: [folio({ footer: { rss: true, sitemap: true } })] }),
+  ],
+});
+```
+
+## Многоуровневые заголовки кэша CDN
+
+Для статического размещения на Cloudflare Pages / Workers, Netlify или подобных CDN объявите правила `Cache-Control` по уровням в `public/_headers` (копируется в `dist/` как есть): хешированные ресурсы неизменяемы на год, производные корпуса — сутки с неделей stale-while-revalidate, маршруты HTML — пять минут с сутками SWR.
+
+```text
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/pagefind/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/raw/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+```
+
+`stale-while-revalidate` делает проверку обновлений на origin неблокирующей. `/sidebar-data.json` уже поставляется со своими `Cache-Control` и `ETag`; не накладывайте на него конфликтующие правила.
+
+## Подводные камни
+
+- Cloudflare Pages / Workers <strong>добавляют</strong> каждое подходящее правило `_headers`, а не перезаписывают его. Широкое правило `/*` + `Cache-Control` в начале создаст дублирующиеся конфликтующие заголовки на `/_astro/*` и `/pagefind/*`; объявляйте только реальные префиксы вашего контента.
+- Черновики и страницы с паролем никогда не попадают в RSS, `/raw`, `llms*.txt` или корпус MCP. Ограниченные страницы (`copyable: false` при `printable` не равном `true`) возвращают только политику доступа, но не тело.
+- `geo.mcp.serve` на полностью статическом сайте пишет предупреждение в журнал и пропускает внедрение маршрута; он не падает молча во время запроса.
+- Отсутствующие peer-зависимости OG или шрифты вызывают предупреждение и пропуск; сборка, которая «успешно» прошла без карточек репоста, — ожидаемая деградация, а не скрытый баг.
+- Ваши собственные файлы `robots.txt` / `rss.xml` имеют приоритет: плагин обнаруживает их в `public/` и `src/pages/` и пропускает внедрение. Конфликтующий маршрут `/mcp`, напротив, вызывает жёсткую ошибку сборки.
+- `titleTemplate` с `{category}` на страницах без цепочки категорий возвращается к заголовку по умолчанию; не ждите шаблона на маршрутах, не являющихся документами.
+
+## Дальнейшие шаги
+
+- [Подключение агента](/ru/ai/connect/) — руководство по MCP для читателей.
+- [Самостоятельное развёртывание /mcp](/ru/ai/self-host/) размещает точку на 12 платформах.
+- [Навигация и категории](/ru/features/navigation/) поставляют данные хлебных крошек и категорий, используемые в JSON-LD.
+- [Справочник параметров](/ru/getting-started/configuration/) перечисляет все значения по умолчанию `seo.*`, `geo.*` и `build.*`.

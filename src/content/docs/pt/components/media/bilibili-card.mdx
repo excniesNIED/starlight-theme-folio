@@ -1,0 +1,105 @@
+---
+title: BilibiliCard
+description: Cards de vídeo, bangumi e curso do Bilibili que aceitam ids BV, av, ep, ss e cheese, com metadados no build, seleção de parte e pareamento em grade de meia largura.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, midia, bilibili]
+printable: true
+---
+
+import { BilibiliCard, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+Use `BilibiliCard` para vincular um vídeo do Bilibili como um card rico: título, resumo, uploader e capa buscados no momento do build, sem nenhuma requisição de terceiros na primeira pintura.
+
+## Visão geral
+
+O card aceita ids BV, ids av, ids `ep`/`ss` de bangumi e ids de curso `cheese`. Para ids BV e av, ele busca título, descrição, uploader, capa e duração da API do Bilibili durante o build; os endpoints de bangumi e curso são restritos, então esses renderizam um card de fallback gracioso. Uma busca com falha degrada para um card de link simples. O sistema de layout é compartilhado com `GitHubCard` e `LinkCard`.
+
+## Uso básico
+
+<BilibiliCard bvid="BV1GJ411x7h7" />
+
+```mdx
+import { BilibiliCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard bvid="BV1GJ411x7h7" />
+```
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    bvid: {
+      type: "string",
+      description: "Id de vídeo BV (grafia legada). É necessário fornecer <code>bvid</code> ou <code>id</code>; o build lança quando ambos faltam.",
+    },
+    id: {
+      type: "string",
+      description:
+        "Id de vídeo, bangumi ou curso: <code>BV…</code>, <code>av170001</code>, <code>ep…</code>/<code>ss…</code>, <code>cheese…</code>. Um sufixo <code>?p=N</code> define a parte. Tem precedência sobre <code>bvid</code>.",
+    },
+    p: {
+      type: "number",
+      description: "Número da parte (base 1) para vídeos com várias partes; sobrescreve um sufixo <code>?p=</code> no id.",
+    },
+    target: {
+      type: "string",
+      description: "Alvo do link para o card.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description: "Modo de largura; cards <code>half</code> consecutivos se agrupam automaticamente em uma grade de duas colunas.",
+    },
+  }}
+/>
+
+## Variantes
+
+Cards half se emparelham entre famílias, com um card do Bilibili ao lado de um card do GitHub na mesma linha:
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="half" />
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+
+```mdx
+import { BilibiliCard, GitHubCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="half" />
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+```
+
+`full` estende o card pela largura do conteúdo:
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
+
+Todas as formas de id aceitas, incluindo seleção de parte:
+
+```mdx
+import { BilibiliCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard id="av170001" />
+<BilibiliCard id="BV1GJ411x7h7?p=2" />
+<BilibiliCard bvid="BV1GJ411x7h7" p={2} />
+<BilibiliCard id="ep123456" />
+<BilibiliCard id="ss12345" />
+<BilibiliCard id="cheese1234" />
+```
+
+Cards de bangumi e curso mantêm o id como título porque seus endpoints de metadados são restritos; eles ainda apontam para a página de exibição correta.
+
+## Acessibilidade e impressão
+
+O card é um único link com o título do vídeo como texto acessível; as capas são decorativas. A impressão mantém os cards intactos com `break-inside: avoid` e remove as sombras, e grades de meia largura refluem para colunas de impressão equilibradas.
+
+## Exportação Markdown
+
+O degradador emite um link com marcador para a página de exibição, acrescentando `?p=` quando uma parte maior que 1 está definida. O card de uso básico exporta como:
+
+```text
+- [Bilibili: BV1GJ411x7h7](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## Relacionados
+
+- [BilibiliVideo](/pt/components/media/bilibili-video/): player incorporado que carrega ao clicar para os mesmos ids.
+- [GitHubCard](/pt/components/media/github-card/): cards de repositório que compartilham o sistema de layout.
+- [CardGrid](/pt/components/cards/card-grid/): grades explícitas para famílias de cards misturadas.

@@ -1,0 +1,94 @@
+---
+title: 快速上手
+description: 發布第一個 Folio 頁面：front matter、sidebar 條目、活元件、分類組織與開發建置迴圈。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [開始, 快速上手]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+本演練假定 Folio 已 [安裝](/zh-tw/getting-started/installation/)。五步之後你將擁有已發布的頁面、sidebar 條目、活元件與分類樹。
+
+## 建立第一頁
+
+新建 `src/content/docs/guides/hello.mdx`。`description` 會進入副標題、Open Graph 分享圖、RSS 與 `llms.txt` 摘要，請聚焦內容本身：
+
+```mdx
+---
+title: Hello Folio
+description: First page of the handbook, covering setup notes and reading conventions.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [handbook]
+---
+
+Welcome to the handbook. Switch palettes and fonts from the header toolbar.
+```
+
+## 新增 sidebar 條目
+
+在 `astro.config.mjs` 中按 slug（去副檔名的檔案路徑）引用頁面：
+
+```js
+starlight({
+  sidebar: [
+    {
+      label: "Handbook",
+      items: [{ label: "Hello Folio", slug: "guides/hello" }],
+    },
+  ],
+});
+```
+
+## 使用 Kit 元件
+
+MDX 頁面從 `starlight-theme-folio/kit` 匯入元件。下面這個提示框在本頁即時渲染：
+
+<Callout type="tip" title="活元件">
+  本站的一切，包括這個提示框，都是 Kit 元件或建置期渲染的 Markdown 擴充。
+</Callout>
+
+上方提示框的原始碼：
+
+````mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="活元件">
+  本站的一切，包括這個提示框，都是 Kit 元件或建置期渲染的 Markdown 擴充。
+</Callout>
+````
+
+全部 37 個元件見 [Kit 參考](/zh-tw/components/)。
+
+## 用分類組織內容
+
+分類樹只宣告一次；分類頁與 sidebar 消費同一來源。設定 `onUncategorized: "error"` 後，每頁都必須落在已宣告的路徑下：
+
+```ts
+import type { FolioCategoryNode } from "starlight-theme-folio";
+
+export const categories: FolioCategoryNode[] = [
+  { path: "guides", name: "Handbook" },
+];
+```
+
+```js
+folio({
+  categories: { tree: categories, onUncategorized: "error" },
+});
+```
+
+多級樹、分組與重新導向見 [導航與分類](/zh-tw/features/navigation/)。
+
+## 開發與建置
+
+```bash
+npx astro dev      # live preview at localhost:4321
+npx astro build    # static output in dist/
+```
+
+## 下一步
+
+- 選一份 [設定方案](/zh-tw/getting-started/configuration/) 並逐項擴充。
+- 瞭解每頁可用的 [Markdown 擴充](/zh-tw/writing/markdown/)。
+- 為讀者開啟 [搜尋](/zh-tw/features/search/) 與 [列印匯出](/zh-tw/reading/print-watermark/)。

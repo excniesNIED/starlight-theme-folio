@@ -1,0 +1,115 @@
+---
+title: ButtonGroup
+description: "Un cadre extérieur unique avec séparateurs fins fixes pour des actions connexes : chaque groupe et chaque bouton autonome partage une hauteur totale constante de 2rem."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, bouton, barre-d-outils]
+printable: true
+---
+
+import { ButtonGroup, FuseButton, PropsTable } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`ButtonGroup` encadre des actions connexes, comme des commutateurs de vue, des paires précédent/suivant ou une réinitialisation à côté d’un lien, dans une seule bordure extérieure avec des séparateurs fins fixes de 1px entre les enfants. Il impose le contrat de hauteur des boutons Folio : la hauteur extérieure totale du groupe fait exactement `2rem`, comme un `.folio-q-btn` autonome, pour que les barres d’outils ne saccadent jamais quand les contrôles se mélangent. Les enfants abandonnent leurs propres bordures, rayons, ombres et marges ; les états survol, actif, armé et danger ne changent jamais aucune dimension extérieure.
+
+Les boutons sont des contrôles et non de la prose : le groupe n’applique pas `.folio-prose-slot`, et ses enfants doivent être des boutons, des liens ou d’autres contrôles Kit, jamais des paragraphes.
+
+## Utilisation de base
+
+Tout bouton ou lien `.folio-q-btn` peut être un enfant. Ici, trois raccourcis de documentation partagent un même cadre :
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/fr/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/fr/components/">Composants</a>
+  <a class="folio-q-btn" href="/fr/getting-started/configuration/">Options</a>
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/components/">Components</a>
+  <a class="folio-q-btn" href="/getting-started/configuration/">Options</a>
+</ButtonGroup>
+```
+
+L’enveloppe rend `role="group"` ; chaque enfant garde sa propre sémantique native (un lien navigue, un bouton active). Le premier et le dernier enfant héritent des coins arrondis du cadre (`--folio-radius-md` moins la bordure de 1px) ; les enfants intermédiaires sont carrés.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    class: {
+      type: "string",
+      description: "Noms de classe supplémentaires sur l’enveloppe du groupe. Le groupe lui-même n’accepte aucune autre prop ; son contrat est structurel et visuel.",
+    },
+  }}
+/>
+
+Le contrat de hauteur, partagé avec les boutons autonomes :
+
+- Hauteur extérieure totale `2rem` ; les enfants d’un groupe font `calc(2rem - 2px)` pour tenir compte des bordures supérieure et inférieure du cadre.
+- Police `0.8125rem`, hauteur de ligne `1.3`, graisse `400`, identique dans et hors de la prose.
+- Cadre extérieur : bordure 1px `--sl-color-gray-5`, rayon `--folio-radius-md` (8px). Séparateurs : bordures gauches de 1px `--sl-color-hairline` sur chaque enfant sauf le premier.
+- Les changements d’état (survol, `is-active`, `is-fused`, danger) ne recolorent que le bouton ; les largeurs de bordure et dimensions extérieures ne bougent jamais.
+
+## Variantes
+
+### États des boutons
+
+La primitive partagée `.folio-q-btn` porte les classes d’état ; dans un groupe, elles gardent le cadre intact :
+
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Primaire</button>
+  <button type="button" class="folio-q-btn is-active">Actif</button>
+  <button type="button" class="folio-q-btn has-dot">Mises à jour</button>
+  <button type="button" class="folio-q-btn" disabled>Désactivé</button>
+</ButtonGroup>
+
+```mdx
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Primary</button>
+  <button type="button" class="folio-q-btn is-active">Active</button>
+  <button type="button" class="folio-q-btn has-dot">Updates</button>
+  <button type="button" class="folio-q-btn" disabled>Disabled</button>
+</ButtonGroup>
+```
+
+`is-primary` remplit avec la couleur accent, `is-active` marque le choix courant par un fond teinté, `has-dot` ajoute un point accent de 6px, et `disabled` divise l’opacité par deux. Ce sont des spécimens visuels du contrat d’état.
+
+### Regrouper un FuseButton avec des liens
+
+Un `FuseButton` porte déjà `.folio-q-btn`, il s’insère donc dans le même cadre à la même hauteur ; son compte à rebours armé n’étire jamais le groupe :
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/fr/components/containers/fuse-button/">Doc FuseButton</a>
+  <FuseButton label="Réinitialiser" seconds={3} doneLabel="Terminé" id="docs-fuse-group" />
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup, FuseButton } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/components/containers/fuse-button/">Fuse docs</a>
+  <FuseButton label="Reset" seconds={3} doneLabel="Done" id="docs-fuse-group" />
+</ButtonGroup>
+```
+
+## Accessibilité et impression
+
+- `role="group"` annonce les contrôles comme un ensemble connexe ; chaque bouton et lien garde son rôle, son nom et son comportement clavier natifs.
+- Les séparateurs et le cadre sont des bordures décoratives ; pas d’arrêt de tabulation supplémentaire, pas de bruit ARIA. Les enfants désactivés sont réellement `disabled`, le clavier et le pointeur les sautent donc tous deux.
+- Le groupe ne passe pas à la ligne (`flex-wrap: nowrap`) mais plafonne à `max-width: 100%` ; gardez des libellés courts pour que la rangée survive aux viewports étroits.
+- Impression : le cadre est de l’habillage d’écran. L’export Markdown déplie le groupe vers le contenu dégradé de ses enfants, et le contrat de hauteur n’a pas d’équivalent papier.
+
+## Export Markdown
+
+La dégradation `/raw/*.md` déplie `ButtonGroup` vers son contenu interne dégradé : le texte des liens, les libellés de boutons et tout composant imbriqué survivent dans l’ordre ; le cadre, les séparateurs et les classes d’état disparaissent. Un `FuseButton` à l’intérieur se dégrade en son libellé comme partout ailleurs.
+
+## Voir aussi
+
+- [FuseButton](/fr/components/containers/fuse-button/) : le bouton à confirmation différée qui partage le contrat de hauteur.
+- [SelectDropdown](/fr/components/containers/select-dropdown/) : choix énumérés à côté d’actions groupées.
+- [Kbd](/fr/components/cards/kbd/) : touches de clavier pour les indications de raccourcis à côté des barres d’outils.

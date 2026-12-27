@@ -1,0 +1,146 @@
+---
+title: コードブロック
+description: Expressive Code のフレームによる Shiki ハイライト、12 種類のゼロ JS コードテーマ、スタイル付き/プレーンの分割コピー、プロンプトフェンス、複数タブ対応の CodeBlock コンポーネント。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [執筆, コード, shiki]
+printable: true
+---
+
+import { CodeBlock, CopyPrompt } from "starlight-theme-folio/kit";
+
+Folio はビルド時に Shiki でコードをハイライトします。Markdown のフェンスは行番号と折りたたみ可能なセクションを備えた Expressive Code のフレームとして描画され、`CodeBlock` コンポーネントは複数タブとコンパクトなバリアントを追加します。12 種類のコードテーマは単一の CSS 属性で切り替わり、クライアント JavaScript はゼロです。パレットに合わせて調整した既定の `folio` に加えて、厳選された Shiki プリセット 11 種を備えます。
+
+## Expressive Code のコードフェンス
+
+すべてのフェンスに言語を指定し、メタ属性を付けます。`title="..."` はファイル名のヘッダーを表示し、`showLineNumbers` は行番号のガターを有効にし、`collapse={4-9}` は行範囲を展開トグルの後ろに折りたたみます。
+
+```ts title="reader-prefs.ts" showLineNumbers collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+上のフレームのソース：
+
+````md
+```ts title="reader-prefs.ts" showLineNumbers collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+````
+
+## 12 種類のコードテーマを切り替える
+
+ヘッダーのテーマメニューまたは読書設定を開いてコードテーマを切り替えます。既定の `folio` テーマは Gray、Green、Cream、Dark のどのパレットでも有効な配色に合わせて調整されています。11 のプリセットは `github`、`catppuccin`、`vitesse`、`one`（One Dark / Light）、`rose-pine`、`everforest`、`gruvbox`、`solarized`、`nord`、`tokyo-night`、`dracula` です。切り替えると `<html>` 上の `data-folio-code-theme` 属性が 1 つ差し替わるだけで、再ハイライトの JS は走らず、印刷時は常にライトな紙面パレットにフォールバックします。切り替えながら下のトークンの変化をご覧ください：
+
+```python title="hybrid_score.py"
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Candidate:
+    slug: str
+    url_sim: float
+    idf_tags: float
+    recency: float
+
+def score(c: Candidate) -> float:
+    """Weighted hybrid recommender matching Folio's build-time scorer."""
+    return 0.40 * c.url_sim + 0.30 * c.idf_tags + 0.30 * c.recency
+```
+
+## スタイル付きまたはプレーンテキストでコピー
+
+コンパクトでないフレームには、分割コピーボタンが付きます。メインのアイコンをクリックすると現在の形式ですぐにコピーされ、隣の矢印を開くと<strong>スタイル付きでコピー</strong>と<strong>プレーンテキストでコピー</strong>を選べます。スタイル付きモード（既定）は `text/plain` と `text/html` の両方を書き込むので、Word、Notion、Google Docs には構文の色が届き、ターミナルやエディターにはきれいなソースが届きます。プレーンなモードは `text/plain` だけを書き込みます。選択は `localStorage["folio-code-copy"]` に保存され、スタイル付きコピーはダークモードからコピーした場合でも常にライトな紙面パレットを使います。
+
+```bash
+bun add starlight-theme-folio
+```
+
+## プロンプトフェンスと CopyPrompt
+
+`prompt` とタグ付けされたフェンスは、`CopyPrompt` コンポーネントと同じカードにコンパイルされ、ワンクリックのプレーンテキストコピーボタンを備えます。`.md` と `.mdx` のどちらでも動作します。本文は文字どおりのプレーンテキストで、中の Markdown 記号は再解析されず、空行が段落の区切りになります。ヘッダーは `label="..."`（または `title="..."`）で設定し、既定のラベルは `Prompt` です。
+
+```prompt label="Translation prompt"
+Translate the following Markdown into concise technical Chinese, preserving all code spans.
+```
+
+コンポーネント形式は `text`、`label`、`copyable` を受け付けます（`copyable={false}` でボタンを隠せます。フェンス形式は常にボタンを表示します）：
+
+<CopyPrompt
+  text="Summarize the section above in three bullet points, keeping every code span intact."
+  label="Study prompt"
+/>
+
+````mdx
+```prompt label="Translation prompt"
+Translate the following Markdown into concise technical Chinese, preserving all code spans.
+```
+
+<CopyPrompt
+  text="Summarize the section above in three bullet points, keeping every code span intact."
+  label="Study prompt"
+/>
+````
+
+## CodeBlock：タブ、ファイル名、コンパクト
+
+`CodeBlock` は単一のスニペット、ファイル名ヘッダー、複数タブのグループを描画します。`tabs` は `code` と `filename` を上書きし、`lineNumbers` は複数行の非シェルブロックで既定で有効になり、`compact` は行番号なしでコピーボタン 1 つのインライン幅バーを生成します。シェル言語に `-root` を付けると（例：`bash-root`）root プロンプトを示せます。
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock code="npx astro build" lang="bash" compact />
+
+<CodeBlock code="export const ok = true;" lang="ts" filename="config.ts" />
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock code="npx astro build" lang="bash" compact />
+
+<CodeBlock code="export const ok = true;" lang="ts" filename="config.ts" />
+```
+
+## 注意点
+
+- Shiki がハイライトできるよう、フェンスには必ず言語を宣言してください。言語のないフェンスはリポジトリのゲートに拒否されます。
+- シェルブロック（`bash`、`sh` など）には自動で行番号が付かず、`compact` はどこでも行番号を無効にします。
+- `prompt` フェンスの本文は文字どおりのテキストです。中の Markdown が描画されるとは期待せず、段落の区切りには空行を使ってください。
+- テーマの切り替えは純粋な CSS です。クライアント側の再ハイライト JavaScript を足すと、ゼロ JS の設計に反します。
+- プロンプトのフェンス形式は常にコピーボタンを表示します。ボタンを無効にできるのはコンポーネント形式の `copyable={false}` だけです。
+
+## 次のステップ
+
+- 基本の [Markdown 構文](/ja/writing/markdown/)とその拡張を見直します。
+- [CodeBlock](/ja/components/code/code-block/) と [CopyPrompt](/ja/components/code/copy-prompt/) のコンポーネントページで全プロパティを確認します。
+- コードテーマをサイトの[パレット](/ja/reading/themes/)に合わせます。

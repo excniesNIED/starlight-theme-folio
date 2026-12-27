@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ko
+en: src/content/docs/features/analytics.mdx
+sections:
+  s0:
+    ko: "b618d83083371355"
+    en: "c384ec587ca1fadb"
+  s1:
+    ko: "4e5ac42e36afc361"
+    en: "da1c31b37fa0ce19"
+  s2:
+    ko: "a12f861b65b0c007"
+    en: "abc1b782c2019ebc"
+  s3:
+    ko: "e5709a16745a6a80"
+    en: "285d33a09fcdd8ac"
+  s4:
+    ko: "f52e75e4e8d1ec26"
+    en: "a7a23855e69e8a10"
+  s5:
+    ko: "c4d634b346b9301b"
+    en: "bcfe496e63524281"
+  s6:
+    ko: "377b53df7ea00b2c"
+    en: "afab1c0d9aae7c29"
+  s7:
+    ko: "096342a57144a39a"
+    en: "b2bad081eb7839f0"

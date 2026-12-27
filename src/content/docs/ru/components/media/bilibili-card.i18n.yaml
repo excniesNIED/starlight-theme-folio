@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ru
+en: src/content/docs/components/media/bilibili-card.mdx
+sections:
+  s0:
+    ru: "404a7a37f6c62f79"
+    en: "513014204cc98809"
+  s1:
+    ru: "dadc2086cebc6961"
+    en: "25dcd68c59ee5d9b"
+  s2:
+    ru: "35bed38c14dd9838"
+    en: "35bed38c14dd9838"
+  s3:
+    ru: "a69280357b977231"
+    en: "9d84e1f38e30c8a8"
+  s4:
+    ru: "87d09ed0f429746a"
+    en: "de2d371266c195d6"
+  s5:
+    ru: "ee3aa91a1e58f077"
+    en: "45f237cde4d2d983"
+  s6:
+    ru: "1ca667cb55f8c6f3"
+    en: "03dd7aa2789c62c4"
+  s7:
+    ru: "dfe027cef1732a38"
+    en: "6be129bd8add5b39"

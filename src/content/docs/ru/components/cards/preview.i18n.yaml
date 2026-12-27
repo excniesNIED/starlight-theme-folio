@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ru
+en: src/content/docs/components/cards/preview.mdx
+sections:
+  s0:
+    ru: "8e93c8843134216d"
+    en: "8e93c8843134216d"
+  s1:
+    ru: "ebc995924117ded0"
+    en: "a6edb14433b477fd"
+  s2:
+    ru: "51e48c17f61e8ec5"
+    en: "bd68f54ff5a20651"
+  s3:
+    ru: "382c3d1dfdc8cc34"
+    en: "60cfc1d702dc9f38"
+  s4:
+    ru: "5058f6df8018154a"
+    en: "d5ce3f0bcc59fc24"
+  s5:
+    ru: "00cb022c587fdcd1"
+    en: "61bc55851b4c0ebe"
+  s6:
+    ru: "7b12e13d5501d4e7"
+    en: "f2413f29135b6081"
+  s7:
+    ru: "46aa1af75a98a008"
+    en: "4c1e9c0ec5a975bf"

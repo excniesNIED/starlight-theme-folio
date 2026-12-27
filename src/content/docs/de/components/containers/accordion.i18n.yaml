@@ -1,0 +1,37 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: de
+en: src/content/docs/components/containers/accordion.mdx
+sections:
+  s0:
+    de: "ab851eda186943f5"
+    en: "ab851eda186943f5"
+  s1:
+    de: "e9ad9bf97d19c224"
+    en: "187ac5f520d6337c"
+  s2:
+    de: "869cb10ecb54a976"
+    en: "fa38b59d312cef84"
+  s3:
+    de: "e1ce9f522503ab56"
+    en: "646b9d4510a5f57b"
+  s4:
+    de: "38b8c7b90a58bf82"
+    en: "055e63506c6836e0"
+  s5:
+    de: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s6:
+    de: "4a2a0c3b2de6f75b"
+    en: "ea53c57f54a73e00"
+  s7:
+    de: "69b238afbe86cd72"
+    en: "72ed430df4c8283f"
+  s8:
+    de: "06c1bb0749e61082"
+    en: "ae87a251cb735e1c"
+  s9:
+    de: "5f14dbcdd76c9441"
+    en: "7a619958198087db"
+  s10:
+    de: "4b9657894b57429b"
+    en: "50e91608e11619fe"

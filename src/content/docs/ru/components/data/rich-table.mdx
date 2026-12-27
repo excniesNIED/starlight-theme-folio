@@ -1,0 +1,406 @@
+---
+title: RichTable
+description: "Раскладочные таблицы с объединёнными ячейками, границами по сторонам, семантическими оттенками и ячейками кода с подсветкой Shiki: параметры и паттерны RichTable, Row и Cell."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, data, table]
+printable: true
+---
+
+import { Badge, Callout, Card, Cell, PropsTable, RichTable, Row } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`RichTable` — блочная раскладочная таблица для контента, который не выразить таблицами GFM с вертикальными чертами: объединённые ячейки, фрагменты кода, формулы, карточки и выноски внутри ячеек. Она разделяет решатель ширины колонок этапа сборки с таблицами GFM и DSL ```` ```table ```` и следует трёхсостоятельной настройке таблиц читателя (`wrap` / `full` / `scroll`), если вы явно не зафиксировали раскладку. Для повседневных таблиц Markdown и чисто markdown-ного DSL см. [Таблицы](/ru/writing/tables/).
+
+## Базовое использование
+
+Составляйте строки из `Row`, а ячейки — из `Cell`. Ячейки принимают объединения, произвольные дочерние элементы MDX и подсветку кода Shiki на этапе сборки:
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="Сравнение подсистем с объединёнными ячейками, ячейками кода и вложенными поверхностями">
+  <Row header>
+    <Cell>Слой</Cell>
+    <Cell>Возможности</Cell>
+    <Cell>Код / Вложенный контейнер</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">
+      <strong>Ядро рендеринга</strong> <Badge text="0 JS" variant="ink" size="small" />
+    </Cell>
+    <Cell>
+      Нативный MathML рендерит $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$ встроенным шрифтом Latin Modern Math.
+    </Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>
+{`export const perf = {
+  katexOutput: "mathml",
+  prosePatch: "apply",
+};`}
+    </Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Card title="Изолированная карточка внутри тонированной ячейки" color="green" padding="compact">
+        Вложенный оттенок поверхности не зависит от оттенка родительской ячейки.
+      </Card>
+    </Cell>
+    <Cell>
+      <Callout type="tip" title="Вложенная выноска">
+        Выноски, списки, бейджи и формулы вкладываются в любую ячейку.
+      </Callout>
+    </Cell>
+  </Row>
+</RichTable>
+
+````mdx
+import { RichTable, Row, Cell, Card, Callout } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="Subsystem comparison">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested container</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering core</Cell>
+    <Cell>Supports math $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$ and lists.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const ok = true;`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue"><Card title="Isolated" color="green" padding="compact">Independent surface tint</Card></Cell>
+    <Cell><Callout type="tip" title="Nested callout">Any MDX children work here.</Callout></Cell>
+  </Row>
+</RichTable>
+````
+
+## Параметры
+
+`RichTable` принимает следующие параметры. Опустите `layout`, чтобы режим отображения определяла настройка таблиц читателя; установка `layout`, `cols` или `nowrap` фиксирует таблицу против глобальных переопределений `full` / `scroll`.
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    border: {
+      type: '"all" | "horizontal" | "outer" | "none"',
+      default: '"all"',
+      description: "Режим рамки таблицы и линий сетки.",
+    },
+    layout: {
+      type: '"auto" | "fit" | "fixed" | "full" | "scroll"',
+      description: "Явная фиксация раскладки. Опустите, чтобы следовать настройке читателя wrap / full / scroll.",
+    },
+    cols: {
+      type: "string | Array<string | number>",
+      description: 'Спецификация ширины колонок: "1:3", "auto 1fr", "18% 82%" или ["22%", "78%"].',
+    },
+    density: {
+      type: '"compact" | "normal" | "comfortable"',
+      default: '"normal"',
+      description: "Плотность внутренних отступов ячеек.",
+    },
+    striped: {
+      type: "boolean",
+      default: "false",
+      description: "Чередующаяся зебра-заливка на нецветных строках тела.",
+    },
+    nowrap: {
+      type: "boolean",
+      default: "false",
+      description: "Запретить перенос текста во всех ячейках; отказывается от планов для узких контейнеров.",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "Горизонтальное выравнивание ячеек по умолчанию.",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "Вертикальное выравнивание ячеек по умолчанию.",
+    },
+    caption: {
+      type: "string",
+      description: "Необязательная подпись, рендеримая над таблицей.",
+    },
+    stickyHeader: {
+      type: "boolean",
+      default: "false",
+      description: "Удерживать строки <thead> видимыми внутри прокручиваемых контейнеров.",
+    },
+    rounded: {
+      type: "boolean",
+      default: 'border !== "none"',
+      description: "Скруглённая внешняя рамка.",
+    },
+    rows: {
+      type: "RichTableRowData[]",
+      description: "Структурированные строки данных как альтернатива слотам Row / Cell. Каждая строка: { header?, color?, textColor?, align?, valign?, border overrides, cells: Array<string | RichTableCellData> }.",
+    },
+    class: {
+      type: "string",
+      description: "Дополнительный класс для обёртки таблицы.",
+    },
+  }}
+/>
+
+## Row
+
+`Row` рендерит `<tr>` с оформлением заголовка, адаптивными к теме цветами и переопределениями границ, которые наследуются ячейками, если они не задают свои. Используйте `header` для полосы заголовка; для настоящей семантики `<th>` на отдельных ячейках задайте `header` у `Cell`.
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    header: {
+      type: "boolean",
+      default: "false",
+      description: "Оформить всю строку как заголовок таблицы.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Фон строки: семантическое имя или собственная пара для светлой и тёмной темы.",
+    },
+    textColor: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Цвет текста строки по умолчанию.",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "Горизонтальное выравнивание строки по умолчанию.",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "Вертикальное выравнивание строки по умолчанию.",
+    },
+    border: {
+      type: 'boolean | string | { top?, right?, bottom?, left? }',
+      description: 'Переопределение границ по сторонам: true / false, "none", "top bottom", "-left +bottom" или объект сторон.',
+    },
+    borderTop: { type: "boolean", description: "Нарисовать верхнюю границу." },
+    borderRight: { type: "boolean", description: "Нарисовать правую границу." },
+    borderBottom: { type: "boolean", description: "Нарисовать нижнюю границу." },
+    borderLeft: { type: "boolean", description: "Нарисовать левую границу." },
+    borderColor: {
+      type: "string",
+      description: "Цвет границы: семантическое имя или любой цвет CSS.",
+    },
+    borderStyle: {
+      type: '"solid" | "dashed" | "dotted"',
+      description: "Стиль линии границы.",
+    },
+    class: { type: "string", description: "Дополнительный класс для <tr>." },
+    style: { type: "string", description: "Дополнительный встроенный CSS для <tr>." },
+  }}
+/>
+
+## Cell
+
+`Cell` рендерит `<td>` (или `<th>` с `header`) и несёт полную поверхность оформления: объединения, семантические или собственные оттенки, границы по сторонам, размеры и режим кода. В режиме кода слот по умолчанию декодируется обратно в исходный текст и подсвечивается Shiki на этапе сборки; передайте `codeText`, чтобы задать исходник явно.
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    header: {
+      type: "boolean",
+      default: "false",
+      description: "Рендерить как <th> вместо <td>.",
+    },
+    colspan: { type: "number", description: "Число объединяемых колонок (значения больше 1 выдают colspan)." },
+    rowspan: { type: "number", description: "Число объединяемых строк (значения больше 1 выдают rowspan)." },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Фон: muted / accent / blue / green / orange / purple / red / yellow / cyan или собственная пара для светлой и тёмной темы.",
+    },
+    textColor: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Цвет текста: семантическое имя или собственная пара для светлой и тёмной темы.",
+    },
+    highlight: {
+      type: "boolean",
+      default: "false",
+      description: "Мягкое акцентное выделение левой полосой.",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "Горизонтальное выравнивание содержимого ячейки.",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "Вертикальное выравнивание содержимого ячейки.",
+    },
+    nowrap: { type: "boolean", default: "false", description: "Запретить перенос текста внутри этой ячейки." },
+    width: { type: "string", description: "Ширина CSS для этой ячейки." },
+    minWidth: { type: "string", description: "min-width CSS для этой ячейки." },
+    maxWidth: { type: "string", description: "max-width CSS для этой ячейки." },
+    padding: {
+      type: '"none" | "compact" | "normal"',
+      description: 'Внутренние отступы ячейки; ячейки кода по умолчанию используют "none".',
+    },
+    code: {
+      type: "boolean | string",
+      description: "Рендерить как подсвеченный фрагмент кода: имя языка или true для простого текста.",
+    },
+    codeText: {
+      type: "string",
+      description: "Явный исходный код; иначе декодируется из слота по умолчанию.",
+    },
+    codeTitle: { type: "string", description: "Заголовок шапки для ячеек кода." },
+    lineNumbers: { type: "boolean", default: "false", description: "Показывать номера строк в режиме кода." },
+    copyable: { type: "boolean", default: "true", description: "Показывать кнопку копирования в режиме кода." },
+    border: {
+      type: 'boolean | string | { top?, right?, bottom?, left? }',
+      description: 'Переопределение границ по сторонам: true / false, "none", "top bottom", "-left +bottom" или объект сторон.',
+    },
+    borderTop: { type: "boolean", description: "Нарисовать верхнюю границу." },
+    borderRight: { type: "boolean", description: "Нарисовать правую границу." },
+    borderBottom: { type: "boolean", description: "Нарисовать нижнюю границу." },
+    borderLeft: { type: "boolean", description: "Нарисовать левую границу." },
+    borderColor: { type: "string", description: "Цвет границы: семантическое имя или любой цвет CSS." },
+    borderStyle: { type: '"solid" | "dashed" | "dotted"', description: "Стиль линии границы." },
+    class: { type: "string", description: "Дополнительный класс для ячейки." },
+    style: { type: "string", description: "Дополнительный встроенный CSS для ячейки." },
+  }}
+/>
+
+## Варианты
+
+### Цвета и выделения
+
+Семантические оттенки адаптируются к каждой палитре и тёмному режиму; `highlight` добавляет акцентную левую полосу. Собственные пары `{ light, dark }` доступны, когда семантики недостаточно:
+
+<RichTable cols="1:2:1" caption="Семантические оттенки и полосы выделения">
+  <Row header>
+    <Cell>Состояние</Cell>
+    <Cell>Значение</Cell>
+    <Cell align="center">Владелец</Cell>
+  </Row>
+  <Row>
+    <Cell color="green" highlight>Выпущено</Cell>
+    <Cell>Выпущено в текущей версии</Cell>
+    <Cell align="center">Ядро</Cell>
+  </Row>
+  <Row>
+    <Cell color="orange">На проверке</Cell>
+    <Cell textColor={{ light: "#7c2d12", dark: "#fdba74" }}>Ожидает утверждения</Cell>
+    <Cell align="center">Документация</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable cols="1:2:1" caption="Semantic tints and highlight bars">
+  <Row header>
+    <Cell>State</Cell>
+    <Cell>Meaning</Cell>
+    <Cell align="center">Owner</Cell>
+  </Row>
+  <Row>
+    <Cell color="green" highlight>Shipped</Cell>
+    <Cell>Released in the current version</Cell>
+    <Cell align="center">Core</Cell>
+  </Row>
+  <Row>
+    <Cell color="orange">In review</Cell>
+    <Cell textColor={{ light: "#7c2d12", dark: "#fdba74" }}>Waiting for sign-off</Cell>
+    <Cell align="center">Docs</Cell>
+  </Row>
+</RichTable>
+```
+
+### Ячейки кода
+
+Задайте `code` как идентификатор языка. Ячейка получает панель заголовка, необязательные номера строк и кнопку копирования; подсветка выполняется на этапе сборки без клиентского JS:
+
+<RichTable cols="1:1" caption="Ячейки кода бок о бок">
+  <Row header>
+    <Cell>До</Cell>
+    <Cell>После</Cell>
+  </Row>
+  <Row>
+    <Cell code="js" codeTitle="old.js">{`const total = items.reduce((a, b) => a + b, 0);`}</Cell>
+    <Cell code="ts" codeTitle="new.ts" lineNumbers>{`const total: number = items.reduce((a, b) => a + b, 0);`}</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable cols="1:1" caption="Side-by-side code cells">
+  <Row header>
+    <Cell>Before</Cell>
+    <Cell>After</Cell>
+  </Row>
+  <Row>
+    <Cell code="js" codeTitle="old.js">{`const total = items.reduce((a, b) => a + b, 0);`}</Cell>
+    <Cell code="ts" codeTitle="new.ts" lineNumbers>{`const total: number = items.reduce((a, b) => a + b, 0);`}</Cell>
+  </Row>
+</RichTable>
+```
+
+### Границы по сторонам
+
+Сочетайте `border="none"` у таблицы с переопределениями сторон у ячеек, чтобы нарисовать только нужные линии. `borderColor` принимает семантические имена (`accent`, `muted`, …) или любой цвет CSS:
+
+<RichTable border="none" cols="1:2" caption="Переопределения границ по сторонам">
+  <Row>
+    <Cell border={{ right: true }} borderColor="accent" padding="compact">
+      <strong>Заметка</strong>
+    </Cell>
+    <Cell border={{ bottom: true }} borderStyle="dashed">
+      Рамку рисуют только правая сторона левой ячейки и нижняя сторона этой ячейки.
+    </Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable border="none" cols="1:2" caption="Per-side border overrides">
+  <Row>
+    <Cell border={{ right: true }} borderColor="accent" padding="compact">
+      <strong>Aside</strong>
+    </Cell>
+    <Cell border={{ bottom: true }} borderStyle="dashed">
+      Only the right edge of the left cell and the bottom edge of this cell draw a border.
+    </Cell>
+  </Row>
+</RichTable>
+```
+
+### Строки из данных
+
+Передайте `rows` вместо слотов, когда таблица приходит из данных. Строковые ячейки — сокращение для `{ content }`; объектные ячейки принимают те же поля объединения, цвета и выравнивания, что и `Cell`:
+
+<RichTable
+  striped
+  cols="2:3:1"
+  caption="Чек-лист выпуска из структурированных данных"
+  rows={[
+    { header: true, cells: ["Задача", "Детали", "Готово"] },
+    { cells: ["Схема", "Проверить каждое поле по schema.ts", "Да"] },
+    { cells: ["Примеры", "Отрендерить каждый вариант на странице", "Да"] },
+    { cells: [{ content: "Итого", colspan: 2, color: "muted" }, "2 / 2"] },
+  ]}
+/>
+
+```mdx
+<RichTable
+  striped
+  cols="2:3:1"
+  caption="Release checklist from structured data"
+  rows={[
+    { header: true, cells: ["Task", "Detail", "Done"] },
+    { cells: ["Schema", "Verify every field against schema.ts", "Yes"] },
+    { cells: ["Examples", "Render each variant on the page", "Yes"] },
+    { cells: [{ content: "Total", colspan: 2, color: "muted" }, "2 / 2"] },
+  ]}
+/>
+```
+
+## Доступность и печать
+
+- Нативная семантика `<table>` / `<th>` / `<td>` сохраняется, включая `colspan`, `rowspan` и необязательный `<caption>`. Используйте `<Cell header>` для настоящих ячеек заголовка; `<Row header>` оформляет строку как полосу заголовка.
+- `stickyHeader` удерживает строки `<thead>` закреплёнными внутри горизонтально прокручиваемых контейнеров.
+- Содержимое ячеек заново входит в обычную типографику текста через `.folio-prose-slot`, поэтому вложенные списки, выноски и карточки сохраняют свои отступы и поведение клавиатуры.
+- В печати общий решатель ширины колонок держит таблицы в пределах ширины бумаги, а таблица стилей печати переназначает тёмные собственные оттенки на светлобумажные эквиваленты, тогда как семантические оттенки остаются читаемыми.
+
+## Экспорт в Markdown
+
+Для `/raw/*.md`, `llms.txt` и корпуса MCP `RichTable` деградирует без потери информации:
+
+- Таблицы без объединений и блочного содержимого ячеек становятся таблицами GFM с вертикальными чертами; подпись становится полужирной строкой над таблицей, а выравнивание колонок следует `align` первой строки.
+- Таблицы с объединениями, ячейками кода, списками или вложенными блоками становятся HTML-разметкой `<table>` с сохранёнными `colspan` / `rowspan`; ячейки кода экспортируются как `<pre><code class="language-…">` с заголовком кода полужирной строкой.
+
+## См. также
+
+- [Руководство по таблицам](/ru/writing/tables/): трёхсостоятельное отображение GFM, DSL ```` ```table ```` и общий решатель колонок.
+- [Columns](/ru/components/containers/columns/): адаптивные раскладки бок о бок без семантики таблицы.
+- [Card](/ru/components/cards/card/): примитив поверхности, вложенный в ячейки выше.
+- [PropsTable](/ru/components/code/props-table/): таблица контракта, используемая на этой странице.

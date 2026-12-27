@@ -1,0 +1,159 @@
+---
+title: SEO y GEO
+description: "Metadatos del head y JSON-LD, tarjetas OG para compartir generadas en compilación, espejos de Markdown sin procesar con degradación de MDX, exportaciones llms.txt, opciones de corpus MCP, integración de robots/RSS/sitemap y encabezados de caché CDN por niveles."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [funciones, seo, geo]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio divide la visibilidad en dos capas: el SEO clásico (`seo.*`) está activado de forma predeterminada (títulos deduplicados, datos estructurados, metaetiquetas sociales, robots y RSS), mientras que GEO (`geo.*`, optimización para motores generativos) es una maquinaria opcional que hace cada página legible por agentes de programación: espejos de Markdown sin procesar, exportaciones `llms.txt` y un corpus o endpoint MCP.
+
+## Títulos y datos estructurados
+
+Los valores predeterminados cubren la mayoría de los sitios: `dedupTitle` elimina la duplicación de sufijos `Site | Site`, `ogMeta` completa las etiquetas de imagen Open Graph, `chinaSocialMeta` añade etiquetas para compartir `qq:*` / `weibo:*` / `bdapp:*`, `noindexUnlisted` emite `noindex, nofollow` para las páginas `unlisted: true`, y `jsonLd` produce datos Schema.org: `Organization` + `WebSite` (con `SearchAction`) + `Blog` en la portada, `BlogPosting` + un `BreadcrumbList` derivado del árbol en las páginas de documento.
+
+```js
+folio({
+  seo: {
+    homeTitle: "My Docs: Product Handbook",
+    titleTemplate: "{title} | {category} | {site}",
+    jsonLd: {
+      organizationName: "My Org",
+      authorName: "Docs Team",
+      sameAs: ["https://github.com/my-org/my-docs"],
+    },
+  },
+});
+```
+
+`titleTemplate` admite `{title}`, `{category}` (nombre de la categoría más cercana), `{rootCategory}` y `{site}`. Cuando la plantilla usa `{category}` pero la página no tiene cadena de categorías, Folio conserva el título predeterminado en lugar de renderizar separadores rotos. La plantilla nunca toca `og:title` ni el `<h1>` visible. `aggregateDescriptions` (valor predeterminado `true`) enriquece el `<title>` y la meta descripción de las páginas de categorías, etiquetas y archivos con conteos y nombres de ejemplo mientras sus encabezados visibles siguen siendo cortos.
+
+## Tarjetas para compartir y metaetiquetas sociales
+
+El front matter `ogImage` de cada página tiene prioridad; `seo.defaultOgImage` es el respaldo de todo el sitio. Para las tarjetas generadas, `build.og` renderiza imágenes para compartir en JPEG progresivo en hilos de trabajo durante `astro:build:done`: un lienzo de diseño de 1200×630 escalado por `scale` (valor predeterminado `0.75`, que produce 900×473), `concurrency` hilos (valor predeterminado 4, limitado a 1–8), escritos en `outDir` (valor predeterminado `dist/og`).
+
+```js
+folio({
+  build: {
+    og: {
+      outDir: "dist/og",
+      scale: 0.75,
+      concurrency: 4,
+      brand: "My Docs",
+      fonts: [{ name: "Inter", path: "assets/fonts/inter.ttf", weight: 400 }],
+    },
+  },
+});
+```
+
+La generación necesita los peers opcionales `satori`, `sharp` y `@resvg/resvg-js`, más al menos una fuente TTF/OTF en `build.og.fonts`. Los peers o fuentes ausentes producen una advertencia clara y omiten la generación; nunca bloquean la compilación.
+
+## Markdown sin procesar para agentes
+
+`geo.rawMarkdown` (valor predeterminado `false`) inyecta `/raw/[...id].md`: un espejo en Markdown puro de cada página, direccionado por id de documento incluido el prefijo de idioma.
+
+```text
+/features/search/        → /raw/features/search.md
+/zh/features/search/     → /raw/zh/features/search.md
+```
+
+Las fuentes `.mdx` pasan por el degradador sin dependencias (`build/mdx-degrade.ts`): los componentes del Kit se convierten en Markdown puro mientras el código en bloques, el código en línea y las fórmulas quedan intactos; el front matter se conserva y los bloques `<details data-answer>` mantienen su estructura plegada. La ruta calcula un ETag, emite `<link rel="alternate" type="text/markdown">` y activa el botón dividido de PageTitle: copiar/descargar Markdown más las pestañas web y de agente de «Preguntar a la IA». Sin `rawMarkdown`, solo las páginas `printable: true` muestran un botón de impresión solitario. Las páginas draft, splash y cifradas con contraseña nunca obtienen espejo.
+
+<Callout type="tip" title="Ejemplo en vivo">
+  Este sitio funciona con `rawMarkdown` activado: abra [/raw/es/features/seo-geo.md](/raw/es/features/seo-geo.md) para leer la página en la que está como Markdown puro, o use el botón dividido junto al título.
+</Callout>
+
+## Exportaciones llms.txt
+
+`geo.llms` (valor predeterminado `false`) genera exportaciones para agentes al terminar la compilación: `dist/llms.txt` (el índice), `dist/llms-full.txt` (texto completo, controlado por `full`, valor predeterminado `true`) y fragmentos por categoría `dist/llms/{category}.txt`. Los cuerpos reutilizan el mismo degradador de MDX y expanden las respuestas plegadas, así que los agentes leen el contenido completo.
+
+```js
+folio({
+  geo: {
+    llms: {
+      siteName: "My Docs",
+      summary: "What this documentation covers and when an agent should use it.",
+      whenToUse: ["Installing and configuring the product"],
+      notFor: ["Private internal runbooks"],
+      maxSliceBytes: 200000,
+      full: true,
+    },
+  },
+});
+```
+
+Además de `siteName`, `tagline`, `summary`, `whenToUse` y `notFor`, las opciones incluyen `navLinks`, `recentLimit` (valor predeterminado 15), `contentPrefix` y `extraSources` para directorios de documentación externos. `maxSliceBytes` vale `0` de forma predeterminada (un fragmento no recursivo por categoría de nivel superior); un presupuesto positivo divide recursivamente los fragmentos sobredimensionados en archivos de subárbol sin solapamiento (cada artículo aparece exactamente una vez), y los fragmentos `.txt` obsoletos se limpian automáticamente. Establecer `full: false` elimina `llms-full.txt` y apunta el índice a los fragmentos en su lugar.
+
+## Corpus y endpoint MCP
+
+`geo.mcp` (valor predeterminado `false`) añade la entrada MCP al menú de agentes de PageTitle (`docHref`, valor predeterminado `/use-mcp`) y, con `outDir`, emite un corpus estático de exportaciones con nombre (`catalog.js` más `bodies.js`) para funciones serverless de construcción propia. `maxBodyChunkBytes` divide los cuerpos en fragmentos `bodies-N.js` agregados por `bodies.js`, manteniendo intacto el contrato `import { bodies }`.
+
+```js
+folio({
+  geo: {
+    mcp: {
+      endpoint: "https://docs.example.com/mcp",
+      docHref: "/ai/connect",
+      outDir: "dist/mcp",
+    },
+  },
+});
+```
+
+`serve: true` inyecta en su lugar el endpoint SSR Streamable HTTP `/mcp` integrado de solo lectura (cuatro herramientas: `search_posts`, `get_post`, `list_categories`, `get_llms_index`). Requiere `output: "server"` o un adaptador SSR, activa automáticamente `rawMarkdown` e importa de forma diferida el peer opcional `@modelcontextprotocol/server`. `llms.txt` anuncia una URL `/mcp` conectable solo cuando `endpoint` está establecido explícitamente o `serve` inyectó realmente la ruta; generar únicamente los archivos del corpus nunca afirma que exista un endpoint.
+
+Los lectores se conectan mediante [Conectar un agente](/es/ai/connect/); el despliegue en 12 plataformas se cubre en [Autoalojar /mcp](/es/ai/self-host/).
+
+## robots, RSS y sitemap
+
+`seo.robots` (valor predeterminado `true`) inyecta `/robots.txt` con una línea `Sitemap:`; `perf.sidebarLazy` añade un `Disallow` para el JSON de la barra lateral. `seo.rss` (valor predeterminado `true`) inyecta un `/rss.xml` sin dependencias con autodescubrimiento RSS en el head. Ambos omiten la inyección cuando su sitio ya define el archivo o la ruta. `footer.rss` y `footer.sitemap` añaden los enlaces correspondientes a la navegación del pie de página; el enlace del sitemap apunta a `sitemap-index.xml`, que genera la integración `@astrojs/sitemap`:
+
+```js
+import sitemap from "@astrojs/sitemap";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  integrations: [
+    sitemap(),
+    starlight({ plugins: [folio({ footer: { rss: true, sitemap: true } })] }),
+  ],
+});
+```
+
+## Encabezados de caché CDN por niveles
+
+Para despliegues estáticos en Cloudflare Pages / Workers, Netlify o CDN similares, declare reglas `Cache-Control` por niveles en `public/_headers` (copiado tal cual a `dist/`): recursos con hash inmutables durante un año, corpus derivados un día con stale-while-revalidate de una semana, rutas HTML cinco minutos con SWR de un día.
+
+```text
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/pagefind/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/raw/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+```
+
+`stale-while-revalidate` mantiene la revalidación del origen sin bloqueo. `/sidebar-data.json` ya incluye su propio `Cache-Control` y `ETag`; no apile reglas conflictivas sobre él.
+
+## Errores comunes
+
+- Cloudflare Pages / Workers <strong>añaden</strong> cada regla `_headers` coincidente en lugar de sobrescribir. Una regla amplia `/*` + `Cache-Control` al principio produce encabezados duplicados y conflictivos en `/_astro/*` y `/pagefind/*`; declare solo sus prefijos de contenido reales.
+- Las páginas draft y cifradas con contraseña nunca entran en RSS, `/raw`, `llms*.txt` ni el corpus MCP. Las páginas restringidas (`copyable: false` con `printable` distinto de `true`) devuelven solo la política de acceso, nunca el cuerpo.
+- `geo.mcp.serve` en un sitio puramente estático registra una advertencia y omite la inyección de la ruta; no falla en silencio en tiempo de solicitud.
+- Los peers o fuentes OG ausentes advierten y omiten; una compilación que «tuvo éxito» sin imágenes para compartir es la degradación esperada, no un error silencioso.
+- Sus propios archivos `robots.txt` / `rss.xml` tienen prioridad: el plugin los detecta en `public/` y `src/pages/` y omite la inyección. Una ruta `/mcp` conflictiva, en cambio, es un error duro de compilación.
+- `titleTemplate` con `{category}` recurre al título predeterminado en páginas sin cadena de categorías; no espere la plantilla en rutas que no son de documento.
+
+## Próximos pasos
+
+- [Conectar un agente](/es/ai/connect/) es la guía MCP orientada al lector.
+- [Autoalojar /mcp](/es/ai/self-host/) despliega el endpoint en 12 plataformas.
+- [Navegación y categorías](/es/features/navigation/) suministra los datos de miga de pan y categorías que usa JSON-LD.
+- La [referencia de opciones](/es/getting-started/configuration/) enumera todos los valores predeterminados de `seo.*`, `geo.*` y `build.*`.

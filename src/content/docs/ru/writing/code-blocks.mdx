@@ -1,0 +1,146 @@
+---
+title: Блоки кода
+description: "Подсветка Shiki в рамках Expressive Code, двенадцать тем кода без JavaScript, копирование со стилями и в чистом виде, блоки prompt и компонент CodeBlock с вкладками."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [writing, code, shiki]
+printable: true
+---
+
+import { CodeBlock, CopyPrompt } from "starlight-theme-folio/kit";
+
+Folio подсвечивает код на этапе сборки через Shiki. Блоки Markdown выводятся в рамках Expressive Code с нумерацией строк и сворачиваемыми участками; компонент `CodeBlock` добавляет вкладки и компактный вариант. Двенадцать тем кода переключаются одним CSS-атрибутом без клиентского JavaScript: согласованная с палитрой тема `folio` по умолчанию плюс одиннадцать отобранных пресетов.
+
+## Блоки кода с Expressive Code
+
+Указывайте язык для каждого блока, затем добавляйте метаатрибуты: `title="..."` выводит шапку с именем файла, `showLineNumbers` включает нумерацию, а `collapse={4-9}` сворачивает диапазон строк под кнопкой раскрытия.
+
+```ts title="reader-prefs.ts" showLineNumbers collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+Исходный код рамки выше:
+
+````md
+```ts title="reader-prefs.ts" showLineNumbers collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+````
+
+## Переключение между двенадцатью темами кода
+
+Откройте меню палитр или «Настройки чтения» в шапке, чтобы сменить тему кода. Тема `folio` по умолчанию согласована с активной палитрой во всех четырёх схемах (Gray, Green, Cream, Dark); одиннадцать пресетов: `github`, `catppuccin`, `vitesse`, `one` (One Dark / Light), `rose-pine`, `everforest`, `gruvbox`, `solarized`, `nord`, `tokyo-night` и `dracula`. Переключение меняет один атрибут `data-folio-code-theme` на `<html>`: JavaScript для повторной подсветки не запускается, а печать всегда использует светлую бумажную палитру. Понаблюдайте, как меняются токены в блоке ниже:
+
+```python title="hybrid_score.py"
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Candidate:
+    slug: str
+    url_sim: float
+    idf_tags: float
+    recency: float
+
+def score(c: Candidate) -> float:
+    """Weighted hybrid recommender matching Folio's build-time scorer."""
+    return 0.40 * c.url_sim + 0.30 * c.idf_tags + 0.30 * c.recency
+```
+
+## Копирование со стилями или как чистый текст
+
+У каждой некомпактной рамки есть разделённая кнопка копирования. Нажатие на основной значок сразу копирует текст в текущем формате; стрелка рядом открывает выбор между <strong>Копировать со стилями</strong> и <strong>Копировать как текст</strong>. Режим со стилями (по умолчанию) записывает и `text/plain`, и `text/html`, поэтому Word, Notion и Google Docs получают цвета подсветки, а терминалы и редакторы — чистый исходник. Чистый режим записывает только `text/plain`. Выбор сохраняется в `localStorage["folio-code-copy"]`, а копирование со стилями всегда использует светлую бумажную палитру, даже если скопировано из тёмной темы.
+
+```bash
+bun add starlight-theme-folio
+```
+
+## Блоки prompt и CopyPrompt
+
+Блок с языком `prompt` компилируется в ту же карточку, что и компонент `CopyPrompt`, с кнопкой копирования чистого текста в один клик. Работает и в `.md`, и в `.mdx`. Тело воспринимается буквально: разметка Markdown внутри не разбирается заново, а пустые строки делят текст на абзацы. Заголовок задаётся через `label="..."` (или `title="..."`); по умолчанию используется `Prompt`.
+
+```prompt label="Translation prompt"
+Translate the following Markdown into concise technical Chinese, preserving all code spans.
+```
+
+Компонент принимает `text`, `label` и `copyable` (`copyable={false}` скрывает кнопку, тогда как форма блока всегда её показывает):
+
+<CopyPrompt
+  text="Summarize the section above in three bullet points, keeping every code span intact."
+  label="Study prompt"
+/>
+
+````mdx
+```prompt label="Translation prompt"
+Translate the following Markdown into concise technical Chinese, preserving all code spans.
+```
+
+<CopyPrompt
+  text="Summarize the section above in three bullet points, keeping every code span intact."
+  label="Study prompt"
+/>
+````
+
+## CodeBlock: вкладки, имена файлов и компактный режим
+
+`CodeBlock` выводит один фрагмент, шапку с именем файла или группу вкладок. `tabs` переопределяет `code` и `filename`; для многострочных не-shell-блоков `lineNumbers` включён по умолчанию; `compact` создаёт узкую панель с одной кнопкой копирования и без номеров строк. Добавьте `-root` к языку оболочки (например, `bash-root`), чтобы отметить приглашение root.
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock code="npx astro build" lang="bash" compact />
+
+<CodeBlock code="export const ok = true;" lang="ts" filename="config.ts" />
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock code="npx astro build" lang="bash" compact />
+
+<CodeBlock code="export const ok = true;" lang="ts" filename="config.ts" />
+```
+
+## Частые ошибки
+
+- Всегда указывайте язык блока, чтобы Shiki мог его подсветить; проверка репозитория отклоняет блоки без языка.
+- Блоки оболочки (`bash`, `sh` и подобные) никогда не получают автоматическую нумерацию строк, а `compact` принудительно отключает её везде.
+- Тело блока `prompt` — буквальный текст: не ждите отрисовки Markdown внутри, для разрыва абзацев используйте пустые строки.
+- Переключение тем — чистый CSS; добавление клиентского JavaScript для повторной подсветки нарушает принцип работы без клиентского JS.
+- Форма блока prompt всегда показывает кнопку копирования; отключить её можно только в форме компонента через `copyable={false}`.
+
+## Дальнейшие шаги
+
+- Повторите базовый [синтаксис Markdown](/ru/writing/markdown/) и его расширения.
+- См. все параметры на страницах компонентов [CodeBlock](/ru/components/code/code-block/) и [CopyPrompt](/ru/components/code/copy-prompt/).
+- Сочетайте темы кода с [палитрами сайта](/ru/reading/themes/).

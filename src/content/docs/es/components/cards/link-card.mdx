@@ -1,0 +1,101 @@
+---
+title: LinkCard
+description: Tarjeta de navegación con enlace extendido, icono, descripción y tres anchuras; toda la tarjeta constituye un único enlace accesible.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, tarjetas, navegación]
+printable: true
+---
+
+import { LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Información general
+
+`LinkCard` convierte una tarjeta entera en un solo enlace: encabezado, icono opcional, descripción y una flecha al final. A diferencia de [Card](/es/components/cards/card/) (un contenedor simple), `LinkCard` está pensada para la navegación: muros de «pasos siguientes», listas de páginas relacionadas y recursos externos. El ancla se extiende por toda la tarjeta, de modo que los lectores de pantalla anuncian un único enlace conciso en lugar de texto duplicado.
+
+## Uso básico
+
+<LinkCard
+  title="Extensiones de Markdown"
+  href="/es/writing/markdown/"
+  icon="book-open"
+  description="Todas las extensiones de sintaxis disponibles en las páginas de Folio, con ejemplos en vivo."
+/>
+
+```mdx
+import { LinkCard } from "starlight-theme-folio/kit";
+
+<LinkCard
+  title="Markdown extensions"
+  href="/writing/markdown/"
+  icon="book-open"
+  description="Every syntax extension available in Folio pages, with live examples."
+/>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    title: { type: "string", required: true, description: "Encabezado de la tarjeta. Se renderiza como HTML en línea, por lo que se admiten <code>&lt;code&gt;</code> y otro marcado en línea; pase solo contenido de confianza." },
+    href: { type: "string", description: "URL de destino reenviada al ancla subyacente. Se acepta cualquier atributo HTML de ancla (<code>target</code>, <code>rel</code>, <code>class</code>, …) y se aplica al enlace." },
+    description: { type: "string", description: "Texto de apoyo bajo el encabezado. También se renderiza como HTML en línea." },
+    layout: { type: '"full" | "center" | "half"', default: '"center"', description: "Nivel de anchura: full ocupa toda la fila, center limita una tarjeta individual a 480px y la centra, y half coloca dos tarjetas por fila (las tarjetas half consecutivas se agrupan automáticamente en una cuadrícula)." },
+    icon: { type: "string", description: "Icono opcional: un nombre integrado de Folio (book-open, sparkle, github, …), un nombre de icono de Starlight (rocket, star, …), una referencia a un sprite SVG que contenga # o una URL de imagen. Como alternativa, pase un <code>&lt;Fragment slot=\"icon\"&gt;</code> personalizado." },
+  }}
+/>
+
+`title` y `description` aceptan HTML en línea porque se renderizan con `set:html`; manténgalos bajo control del autor. Para enlaces externos, añada `target="_blank"` y `rel="noopener"` como en cualquier ancla.
+
+## Variantes
+
+Anchuras: `full` ocupa la columna de contenido y dos tarjetas `half` consecutivas se sitúan en paralelo:
+
+<LinkCard layout="full" title="Tarjeta a todo el ancho" href="/es/components/" description="Ocupa toda la columna de contenido." />
+<LinkCard layout="half" title="Mitad izquierda" href="/es/components/cards/card/" />
+<LinkCard layout="half" title="Mitad derecha" href="/es/components/cards/card-grid/" />
+
+```mdx
+<LinkCard layout="full" title="Full-width card" href="/components/" description="Spans the whole content column." />
+<LinkCard layout="half" title="Half left" href="/components/cards/card/" />
+<LinkCard layout="half" title="Half right" href="/components/cards/card-grid/" />
+```
+
+Orígenes de iconos: un nombre del sprite de Folio, un nombre de icono de Starlight y un slot de icono personalizado:
+
+<LinkCard title="Icono de Folio" href="/es/components/cards/badge/" icon="sparkle" description="icon se resuelve primero contra el sprite integrado de Folio." />
+<LinkCard title="Icono de Starlight" href="/es/components/cards/icon/" icon="rocket" description="Los nombres ausentes del sprite de Folio recurren a los iconos de Starlight." />
+<LinkCard title="Slot personalizado" href="/es/components/cards/kbd/" description="Cualquier marcado sirve mediante el slot icon.">
+  <Fragment slot="icon"><strong>⌘</strong></Fragment>
+</LinkCard>
+
+```mdx
+<LinkCard title="Folio icon" href="/components/cards/badge/" icon="sparkle" description="icon resolves against the bundled Folio sprite first." />
+<LinkCard title="Starlight icon" href="/components/cards/icon/" icon="rocket" description="Names absent from the Folio sprite fall back to Starlight icons." />
+<LinkCard title="Custom slot" href="/components/cards/kbd/" description="Any markup works via the icon slot.">
+  <Fragment slot="icon"><strong>⌘</strong></Fragment>
+</LinkCard>
+```
+
+## Accesibilidad e impresión
+
+- El pseudoelemento `::before` del ancla extiende el área cliqueable a toda la tarjeta (patrón de accesibilidad de Starlight); el encabezado visible es el texto del enlace y se anuncia una sola vez.
+- `:has(a:focus-visible)` dibuja un contorno de acento de 2px alrededor de toda la tarjeta para quienes navegan con teclado.
+- Al pasar el puntero solo cambian el color de fondo y del borde; no hay desplazamiento vertical, de modo que el destino del clic nunca tiembla.
+- Los iconos son `aria-hidden`; los iconos de URL de imagen reciben un `alt` vacío y carga diferida.
+- Las tarjetas conservan `break-inside: avoid` en impresión y pierden su sombra; la flecha final se invierte en disposiciones RTL.
+
+## Exportación a Markdown
+
+`LinkCard` se degrada a un elemento de lista con enlace, con la descripción añadida tras una raya em. Un `title` vacío recurre a `href`:
+
+```md
+- [Markdown extensions](/writing/markdown/) — Every syntax extension available in Folio pages, with live examples.
+```
+
+## Relacionados
+
+- [Card](/es/components/cards/card/): contenedor de superficie sin enlace.
+- [CardGrid](/es/components/cards/card-grid/): cuadrícula explícita con filas equalizadas.
+- [GitHubCard](/es/components/media/github-card/): tarjeta de repositorio con el mismo patrón de enlace extendido.
+- Explore todos los componentes en la [referencia del Kit](/es/components/).

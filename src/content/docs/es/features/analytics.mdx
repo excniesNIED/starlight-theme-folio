@@ -1,0 +1,97 @@
+---
+title: Analítica
+description: "Integración de Umami mediante footer.analytics: inyección diferida de scripts en una sola pasada durante el reposo del navegador, exclusión voluntaria umami.disabled, contadores de pie de página sin sondeo y vistas de página virtuales trackFolioPageview para entornos de trabajo con replaceState."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [funciones, analítica, umami]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio trata la analítica como una función del pie de página que respeta al lector: los scripts de Umami se cargan una sola vez, cuando la página está inactiva; los contadores públicos se consultan una vez por entrada de página, sin ningún sondeo; y los bancos de trabajo interactivos notifican vistas de página virtuales que el rastreador automático de Umami no detectaría. Todo se activa de forma opcional mediante `footer.analytics`.
+
+## Conecte Umami al pie de página
+
+`footer.analytics` vale `false` de forma predeterminada. Proporcione el id de sitio web de Umami, la URL pública de uso compartido y las URL de los scripts que se cargarán, normalmente `script.js` para las vistas de página más `recorder.js` para la grabación de sesiones. `showViews` y `showOnline` valen `true` de forma predeterminada; `cacheTtlMs` vale `0` (una consulta por entrada de página) y se limita como máximo a una hora.
+
+```js
+folio({
+  footer: {
+    analytics: {
+      websiteId: "your-umami-id",
+      shareUrl: "https://analytics.example.com/share/your-share-slug",
+      scripts: [
+        "https://analytics.example.com/script.js",
+        "https://analytics.example.com/recorder.js",
+      ],
+      showViews: true,
+      showOnline: true,
+      cacheTtlMs: 0,
+    },
+  },
+});
+```
+
+`websiteId` es opcional cuando solo muestra estadísticas públicas de uso compartido; se escribe como `data-website-id` en los scripts inyectados. El código fuente del tema no incluye ningún id de sitio ni marca privada: todo proviene de su configuración.
+
+## Inyección diferida, única y en reposo
+
+`scheduleFolioAnalytics` es compartido por el `Footer` normal y el `FullscreenShell` de pantalla completa (que usa el entorno de trabajo MindMap), de modo que todos los tipos de página cargan los scripts exactamente igual:
+
+```text
+window.load
+  → requestIdleCallback (timeout 2000 ms; fallback setTimeout 1200 ms)
+    → check document.scripts for the URL (skip if present)
+      → inject <script defer> into <head>
+        → script.js load: sync PV baseline, flush queued virtual PV
+```
+
+Antes de inyectar, el programador examina el DOM vivo (`data-folio-analytics-src`, el `src` absoluto o el atributo sin procesar) en lugar de fiarse de un indicador en memoria. Si una transición de vista o un script de terceros eliminó el nodo, la clave obsoleta se limpia y el script se vuelve a inyectar; las llamadas concurrentes en el mismo fotograma nunca insertan dos veces.
+
+## Respete la exclusión voluntaria del lector
+
+Establecer `localStorage["umami.disabled"]` en `"1"` suprime todo lo personal: el programador omite la inyección, y tanto `trackFolioPageview` como el bucle de inyección retornan de inmediato. Sin script, sin vista de página, sin vista de página virtual.
+
+```js
+localStorage.setItem("umami.disabled", "1"); // opt out
+localStorage.removeItem("umami.disabled");   // opt back in
+```
+
+Los contadores públicos del pie de página son cifras agregadas, no seguimiento personal, así que siguen mostrándose a los lectores que se han excluido.
+
+<Callout type="note" title="Ejemplo en vivo">
+  Los contadores del pie de página de este sitio son la función que se describe aquí: una consulta al entrar en la página, etiquetas Views y Online, y una raya cuando la API de uso compartido no está accesible.
+</Callout>
+
+## Contadores de pie de página sin sondeo
+
+`mountFolioFooterAnalytics` consulta la API de uso compartido (`/api/share/<slug>`, derivada de `shareUrl`) exactamente una vez al entrar en la página. Los resultados se guardan en memoria y en `sessionStorage` bajo claves `folio-umami:` con el TTL configurado; no hay temporizador en segundo plano ni bucle de sondeo. El pie muestra <strong>Views</strong> (total de vistas de página) y <strong>Online</strong> (visitantes de la última hora), y renderiza `—` cuando los datos no están disponibles.
+
+## Vistas de página virtuales para entornos de trabajo
+
+El rastreador automático de Umami no observa `history.replaceState`, por lo que los cambios de estado dentro de un entorno de trabajo interactivo serían invisibles. `trackFolioPageview(url, title)`, exportada desde la raíz del paquete, notifica una vista de página virtual incluida la cadena de consulta:
+
+```js
+import { trackFolioPageview } from "starlight-theme-folio";
+
+// After a workbench state change synced via history.replaceState:
+window.history.replaceState(null, "", "/mindmap?view=radial&theme=dark");
+trackFolioPageview("/mindmap?view=radial&theme=dark", "MindMap: radial view");
+```
+
+La llamada se deduplica contra la línea base completa de `pathname + search` (sincronizada con la carga inicial y las cargas de página de ClientRouter), de modo que la inicialización y la navegación ordinaria nunca notifican dos veces. Si `script.js` aún no ha terminado su carga en reposo, la última vista virtual se pone en cola y se vacía al cargar el script. El entorno de trabajo MindMap usa exactamente esta ruta cuando usted cambia la estructura, el tema o el estado de la vista.
+
+## Errores comunes
+
+- No inyecte scripts a mano con un indicador booleano de «ya cargado»: los intercambios de una SPA pueden eliminar el nodo mientras el indicador sigue activo, y el seguimiento muere en silencio. Use `scheduleFolioAnalytics`, que comprueba el DOM real.
+- `cacheTtlMs: 0` significa «una consulta por entrada de página», no «sondeo continuo»; ninguna configuración de esta función crea un temporizador en segundo plano.
+- Las vistas virtuales son solo para cambios de estado; notificar en la inicialización duplicaría la vista de página automática, y por eso no se hace deliberadamente.
+- Guarde los id de sitio web y los slug de uso compartido reales en la configuración de su sitio, nunca en el código fuente del tema ni en ejemplos compartidos; los marcadores de posición anteriores son intencionados.
+- AdSense es una activación opcional aparte (`adsense`) con su propio cargador diferido; omite por completo las páginas `/print/` y no tiene relación con los contadores de Umami.
+
+## Próximos pasos
+
+- [Navegación y categorías](/es/features/navigation/) cubre las ranuras del pie de página alrededor de los contadores.
+- [MindMap](/es/writing/mindmap/) es el entorno de trabajo que notifica vistas de página virtuales.
+- [SEO y GEO](/es/features/seo-geo/) cubre el resto de la integración del head y del pie de página.
+- La [referencia de opciones](/es/getting-started/configuration/) enumera todos los campos de `footer.analytics`.

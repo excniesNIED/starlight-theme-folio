@@ -1,0 +1,129 @@
+---
+title: EncryptedContent
+description: "Разделы под паролем, зашифрованные на этапе сборки алгоритмом AES-256-GCM и открываемые локально через Web Crypto; открытый текст никогда не попадает в статический HTML."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, encryption]
+printable: true
+---
+
+import { EncryptedContent, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`EncryptedContent` защищает фрагмент статического контента парольной фразой. На этапе сборки слот шифруется в полезную нагрузку AES-256-GCM (вывод ключа PBKDF2-SHA-256, 310 000 итераций, случайная соль 16 байт и IV 12 байт); статический HTML несёт только шифротекст и публичные параметры, но никогда тело в открытом виде или пароль. В браузере парольная фраза посетителя выводит ключ через нативный Web Crypto API и расшифровывает данные локально. Используйте его для заметок участников, черновых глав и ключей к ответам на остальных публичных страницах.
+
+Клиентская среда выполнения разблокировки включается в сборку только при установленной опции темы `encrypted: true` (по умолчанию `false`). Тот же механизм обеспечивает защиту на уровне страницы через поле front matter `contentPassword`.
+
+## Базовое использование
+
+Демонстрация ниже открывается паролем `folio`:
+
+<EncryptedContent password="folio" scope="docs-encrypted-demo" hint="Демо-пароль: folio">
+  Успешно открыто в браузере с помощью Web Crypto AES-256-GCM и PBKDF2-SHA-256. Парольная фраза оставалась только в памяти; ничего не записывалось в хранилище, URL или журналы.
+</EncryptedContent>
+
+```mdx
+import { EncryptedContent } from "starlight-theme-folio/kit";
+
+<EncryptedContent password="folio" scope="chapter-1" hint="Ask the editor for the passphrase.">
+  Protected notes decrypted only after the visitor enters the password.
+</EncryptedContent>
+```
+
+При успехе барьер удаляется, расшифрованное тело вставляется в контейнер `.folio-prose-slot`, `<html>` получает класс `content-unlocked`, а события `folio:content-unlocked` и `folio:container-reveal` срабатывают, поэтому диаграммы Mermaid внутри защищённого тела рендерятся, а якорные ссылки, которых не было до расшифровки, прокручиваются в поле зрения. Неверный пароль не проходит аутентификацию GCM: появляется строка ошибки (объявляемая через `role="alert"`), а поле ввода очищается.
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    password: {
+      type: "string",
+      description:
+        "Встроенная парольная фраза. Если опущена, наследует contentPassword из front matter страницы. Отсутствие обоих вызывает ошибку сборки; пустой пароль или пароль только из пробелов тоже вызывает ошибку.",
+    },
+    scope: {
+      type: "string",
+      default: '"page:<entry id>"',
+      description:
+        "Строка области, привязанная к дополнительным аутентифицированным данным AES-GCM (folio-protected-content:1:<scope>). Она не даёт воспроизвести шифротекст на другой странице; это не ключ сохранения сеанса, посетители заново вводят пароль после перезагрузки.",
+    },
+    hint: {
+      type: "string",
+      description: "Необязательная строка подсказки под формой разблокировки.",
+    },
+    pageGate: {
+      type: "boolean",
+      default: "false",
+      description:
+        "Отмечает барьер для всей страницы. Устанавливается автоматически, когда contentPassword из front matter оборачивает всё тело; скрывает оглавление правой боковой панели и мобильное оглавление до разблокировки страницы.",
+    },
+    labels: {
+      type: "Partial<EncryptedGateLabels>",
+      description:
+        "Переопределения текстов барьера: title, description, placeholder, unlock, showPassword, hidePassword, errorMessage. Незаданные ключи откатываются к локализованным значениям по умолчанию.",
+    },
+  }}
+/>
+
+<Callout type="warning" title="Сначала включите среду выполнения">
+  Без `encrypted: true` в параметрах интеграции `folio()` клиентский скрипт расшифровки не включается в сборку, и форма разблокировки не может сработать. Шифрование на этапе сборки всё равно происходит; контент просто остаётся закрытым.
+</Callout>
+
+## Варианты
+
+### Защита страницы через contentPassword
+
+Установите `contentPassword` во front matter, чтобы зашифровать всё тело страницы. Тема автоматически оборачивает его в блок `pageGate`: оглавление остаётся скрытым до разблокировки, поэтому защищённые заголовки не утекают через оглавление:
+
+```yaml
+---
+title: Draft chapter
+contentPassword: "share-with-reviewers"
+---
+```
+
+```js
+folio({
+  encrypted: true,
+});
+```
+
+### Свои подписи и подсказка
+
+Переопределите тексты барьера для каждого блока; полезно для брендированных зон участников или языков, отличных от стандартного:
+
+<EncryptedContent
+  password="folio"
+  scope="docs-encrypted-labels"
+  hint="Демо-пароль: folio."
+  labels={{ title: "Только для участников", description: "Этот раздел доступен только рецензентам.", unlock: "Открыть раздел" }}
+>
+  Свои подписи барьера, та же криптография. Область отличается от первой демонстрации, поэтому её шифротекст нельзя воспроизвести там.
+</EncryptedContent>
+
+```mdx
+<EncryptedContent
+  password="folio"
+  scope="reviewers"
+  hint="The demo password is folio."
+  labels={{ title: "Members only", description: "Reserved for reviewers.", unlock: "Unlock section" }}
+>
+  Custom gate copy, same cryptography.
+</EncryptedContent>
+```
+
+## Доступность и печать
+
+- Барьер — настоящая форма с подписанным полем пароля, кнопкой отправки и переключателем видимости, который обновляет `aria-pressed` и доступное имя («Показать пароль» / «Скрыть пароль»).
+- Ошибки рендерятся в регионе `role="alert"`; после неудачной попытки фокус возвращается в поле ввода, а кнопка отправки отключается на время расшифровки.
+- Защищённый контент не печатается: статический вывод содержит только шифротекст, поэтому печать браузера и оболочка `/print/` показывают барьер, а не тело. Разблокировка — действие на стороне браузера и не сохраняется в печатных артефактах.
+
+## Экспорт в Markdown
+
+Деградация `/raw/*.md` никогда не пытается расшифровать данные. Каждый блок `EncryptedContent` становится одним заменителем в виде цитаты: «[Password-protected content — open the original page to unlock]» (локализуется на zh-страницах). ИИ-агенты и потребители Markdown видят, что защищённый контент существует, но никогда его не получают.
+
+## См. также
+
+- [Справочник front matter](/ru/reference/frontmatter/): поле `contentPassword` и его схема.
+- [Справочник параметров](/ru/getting-started/configuration/): опция темы `encrypted`.
+- [McpExample](/ru/components/containers/mcp-example/): защитная оговорка для ИИ-промптов на защищённых страницах.

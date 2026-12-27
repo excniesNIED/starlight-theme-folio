@@ -1,0 +1,122 @@
+---
+title: 接入 Agent
+description: 將支援 MCP 的 Agent 指向本站只讀 /mcp 端點：問問 AI 分裂選單、四個只讀工具，以及 Claude Code、Cursor、VS Code 等客戶端設定範本。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [AI 接入, MCP]
+printable: true
+---
+
+import { Callout, CodeBlock, McpExample } from "starlight-theme-folio/kit";
+
+將任意支援 MCP 的 Agent 接入本文件站。只讀 `/mcp` 端點讓 Agent 直接檢索文章、取得乾淨 Markdown、列出分類並讀取站點索引：無需爬取，也無需 API 金鑰。下方卡片是活元件：複製提示詞，先把第一行送給 Agent，再把第二行尖括號中的提示替換為你想提問的文章連結或標題。
+
+<McpExample />
+
+卡片即 Kit 元件 `<McpExample />`。把它放進任意 MDX 頁面即可；徽章、標題、說明與範例問題會自動本地化，受保護頁面的複製提示詞還會追加內容保護約束：
+
+````mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+````
+
+傳入 `prompts={[…]}` 可輪播自訂範例問題，全部參數見 [McpExample](/zh-tw/components/containers/mcp-example/)。
+
+## 問問 AI 分裂選單
+
+每篇文件標題旁的操作按鈕會開啟分裂選單，提供複製/下載 Markdown，外加兩個滑動分頁：<strong>在 AI 中閱讀</strong>（ChatGPT、Claude、Grok、DeepSeek）與<strong>在 Agent 中開啟</strong>（Codex、Claude Desktop、Claude Code、Cursor、Devin、GitHub Copilot、OpenCode、Qoder）。在本頁標題上方即可試用。
+
+站點在 `astro.config.mjs` 中開啟 `geo.rawMarkdown: true` 與 `geo.mcp` 後，Agent 選單底部會顯示<strong>沒有你的 Agent？用 MCP</strong>，指向 `geo.mcp.docHref`。本站將其設為 `/ai/connect`，也就是你正在閱讀的頁面（繁體中文為 `/zh-tw/ai/connect`）。由於 MCP 的 Streamable HTTP 端點依賴伺服器端函式或常駐容器而非純靜態檔案，主題套件僅在建置期產生乾淨語料（`catalog.js` 與 `bodies.js`），執行期端點由站點按託管平台自行部署。
+
+<Callout type="tip" title="想自建站點？">
+  在 [自建 /mcp](/zh-tw/ai/self-host/) 中按 12 種平台部署 `/mcp`：Cloudflare、Vercel、Netlify、騰訊雲 EdgeOne、DigitalOcean App Platform、Render、Fly.io、Railway、AWS Amplify、Coolify、Dokku 與 GitHub Pages 組合方案。
+</Callout>
+
+## 四個只讀工具
+
+端點恰好註冊四個工具，全部宣告只讀與冪等：
+
+| 工具 | 作用 | 參數 |
+| --- | --- | --- |
+| `search_posts` | 按關鍵詞檢索標題、摘要、標籤與正文 Markdown；空白分隔的多詞須全部命中 | `query`（必填）、`category`、`limit`（1–30，預設 10） |
+| `get_post` | 取回單篇文件的乾淨原始 Markdown；受限頁僅回傳存取政策 | `id`（`docId`、站內路徑或 slug） |
+| `list_categories` | 列出宣告的分類樹與各分類文章數 | `category`（選用，篩選子樹） |
+| `get_llms_index` | 回傳完整的 `/llms.txt` 站點索引 | 無 |
+
+## 客戶端設定
+
+將下方範例中的 `https://docs.example.com/mcp` 替換為你實際部署的端點地址。
+
+### Claude Code
+
+<CodeBlock
+  lang="bash"
+  filename="終端"
+  code={`claude mcp add --transport http folio-docs https://docs.example.com/mcp\nclaude mcp list`}
+/>
+
+### Cursor / Trae / Cline
+
+<CodeBlock
+  lang="json"
+  filename="~/.cursor/mcp.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### VS Code
+
+<CodeBlock
+  lang="json"
+  filename=".vscode/mcp.json"
+  code={`{\n  "servers": {\n    "folio-docs": {\n      "type": "http",\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Antigravity（桌面 IDE / `agy` CLI）
+
+<CodeBlock
+  lang="json"
+  filename="~/.gemini/config/mcp_config.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "disabled": false,\n      "serverUrl": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Codex / opencode / Copilot CLI
+
+<CodeBlock
+  tabs={[
+    {
+      label: "Codex",
+      lang: "bash",
+      code: "codex mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "opencode",
+      lang: "bash",
+      code: "opencode mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "Copilot CLI",
+      lang: "bash",
+      code: "copilot mcp add --transport http folio-docs https://docs.example.com/mcp",
+    },
+  ]}
+/>
+
+## 本站靜態 GEO 入口
+
+- 站點索引：[`/llms.txt`](/llms.txt)
+- 全文匯出：[`/llms-full.txt`](/llms-full.txt)
+- 本頁原始 Markdown：[`/raw/zh-tw/ai/connect.md`](/raw/zh-tw/ai/connect.md)
+
+## 注意
+
+- <strong>受限頁始終受限。</strong>頁面設定 `copyable: false` 且非 `printable: true` 時，`get_post` 只回傳存取政策，絕不回傳正文。草稿、密碼加密頁與未到發布時間的排程文章完全排除在語料之外。
+- <strong>純靜態託管無法執行 `/mcp`。</strong>GitHub Pages 等純靜態主機沒有伺服器端運算能力，需按[自建 /mcp](/zh-tw/ai/self-host/) 搭配外部 HTTPS 端點。
+- <strong>僅支援 stdio 的舊客戶端需要橋接。</strong>只支援 stdio 的舊客戶端可透過 `mcp-remote` 接入：`command: "npx"`、`args: ["-y", "mcp-remote", "https://docs.example.com/mcp"]`。
+- <strong>端點公開且無鑑權。</strong>預設回傳 `Access-Control-Allow-Origin: *` 且不內建身分認證；私有語料請置於閘道或反向代理存取規則之後。
+- <strong>選單顯示有條件限制。</strong>密碼加密頁絕不渲染分裂選單；關閉 `geo.rawMarkdown` 時，可列印頁面只顯示單獨的列印按鈕。
+
+## 下一步
+
+- 按 [12 平台自建指南](/zh-tw/ai/self-host/) 部署自己的端點。
+- 在 [SEO 與 GEO](/zh-tw/features/seo-geo/) 中了解語料、`llms.txt` 與原始 Markdown 管線。
+- 在 [McpExample 參考](/zh-tw/components/containers/mcp-example/) 中自訂提示詞卡片。

@@ -1,0 +1,475 @@
+---
+title: セルフホスト /mcp
+description: "静的な Folio サイトと並べて読み取り専用の MCP Streamable HTTP エンドポイントをデプロイする：ビルド時のコーパス、プラットフォーム非依存のコアハンドラー、12 のホスティングプラットフォーム向けレシピ。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [AI, MCP, デプロイ]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+静的な Starlight Folio サイトと並べて、リモートの `/mcp` エンドポイントを公開します。テーマはビルド時にクリーンなコーパスを生成します。あとは好みのホスティングプラットフォームに薄い HTTP ハンドラーをデプロイし、訪問者に [エージェントを接続する](/ja/ai/connect/) のテンプレートを渡すだけです。
+
+## テーマが実行時の MCP サーバーを同梱しない理由
+
+`starlight-theme-folio` は静的に生成される Starlight ドキュメントサイトを対象としていますが、Model Context Protocol（MCP）の Streamable HTTP エンドポイントにはサーバーレス関数または常駐する HTTP コンテナーが必要です。関数のディレクトリ、エントリのシグネチャ、URL の書き換え、リバースプロキシのバッファリングは、ホスティングプロバイダーによって大きく異なります。
+
+そのため Folio は静的生成と実行時の計算を切り離します：
+
+1. <strong>ビルド時のコーパス生成</strong>：`geo.mcp` を `outDir` 付きで有効にすると、名前付きエクスポートの ESM モジュール `catalog.js`（カテゴリツリー、メタデータ、`llms.txt`）と `bodies.js`（下書き、パスワード保護ページ、制限付き本文を除いたクリーンな Markdown 本文）を出力します。
+2. <strong>サイト内の発見フック</strong>：`geo.rawMarkdown: true` と `geo.mcp` を有効にすると、PageTitle の「Ask AI → Open in Agent」メニューの中に「Don't see your Agent? Use MCP」リンクが表示され、選んだ訪問者ガイドのルートである `geo.mcp.docHref` を指します（このサイト：`/ai/connect`）。
+3. <strong>プラットフォームに合わせた実行時</strong>：以下のテンプレートを使って、好みのホスティングプラットフォームに薄い HTTP ハンドラーをデプロイします。
+
+<Callout type="tip" title="すでに SSR アダプターを使っていますか？">
+  サイトが `output: "server"` または Astro アダプター（Node、Cloudflare、…）で動いている場合、`geo.mcp.serve: true` が組み込みの読み取り専用 `/mcp` ルートを注入するので、つなぎのコードは不要です。任意のピア依存関係 `@modelcontextprotocol/server` が必要で、`geo.rawMarkdown` を自動的に有効にします。[SEO と GEO](/ja/features/seo-geo/) を参照してください。
+</Callout>
+
+## ステップ 1：MCP コーパスと発見を有効にする
+
+`astro.config.mjs` でコーパスとサイト内の発見リンクを有効にします：
+
+```js
+// astro.config.mjs
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default {
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          geo: {
+            rawMarkdown: true,
+            llms: true,
+            mcp: {
+              endpoint: "https://docs.example.com/mcp",
+              docHref: "/ai/connect",
+              // Emit ESM data modules for static import by your platform function
+              outDir: "functions/_data",
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+};
+```
+
+MCP サーバーの依存関係を、関数をデプロイするプロジェクトまたはサブパッケージにインストールします：
+
+```bash
+bun add @modelcontextprotocol/server zod
+```
+
+## ステップ 2：プラットフォーム非依存の MCP コアハンドラーを作る
+
+この共有モジュールは Web 標準の `Request` と `Response` だけに依存し、4 つの読み取り専用ツール（`search_posts`、`get_post`、`list_categories`、`get_llms_index`）を登録し、2026 年版と 2025 年版のステートレスクライアント（Claude Code / Cursor / VS Code）の両方に対応し、ブラウザーベースのクライアント向けに寛容な CORS ヘッダーを設定します：
+
+```js
+// mcp-core.js
+import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
+import * as z from "zod/v4";
+
+export const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, GET, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Accept, Authorization, Last-Event-ID, Mcp-Session-Id, MCP-Protocol-Version",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id",
+  "Access-Control-Max-Age": "86400",
+};
+
+export function createFolioMcpFetch({ catalog, bodies, serverName = "folio-docs", version = "1.0.0" }) {
+  const byDocId = new Map(catalog.posts.map(p => [p.docId, p]));
+  let lowerCache;
+  const lowered = id => {
+    if (!lowerCache) {
+      lowerCache = new Map(Object.entries(bodies).map(([k, v]) => [k, v.toLowerCase()]));
+    }
+    return lowerCache.get(id) ?? "";
+  };
+
+  const textResult = (text, structuredContent) => ({
+    content: [{ type: "text", text }],
+    ...(structuredContent ? { structuredContent } : {}),
+  });
+  const toolError = text => ({ content: [{ type: "text", text }], isError: true });
+
+  const createServer = () => {
+    const server = new McpServer(
+      { name: serverName, version },
+      {
+        instructions: [
+          `${catalog.site.name} read-only documentation MCP endpoint.`,
+          catalog.restrictedNotice,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      }
+    );
+
+    server.registerTool(
+      "search_posts",
+      {
+        title: "Search documents",
+        description: "Search title, description, tags, and body (space-separated AND keywords).",
+        inputSchema: z.object({
+          query: z.string().min(1),
+          category: z.string().optional(),
+          limit: z.number().int().min(1).max(30).optional(),
+        }),
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      async ({ query, category, limit }) => {
+        const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+        const scoped = category
+          ? catalog.posts.filter(p => p.cata === category || p.cata.startsWith(`${category}/`))
+          : catalog.posts;
+        const hits = [];
+        for (const post of scoped) {
+          const t = post.title.toLowerCase();
+          const d = post.description.toLowerCase();
+          const tags = post.tags.join(" ").toLowerCase();
+          const body = lowered(post.docId);
+          let score = 0;
+          let ok = true;
+          for (const term of terms) {
+            const mT = t.includes(term);
+            const mD = d.includes(term);
+            const mG = tags.includes(term);
+            const mB = body.includes(term);
+            if (!(mT || mD || mG || mB)) {
+              ok = false;
+              break;
+            }
+            score += (mT ? 8 : 0) + (mD ? 3 : 0) + (mG ? 2 : 0) + (mB ? 1 : 0);
+          }
+          if (ok) hits.push({ post, score });
+        }
+        hits.sort((a, b) => b.score - a.score || b.post.date.localeCompare(a.post.date));
+        const results = hits.slice(0, limit ?? 10).map(({ post }) => ({
+          docId: post.docId,
+          title: post.title,
+          url: post.url,
+          category: post.cata,
+          date: post.date,
+          restricted: Boolean(post.restricted),
+        }));
+        if (!results.length) return toolError(`No documents matched "${query}".`);
+        const summary = results.map((r, i) => `${i + 1}. ${r.title} (${r.url})`).join("\n");
+        return textResult(summary, { total: hits.length, results });
+      }
+    );
+
+    server.registerTool(
+      "get_post",
+      {
+        title: "Read document Markdown",
+        description: "Fetch raw Markdown by docId, pathname, or slug.",
+        inputSchema: z.object({ id: z.string().min(1) }),
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      async ({ id }) => {
+        const key = id.trim().replace(/^https?:\/\/[^/]+/, "").replace(/^\/+|\/+$/g, "");
+        const post =
+          byDocId.get(key) ??
+          catalog.posts.find(p => p.slug === key || p.url.endsWith(`/${key}/`));
+        if (!post) return toolError(`Document "${id}" not found.`);
+        if (post.restricted) {
+          return textResult(`# ${post.title}\n\n${catalog.restrictedNotice}`);
+        }
+        const raw = bodies[post.docId];
+        return raw
+          ? textResult(`# ${post.title}\n\n- URL: ${post.url}\n\n---\n\n${raw}`)
+          : toolError(`Body unavailable for "${post.docId}".`);
+      }
+    );
+
+    server.registerTool(
+      "list_categories",
+      {
+        title: "List categories",
+        description: "List declared categories and document counts.",
+        inputSchema: z.object({ category: z.string().optional() }),
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      async ({ category }) => {
+        const nodes = category
+          ? catalog.categories.filter(
+              c => c.fullPath === category || c.fullPath.startsWith(`${category}/`)
+            )
+          : catalog.categories;
+        const lines = nodes.map(n => `- ${n.name} (${n.fullPath}, ${n.count})`);
+        return textResult(lines.join("\n") || "No categories configured.", { categories: nodes });
+      }
+    );
+
+    server.registerTool(
+      "get_llms_index",
+      {
+        title: "Get llms.txt index",
+        description: "Return the full site llms.txt index.",
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      async () => textResult(catalog.llmsIndex || `${catalog.site.url}/llms.txt`)
+    );
+
+    return server;
+  };
+
+  const mcpHandler = createMcpHandler(createServer, { legacy: "stateless" });
+
+  return async function handleMcpRequest(request) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+    const res = await mcpHandler.fetch(request);
+    const headers = new Headers(res.headers);
+    for (const [k, v] of Object.entries(CORS_HEADERS)) headers.set(k, v);
+    headers.set("X-Accel-Buffering", "no");
+    return new Response(res.body, {
+      status: res.status,
+      statusText: res.statusText,
+      headers,
+    });
+  };
+}
+```
+
+## ステップ 3：プラットフォームの比較とデプロイのレシピ
+
+### プラットフォームの一覧
+
+| プラットフォーム | 実行モデル | 同一オリジンの `/mcp` | 無料 / スターター枠の主な制約 | 主な注意点 |
+| --- | --- | --- | --- | --- |
+| <strong>Cloudflare</strong>（Workers / Pages Functions） | V8 Edge Isolate | ネイティブ（`functions/mcp.js` または Worker Assets） | 無料枠：圧縮バンドル 3 MB、CPU 10 ms | 大きなコーパスではバンドルサイズに注意。`nodejs_compat` を有効にする |
+| <strong>Vercel</strong> | サーバーレス関数（Node.js） | ネイティブ（`api/mcp.js` + `vercel.json` の rewrite） | 実行タイムアウトとメモリはプランにより異なる | 静的 `dist/` と並べて `rewrites` で `/mcp` を `/api/mcp` にルーティングする |
+| <strong>Netlify</strong> | Netlify Functions（Node.js） | ネイティブ（`export const config = { path: "/mcp" }`） | タイムアウトはプランにより 10 秒〜26 秒 | 名前付きエクスポートにすると `_data` モジュールがルートにならない |
+| <strong>Tencent Cloud EdgeOne</strong> | Pages Cloud Functions（Node.js 20） | ネイティブ（`cloud-functions/mcp.js`） | 無料枠：月間 100 万リクエスト、バンドル 128 MB、タイムアウト 120 秒 | コーパスモジュールは静的 `import`。データファイルに `export default` を付けない |
+| <strong>DigitalOcean App Platform</strong> | 常駐 Node.js Web Service | マルチコンポーネントのイングレス（Static + Service `/mcp`） | 有料のスターターインスタンス（無料のサーバーレス枠なし） | Worker ジョブではなく `PORT` を待ち受ける Web Service としてデプロイする |
+| <strong>Render</strong> | 常駐 Node.js Web Service | 静的サイトの Rewrite ルールまたはサブドメイン | 無料の Web Service はアイドル時に停止する | アイドルからの起動で最初のエージェントのハンドシェイクが遅れる。本番では常時稼働を使う |
+| <strong>Fly.io</strong> | Fly Machines マイクロ VM | 同じマシンまたは専用サブドメイン | 秒単位の課金、任意の `auto_stop_machines` | HTTP/SSE ストリーミングに完全対応、リージョン配置も可能 |
+| <strong>Railway</strong> | 常駐 Node.js コンテナー | 単一コンテナーまたは専用ドメイン | 従量課金、コールドスタートなし | `process.env.PORT` で `0.0.0.0` にバインドする |
+| <strong>AWS Amplify</strong> | Amplify Gen 2 + Lambda Function URL / App Runner | Function URL またはサブドメインへの Amplify Rewrite ルール | Lambda の無料枠：月間 100 万リクエスト | Lambda Function URL とハンドラーのヘッダーの両方で CORS を設定する |
+| <strong>Coolify</strong>（オープンソースのセルフホスト） | セルフホストの Docker / Nixpacks（Traefik / Nginx） | 単一コンテナーまたはルーティングされた `/mcp` | ホストの VPS の範囲内のみ | `X-Accel-Buffering: no` を設定し、Nginx の `proxy_buffering` を無効にする |
+| <strong>Dokku</strong>（オープンソースのセルフホスト） | セルフホストの Git Push PaaS（Nginx） | 静的ファイルと `/mcp` を配信する単一アプリ | ホストの VPS の範囲内のみ | `proxy_buffering` を無効にし、`nginx.conf.sigil` でタイムアウトを延長する |
+| <strong>GitHub Pages</strong> | <strong>静的ホスティングのみ</strong> | <strong>ネイティブには非対応</strong>（外部ホストと組み合わせる） | サーバー側の計算なし | `/mcp` を Cloudflare Workers / Vercel / EdgeOne に HTTPS と CORS 付きでデプロイする |
+
+### 1. Cloudflare（Pages Functions / Workers）
+
+小〜中規模のドキュメントコーパス（Worker の圧縮サイズ制限内）に最適です。`geo.mcp.outDir: "functions/_data"` を設定し、`functions/mcp.js` を作成します：
+
+```js
+// functions/mcp.js
+import { catalog } from "./_data/catalog.js";
+import { bodies } from "./_data/bodies.js";
+import { createFolioMcpFetch } from "../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+
+export async function onRequest({ request }) {
+  return handleMcp(request);
+}
+```
+
+スタンドアロンの Cloudflare Workers（GitHub Pages や `mcp.example.com` のようなカスタムサブドメインと組み合わせるのに最適）では、`wrangler.toml` で `compatibility_flags = ["nodejs_compat"]` を有効にし、`export default { fetch: handleMcp }` をエクスポートし、`npx wrangler deploy` を実行します。
+
+### 2. Vercel（Vercel Functions）
+
+`geo.mcp.outDir: "api/_data"` を設定し、Web 標準のメソッドエクスポートを使って `api/mcp.js` を作成します：
+
+```js
+// api/mcp.js
+import { catalog } from "./_data/catalog.js";
+import { bodies } from "./_data/bodies.js";
+import { createFolioMcpFetch } from "../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+
+export const GET = handleMcp;
+export const POST = handleMcp;
+export const DELETE = handleMcp;
+export const OPTIONS = handleMcp;
+```
+
+リポジトリのルートに `vercel.json` を追加し、`/mcp` を `/api/mcp` に書き換えます：
+
+```json
+{
+  "rewrites": [{ "source": "/mcp", "destination": "/api/mcp" }]
+}
+```
+
+### 3. Netlify（Netlify Functions）
+
+`geo.mcp.outDir: "netlify/functions/_data"` を設定し、`netlify/functions/mcp.mjs` を追加します：
+
+```js
+// netlify/functions/mcp.mjs
+import { catalog } from "./_data/catalog.js";
+import { bodies } from "./_data/bodies.js";
+import { createFolioMcpFetch } from "../../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+
+export default async function handler(request) {
+  return handleMcp(request);
+}
+
+export const config = {
+  path: "/mcp",
+};
+```
+
+`netlify.toml` に `publish = "dist"` と `functions = "netlify/functions"` を保ち、静的アセットと `/mcp` が同じオリジンを共有するようにします。
+
+### 4. Tencent Cloud EdgeOne（Pages Cloud Functions）
+
+数メガバイトのコーパスで実績のある選択肢です。無料プランでは関数パッケージの上限が 128 MB、実行タイムアウトが 120 秒です。`geo.mcp.outDir: "cloud-functions/data"` を設定し、`cloud-functions/mcp.js` を作成します：
+
+```js
+// cloud-functions/mcp.js
+import { catalog } from "./data/catalog.js";
+import { bodies } from "./data/bodies.js";
+import { createFolioMcpFetch } from "../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+
+export async function onRequest({ request }) {
+  return handleMcp(request);
+}
+```
+
+<Callout type="warning" title="EdgeOne の要件">
+  `catalog.js` と `bodies.js` を静的に `import` し、名前付きエクスポートのまま保ちます（`export default` は不可。Folio のジェネレーターがすでに強制しています）。そうすると EdgeOne はそれらを HTTP ルートではなくヘルパーモジュールとしてバンドルします。
+</Callout>
+
+### 5. 常駐 Node.js コンテナー（DigitalOcean App Platform / Render / Fly.io / Railway）
+
+4 つのプラットフォームはいずれも、サーバーレスのバンドル制限やコールドスタートなしで標準的な Node.js HTTP サーバーを動かせます。`geo.mcp.outDir: "server/data"` を設定し、`server/mcp-server.mjs` を作成します：
+
+```js
+// server/mcp-server.mjs
+import http from "node:http";
+import { catalog } from "./data/catalog.js";
+import { bodies } from "./data/bodies.js";
+import { createFolioMcpFetch } from "../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+const port = Number(process.env.PORT || 3000);
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  if (url.pathname !== "/mcp") {
+    res.writeHead(404).end("Not Found");
+    return;
+  }
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const hasBody = req.method !== "GET" && req.method !== "HEAD";
+  const webReq = new Request(url, {
+    method: req.method,
+    headers: req.headers,
+    body: hasBody && chunks.length ? Buffer.concat(chunks) : undefined,
+  });
+  const webRes = await handleMcp(webReq);
+  res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
+  if (webRes.body) {
+    for await (const part of webRes.body) res.write(part);
+  }
+  res.end();
+});
+
+server.listen(port, "0.0.0.0", () => {
+  console.log(`[folio-mcp] listening on :${port}/mcp`);
+});
+```
+
+プラットフォームごとの配線のメモ：
+
+- <strong>DigitalOcean App Platform</strong>：1 つの App Spec に 2 つのコンポーネントを定義します。Static Site（`output_dir: dist`、ルート `/`）と Web Service（`run_command: node server/mcp-server.mjs`、`routes: [{ path: /mcp }]`）です。
+- <strong>Render</strong>：ドキュメントを Static Site として、`server/mcp-server.mjs` を Node Web Service としてデプロイし、Static Site の Rewrite ルールで `/mcp` を Web Service の URL に転送します（またはサブドメインを直接公開します）。
+- <strong>Fly.io</strong>：`server/mcp-server.mjs` を最小限の Node 22+ `Dockerfile` と `fly.toml`（`internal_port = 3000`）にまとめ、`fly launch` / `fly deploy` を実行します。グローバルなリージョン配置とストリーミングレスポンスにきれいに対応します。
+- <strong>Railway</strong>：リポジトリを接続し、ビルド時に `bun run build` を実行して `server/data` を生成し、`node server/mcp-server.mjs` で起動します。Railway は `PORT` を注入し、HTTPS を自動で用意します。
+
+### 6. AWS Amplify
+
+AWS Amplify Hosting は静的サイトと SSR フロントエンドに重点を置いています。Amplify 上の静的な Starlight Folio サイトでは、次のいずれかと組み合わせます：
+
+1. <strong>AWS Lambda + Function URL（または Amplify Gen 2 の `defineFunction`）</strong>：`createFolioMcpFetch` を Lambda の HTTP ハンドラーで包み、AWS Lambda コンソールとレスポンスヘッダーの両方で CORS を許可した Function URL を有効にし、Amplify の `200 (Rewrite)` ルールを追加して `/mcp` を Function URL にプロキシします。
+2. <strong>AWS App Runner / ECS Fargate</strong>：セクション 5 の `server/mcp-server.mjs` コンテナーを動かし、Amplify Rewrites または Route 53 のサブドメイン経由で `/mcp` をプロキシします。
+
+### 7. オープンソースのセルフホスト PaaS（Coolify / Dokku）
+
+Coolify や Dokku で自分の VPS 上に `server/mcp-server.mjs` をホストする場合、主な注意点は<strong>リバースプロキシのレスポンスバッファリング</strong>です。バッファリングされたレスポンスは、2025 年版の MCP クライアントが期待する単一イベントの SSE 応答を滞らせます。
+
+- <strong>Coolify（Traefik / Nginx）</strong>：
+  - `mcp-core.js` は `X-Accel-Buffering: no` を自動的に設定します。
+  - カスタムの Nginx サーバーブロック経由でルーティングする場合は、`/mcp` でバッファリングを無効にし、タイムアウトを延ばします：
+    ```nginx
+    location /mcp {
+      proxy_pass http://127.0.0.1:3000;
+      proxy_http_version 1.1;
+      proxy_buffering off;
+      proxy_cache off;
+      proxy_read_timeout 300s;
+      proxy_set_header Connection "";
+    }
+    ```
+- <strong>Dokku（Nginx）</strong>：バッファリングを無効にし `proxy_read_timeout` を延長したカスタムの `nginx.conf.sigil` を追加します（または `dokku nginx:set <app> proxy-buffering off` を実行します）。その後 `git push dokku main` でプッシュします。
+
+### 8. GitHub Pages（静的のみの組み合わせ）
+
+GitHub Pages は<strong>サーバーレス関数も動的なリバースプロキシも実行しない</strong>ので、`*.github.io` 上で `/mcp` を直接提供できません。推奨する構成は次のとおりです：
+
+1. 静的サイトは GitHub Pages でホストし続けます（`llms.txt`、`llms-full.txt`、`/raw/*.md`、`/robots.txt`、`/rss.xml` はすべて静的ファイルとしてそのまま機能します）。
+2. MCP エンドポイントは、外部の HTTPS ホスト（<strong>Cloudflare Workers</strong>、<strong>Vercel</strong>、<strong>Netlify</strong>、<strong>EdgeOne</strong>、またはセルフホストの <strong>Coolify / Dokku</strong>）に、`https://mcp.example.com/mcp` のようなカスタムサブドメインでデプロイします。
+3. `astro.config.mjs` の `geo.mcp.endpoint` をその外部の HTTPS URL に設定し、CORS を有効のままにします（`mcp-core.js` に組み込み済みです）。
+
+## ステップ 4：確認して MCP クライアントを接続する
+
+### curl でのスモークテスト
+
+```bash
+curl -s -X POST https://docs.example.com/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+`result.tools` に `search_posts`、`get_post`、`list_categories`、`get_llms_index` が並んでいれば、エンドポイントは準備完了です。
+
+### エージェントクライアントのクイックリファレンス
+
+| クライアント | 設定ファイル / コマンド | スキーマの主な違い |
+| --- | --- | --- |
+| <strong>Claude Code</strong> | `claude mcp add --transport http docs https://docs.example.com/mcp` | `--transport http` |
+| <strong>Cursor / Trae / Cline / Roo Code</strong> | `~/.cursor/mcp.json`: `{ "mcpServers": { "docs": { "url": "..." } } }` | ルートキーは `mcpServers`、フィールドは `url` |
+| <strong>VS Code</strong> | `.vscode/mcp.json`: `{ "servers": { "docs": { "type": "http", "url": "..." } } }` | ルートキーは `servers`（`mcpServers` ではない） |
+| <strong>Antigravity (IDE / `agy`)</strong> | `agy mcp add docs https://docs.example.com/mcp` または `mcp_config.json` | JSON のフィールドは `serverUrl` |
+| <strong>Codex</strong> | `codex mcp add docs --url https://docs.example.com/mcp` | `~/.codex/config.toml` のルートキーは `mcp_servers` |
+| <strong>opencode</strong> | `opencode mcp add docs --url https://docs.example.com/mcp` | `type: "remote"`、`oauth: false` |
+| <strong>Devin (Desktop / CLI)</strong> | `devin mcp add docs https://docs.example.com/mcp` | `transport: "http"` + `url` |
+| <strong>GitHub Copilot CLI</strong> | `copilot mcp add --transport http docs https://docs.example.com/mcp` | ルートキーは `mcpServers`、`type: "http"` |
+| <strong>WorkBuddy / ZCode</strong> | それぞれ `mcpServers`（`type: "http"`）と `mcp.servers`（`type: "http"`） | `"streamableHttp"` ではなく `"http"` を使う |
+| <strong>stdio のみのレガシークライアント</strong> | `command: "npx"`, `args: ["-y", "mcp-remote", "https://docs.example.com/mcp"]` | `mcp-remote` 経由でブリッジする |
+
+`geo.mcp.docHref` に一致する訪問者向けの接続ページを用意してください。このサイトでは `src/content/docs/ai/connect.mdx` を [/ai/connect](/ja/ai/connect/) で使っています。インタラクティブなプロンプトのショーケースには、Kit コンポーネントの `<McpExample />` を組み合わせてください。
+
+## 注意点
+
+- <strong>プロキシのバッファリングは SSE を滞らせます。</strong>Coolify/Dokku の Nginx は既定でレスポンスをバッファリングします。`X-Accel-Buffering: no`（`mcp-core.js` が設定）を保ち、`proxy_buffering` を無効にして `proxy_read_timeout` を長くしてください。
+- <strong>EdgeOne のデータファイルはヘルパーモジュールのままにします。</strong>静的 `import` と名前付きエクスポートだけを使います。`catalog.js` / `bodies.js` に `export default` があると、HTTP ルートになったりバンドルから落ちたりします。
+- <strong>Render の無料サービスはスリープします。</strong>アイドル時の停止で最初のエージェントのハンドシェイクが遅れます。本番では常時稼働のインスタンスを使ってください。
+- <strong>Cloudflare の無料枠のサイズ制限。</strong>無料プランでは圧縮バンドル 3 MB と CPU 10 ms です。コーパスのサイズに注意し、`nodejs_compat` を有効にしてください。
+- <strong>Amplify では CORS を 2 か所で設定します。</strong>Lambda Function URL の設定とハンドラーのレスポンスヘッダーの両方で CORS を許可してください。
+- <strong>組み込みの認証はありません。</strong>エンドポイントは `Access-Control-Allow-Origin: *` の公開読み取り専用です。非公開のコーパスは CDN またはリバースプロキシの層で保護してください。
+
+## 次のステップ
+
+- 訪問者に [クライアント接続テンプレート](/ja/ai/connect/) を渡します。
+- コーパスと `llms.txt` のパイプラインは [SEO と GEO](/ja/features/seo-geo/) で確認します。
+- `geo.*` のすべてのオプションは [設定オプション](/ja/getting-started/configuration/) で調べられます。

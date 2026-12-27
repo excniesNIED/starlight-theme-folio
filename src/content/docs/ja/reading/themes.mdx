@@ -1,0 +1,97 @@
+---
+title: テーマとコードハイライト
+description: システム同期付きの 4 つの紙とインクのパレット、割り込み可能な 420 ms の対角ワイプ、CSS 変数で切り替わりクライアント側の再ハイライトがゼロの 12 種類の Shiki コードテーマ。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [読書, テーマ, コードハイライト]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+読者はヘッダーのパレットメニューからサイト全体を 4 つの紙とインクのパレットの間で切り替え、オペレーティングシステムの配色に追従させ、ページを再読み込みせずにすべてのコードブロックのテーマを変えられます。どのパレットを表示するかはサイトの所有者が `accents` オプションで決めます。ここで説明する切り替えはすべて、このサイト上で実際に動いています。読みながら試してみてください。
+
+## 紙のパレットを切り替える
+
+パレットメニューは Starlight のライト/ダークのトグルを置き換えます。`system` は常に先頭にあり、残りの項目は `accents` から来ます。紙を選ぶと `<html>` に `data-theme` と `data-mode` が書き込まれ、`meta[name="theme-color"]` が更新され、選択は `localStorage` の `folio-theme` に保存されます。
+
+| 配色 | 紙面 | 主インク | モード |
+| --- | --- | --- | --- |
+| Gray | `#f4f5f6` | `#191c1f` | `light` |
+| Green | `#eef5eb` | `#1b1f19` | `light` |
+| Cream | `#f7f4ed` | `#1e1d1a` | `light` |
+| Dark | `#222019` | `#eae9e6` | `dark` |
+
+使いたい紙だけを列挙してメニューを制限します。省略した配色はメニューから消え、`system` は残ります。既定では 4 つすべてが有効です：
+
+```js
+folio({
+  accents: ["gray", "green", "cream", "dark"],
+});
+```
+
+## システム配色に追従する
+
+`system` が選ばれているとき、Folio は `prefers-color-scheme` から紙面を決めます。ライトは Gray、ダークは Dark になります。オペレーティングシステムが配色を切り替えるとページもすぐに追従しますが、それは読者の選択がまだ `system` のときだけです。手動で選んだ紙が上書きされることはありません。古い Starlight 設定の `light` という従来の保存値は、初回読み込み時に Cream へ対応付けられます。
+
+解決された紙面は、`meta[name="theme-color"]` を通してブラウザーのウィンドウ色も決めます：
+
+```ts title="reader-prefs.ts" collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+## 420 ms のワイプトランジション
+
+紙を切り替えると、View Transitions API の上に作られた対角のワイプが再生されます。新しい紙が右上の角から 420 ms かけてグラデーションマスクを通して現れ、その間、古いスナップショットは下に凍結されたままです。ワイプは完全に割り込み可能です。ポインターの押下、キーの押下、クライアント側のナビゲーションのいずれも実行中のトランジションを中断し、最新の選択が必ず適用されます。トランジションのスナップショットは入力を遮らないので、ワイプ中のクリックも実際のページに届きます。
+
+<Callout type="tip" title="壊してみてください">
+  パレットメニューを開いて、ワイプの途中で Gray と Dark をすばやくクリックするか、スイープの実行中にキーを押してみてください。古いスイープは即座に終了し、最新の紙が適用され、オーバーレイは残りません。
+</Callout>
+
+ブラウザーが `document.startViewTransition` を持たない場合や、読者がモーションの抑制を求めている場合、紙面はマスクのアニメーションなしで即座に適用されます。コードテーマの切り替え、ウィンドウのリサイズ、オペレーティングシステムの配色変更はワイプを再生しません。再生するのは明示的な紙の切り替えだけです。
+
+## 再レンダリングなしのコードテーマ
+
+テーマには 12 種類のコードハイライトテーマが同梱されています。既定の `folio` パレットは 4 つの紙すべてに合わせて `palette.css` を基準に調整されたもので、加えて厳選された Shiki プリセット 11 種（`github`、`catppuccin`、`vitesse`、`one`、`rose-pine`、`everforest`、`gruvbox`、`solarized`、`nord`、`tokyo-night`、`dracula`）があります。パレットメニュー内の折りたたみ可能なコードテーマのセクション、または[読書設定](/ja/reading/reader-settings/)のコードテーマのドロップダウンから切り替えられ、どちらの操作も同期しています。
+
+切り替えは `<html>` 上の `data-folio-code-theme` をキーにした純粋な CSS 変数の差し替えです。クライアント側の再ハイライト JavaScript はゼロ、再読み込みもなく、ワイプのアニメーションもありません。選択は `folio-code-theme` に保存され、既定の `folio` を選ぶと属性自体が取り除かれます。切り替えながらこのブロックを見てください：
+
+```rust title="cache_policy.rs" showLineNumbers
+#[derive(Debug, Clone, Copy)]
+pub enum CacheTier {
+    ImmutableAsset, // /_astro/*, /fonts/*, /mindmap-data/*
+    DerivedCorpus,  // /llms*, /raw/*, /pagefind/*
+    HtmlDocument,   // /docs/*, /examples/*, /
+}
+
+pub fn header_value(tier: CacheTier) -> &'static str {
+    match tier {
+        CacheTier::ImmutableAsset => "public, max-age=31536000, immutable",
+        CacheTier::DerivedCorpus => "public, max-age=86400, stale-while-revalidate=604800",
+        CacheTier::HtmlDocument => "public, max-age=300, stale-while-revalidate=86400",
+    }
+}
+```
+
+## 注意点
+
+- <strong>`data-theme` だけを手で編集しないでください。</strong>ライトの紙面は `data-mode="light"` とライト用の派生変数も持つ必要があり、そうでないとスクロールバーやインラインコードがダークの値を継承します。切り替えは常にメニューから行い、`applyThemeOnly`/`applyAll` が属性一式を書き込むようにしてください。
+- <strong>リセットは紙面を残します。</strong>読書設定のリセットはコードテーマ、レイアウト、幅、フォント、サイズを消しますが、`folio-theme` は意図的に除外されているので、紙のパレットは残ります。
+- <strong>コードテーマはワイプしません。</strong>420 ms のトランジションが走るのは紙の切り替えだけです。コードテーマの変更は CSS 変数を通して即座に適用されます。
+- <strong>キーボードでも同等に操作可能。</strong>メニューは矢印キー、`Home`/`End`、`Escape` で完全に操作できます。`Escape` はメニューを閉じてフォーカスをトリガーに戻します。
+
+## 次のステップ
+
+- 紙面に読みやすいフェイスを合わせる方法を [フォントとタイポグラフィ](/ja/reading/fonts/)で確認します。
+- 幅、間隔、アウトラインを [読書設定と BlockTOC](/ja/reading/reader-settings/)で調整します。
+- パレットを PDF へ持ち込む方法を [印刷と透かし](/ja/reading/print-watermark/)で確認します。
+- すべての色変数を[デザイントークンリファレンス](/ja/reference/tokens/)で調べます。

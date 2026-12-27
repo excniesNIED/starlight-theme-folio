@@ -1,0 +1,144 @@
+---
+title: Timeline
+description: Líneas de tiempo de hitos horizontales y verticales, con ajuste o desplazamiento, inspección a pantalla completa, copia a Markdown y maquetación alineada con la impresión.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, datos, línea-de-tiempo]
+printable: true
+---
+
+import { PropsTable, Timeline } from "starlight-theme-folio/kit";
+
+## Información general
+
+`Timeline` dispone hitos ordenados a lo largo de un eje continuo: etiquetas de año sobre el eje, nodos centrados y tarjetas editoriales. Úsela para hojas de ruta de versiones, calendarios de cursos o la historia de un proyecto. Las vistas de pantalla, pantalla completa e impresión comparten un mismo conjunto de tokens geométricos, y la barra de herramientas permite cambiar de orientación, ajustar el recorrido al contenedor, inspeccionar a pantalla completa o copiar toda la línea de tiempo como Markdown.
+
+## Uso básico
+
+Pase una matriz ordenada `items`. Cada elemento necesita una etiqueta `year` y un `title`; `description` es opcional. La orientación predeterminada es horizontal, con un recorrido de desplazamiento suave en pantallas estrechas:
+
+<Timeline
+  label="Hitos de la arquitectura de Folio"
+  items={[
+    {
+      year: "Paso 1",
+      title: "Paletas y fuentes",
+      description: "Cuatro esquemas de papel y tinta más pilas de fuentes CJK y latinas aisladas por rangos Unicode.",
+    },
+    {
+      year: "Paso 2",
+      title: "Interfaz e índice",
+      description: "BlockToc sin reflujo, controles unificados de 8px en la cabecera y píldora de cabecera móvil.",
+    },
+    {
+      year: "Paso 3",
+      title: "SEO y GEO",
+      description: "JSON-LD, exportaciones Markdown sin procesar, corpus llms.txt y guía MCP para visitantes.",
+    },
+    {
+      year: "Paso 4",
+      title: "Impresión y compilación",
+      description: "Capa tipográfica dedicada a la impresión, respuestas guiadas por contenido y parche de rendimiento de prosa.",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release milestones"
+  items={[
+    { year: "2026 Q1", title: "Core Theme", description: "Palettes, fonts, and reader settings." },
+    { year: "2026 Q2", title: "Print & Kit", description: "White-paper print shell and 37 Kit components." },
+  ]}
+/>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    items: {
+      type: "{ year: string; title: string; description?: string }[]",
+      required: true,
+      description: "Elementos de hito ordenados que se renderizan a lo largo del eje de la línea de tiempo.",
+    },
+    label: {
+      type: "string",
+      default: '"Timeline" / "时间线"',
+      description: "Etiqueta accesible del grupo (aria-label), localizada por defecto. Describa qué representa la línea de tiempo.",
+    },
+    orientation: {
+      type: '"horizontal" | "vertical"',
+      default: '"horizontal"',
+      description: "Orientación inicial; los lectores pueden cambiarla desde la barra de herramientas en cualquier momento.",
+    },
+    class: {
+      type: "string",
+      description: "Clase adicional para la raíz de la línea de tiempo.",
+    },
+  }}
+/>
+
+## Variantes
+
+### Orientación vertical
+
+Defina `orientation="vertical"` cuando los hitos lleven descripciones más largas o la línea de tiempo ocupe una columna estrecha. El modo vertical arranca con un recorrido de altura fija y desplazamiento; el segundo botón de la barra alterna entre altura fija y altura completa:
+
+<Timeline
+  label="Flujo vertical de versiones"
+  orientation="vertical"
+  items={[
+    {
+      year: "0.1.0",
+      title: "Extracción del tema",
+      description: "Separó starlight-theme-folio en un paquete publicable del espacio de trabajo, sin acoplamiento con la demostración.",
+    },
+    {
+      year: "0.1.1",
+      title: "Accesibilidad y acabado de impresión",
+      description: "Añadió desplegables de abreviaturas aptos para táctil, visor a pantalla completa y tokens tipográficos compartidos de impresión.",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release flow"
+  orientation="vertical"
+  items={[
+    { year: "0.1.0", title: "Extraction", description: "Standalone workspace package." },
+    { year: "0.1.1", title: "Polish", description: "Accessibility and print refinements." },
+  ]}
+/>
+```
+
+### Controles de la barra de herramientas
+
+Toda línea de tiempo incluye una barra de cuatro botones; todo el estado reside en el lector y nunca modifica su código fuente:
+
+- <strong>Orientación</strong>: alterna entre horizontal y vertical. Pasar a vertical activa el recorrido de altura fija; volver a horizontal restaura la disposición con desplazamiento.
+- <strong>Ajuste / altura</strong>: en modo horizontal alterna entre ajustar al ancho (las columnas se comprimen en el contenedor, sin desplazamiento) y el ancho natural con desplazamiento. En modo vertical, el mismo botón alterna entre altura fija y altura completa.
+- <strong>Pantalla completa</strong>: usa la API nativa de pantalla completa; si está bloqueada (por ejemplo en iOS Safari), recurre a una superposición fija del área visible. `Escape` cierra la alternativa y el `aria-pressed` del botón permanece sincronizado.
+- <strong>Copiar</strong>: copia los hitos como una lista Markdown anidada (`- **año**` con líneas de título y descripción sangradas) y muestra una marca de verificación durante unos 1,2 segundos.
+
+## Accesibilidad e impresión
+
+- La raíz es un punto de referencia `role="group"` etiquetado por `label`; los hitos se renderizan como un `<ol>` semántico para que las tecnologías de asistencia conserven el orden y el recuento, con los marcadores de lista sustituidos visualmente por el eje.
+- La barra de herramientas es un `role="toolbar"` con textos `aria-label` / `title` localizados y estado `aria-pressed` en los conmutadores de orientación, ajuste/altura y pantalla completa.
+- En impresión la barra se oculta, se eliminan los límites de altura de desplazamiento y ambas orientaciones se renderizan como un eje vertical con una columna de años. Cada hito recibe `break-inside: avoid`, de modo que las tarjetas nunca se partan entre páginas.
+
+## Exportación a Markdown
+
+Para `/raw/*.md`, `llms.txt` y el corpus MCP, `Timeline` se degrada a una línea `label` en negrita seguida de una viñeta por hito: `- **año — título**: descripción` (la parte de la descripción se omite cuando está vacía).
+
+## Relacionados
+
+- [Steps](/es/components/containers/steps/): pasos numerados de procedimiento para recorridos de tareas.
+- [MindMap](/es/components/data/mind-map/): incluye disposiciones de línea de tiempo horizontal y vertical para mapas libres.
+- [RichTable](/es/components/data/rich-table/): datos tabulares de hitos con combinaciones y celdas de código.
+- [Impresión y marca de agua](/es/reading/print-watermark/): el entorno de impresión que renderiza la vista en papel de la línea de tiempo.

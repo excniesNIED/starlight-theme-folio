@@ -1,0 +1,215 @@
+---
+title: ナビゲーションとカテゴリ
+description: "サイドバー戦略、カテゴリページとサイドバーグループが共有する FolioCategoryNode ツリー、リダイレクト、概要グループ、未分類のゲート、ヘッダーとフッターのリンクスロット。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [機能, ナビゲーション, カテゴリ]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio はナビゲーションのデータを 1 か所にまとめます。一度宣言したカテゴリツリーが、カテゴリページ、検索のフィルターツリー、そして任意でサイドバーに供給されます。ヘッダーナビ、フッタースロット、クイックリンクは、その周囲にある別のオプトインのスロットです。このページの内容はすべて `astro.config.mjs` で設定します。
+
+## サイドバーの戦略を選ぶ
+
+Starlight には左サイドバーを構築する 3 つの方法があり、Folio はそのすべてに対応します：
+
+- <strong>手書き</strong>：グループ、順序、バッジ、言語ごとの `translations` を完全に制御できます。
+- <strong>自動生成</strong>：`autogenerate: { directory }` がドキュメントのディレクトリからグループを作ります。ページ単位の `sidebar` front matter（`label`、`order`、`hidden`、`badge`）で個々のエントリを調整できます。
+- <strong>カテゴリ駆動</strong>：`buildCategorySidebar()` が `categories.tree` からサイドバー全体を導出します。[カテゴリページとサイドバーは同じツリーを共有する](#カテゴリページとサイドバーは同じツリーを共有する) で説明しています。
+
+```js
+starlight({
+  sidebar: [
+    {
+      label: "Getting Started",
+      translations: { "zh-CN": "开始使用" },
+      items: [
+        {
+          label: "Introduction",
+          translations: { "zh-CN": "介绍" },
+          slug: "getting-started/introduction",
+        },
+      ],
+    },
+    { autogenerate: { directory: "writing" } },
+  ],
+});
+```
+
+プラグインは手書きの Starlight `sidebar` を書き換えることはありません。注入されるカテゴリ、アーカイブ、タグのルートは自身のリンクを処理しますが、`placement.sidebar` のクイックリンクと `redirectTo` のショートカット項目は、`buildCategorySidebar` でサイドバーを組み立てたときにだけ表示されます。
+
+## カテゴリツリーを宣言する
+
+`categories` の既定値は `false` です。`FolioCategoryNode` オブジェクトのツリーで有効にします。入れ子の深さに制限はなく、各ノードは `path` セグメント、表示用の `name`、任意の `translations`、`children`、`redirectTo` を持ちます：
+
+```ts
+import type { FolioCategoryNode } from "starlight-theme-folio";
+
+export const categories: FolioCategoryNode[] = [
+  {
+    path: "docs",
+    name: "Documentation",
+    translations: { "zh-CN": "文档" },
+    children: [
+      { path: "user", name: "Guides", translations: { "zh-CN": "指南" } },
+      { path: "reference", name: "Reference", translations: { "zh-CN": "参考" } },
+    ],
+  },
+  { path: "examples", name: "Examples", translations: { "zh-CN": "示例" } },
+];
+```
+
+```js
+folio({
+  categories: {
+    tree: categories,
+    basePath: "/categories", // default mount prefix
+  },
+});
+```
+
+所属は front matter で宣言するのではなく計算されます。ロケール接頭辞（`zh/`）と `contentPrefix` を取り除いた後、各ドキュメント ID を<strong>最長のパス接頭辞</strong>でツリーと照合します。`_` で始まるセグメントと末尾の `index` は無視します。パスセグメントはスラッグ化されるので、上の Guides ノードのインデックスキーは `docs/user` です。表示名は言語ごとに、完全一致する `translations` キー、小文字の完全な言語タグ、ベース言語タグ、次に `name`、最後に `path` の順で解決されます。
+
+## カテゴリページとサイドバーは同じツリーを共有する
+
+カテゴリページとサイドバーは同じ `categories.tree` を消費しなければなりません。2 つの並行する構造を維持することはテーマの契約に反します。注入されるルートは次のとおりです：
+
+| URL | 内容 |
+| --- | --- |
+| `/categories` | トップレベルの概要：カードグリッド。`groups` を設定した場合はグループ化されたセクション |
+| `/categories/{path}` | パンくず、合計件数、折りたたみ可能なサブツリー、宣言された任意のノードの直接エントリ |
+
+<Callout type="tip" title="実際の例">
+  このサイトの [カテゴリ概要](/ja/categories/) と任意のブランチページをご覧ください。表示されるカード、件数、サブツリーは、あなたが読んでいるドキュメントを整理しているツリーと同じものから生成されています。
+</Callout>
+
+カテゴリ駆動のサイドバーは、`starlight-theme-folio/categories` サブパスからエクスポートされるヘルパーを使って `astro.config.mjs` で組み立てます：
+
+```ts
+import { buildCategorySidebar } from "starlight-theme-folio/categories";
+import { resolveLinkEntries } from "starlight-theme-folio";
+
+const links = resolveLinkEntries(siteLinks, categories);
+
+// Inside starlight({ ... }):
+// sidebar: buildCategorySidebar(
+//   { tree: categories },
+//   links,
+//   { basePath: "/categories", redirectBadgeLabel: "Jump" }
+// )
+```
+
+各グループの項目は `[...childGroups, ...directDocs, ...sidebarLinks]` の順に並びます。直接のドキュメントは `pubDatetime` の降順（日付なしは 0 として扱う）、次に front matter の `order` の昇順、次にスラッグで並びます。子グループを含むトップレベルのグループは展開された状態で始まり、葉のトップレベルグループとそれより深いグループはすべて折りたたまれた状態で始まります。項目が 1 つもないグループは省略されます。
+
+## リダイレクトと概要グループ
+
+`redirectTo` はノードをページではなくショートカットに変えます。完全なツリーパス、または親からの相対的な兄弟セグメント名を受け付けます。連鎖は最終的な非リダイレクトノードまでたどられ、循環、壊れたターゲット、自己参照は解決時にスキップされます。リダイレクトノードには静的ページが生成されません。プラグインは最終ターゲットへの Astro の `redirects` を注入し、ルート以外のロケールごとに対応する `/zh/...` マッピングを自動的に追加します。サイドバーとサブツリーでは、折りたたみ可能なグループではなく直接のリンク行として描画されます（任意の `redirectBadgeLabel` バッジ付き）。
+
+`groups` は `/categories` の概要をタイトル付きのセクションに整形します。各グループは完全なカテゴリパスを列挙し、重複する子孫は重複排除されます。件数が 1 つのドキュメントを二重に数えることはなく、どのグループにも含まれない空でないトップレベルカテゴリは自動の `ungrouped` フォールバックセクションに入ります。`upcoming` の名前はカードの下に「近日公開」の行として描画されます。
+
+```js
+folio({
+  categories: {
+    tree: [
+      { path: "docs", name: "Documentation" },
+      { path: "external", name: "External Reference", redirectTo: "docs" },
+    ],
+    groups: [
+      {
+        id: "learn",
+        title: "Learn",
+        translations: { "zh-CN": "学习" },
+        categories: ["docs"],
+        upcoming: ["Tutorials"],
+      },
+    ],
+  },
+});
+```
+
+## 未分類ページのゲート
+
+`onUncategorized` は、どのツリーノードにも一致しないドキュメントに対するビルド時のゲートを制御します。`'off'` で無効、`'warn'`（既定値）で警告をログに出力、`'error'` でビルドを失敗させます。ツリーの外にあるトップレベルディレクトリを除外するには `skipTopLevel` を、ドキュメント ID に `posts` のような接頭辞が付く場合は `contentPrefix` を使います。
+
+```js
+folio({
+  categories: {
+    tree: categories,
+    onUncategorized: "error",
+    skipTopLevel: ["legal"],
+  },
+});
+```
+
+一致しないドキュメントはカテゴリ一覧の `Others` バケットにフォールバックしますが、カテゴリルートはツリーで明示的に宣言されたノードに対してのみ生成されるので、フォールバックが独自のページを作ることはありません。
+
+## ヘッダーナビ、フッタースロット、クイックリンク
+
+`nav`（既定値 `[]`）は配列の順にヘッダーナビを描画し、`href` と `translations` を言語ごとにローカライズします。`footer.links` と `footer.socials` はフッターのナビゲーションとアイコンのスロットを埋めます。アイコンは同梱のアイコンセットを名前で参照します（`home`、`sparkle`、`categories`、`list`、`bookmark`、`github`、`mail` など）。
+
+```js
+folio({
+  nav: [
+    {
+      href: "/getting-started/introduction/",
+      label: "Docs",
+      translations: { "zh-CN": "文档" },
+    },
+    { href: "/categories/", label: "Categories", translations: { "zh-CN": "分类" } },
+  ],
+  footer: {
+    links: [
+      {
+        href: "/components/",
+        label: "Components",
+        translations: { "zh-CN": "组件" },
+        icon: "sparkle",
+      },
+    ],
+    socials: [
+      {
+        href: "https://github.com/example/docs",
+        label: "GitHub",
+        icon: "github",
+        external: true,
+      },
+    ],
+  },
+});
+```
+
+`links` はプレースホルダーの Markdown ページなしで、外部サイトと内部のショートカットをツリーにマウントします。各エントリには一意の `id`、`title`、`href`（`http(s)` URL またはルート相対パス）、そして完全なツリーパスと一致する `category` が必要です。3 つの `placement` スイッチ（`sidebar`、`category`、`feed`）はすべて既定値が `true` です。外部の `http(s)` リンクは `target="_blank"` と `rel="noopener noreferrer"` に強制されます。`aliases` はエントリの `href` への文字どおりのパスリダイレクトを作成します。
+
+```js
+folio({
+  links: [
+    {
+      id: "astro-docs",
+      title: "Astro Documentation",
+      href: "https://docs.astro.build",
+      category: "docs/user",
+      aliases: ["/astro"],
+      tags: ["astro"],
+      badge: "External",
+      placement: { sidebar: true, category: true, feed: true },
+    },
+  ],
+});
+```
+
+## 注意点
+
+- 2 つ目のカテゴリ構造を維持しないでください。カテゴリページ、検索のフィルターツリー、`buildCategorySidebar` はすべて同じ `categories.tree` を読まなければなりません。
+- `links[].category` は表示名ではなく、スラッグ化された完全なパスキー（`docs/user`）と一致しなければなりません。中国語の表示名やスラッグ化されていないセグメントはビルド時の検証に失敗し、エラーにはエントリの ID が含まれます。
+- 手書きの Starlight サイドバーは、サイドバーのクイックリンクやリダイレクトのショートカット項目を自動的には受け取りません。`buildCategorySidebar(options, resolvedLinks, extras)` で組み立ててください。
+- リンクの `aliases` は文字どおりのパスリダイレクトだけを作成します。カテゴリの `redirectTo` と違い、`/zh/...` のバリアントは追加されません。それらはホスト側の `redirects` に自分で宣言してください。
+- `redirectTo` ノード自身のパスにマウントされたリンクはサイドバーでスキップされます。代わりに最終ターゲットのパスにマウントしてください。
+- リダイレクトキーが重複した場合はホストが優先されます。プラグインはリンクのリダイレクト、次にカテゴリのリダイレクト、最後に既存の `config.redirects` の順にマージします。
+
+## 次のステップ
+
+- [検索](/ja/features/search/) はカテゴリフィルターパネルに同じツリーを消費します。
+- [アーカイブとタグ](/ja/features/archives-tags/) は時系列とタグによるナビゲーションを追加します。
+- [国際化](/ja/features/i18n/) はサイドバーの翻訳とロケール接頭辞を扱います。
+- [オプションリファレンス](/ja/getting-started/configuration/) にすべての既定値と型があります。

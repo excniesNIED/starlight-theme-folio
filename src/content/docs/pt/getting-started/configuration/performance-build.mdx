@@ -1,0 +1,105 @@
+---
+title: Build e desempenho
+description: Geração de imagens OG, externalização do data-store, otimização de SVG, renderização de documentos grandes, hidratação sob demanda da barra lateral e alternativas para navegadores legados.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [primeiros-passos, configuracao, desempenho]
+printable: true
+---
+
+## Aprimoramentos de build
+| Chave | Tipo | Padrão | Finalidade |
+| --- | --- | --- | --- |
+| `og` | `false \| FolioOgOptions` | `false` | Renderização paralela de cartões OG após o build (`scale` padrão `0.75`) |
+| `dataStore` | `'auto' \| 'externalize' \| 'off'` | `'auto'` | Estratégia de externalização do data-store quando muito grande |
+| `optimizeSvg` | `boolean` | `false` | Executa o SVGO nos SVGs de conteúdo inline após o build |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          build: {
+            og: { outDir: "dist/og", scale: 0.75, concurrency: 4, fonts: [] },
+            dataStore: "auto",
+            optimizeSvg: false,
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+`og` requer as dependências peer opcionais `satori`, `sharp` e `@resvg/resvg-js`; `optimizeSvg` requer `svgo`. Pacotes ausentes emitem um aviso claro e são ignorados de forma limpa, sem quebrar o build.
+
+[Voltar à tabela de nível superior](/pt/getting-started/configuration/index/#opções-de-nível-superior)
+
+## Desempenho em documentos grandes
+| Chave | Tipo | Padrão | Finalidade |
+| --- | --- | --- | --- |
+| `prosePatch` | `'off' \| 'warn' \| 'apply'` | `'warn'` | Substitui três seletores de prosa caros do Starlight; somente `'apply'` reescreve o CSS |
+| `contentVisibility` | `boolean` | `true` | Ativa `content-visibility` em blocos fora da tela (somente em tela) |
+| `headingLinks` | `boolean` | `false` | SVGs de âncora de títulos |
+| `katexOutput` | `'mathml' \| 'html' \| 'htmlAndMathml'` | `'mathml'` | Camada de saída de fórmulas: padrão é MathML nativo com o WOFF2 Latin Modern Math empacotado (zero overhead de CSS do KaTeX) |
+| `imageAttrs` | `boolean` | `true` | Injeta atributos `decoding` e `loading` |
+| `prefetchStrategy` | `"tap" \| "hover" \| "viewport"` | `undefined` | Substituição opcional de `prefetch.defaultStrategy` do Astro; o padrão `undefined` deixa a configuração `prefetch` do host totalmente intacta. Quando definido, `index.ts` grava `prefetch.defaultStrategy` via `updateConfig`. Ortogonal ao `transition:name` de elemento compartilhado do Folio, que continua ativado |
+| `sidebarLazy` | `boolean` | `false` | Externaliza a árvore completa da barra lateral para `/sidebar-data.json` e hidrata sob demanda os grupos recolhidos no cliente; adiciona automaticamente `styles/sidebar-lazy.css` a `customCss` quando ativado |
+
+### Hidratação sob demanda da barra lateral (`perf.sidebarLazy`)
+
+Com `perf.sidebarLazy: true`, o SSR e o comportamento no cliente da barra lateral são os seguintes (para custos de build e cache, veja [`build-perf.en.md`](https://github.com/excniesNIED/starlight-theme-folio/blob/main/docs/subsystems/build-perf.en.md)):
+
+- **Endpoint JSON pré-renderizado**: injeta `/sidebar-data.json` (`routes/sidebar-data.json.ts`, `export const prerender = true`), servindo a barra lateral compacta completa construída pelo `getSidebar` do Starlight. As respostas trazem `ETag` (digest hexadecimal SHA-256 do payload) e `Cache-Control: public, max-age=3600, stale-while-revalidate=86400`, retornando `304` em `If-None-Match` correspondente. A injeção é ignorada automaticamente se o host definir uma página `sidebar-data.json` (ou endpoint `.ts` / `.js` / `.mjs`) em `src/pages/` ou um arquivo `public/sidebar-data.json`. O `robots.txt` gerado pelo plugin também anexa automaticamente `Disallow: <base>/sidebar-data.json`.
+- **Poda no SSR e fallback sem JS**: `Sidebar.astro` usa `pruneSidebarForSSR` para renderizar por completo a cadeia de ancestrais da página atual e os grupos abertos por padrão, podando os demais grupos recolhidos e não atuais em marcadores leves com links de fallback (`fallbackHref` / `categoryHref`), de modo que a navegação continua funcionando com JavaScript desativado.
+- **Hidratação no cliente e proteções**: expandir um `<details>` carrega o JSON sob demanda, com **timeout de `AbortController` de 6 segundos**, prefetch em ociosidade (`requestIdleCallback`), aquecimento por hover do ponteiro e foco de teclado, e deduplicação de Promises em voo por chave de versão. A hidratação verifica os rótulos dos grupos, tenta casar rótulos irmãos como fallback quando há deslocamento de índice e mantém os links de fallback do SSR se os rótulos ainda não corresponderem. Funciona com a persistência de rolagem e de estado aberto do `<SidebarPersister>` e hidrata automaticamente grupos restaurados como abertos. Links de atalho espelhados (`data-folio-mirror`) nunca roubam `aria-current="page"` graças a `fixMirrorCurrent`.
+- **Ressalva sobre locale**: `/sidebar-data.json` é um único payload da raiz/locale padrão, e não um JSON por locale não raiz. Em páginas de locale não raiz, incompatibilidades de rótulo no cliente caem com segurança nos links SSR existentes (a navegação funciona; esse grupo apenas deixa de fazer a substituição sob demanda).
+
+[Voltar à tabela de nível superior](/pt/getting-started/configuration/index/#opções-de-nível-superior)
+
+## Compatibilidade com navegadores legados
+`compat` (`FolioCompatOptions`) agrupa alternativas de CSS e avisos de runtime para engines legadas, com estes padrões:
+
+| Chave | Tipo | Padrão | Finalidade |
+| --- | --- | --- | --- |
+| `colorMixFallback` | `boolean` | `true` | Alternativas Vite/PostCSS no build para `color-mix()` e unidades de viewport dinâmicas |
+| `legacyBrowsers` | `boolean` | `false` | Rebaixamento do alvo de build, artefato CSS com camadas niveladas e carregador inline para engines antigas como Chrome 90 / Safari 14 |
+| `mathmlFallback` | `boolean` | valor de `legacyBrowsers` | Carrega a renderização HTML do KaTeX sob demanda em navegadores sem `MathMLElement` |
+| `browserNotice` | `boolean` | `false` | Exibe um `<dialog>` de atualização com sugestões de download para WebViews de aplicativos e navegadores desatualizados |
+
+### `colorMixFallback`
+
+- Quando `colorMixFallback` ou `legacyBrowsers` está ativo, o tema registra `createFolioCompatCssPlugin` (`build/compat-vite.ts`, `enforce: "pre"`), emitindo alternativas estáticas de cor e propriedades personalizadas de canais companheiros (`-r`, `-g`, `-b`, mais `-a`) para declarações `color-mix()`, ao lado de blocos clones `@supports (color: color-mix(in srgb, red, red))`. Variáveis de canal evitam que a invalidação de valor computado de `var()` descarte silenciosamente toda a declaração `color-mix()`; navegadores modernos ainda renderizam os valores originais de `color-mix()` de forma idêntica via `@supports`.
+- Também insere declarações `vh` / `vw` antes das unidades `dvh` / `svh` / `lvh` / `dvw`, pulando a inserção quando alternativas equivalentes já as precedem. As cores do tema Mermaid usam `mixColors` em sRGB via JS puro em vez de sondas `color-mix`, e as bordas de abas e títulos do Expressive Code usam formas de canal `rgba(var(--sl-color-fg-r), ...)`.
+
+### `legacyBrowsers`
+
+- **Configuração de build**: também define os alvos de build do cliente para `chrome90`, `edge90`, `firefox90`, `safari14`, `ios14` (`build.target` alterado apenas no ambiente `client` via `configEnvironment`) e define o `cssTarget` do Vite para a mesma lista, evitando sintaxe de intervalo de mídia como `(width >= 768px)`.
+- **Folha de estilo nivelada autônoma**: em `astro:build:done`, `emitFolioLegacyLayersCss` grava `dist/folio-legacy-layers.css` autônomo, contendo apenas regras `@layer` niveladas na ordem de camadas do Starlight. Os bundles CSS modernos originais nunca têm camadas removidas nem são modificados.
+- **Script de carregamento inline**: `Head.astro` injeta `legacyLayerInlineLoaderScript(baseUrl)`. Navegadores modernos definem `CSSLayerBlockRule` nativamente, então o script retorna imediatamente e faz **0 requisições extras**. Apenas navegadores legados sem camadas fazem polyfill de `Object.hasOwn`, `Array.prototype.at`, `String.prototype.at`, `findLast` e `findLastIndex`, inserem a folha de estilo legada `<link>` antes da primeira folha de estilo para que regras sem camada vençam (acompanhando a cascata moderna) e nivelam `@layer` em tags `<style>` inline via `MutationObserver` mais `astro:after-swap`. Dentro do pacote, `lib/locale.ts` e `lib/font-loader.ts` também substituem `Object.hasOwn` por `Object.prototype.hasOwnProperty.call`, que é seguro.
+- **Limites**: isso é aprimoramento progressivo: `:has()` e `@container` não recebem polyfill, e a busca WASM do Pagefind pode não funcionar em engines muito antigas como o Chrome 90. A saída do KaTeX continua `"mathml"` e nunca muda para `"html"`.
+
+### `mathmlFallback`
+
+- Quando ativado, `MarkdownContent.astro` chama `initFolioMathFallback()` (`lib/kit/mathml-fallback.ts`), que se autolimita por três condições: `perf.katexOutput === "mathml"`, `typeof MathMLElement === "undefined"` e elementos `<math>` com uma `<annotation>` TeX realmente presentes na página.
+- Apenas navegadores legados que atendem às três condições importam `katex` dinamicamente e injetam `katex.min.css` uma vez, substituindo `<math>` por HTML do KaTeX embrulhado em um contêiner `.folio-math-fallback`. Navegadores modernos com suporte a MathML **baixam zero JS de cliente do KaTeX**. O processo roda novamente de forma automática em `astro:after-swap`.
+
+### `browserNotice`
+
+- Adiciona `styles/browser-notice.css` a `customCss` e monta `<BrowserNotice />` em `PageFrame.astro` quando ativado.
+- A detecção pura de engine por UA (`lib/browser-detector.ts`) combinada com `detectUaRisk` e `initFolioBrowserNotice` em `lib/browser-notice.ts` abre um `<dialog>` de aviso para navegadores de aplicativos (WeChat, QQ, Weibo, DingTalk, Feishu etc.) e navegadores desatualizados.
+- As sugestões de download vêm de `lib/browser-downloads.ts`, oferecendo links oficiais amigáveis à China para download de navegadores, além do Supermium para Windows XP / Windows mais antigo, com notas bilíngues. Inclui um botão de copiar URL da página com fallback de clipboard, dispensa válida apenas na sessão e uma opção persistente de "não lembrar novamente" armazenada em `localStorage` sob `folio-ua-risk-ignored:<kind>` (`kind` é a categoria de risco).
+- Para navegadores muito antigos sem suporte a `color-mix()`, o CSS sob `@supports not (color: color-mix(...))` renderiza um selo clicável de fallback somente em CSS. Ignora caminhos `/print/` e iframes, sem acoplamento com o word-atlas.
+
+[Voltar à tabela de nível superior](/pt/getting-started/configuration/index/#opções-de-nível-superior)
+
+## Próximos passos
+
+- Volte para [Visão geral e receitas de configuração](/pt/getting-started/configuration/) para perfis prontos e padrões de nível superior.
+- Continue em [SEO & GEO](/pt/features/seo-geo/) para a geração de cartões de compartilhamento via `build.og` em contexto.

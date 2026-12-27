@@ -1,0 +1,140 @@
+---
+title: FuseButton 引信按鈕
+description: 帶 CSS 倒數圓環的延遲確認按鈕，具備真正的復原語義，再次點選、Esc 或頁面跳轉都會在動作發生前取消。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, 按鈕]
+printable: true
+---
+
+import { FuseButton, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概覽
+
+`FuseButton` 讓破壞性操作預設可復原。第一次點選點燃引信：出現純 CSS 倒數圓環與整數秒讀數，文案切換為「復原」。倒數期間再次點選或按 `Esc` 即取消，按鈕原樣恢復。只有倒數自然走完，按鈕才派發 `folio:fuse-confirm`；頁面跳轉（`astro:before-swap`）會取消任何未完成的引信。試試看，本頁不會真的刪除任何東西：
+
+<FuseButton label="刪除草稿" seconds={5} doneLabel="已刪除" id="docs-fuse-demo" />
+
+元件本身只是倒數與復原的外殼；動作本身在你的事件處理器裡。這種分離是刻意的：同一個按鈕可以守護刪除、發布或重設，而元件對你的資料一無所知。
+
+## 基本用法
+
+```mdx
+import { FuseButton } from "starlight-theme-folio/kit";
+
+<FuseButton label="刪除草稿" seconds={5} doneLabel="已刪除" id="docs-fuse-demo" />
+```
+
+一次互動的生命週期：
+
+1. <strong>待機 → 點燃</strong>：首次點選鎖定按鈕尺寸，換入圓環與復原文案，`aria-label` 設為 `復原: 刪除草稿`。圓環是 CSS `stroke-dashoffset` 動畫；250ms 的計時器只刷新整數秒文字。
+2. <strong>點燃 → 取消</strong>：再次點選或 `Esc` 拆除計時器，恢復原始內容與尺寸。按鈕被停用或移出 DOM 時，也會在下一個滴答自動取消。
+3. <strong>點燃 → 確認</strong>：計時結束，`folio:fuse-confirm` 從按鈕冒泡，攜帶 `detail: { id }`。設定了 `doneLabel` 時閃現 1600ms 後回到待機文案；未設定則立即恢復。
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "待機按鈕文案。",
+    },
+    seconds: {
+      type: "number",
+      default: "5",
+      description: "引信時長（秒）。下限鉗制為 1；非數值回退為 5。",
+    },
+    variant: {
+      type: '"default" | "danger"',
+      default: '"danger"',
+      description: "視覺變體。danger 為破壞性操作樣式；default 為中性強調色樣式。",
+    },
+    doneLabel: {
+      type: "string",
+      description: "確認後閃現 1600ms 的簡短文案。省略則立即恢復待機文案。",
+    },
+    undoLabel: {
+      type: "string",
+      description: "點燃期間顯示的文案。預設取本地化的「復原」/「Undo」。",
+    },
+    id: {
+      type: "string",
+      description: "按鈕 id，回顯在 folio:fuse-confirm 的 detail 中，一個監聽器即可路由多個按鈕。",
+    },
+    class: {
+      type: "string",
+      description: "按鈕上的額外類名。",
+    },
+    type: {
+      type: '"button" | "submit"',
+      default: '"button"',
+      description: "原生 button 的 type 屬性。",
+    },
+  }}
+/>
+
+<Callout type="note" title="沒有內建動作">
+  宣告式 FuseButton 從不自行刪除、提交或跳轉。確認只是一個事件；接上你自己的處理器來幹活。
+</Callout>
+
+## 進階用法
+
+### 監聽確認事件
+
+`folio:fuse-confirm` 會冒泡，一個 document 級監聽器就能依 `detail.id` 路由所有引信按鈕：
+
+```ts
+const status = document.querySelector("#fuse-status");
+
+document.addEventListener("folio:fuse-confirm", event => {
+  const { id } = (event as CustomEvent<{ id: string }>).detail;
+  if (id === "docs-fuse-demo" && status) {
+    status.textContent = "草稿已刪除。";
+  }
+});
+```
+
+對於 MDX 之外的程序化按鈕，執行階段還從 `starlight-theme-folio/lib/kit/fuse-button` 匯出 `bindFuseButton(button, onConfirm, options)` 與 `cancelFuse(button)`，以及查詢函式 `isFuseArmed(button)`。
+
+### 非危險變體與自訂時長
+
+`variant="default"` 配更短引信，適合發布這類可逆但重大的動作。自訂 `undoLabel` 讓點燃狀態如實說明再次點選的後果：
+
+<FuseButton
+  variant="default"
+  label="發布頁面"
+  seconds={3}
+  undoLabel="取消"
+  doneLabel="已發布"
+  id="docs-fuse-publish"
+/>
+
+```mdx
+<FuseButton
+  variant="default"
+  label="發布頁面"
+  seconds={3}
+  undoLabel="取消"
+  doneLabel="已發布"
+  id="docs-fuse-publish"
+/>
+```
+
+## 無障礙與列印
+
+- 點燃狀態把 `aria-label` 更新為 `復原: <原文案>`，螢幕閱讀器播報的是含義變化，而非僅視覺圓環。
+- 點燃與完成期間尺寸鎖定：一份隱藏的原內容副本撐住寬高，倒數絕不推動周圍佈局。
+- `prefers-reduced-motion: reduce` 關閉圓環動畫；倒數與復原語義仍按同一計時器運作。
+- 跳轉安全：`astro:before-swap` 取消點燃中的引信並清理完成態，未完成的確認絕不會射向讀者已經離開的頁面。
+- 列印：按鈕降級為純文字文案；倒數介面只屬於螢幕。
+
+## Markdown 匯出降級
+
+`/raw/*.md` 降級把 `FuseButton` 剝成 `label` 文字。倒數是互動而非內容，Markdown 讀者看到動作名稱，不會看到任何誤導性的可操作暗示。
+
+## 相關元件
+
+- [ButtonGroup 按鈕組](/zh-tw/components/containers/button-group/)：把引信按鈕與相關動作收進恆定 2rem 高度的分組。
+- [SelectDropdown 下拉框](/zh-tw/components/containers/select-dropdown/)：Folio 工具列控制項詞彙的另一半。
+- [Callout 提示框](/zh-tw/components/containers/callout/)：在讀者伸手去按危險按鈕之前，先用正文警告。

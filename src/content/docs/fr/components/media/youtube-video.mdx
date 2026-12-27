@@ -1,0 +1,99 @@
+---
+title: YouTubeVideo
+description: "Intégrations YouTube chargées au clic depuis youtube-nocookie.com, avec façade de lecture accessible au clavier et préchargement au viewport facultatif : aucune iframe au premier affichage."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, médias, youtube, vidéo]
+printable: true
+---
+
+import { CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+Utilisez `YouTubeVideo` pour intégrer un lecteur YouTube avec la même discipline de façade que `BilibiliVideo` : rien de tiers ne se charge tant que le visiteur n’appuie pas sur lecture, et le lecteur lui-même provient de l’hôte nocookie respectueux de la vie privée.
+
+## Vue d’ensemble
+
+Le serveur rend une scène avec un bouton de lecture et une légende renvoyant vers la page de visionnage : aucune iframe, aucun script, aucun cookie au premier affichage. Au clic, le runtime monte une iframe `youtube-nocookie.com/embed/…` avec `rel=0` et un habillage discret. Avec `preload="auto"`, un IntersectionObserver monte le lecteur silencieusement quand la façade arrive à 200 px du viewport ; le son attend toujours une lecture explicite dans le lecteur.
+
+## Utilisation de base
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Démo de lecteur à façade YouTube nocookie" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube nocookie facade player demo" />
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    id: {
+      type: "string",
+      required: true,
+      description: "Identifiant vidéo YouTube de 11 caractères, validé contre <code>^[A-Za-z0-9_-]{11}$</code>. Des props invalides lèvent une exception au moment du build.",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "Texte de légende et nom accessible du bouton de lecture comme de l’iframe injectée.",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> attend un clic ; <code>auto</code> monte le lecteur sans lecture automatique quand la façade approche du viewport.",
+    },
+  }}
+/>
+
+## Variantes
+
+Préchargement au viewport :
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Lecteur YouTube préchargé" preload="auto" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Preloaded YouTube player" preload="auto" />
+```
+
+Un `CardGrid` explicite apparient deux façades côte à côte :
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="Première façade de démo" />
+  <YouTubeVideo id="ladprn_jpHY" title="Deuxième façade de démo" />
+</CardGrid>
+
+```mdx
+import { CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="First facade demo" />
+  <YouTubeVideo id="ladprn_jpHY" title="Second facade demo" />
+</CardGrid>
+```
+
+La même grille accepte les façades `BilibiliVideo`, pour qu’un tutoriel bilingue apparient les deux plateformes sur une ligne. Voir [BilibiliVideo](/fr/components/media/bilibili-video/).
+
+## Accessibilité et impression
+
+Le contrôle de lecture est un vrai `<button>` nommé par `title`, atteignable et activable au clavier. L’iframe injectée porte le même `title`, autorise le plein écran et l’image dans l’image, et définit `referrerPolicy="strict-origin-when-cross-origin"`. L’intégration via `youtube-nocookie.com` minimise les cookies tiers jusqu’à ce que le visiteur choisisse de regarder.
+
+L’impression garde la façade statique ; le lecteur interactif est une amélioration réservée au navigateur.
+
+## Export Markdown
+
+Le dégradeur remplace la façade par un lien à puce vers la page de visionnage, libellé par `title` :
+
+```text
+- [YouTube: YouTube nocookie facade player demo](https://www.youtube.com/watch?v=dsTXcSeAZq8)
+```
+
+## Voir aussi
+
+- [BilibiliVideo](/fr/components/media/bilibili-video/) : le pendant Bilibili avec façades de couverture.
+- [BilibiliCard](/fr/components/media/bilibili-card/) : cartes de métadonnées pour les identifiants Bilibili.
+- [CardGrid](/fr/components/cards/card-grid/) : grilles explicites pour apparier des intégrations.

@@ -1,0 +1,183 @@
+---
+title: Front matter
+description: "Все поля front matter, которые принимает Folio: базовые поля Starlight плюс расширения folioSchema для публикации, печати, защиты и SEO."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [reference, frontmatter]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+## Обзор
+
+Страницы Folio используют схему коллекции `docs` Starlight, расширенную через `folioSchema`. Подключите её один раз в `src/content.config.ts`, и каждое поле ниже станет доступно в YAML front matter любой страницы `.md` / `.mdx`:
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+## Базовые поля Starlight
+
+Эти поля идут из самого Starlight и работают как с Folio, так и без него:
+
+| Поле | Тип | По умолчанию | Назначение |
+| --- | --- | --- | --- |
+| `title` | `string` | обязательно | Заголовок страницы. |
+| `description` | `string` | нет | Короткое описание; в Folio оно также идёт в подзаголовок, карточку Open Graph, RSS и `llms.txt`. |
+| `template` | `"doc" \| "splash"` | `"doc"` | `splash` отрисовывает более широкую раскладку без боковых панелей. |
+| `sidebar` | `object` | `{}` | Настройки навигации страницы: `order`, `label`, `hidden`, `badge`, `attrs`. |
+| `banner` | `{ content: string }` | нет | Баннер-объявление над страницей; поддерживает HTML. |
+| `lastUpdated` | `Date \| boolean` | нет | Переопределяет глобальный параметр `lastUpdated` или дату из Git. |
+| `prev` / `next` | конфигурация ссылки | нет | Переопределяет текст и/или URL ссылок постраничной навигации. |
+| `editUrl` | `string \| boolean` | `true` | Своя ссылка редактирования; `false` скрывает её. |
+| `head` | `HeadConfig[]` | `[]` | Дополнительные теги `<head>` только для этой страницы. |
+| `tableOfContents` | `object` | нет | Переопределяет глобальную конфигурацию оглавления для этой страницы. |
+| `hero` | `object` | нет | Hero-блок с заголовком, подписью, изображением и действиями. |
+| `pagefind` | `boolean` | `true` | `false` исключает страницу из поискового индекса. |
+| `draft` | `boolean` | `false` | Черновики исключаются из production-сборок, но видны в режиме разработки. |
+
+## Поля расширения Folio
+
+`folioSchema` добавляет следующие необязательные поля. Типы и значения по умолчанию ниже точно соответствуют `packages/starlight-theme-folio/schema.ts`:
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    author: {
+      type: "string",
+      description: "Имя автора на уровне страницы для метаданных JSON-LD и Open Graph; если не задано, берётся authorName сайта.",
+    },
+    pubDatetime: {
+      type: "Date",
+      description: "Дата публикации (приводится из строк ISO). Управляет архивами и сортировкой в боковой панели и категориях; даты в будущем назначают отложенную публикацию.",
+    },
+    modDatetime: {
+      type: "Date | null",
+      description: "Дата последней правки; null очищает её.",
+    },
+    featured: {
+      type: "boolean",
+      description: "Необязательная отметка, которую принимает схема для собственных списков избранного; встроенные компоненты не выводят её автоматически.",
+    },
+    tags: {
+      type: "string[]",
+      default: "[]",
+      description: "Список тегов для страниц тегов и подбора связанных рекомендаций.",
+    },
+    ogImage: {
+      type: "image | string",
+      description: "Переопределение изображения социальной карточки; иначе берётся OG-изображение сборки или defaultOgImage сайта.",
+    },
+    cover: {
+      type: "image | string",
+      description: "Обложка во всю ширину, отрисовываемая над заголовком страницы.",
+    },
+    printable: {
+      type: "boolean",
+      description: "true создаёт маршрут /print/ и показывает пункт печати; явное false добавляет пометку о защищённом содержимом в подсказки Ask AI и MCP; пропуск означает обычный документ.",
+    },
+    watermark: {
+      type: "boolean",
+      description: "false скрывает глобальный водяной знак в предпросмотре печати этой страницы.",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "false включает защиту выделения и копирования, отключает экспорт исходного Markdown и добавляет пометку о защищённом содержимом в подсказки Ask AI и MCP.",
+    },
+    aiReadHref: {
+      type: "string",
+      description: "Переопределяет URL источника, который цитируется в подсказках Ask AI.",
+    },
+    contentPassword: {
+      type: "string",
+      description: "При encrypted: true в конфигурации Folio шифрует тело страницы при сборке (AES-256-GCM); пароль никогда не попадает в статический HTML.",
+    },
+    canonicalURL: {
+      type: "string",
+      description: "Метаданные канонического URL, которые принимает схема; встроенный head выводит ссылку canonical из пути страницы.",
+    },
+    tocCompact: {
+      type: "[number, number]",
+      description: "[level, everyN] сжимает идущие подряд пункты оглавления одного уровня. level — целое от 0 до 6 (0 — самый глубокий); everyN — целое ≥ 2.",
+    },
+    foldQuestionHeadings: {
+      type: "boolean",
+      default: "false",
+      description: "Сворачивает содержимое под заголовками-вопросами для страниц с упражнениями.",
+    },
+    unlisted: {
+      type: "boolean",
+      default: "false",
+      description: "Скрывает страницу из боковой панели, категорий, RSS и связанных рекомендаций и выводит noindex.",
+    },
+  }}
+/>
+
+## Готовые приёмы
+
+### Страница, готовая к печати
+
+Откройте печатный маршрут на белой бумаге и отключите для этой страницы глобальный водяной знак:
+
+```yaml
+---
+title: Field guide
+description: "Installation notes and reading conventions for the handbook."
+pubDatetime: 2026-12-27T00:00:00Z
+printable: true
+watermark: false
+---
+```
+
+### Защищённая страница
+
+Зашифруйте тело и отключите копирование и печать. Требуется `encrypted: true` в параметрах интеграции Folio; читатели открывают страницу общим паролем во время чтения:
+
+```yaml
+---
+title: Internal answer key
+contentPassword: "shared-secret"
+copyable: false
+printable: false
+---
+```
+
+### Компактное оглавление для длинных справочников
+
+Сжимает серии заголовков одного уровня в оглавлении; здесь каждые 4 подряд идущих пункта третьего уровня схлопываются в один:
+
+```yaml
+---
+title: API reference
+tocCompact: [3, 4]
+---
+```
+
+### Посадочная страница вне списков
+
+Оставьте страницу splash доступной по URL, но вне навигации, лент и поисковых систем:
+
+```yaml
+---
+title: Campaign landing
+template: splash
+unlisted: true
+---
+```
+
+## Связанные разделы
+
+- [Справочник параметров](/ru/getting-started/configuration/): конфигурация на уровне сайта, включая `encrypted`, `watermark` и значения SEO по умолчанию.
+- [Печать и водяные знаки](/ru/reading/print-watermark/): как `printable` и `watermark` ведут себя в печатной оболочке.
+- [Архивы и теги](/ru/features/archives-tags/): как `pubDatetime`, `tags` и `unlisted` питают индексы.
+- [SEO и GEO](/ru/features/seo-geo/): как `description`, `ogImage` и `canonicalURL` попадают в метаданные и корпуса для AI.

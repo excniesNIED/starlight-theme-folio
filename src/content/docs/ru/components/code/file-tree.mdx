@@ -1,0 +1,332 @@
+---
+title: FileTree
+description: "Деревья каталогов с иконками файлов Seti, сворачиваемыми структурированными узлами, шапками облачных загрузок, ссылками по провайдерам и бейджами кодов доступа с копированием в один клик."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, code, filetree]
+printable: true
+---
+
+import { FileTree, FileTreeFile, FileTreeFolder, PropsTable } from "starlight-theme-folio/kit";
+
+Используйте `FileTree`, чтобы показать структуру проекта, наборы ресурсов курса или архивы для скачивания. Он принимает как классический синтаксис списка Markdown Starlight, так и структурированные дочерние элементы `FileTreeFolder` / `FileTreeFile` со ссылками, размерами, бейджами и кодами доступа.
+
+## Обзор
+
+Дерево, в слоте которого лежат структурированные узлы (`data-folio-ft-node`), проходит через структурированный конвейер; иначе классический конвейер улучшает список `<ul><li>` и сохраняет элемент `<starlight-file-tree>`. Файлы получают иконки Seti по имени, папки — иконки открытого и закрытого состояния, а весь регион исключён из индексации Pagefind. Передача распознанного облачного `provider` переводит дерево в вариант загрузки с шапкой и встроенными кнопками действий. Строки загрузки рендерят выровненную вправо локализованную текстовую капсулу (по умолчанию «Скачать», переопределяется через `labels.download`); внешние ссылки сохраняют круглую кнопку-иконку справа. Описание и бейдж кода доступа располагаются на отдельных строках под именем файла.
+
+## Базовое использование
+
+Классический синтаксис — вложенный список Markdown, а папки заканчиваются на `/`:
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+```
+
+В классическом конвейере ведущий `<a href>` (или ссылка Markdown) внутри узла становится встроенной кнопкой действия «открыть/скачать», а буквальный маркер `提取码：abcd` или `[提取码: abcd]` в комментарии извлекается в копируемый бейдж кода, а не протекает в видимый текст заметки.
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    label: {
+      type: "string",
+      description: "Доступный <code>aria-label</code> для списка дерева.",
+    },
+    dirLabel: {
+      type: "string",
+      description:
+        "Подпись для каталогов, читаемая скринридером; по умолчанию перевод Starlight <code>fileTree.directory</code>.",
+    },
+    variant: {
+      type: '"default" | "download"',
+      default: '"default"',
+      description:
+        "Режим загрузки рендерит кнопки действий и шапку. Распознанный <code>provider</code> включает его автоматически.",
+    },
+    provider: {
+      type: "string",
+      default: '""',
+      description:
+        "Идентификатор или псевдоним облачного провайдера: <code>baidu</code>, <code>quark</code>, <code>123pan</code>, <code>aliyundrive</code>, <code>115</code>, <code>gdrive</code>, <code>icloud</code>, <code>mega</code>, <code>onedrive</code>, <code>github</code> и другие.",
+    },
+    providerName: {
+      type: "string",
+      description: "Своё отображаемое имя провайдера.",
+    },
+    providerIcon: {
+      type: "string",
+      description: "Своя иконка провайдера: встроенное имя иконки Folio или URL фрагмента SVG.",
+    },
+    showHeader: {
+      type: "boolean",
+      default: "true",
+      description: "Показывать шапку загрузки в режиме загрузки.",
+    },
+    title: {
+      type: "string",
+      description: "Заголовок шапки; по умолчанию локализованная подпись «Загрузки из облака».",
+    },
+    description: {
+      type: "string",
+      description:
+        "Подзаголовок шапки. Для распознанного провайдера вместо него показываются имя и псевдоним.",
+    },
+    links: {
+      type: "Record<string, string | null | false | { href?, target?, extractionCode?, description?, size? }>",
+      description:
+        "Переопределения ссылок по провайдерам с ключами-псевдонимами. Наследуются структурированными дочерними элементами и перекрывают их одноимённые поля. <code>null</code>/<code>false</code> скрывает переопределение.",
+    },
+    labels: {
+      type: "{ openLink?: string; copyCode?: string; downloadFrom?: string; download?: string }",
+      description: "Переопределения встроенных подписей действий: кнопка открытия, бейдж копирования, подсказка «скачать с» и текст капсулы загрузки.",
+    },
+    class: {
+      type: "string",
+      description: "Дополнительный класс для корневого <code>&lt;section&gt;</code>.",
+    },
+  }}
+/>
+
+## FileTreeFolder
+
+Сворачиваемый узел папки на нативных `<details>`. Вкладывайте в него файлы и другие папки; `open` (псевдоним `defaultOpen`) управляет начальным состоянием, оба по умолчанию открыты.
+
+<FileTree>
+  <FileTreeFolder name="src" defaultOpen description="Исходный код приложения">
+    <FileTreeFile name="index.ts" />
+    <FileTreeFolder name="components" open={false}>
+      <FileTreeFile name="Button.astro" />
+    </FileTreeFolder>
+  </FileTreeFolder>
+  <FileTreeFile name="package.json" />
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile, FileTreeFolder } from "starlight-theme-folio/kit";
+
+<FileTree>
+  <FileTreeFolder name="src" defaultOpen description="Application source">
+    <FileTreeFile name="index.ts" />
+    <FileTreeFolder name="components" open={false}>
+      <FileTreeFile name="Button.astro" />
+    </FileTreeFolder>
+  </FileTreeFolder>
+  <FileTreeFile name="package.json" />
+</FileTree>
+```
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    name: { type: "string", required: true, description: "Имя папки, показываемое в строке сводки." },
+    icon: {
+      type: "string",
+      description: "Своя иконка (встроенное имя или URL фрагмента SVG) для обоих состояний.",
+    },
+    openIcon: {
+      type: "string",
+      description: "Иконка раскрытого состояния; откатывается к <code>icon</code>, затем к иконке открытой папки по умолчанию.",
+    },
+    closedIcon: {
+      type: "string",
+      description: "Иконка свёрнутого состояния; откатывается к <code>icon</code>, затем к иконке папки по умолчанию.",
+    },
+    href: { type: "string", description: "Внешняя ссылка, рендеримая как встроенная кнопка действия." },
+    target: { type: "string", description: "Цель ссылки для <code>href</code>." },
+    defaultOpen: {
+      type: "boolean",
+      default: "true",
+      description: "Начальное раскрытое состояние.",
+    },
+    open: {
+      type: "boolean",
+      description: "Псевдоним <code>defaultOpen</code>; разрешается как <code>open ?? defaultOpen ?? true</code>.",
+    },
+    size: { type: "string", description: "Текст размера рядом с именем, например <code>42 MB</code>." },
+    badge: { type: "string", description: "Короткая подпись бейджа." },
+    description: { type: "string", description: "Текст заметки под именем." },
+    comment: { type: "string", description: "Псевдоним <code>description</code>." },
+    provider: {
+      type: "string",
+      description: "Облачный провайдер для действия загрузки этого узла.",
+    },
+    extractionCode: {
+      type: "string",
+      description: "Код доступа, рендеримый как бейдж с копированием в один клик.",
+    },
+    links: {
+      type: "FileTreeDownloadLinks",
+      description: "Переопределения ссылок по провайдерам для этого узла.",
+    },
+  }}
+/>
+
+## FileTreeFile
+
+Листовой узел файла. Без своего `icon` иконка Seti выбирается по имени файла автоматически.
+
+<FileTree>
+  <FileTreeFile
+    name="report.pdf"
+    href="https://docs.example.com/files/report.pdf"
+    badge="PDF"
+    size="2.4 MB"
+    description="Квартальный отчёт"
+  />
+  <FileTreeFile name="data.csv" size="180 KB" comment="Необработанные измерения" />
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile } from "starlight-theme-folio/kit";
+
+<FileTree>
+  <FileTreeFile
+    name="report.pdf"
+    href="https://docs.example.com/files/report.pdf"
+    badge="PDF"
+    size="2.4 MB"
+    description="Quarterly summary"
+  />
+  <FileTreeFile name="data.csv" size="180 KB" comment="Raw measurements" />
+</FileTree>
+```
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    name: { type: "string", required: true, description: "Имя файла; также определяет автоматическую иконку Seti." },
+    icon: {
+      type: "string",
+      description: "Своя иконка: встроенное имя иконки Folio или URL фрагмента SVG. Опустите, чтобы взять иконку Seti.",
+    },
+    href: { type: "string", description: "Внешняя ссылка, рендеримая как встроенная кнопка действия." },
+    target: { type: "string", description: "Цель ссылки для <code>href</code>." },
+    size: { type: "string", description: "Текст размера рядом с именем." },
+    badge: { type: "string", description: "Короткая подпись бейджа, например <code>PDF</code>." },
+    description: { type: "string", description: "Текст заметки под именем." },
+    comment: { type: "string", description: "Псевдоним <code>description</code>." },
+    provider: { type: "string", description: "Облачный провайдер для действия загрузки этого файла." },
+    extractionCode: {
+      type: "string",
+      description: "Код доступа, рендеримый как бейдж с копированием в один клик.",
+    },
+    links: {
+      type: "FileTreeDownloadLinks",
+      description: "Переопределения ссылок по провайдерам для этого узла.",
+    },
+  }}
+/>
+
+## Варианты
+
+Архив для скачивания: `provider="quark"` переключает вариант и рисует шапку; корневые `links` наследуются дочерними элементами, а коды узлов рендерятся бейджами копирования:
+
+<FileTree
+  provider="quark"
+  title="Материалы курса"
+  links={{ quark: { extractionCode: "xy12" } }}
+>
+  <FileTreeFolder name="week-01" defaultOpen description="Слайды и наборы данных" size="42 MB">
+    <FileTreeFile
+      name="slides.pdf"
+      href="https://pan.example.com/s/abc"
+      extractionCode="abcd"
+      badge="PDF"
+    />
+    <FileTreeFile name="notes.zip" provider="quark" extractionCode="q7k9" />
+  </FileTreeFolder>
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile, FileTreeFolder } from "starlight-theme-folio/kit";
+
+<FileTree
+  provider="quark"
+  title="Course resources"
+  links={{ quark: { extractionCode: "xy12" } }}
+>
+  <FileTreeFolder name="week-01" defaultOpen description="Slides and datasets" size="42 MB">
+    <FileTreeFile
+      name="slides.pdf"
+      href="https://pan.example.com/s/abc"
+      extractionCode="abcd"
+      badge="PDF"
+    />
+    <FileTreeFile name="notes.zip" provider="quark" extractionCode="q7k9" />
+  </FileTreeFolder>
+</FileTree>
+```
+
+Классический синтаксис списка тоже поддерживает режим загрузки: первая ссылка становится кнопкой действия, а маркер `提取码：` — бейджем:
+
+<FileTree variant="download" provider="baidu">
+  <ul>
+    <li>
+      dataset.zip
+      <a href="https://pan.example.com/s/example">Скачать</a> 提取码：abcd
+      <ul>
+        <li>readme.md</li>
+      </ul>
+    </li>
+  </ul>
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree variant="download" provider="baidu">
+  <ul>
+    <li>
+      dataset.zip
+      <a href="https://pan.example.com/s/example">Download</a> 提取码：abcd
+      <ul>
+        <li>readme.md</li>
+      </ul>
+    </li>
+  </ul>
+</FileTree>
+```
+
+## Доступность и печать
+
+Список дерева несёт `aria-label` (из `label`, с откатом к локализованной подписи каталога). Структурированные папки сворачиваются через нативные `<details>`/`<summary>` и полностью управляются с клавиатуры без клиентского JS. Клик по бейджу кода доступа копирует его и показывает локализованное уведомление (успех или ошибка) с таймаутом 3600 мс. Весь регион имеет `data-pagefind-ignore`, поэтому шум дерева не попадает в поиск.
+
+Оболочка печати сохраняет дерево как статический HTML этапа сборки и убирает шапку и тени дерева. Бейджам копирования нужен клиентский JS, который автономная оболочка печати не загружает. Используйте экспорт Markdown ниже для простого списка ссылок и кодов.
+
+## Экспорт в Markdown
+
+Деградатор перестраивает дерево в блок кода `text` с префиксами веток `├──`, затем добавляет собранные ссылки загрузки и внешние ссылки маркированным списком Markdown с кодами доступа в скобках. Структурированный пример выше экспортируется так:
+
+````text
+```text
+week-01
+├── slides.pdf
+├── notes.zip
+```
+
+- [slides.pdf](https://pan.example.com/s/abc) (code: abcd)
+````
+
+Классические списки деградируют в тот же блок кода с префиксами веток; ссылки `data:` и `blob:` пропускаются.
+
+## См. также
+
+- [CodeBlock](/ru/components/code/code-block/): фрагменты кода в рамке с элементами управления копированием.
+- [LinkCard](/ru/components/cards/link-card/): одиночные навигационные карточки для страниц загрузок.
+- [Расширения Markdown](/ru/writing/markdown/): синтаксис блоков и списков вокруг деревьев.

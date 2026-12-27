@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: de
+en: src/content/docs/components/cards/kbd.mdx
+sections:
+  s0:
+    de: "b8bb6decd4d8d46d"
+    en: "b8bb6decd4d8d46d"
+  s1:
+    de: "ae4f5d1a7777312f"
+    en: "76507dd6f99436e9"
+  s2:
+    de: "3707e605d773f244"
+    en: "bf73cc852aff0008"
+  s3:
+    de: "5204ac2ccfc4f268"
+    en: "14bab0d3bc53eec1"
+  s4:
+    de: "82531add8b26fbc9"
+    en: "3d95840880aa4f27"
+  s5:
+    de: "1765b872c60d8ab2"
+    en: "c245d071bae72966"
+  s6:
+    de: "6e362907a8e4aa8a"
+    en: "bd649164fd787896"
+  s7:
+    de: "b79bbfeed929d179"
+    en: "57136a650b88fa1b"

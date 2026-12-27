@@ -1,0 +1,88 @@
+---
+title: Preview
+description: "Cadre étiqueté pour les démonstrations de composants en direct ou la sortie brute des constructeurs HTML, avec en-tête en majuscules facultatif et corps en slot de prose."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, aperçu, en-ligne]
+printable: true
+---
+
+import { Badge, Icon, Preview, PropsTable } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`Preview` encadre une démonstration en direct dans une boîte bordée avec un libellé d’en-tête en majuscules facultatif. Il a deux modes : des enfants rendus dans un slot de prose (démos de composants), ou une chaîne `html` injectée telle quelle (sortie des constructeurs HTML du Kit). Utilisez-le pour séparer « ceci est une démo » de la prose de documentation environnante.
+
+## Utilisation de base
+
+<Preview title="Badges de statut et icônes en ligne">
+  <Badge text="Note" variant="note" />{" "}
+  <Badge text="Astuce" variant="tip" />{" "}
+  <Badge text="Succès" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+
+```mdx
+import { Badge, Icon, Preview } from "starlight-theme-folio/kit";
+
+<Preview title="Status badges & inline icons">
+  <Badge text="Note" variant="note" />{" "}
+  <Badge text="Tip" variant="tip" />{" "}
+  <Badge text="Success" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    html: { type: "string", description: "Chaîne HTML brute rendue dans le cadre (mutuellement exclusive avec le slot par défaut). Destinée à la sortie des constructeurs du Kit et aux démos statiques contrôlées par l’auteur ; ne passez jamais d’entrée utilisateur." },
+    label: { type: "string", description: "En-tête facultatif du cadre, rendu en petite barre de libellé en majuscules." },
+    title: { type: "string", description: "Alias de label pour l’écriture MDX en ligne. Quand les deux sont définis, label l’emporte." },
+  }}
+/>
+
+Quand `html` est présent, il prime sur les enfants : la chaîne est injectée avec `set:html` dans le même corps de slot de prose, pour que la sortie des constructeurs garde le style de prose Folio.
+
+## Variantes
+
+Le mode `html` rend la sortie d’un constructeur ou n’importe quel extrait statique sans importer de composants :
+
+<Preview
+  label="Aperçu du constructeur HTML brut"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendu via la prop <code>html</code> dans <code>Preview</code>.</div>'
+/>
+
+```mdx
+<Preview
+  label="Raw HTML builder preview"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendered via the <code>html</code> prop inside <code>Preview</code>.</div>'
+/>
+```
+
+## Accessibilité et impression
+
+- La barre de libellé est un `<div>` stylé simple, pas un titre de section ; les aperçus n’entrent jamais dans le plan du document ni dans le sommaire.
+- Le corps est un `.folio-prose-slot` : les composants imbriqués gardent leur propre sémantique d’accessibilité ; le cadre n’ajoute aucun comportement interactif.
+- Le cadre s’imprime comme une boîte bordée avec son libellé ; gardez le contenu des démos imprimable (pas d’information réservée au survol).
+- `html` n’est pas échappé par conception. Traitez-le comme `set:html` : uniquement du balisage de confiance contrôlé par l’auteur.
+
+## Export Markdown
+
+Le cadre disparaît ; le libellé devient du texte gras et le corps se dégrade récursivement. Notez que l’exporteur ne lit que `label` : un en-tête défini via l’alias `title` est supprimé, préférez donc `label` quand le titre compte dans les exports. Une chaîne `html` passe telle quelle :
+
+```md
+**Status badges & inline icons**
+
+[Note] [Tip] [Success]
+```
+
+## Voir aussi
+
+- [Badge](/fr/components/cards/badge/) : les pastilles de statut utilisées dans la démo ci-dessus.
+- [Icon](/fr/components/cards/icon/) : icônes en ligne pour les rangées de démo.
+- [PropsTable](/fr/components/code/props-table/) : tableaux de contrat souvent présentés en aperçu à côté des démos.
+- Parcourez tous les composants dans la [référence Kit](/fr/components/).

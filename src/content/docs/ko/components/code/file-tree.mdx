@@ -1,0 +1,335 @@
+---
+title: FileTree
+description: Seti 파일 아이콘, 접이식 구조화 노드, 클라우드 다운로드 헤더, 서비스별 링크, 한 번의 클릭으로 복사하는 추출 코드 배지를 갖춘 디렉터리 트리입니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 코드, 파일트리]
+printable: true
+---
+
+import { FileTree, FileTreeFile, FileTreeFolder, PropsTable } from "starlight-theme-folio/kit";
+
+프로젝트 구조, 강좌 자료 묶음, 다운로드 모음을 보여 줄 때 `FileTree`를 사용하십시오. 고전적인 Starlight Markdown 목록 문법과 링크·크기·배지·추출 코드를 지원하는 구조화된 `FileTreeFolder` / `FileTreeFile` 자식을 모두 받습니다.
+
+## 개요
+
+슬롯에 구조화 노드(`data-folio-ft-node`)가 들어 있으면 구조화 파이프라인을 타고, 그렇지 않으면 고전 파이프라인이 `<ul><li>` 목록을 업그레이드하고 `<starlight-file-tree>` 요소를 유지합니다. 파일은 이름에 따라 Seti 아이콘이 붙고, 폴더는 열림/닫힘 아이콘을 가지며, 영역 전체가 Pagefind 색인에서 제외됩니다. 인식 가능한 클라우드 `provider`를 전달하면 헤더 바와 인라인 액션 버튼을 갖춘 다운로드 변형으로 업그레이드됩니다. 다운로드 행은 오른쪽 정렬된 지역화 텍스트 배지(기본값 “다운로드”, `labels.download`로 덮어쓰기)를 렌더링하고, 외부 링크는 오른쪽 정렬된 원형 아이콘 버튼을 유지합니다. 설명과 추출 코드 배지는 파일 이름 아래에 각각 한 줄씩 쌓입니다.
+
+## 기본 사용법
+
+고전 문법은 중첩 Markdown 목록이며, 폴더 이름은 `/`로 끝납니다.
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+```
+
+고전 파이프라인에서는 노드 안의 첫 `<a href>`(또는 Markdown 링크)가 인라인 열기/다운로드 액션 버튼이 되고, 주석 안의 리터럴 표식 `提取码：abcd` 또는 `[提取码: abcd]`는 보이는 메모 텍스트로 새지 않고 복사 가능한 코드 배지로 추출됩니다.
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    label: {
+      type: "string",
+      description: "트리 목록의 접근성 <code>aria-label</code>.",
+    },
+    dirLabel: {
+      type: "string",
+      description:
+        "디렉터리의 스크린 리더 레이블입니다. 기본값은 Starlight의 <code>fileTree.directory</code> 번역입니다.",
+    },
+    variant: {
+      type: '"default" | "download"',
+      default: '"default"',
+      description:
+        "다운로드 모드는 액션 버튼과 헤더를 렌더링합니다. 인식된 <code>provider</code>를 전달하면 자동으로 업그레이드됩니다.",
+    },
+    provider: {
+      type: "string",
+      default: '""',
+      description:
+        "클라우드 서비스 id 또는 별칭입니다. <code>baidu</code>, <code>quark</code>, <code>123pan</code>, <code>aliyundrive</code>, <code>115</code>, <code>gdrive</code>, <code>icloud</code>, <code>mega</code>, <code>onedrive</code>, <code>github</code> 등이 있습니다.",
+    },
+    providerName: {
+      type: "string",
+      description: "서비스의 사용자 지정 표시 이름입니다.",
+    },
+    providerIcon: {
+      type: "string",
+      description: "사용자 지정 서비스 아이콘입니다. 내장 Folio 아이콘 이름 또는 SVG 프래그먼트 URL을 받습니다.",
+    },
+    showHeader: {
+      type: "boolean",
+      default: "true",
+      description: "다운로드 모드에서 다운로드 헤더 바를 표시합니다.",
+    },
+    title: {
+      type: "string",
+      description: "헤더 제목입니다. 기본값은 지역화된 “클라우드 다운로드” 레이블입니다.",
+    },
+    description: {
+      type: "string",
+      description:
+        "헤더 부제목입니다. 인식된 서비스가 있으면 대신 서비스 이름과 별칭이 표시됩니다.",
+    },
+    links: {
+      type: "Record<string, string | null | false | { href?, target?, extractionCode?, description?, size? }>",
+      description:
+        "서비스 별칭을 키로 하는 서비스별 링크 덮어쓰기입니다. 구조화 자식이 상속하며, 자식에 같은 이름의 필드가 있으면 그것으로 덮어씁니다. <code>null</code>/<code>false</code>는 덮어쓰기를 숨깁니다.",
+    },
+    labels: {
+      type: "{ openLink?: string; copyCode?: string; downloadFrom?: string; download?: string }",
+      description: "인라인 액션 레이블 덮어쓰기: 열기 버튼, 복사 배지, 다운로드 출처 툴팁, 다운로드 배지 텍스트.",
+    },
+    class: {
+      type: "string",
+      description: "루트 <code>&lt;section&gt;</code>에 추가할 클래스 이름.",
+    },
+  }}
+/>
+
+## FileTreeFolder
+
+네이티브 `<details>`로 만든 접이식 폴더 노드입니다. 파일과 다른 폴더를 안에 중첩할 수 있으며, `open`(`defaultOpen`의 별칭)이 초기 상태를 제어하고 둘 다 기본값은 열림입니다.
+
+<FileTree>
+  <FileTreeFolder name="src" defaultOpen description="애플리케이션 소스">
+    <FileTreeFile name="index.ts" />
+    <FileTreeFolder name="components" open={false}>
+      <FileTreeFile name="Button.astro" />
+    </FileTreeFolder>
+  </FileTreeFolder>
+  <FileTreeFile name="package.json" />
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile, FileTreeFolder } from "starlight-theme-folio/kit";
+
+<FileTree>
+  <FileTreeFolder name="src" defaultOpen description="Application source">
+    <FileTreeFile name="index.ts" />
+    <FileTreeFolder name="components" open={false}>
+      <FileTreeFile name="Button.astro" />
+    </FileTreeFolder>
+  </FileTreeFolder>
+  <FileTreeFile name="package.json" />
+</FileTree>
+```
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    name: { type: "string", required: true, description: "요약 행에 표시되는 폴더 이름." },
+    icon: {
+      type: "string",
+      description: "두 상태 모두에 쓰는 사용자 지정 아이콘(내장 이름 또는 SVG 프래그먼트 URL).",
+    },
+    openIcon: {
+      type: "string",
+      description: "펼친 상태 아이콘입니다. <code>icon</code>, 그다음 기본 열린 폴더 아이콘 순으로 대체됩니다.",
+    },
+    closedIcon: {
+      type: "string",
+      description: "접힌 상태 아이콘입니다. <code>icon</code>, 그다음 기본 폴더 아이콘 순으로 대체됩니다.",
+    },
+    href: { type: "string", description: "인라인 액션 버튼으로 렌더링되는 외부 링크." },
+    target: { type: "string", description: "<code>href</code>의 링크 대상." },
+    defaultOpen: {
+      type: "boolean",
+      default: "true",
+      description: "초기 펼침 상태.",
+    },
+    open: {
+      type: "boolean",
+      description: "<code>defaultOpen</code>의 별칭입니다. <code>open ?? defaultOpen ?? true</code>로 해석됩니다.",
+    },
+    size: { type: "string", description: "이름 옆에 표시되는 크기 텍스트입니다. 예: <code>42 MB</code>." },
+    badge: { type: "string", description: "짧은 배지 레이블." },
+    description: { type: "string", description: "이름 아래에 표시되는 메모 텍스트." },
+    comment: { type: "string", description: "<code>description</code>의 별칭." },
+    provider: {
+      type: "string",
+      description: "이 노드의 다운로드 액션에 쓰는 클라우드 서비스.",
+    },
+    extractionCode: {
+      type: "string",
+      description: "한 번의 클릭으로 복사하는 배지로 렌더링되는 추출 코드.",
+    },
+    links: {
+      type: "FileTreeDownloadLinks",
+      description: "이 노드의 서비스별 링크 덮어쓰기.",
+    },
+  }}
+/>
+
+## FileTreeFile
+
+잎 파일 노드입니다. 사용자 지정 `icon`이 없으면 파일 이름에서 Seti 아이콘을 자동으로 고릅니다.
+
+<FileTree>
+  <FileTreeFile
+    name="report.pdf"
+    href="https://docs.example.com/files/report.pdf"
+    badge="PDF"
+    size="2.4 MB"
+    description="분기 요약"
+  />
+  <FileTreeFile name="data.csv" size="180 KB" comment="원시 측정값" />
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile } from "starlight-theme-folio/kit";
+
+<FileTree>
+  <FileTreeFile
+    name="report.pdf"
+    href="https://docs.example.com/files/report.pdf"
+    badge="PDF"
+    size="2.4 MB"
+    description="Quarterly summary"
+  />
+  <FileTreeFile name="data.csv" size="180 KB" comment="Raw measurements" />
+</FileTree>
+```
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    name: { type: "string", required: true, description: "파일 이름입니다. 자동 Seti 아이콘도 이 이름으로 정해집니다." },
+    icon: {
+      type: "string",
+      description: "사용자 지정 아이콘: 내장 Folio 아이콘 이름 또는 SVG 프래그먼트 URL. Seti 아이콘을 쓰려면 생략하십시오.",
+    },
+    href: { type: "string", description: "인라인 액션 버튼으로 렌더링되는 외부 링크." },
+    target: { type: "string", description: "<code>href</code>의 링크 대상." },
+    size: { type: "string", description: "이름 옆에 표시되는 크기 텍스트." },
+    badge: { type: "string", description: "짧은 배지 레이블. 예: <code>PDF</code>." },
+    description: { type: "string", description: "이름 아래에 표시되는 메모 텍스트." },
+    comment: { type: "string", description: "<code>description</code>의 별칭." },
+    provider: { type: "string", description: "이 파일의 다운로드 액션에 쓰는 클라우드 서비스." },
+    extractionCode: {
+      type: "string",
+      description: "한 번의 클릭으로 복사하는 배지로 렌더링되는 추출 코드.",
+    },
+    links: {
+      type: "FileTreeDownloadLinks",
+      description: "이 노드의 서비스별 링크 덮어쓰기.",
+    },
+  }}
+/>
+
+## 변형
+
+다운로드 모음입니다. `provider="quark"`가 변형을 업그레이드하고 헤더를 칠합니다. 루트 `links`는 자식으로 상속되고, 노드별 코드는 복사 배지로 렌더링됩니다.
+
+<FileTree
+  provider="quark"
+  title="강좌 자료"
+  links={{ quark: { extractionCode: "xy12" } }}
+>
+  <FileTreeFolder name="week-01" defaultOpen description="슬라이드와 데이터셋" size="42 MB">
+    <FileTreeFile
+      name="slides.pdf"
+      href="https://pan.example.com/s/abc"
+      extractionCode="abcd"
+      badge="PDF"
+    />
+    <FileTreeFile name="notes.zip" provider="quark" extractionCode="q7k9" />
+  </FileTreeFolder>
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile, FileTreeFolder } from "starlight-theme-folio/kit";
+
+<FileTree
+  provider="quark"
+  title="Course resources"
+  links={{ quark: { extractionCode: "xy12" } }}
+>
+  <FileTreeFolder name="week-01" defaultOpen description="Slides and datasets" size="42 MB">
+    <FileTreeFile
+      name="slides.pdf"
+      href="https://pan.example.com/s/abc"
+      extractionCode="abcd"
+      badge="PDF"
+    />
+    <FileTreeFile name="notes.zip" provider="quark" extractionCode="q7k9" />
+  </FileTreeFolder>
+</FileTree>
+```
+
+고전 목록 문법도 다운로드 모드를 지원합니다. 첫 링크가 액션 버튼이 되고 `提取码：` 표식이 배지가 됩니다.
+
+<FileTree variant="download" provider="baidu">
+  <ul>
+    <li>
+      dataset.zip
+      <a href="https://pan.example.com/s/example">Download</a> 提取码：abcd
+      <ul>
+        <li>readme.md</li>
+      </ul>
+    </li>
+  </ul>
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree variant="download" provider="baidu">
+  <ul>
+    <li>
+      dataset.zip
+      <a href="https://pan.example.com/s/example">Download</a> 提取码：abcd
+      <ul>
+        <li>readme.md</li>
+      </ul>
+    </li>
+  </ul>
+</FileTree>
+```
+
+## 접근성 및 인쇄
+
+트리 목록에는 `aria-label`이 붙습니다(`label`에서 가져오며, 없으면 지역화된 디렉터리 레이블로 대체). 구조화 폴더는 네이티브 `<details>`/`<summary>`로 접히며 클라이언트 JS 없이 완전한 키보드 조작이 가능합니다. 추출 코드 배지를 클릭하면 코드가 복사되고 성공 또는 실패를 알리는 지역화 토스트가 3600ms 동안 표시됩니다. 영역 전체에 `data-pagefind-ignore`가 있어 트리 잡음이 검색에 섞이지 않습니다.
+
+인쇄 셸은 트리를 빌드 시점의 정적 HTML로 유지하고 헤더와 트리 그림자를 제거합니다. 복사 배지는 클라이언트 JS가 필요하지만 독립 인쇄 셸은 이를 로드하지 않습니다. 링크와 코드의 순수 텍스트 목록이 필요하면 아래 Markdown 내보내기를 사용하십시오.
+
+## Markdown 내보내기
+
+폴백 처리기는 트리를 `├──` 가지 접두사가 붙은 `text` 펜스로 다시 만들고, 수집한 다운로드/외부 링크를 추출 코드를 괄호에 넣은 Markdown 글머리 목록으로 덧붙입니다. 위의 구조화 예제는 다음과 같이 내보내집니다.
+
+````text
+```text
+week-01
+├── slides.pdf
+├── notes.zip
+```
+
+- [slides.pdf](https://pan.example.com/s/abc) (code: abcd)
+````
+
+고전 목록도 같은 가지 접두사 펜스로 폴백됩니다. `data:`와 `blob:` href는 건너뜁니다.
+
+## 관련 컴포넌트
+
+- [CodeBlock](/ko/components/code/code-block/): 복사 컨트롤이 있는 코드 프레임.
+- [LinkCard](/ko/components/cards/link-card/): 다운로드 페이지용 단일 내비게이션 카드.
+- [Markdown 확장](/ko/writing/markdown/): 트리 주변의 펜스와 목록 문법.

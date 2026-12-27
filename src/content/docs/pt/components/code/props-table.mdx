@@ -1,0 +1,208 @@
+---
+title: PropsTable
+description: Tabelas de contrato de API no estilo Fumadocs com estrelas de obrigatório, badges de obsoleto, assinaturas de tipo e padrões expansíveis, renderizadas como linhas details nativas sem JS no cliente.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, codigo, api]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+Use `PropsTable` para documentar props de componentes, parâmetros REST ou chaves de configuração como uma tabela de contrato estruturada em vez de uma tabela Markdown solta. Cada linha expande para revelar a descrição, a assinatura completa do tipo e o valor padrão.
+
+## Visão geral
+
+`PropsTable` é um invólucro fino do Astro sobre o builder `typeTable` em TS puro, uma porta sem framework do `TypeTable` do Fumadocs. Nomes de propriedades renderizam em monoespaçado em negrito com uma estrela `*` quando obrigatórios e riscados mais um badge quando obsoletos; tipos renderizam como tags monoespaçadas em linha. Os detalhes usam `<details>` nativos, então a tabela funciona sem nenhum JavaScript no cliente.
+
+## Uso básico
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    title: { type: "string", required: true, description: "Título da página mostrado no cabeçalho." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclui a página dos builds de produção.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    title: { type: "string", required: true, description: "Page title shown in the header." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclude the page from production builds.",
+    },
+  }}
+/>
+```
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    type: {
+      type: "Record<string, TypeNode>",
+      required: true,
+      description: "Mapa de nomes de propriedade para especificações <code>TypeNode</code> (formato abaixo).",
+    },
+    labels: {
+      type: "{ prop?: string; type?: string; default?: string }",
+      description:
+        "Substituições de rótulo para o cabeçalho e as chaves das linhas. Padrões: <code>Prop</code>, <code>Type</code>, <code>Default</code>. Páginas em chinês passam <code>{ prop: '参数', type: '类型', default: '默认值' }</code>.",
+    },
+  }}
+/>
+
+## O formato TypeNode
+
+Cada entrada em `type` aceita estes campos. A tabela abaixo os documenta usando o próprio componente:
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    type: {
+      type: "string",
+      required: true,
+      description: "Assinatura curta de tipo mostrada como tag monoespaçada em linha na linha de resumo.",
+    },
+    description: {
+      type: "string",
+      description: "Explicação do campo revelada ao expandir. HTML em linha como <code>&lt;code&gt;</code> é permitido.",
+    },
+    typeDescription: {
+      type: "string",
+      description: "Assinatura completa de tipo para tipos de várias linhas ou complexos, mostrada ao expandir.",
+    },
+    typeDescriptionLink: {
+      type: "string",
+      description: "Link anexado à assinatura completa, apontando para sua definição canônica.",
+    },
+    default: {
+      type: "string",
+      description: "Valor padrão renderizado como linha de chave-valor ao expandir.",
+    },
+    required: {
+      type: "boolean",
+      description: "Anexa uma estrela <code>*</code> após o nome da propriedade.",
+    },
+    deprecated: {
+      type: "boolean",
+      description: "Risca o nome e adiciona um badge de obsoleto.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode.",
+    },
+  }}
+/>
+```
+
+## Variantes
+
+Estrelas de obrigatório, padrões expansíveis, assinaturas completas com link e linhas obsoletas em uma única tabela:
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    src: { type: "string", required: true, description: "URL da fonte de áudio." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Modo de repetição inicial; a assinatura completa fica na página do AudioPlayer.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Removido; use <code>loop</code> em vez disso.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    src: { type: "string", required: true, description: "Audio source URL." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode; the full signature lives on the AudioPlayer page.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Removed; use <code>loop</code> instead.",
+    },
+  }}
+/>
+```
+
+`labels` localiza o cabeçalho e as chaves das linhas expandidas. As páginas em chinês usam em todas as tabelas:
+
+<PropsTable
+  labels={{ prop: "Campo", type: "Tipo", default: "Padrão" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Esquema ativo de papel e tinta.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Active paper-and-ink scheme.",
+    },
+  }}
+/>
+```
+
+## Acessibilidade e impressão
+
+Cada linha é um `<details>` nativo com um `<summary>`: expanda com `Enter` ou `Space`, sem precisar de JS no cliente. A linha de cabeçalho decorativa é `aria-hidden`, a estrela de obrigatório carrega `title="required"`, e nomes obsoletos mantêm o texto legível através do risco. As linhas imprimem no estado em que o leitor as deixou; a moldura de impressão autônoma só expande automaticamente blocos de resposta, então achate a tabela pela exportação Markdown quando precisar de uma cópia em papel totalmente expandida.
+
+## Exportação Markdown
+
+O degradador achata o contrato em uma tabela Markdown simples com as colunas Prop, Type, Required, Default e Description (localizadas por `labels` e pelo locale da página). Barras verticais dentro de assinaturas de tipo são escapadas e quebras de linha de descrição viram `<br>`. A tabela de uso básico exporta como:
+
+```text
+| Prop | Type | Required | Default | Description |
+| :--- | :--- | :---: | :--- | :--- |
+| `title` | `string` | Yes | — | Page title shown in the header. |
+| `draft` | `boolean` | No | `false` | Exclude the page from production builds. |
+```
+
+## Relacionados
+
+- [RichTable](/pt/components/data/rich-table/): tabelas de dados gerais com células de código.
+- [Referência de opções](/pt/getting-started/configuration/): todas as opções do Folio em forma de contrato.
+- [Referência de frontmatter](/pt/reference/frontmatter/): campos em nível de página.
+- [CodeBlock](/pt/components/code/code-block/): trechos emoldurados para exemplos de assinatura.

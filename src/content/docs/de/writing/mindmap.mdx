@@ -1,0 +1,108 @@
+---
+title: MindMap
+description: Reine SVG-Mindmaps aus einer Markdown-Fence oder der MindMap-Komponente, eine Vollbild-Werkbank mit 14 Layouts und vorschautreue Exporte unter einem einheitlichen Wasserzeichen.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [writing, mindmap, export]
+printable: true
+---
+
+import { Callout, LinkCard, MindMap } from "starlight-theme-folio/kit";
+
+Folio liefert eine reine SVG-Mindmap-Engine ohne Drittanbieter-Runtime. Betten Sie eine Map aus einer Markdown-Fence oder der Komponente `MindMap` ein, erstellen Sie eine in der Vollbild-Werkbank und exportieren Sie in Bild-, Dokument- oder strukturierte Formate, alle mit derselben Layout-Engine und dem einheitlichen Wasserzeichen der Site.
+
+## Eine Mindmap per Fence einbetten
+
+Eine mit `mindmap` markierte Fence kompiliert aus einer Markdown-Gliederung zu einer interaktiven Map (`#`, `##`, `###` legen die Hierarchie fest). Sie funktioniert in `.md` und `.mdx` ohne Importe. Meta-Attribute konfigurieren das Embed: `structure`, `theme`, `expand` (anfängliche Ausklappebene), `height`, `readonly` und `src`, um statt einer Inline-Gliederung ein gespeichertes Dokument zu laden.
+
+```mindmap structure="logic-right" height="320px"
+# Writing Workflow
+## Authoring
+### Markdown & MDX
+### RichTable & table DSL
+### MathML Formulas
+## Verification
+### i18n & CJK checks
+### answers & icons checks
+### select & description checks
+## Delivery
+### Tiered CDN headers
+### White-paper print + watermark
+### Offline HTML export
+```
+
+Map-Nutzlasten werden aus `/mindmap-data/*.json` ausgeliefert: Während `astro dev` hält sie eine Dev-Middleware im Speicher, beim Build werden sie direkt nach `dist/mindmap-data/` geschrieben, sodass nichts `public/` verschmutzt.
+
+## Einbetten mit der MindMap-Komponente
+
+`<MindMap src="..." />` lädt ein gespeichertes Dokument aus `src/content/mindmaps/`. Die Map unten rendert MathML zur Build-Zeit, Shiki-hervorgehobenen Code, einen eingebetteten Bildknoten und eine verschachtelte Untermap. Nutzen Sie Strg + Mausrad zum Zoomen inline oder öffnen Sie Vollbild / Export über die Toolbar. Inline-Dokumente werden auch über die Props `data` oder `markdown` akzeptiert; `structure`, `theme`, `expandLevel`, `height`, `readonly` und `placeholder` entsprechen den Meta-Attributen der Fence.
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+Die vollständige Props-Referenz und das Dokument-Schema stehen auf der [MindMap-Komponentenseite](/de/components/data/mind-map/).
+
+## Erstellen in der Vollbild-Werkbank
+
+<LinkCard
+  title="Die Vollbild-MindMap-Werkbank öffnen"
+  description="Knoten inline bearbeiten, zwischen 14 Layouts wechseln, vorhandene Maps importieren und mit dem einheitlichen Wasserzeichen exportieren."
+  href="/de/mindmap/"
+  icon="columns"
+/>
+
+Die Werkbank bearbeitet Knoten inline und importiert JSON (`folio-mindmap-v1`), Markdown-Gliederungen, XMind (`.xmind`), FreeMind / Freeplane (`.mm`), MindManager (`.mmap`), OPML und draw.io (`.drawio`). ZIP-Archive durchlaufen einen Bombenschutz, und importierte Hyperlinks, Bildquellen und Formeln werden bereinigt.
+
+## Layouts, Exporte und Wasserzeichen
+
+Vierzehn Layouts teilen sich Fence, Komponente und Werkbank:
+
+| Struktur | Layout |
+| --- | --- |
+| `mindmap` | Zweiseitige Mindmap |
+| `logic-right` / `logic-left` | Logikdiagramm |
+| `org-down` / `org-up` | Organigramm |
+| `tree-right` / `tree-left` | Baumdiagramm |
+| `timeline-h` / `timeline-v` | Zeitleiste |
+| `fishbone-left` / `fishbone-right` | Fischgrätendiagramm |
+| `brace-right` / `brace-left` | Klammerdiagramm |
+| `radial` | Radialdiagramm |
+
+Visuelle Exporte umfassen SVG, PNG (2× DPR), transparentes PNG, JPG, Raster-PDF, Vektor-Druck-PDF und ein eigenständiges offline interaktives HTML; strukturierte Exporte umfassen JSON, Markdown, XMind, FreeMind, Freeplane, MindManager, OPML und draw.io.
+
+<Callout type="tip" title="Vorschau gleich Export">
+  Exporte betten die Schriften Latin Modern Math und Folio Maple Mono, die MathML-CSS-Regeln, Clip-Rahmen für Codeblöcke, eingebettete Datenbilder und die exakte Wasserzeichen-Geometrie vom Bildschirm ein; selbst der Export-SVG-Button des Offline-HTML bewahrt sie.
+</Callout>
+
+Das Wasserzeichen wird einmal konfiguriert und mit `/print/` geteilt:
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+## Stolperfallen
+
+- `src` muss auf eine Datei unter `src/content/mindmaps/` auflösen; eine fehlende Datei oder eine nicht unterstützte `structure` / `theme` wirft zur Build-Zeit einen Fehler.
+- ZIP-Importe sind abgesichert (32 MB / 2.000 Einträge), und die Tiefe verschachtelter Untermaps ist begrenzt, um Rekursionsmissbrauch zu verhindern.
+- Die Wasserzeichen-Konfiguration wird mit dem Druck geteilt; setzen Sie `watermark: false` im Front Matter einer Seite, um sie auszunehmen.
+- `readonly` (Komponenten-Prop oder Fence-Meta) rendert ein nicht bearbeitbares Embed für veröffentlichte Seiten.
+
+## Nächste Schritte
+
+- Props und Dokument-Schema der [MindMap-Komponente](/de/components/data/mind-map/) lesen.
+- Nachsehen, wie sich das geteilte Wasserzeichen im [Druck- und Wasserzeichen-Export](/de/reading/print-watermark/) verhält.
+- Maps mit [Tabellen](/de/writing/tables/) und [Formeln](/de/writing/math/) kombinieren.

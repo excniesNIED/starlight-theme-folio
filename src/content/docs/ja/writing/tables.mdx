@@ -1,0 +1,140 @@
+---
+title: テーブル
+description: ビルド時のスマートな列幅と読者が切り替える wrap/full/scroll モードを備えた GFM テーブル、セル結合とコードセルに対応する RichTable、純粋な Markdown の table フェンス DSL。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [執筆, テーブル]
+printable: true
+---
+
+import { Callout, Cell, RichTable, Row } from "starlight-theme-folio/kit";
+
+Folio は 3 つのテーブル形式を提供し、どれも同じビルド時の列幅ソルバーを共有します：GFM のパイプテーブル、`RichTable` コンポーネント、純粋な Markdown の `table` フェンスです。読者は読書設定から fit-and-wrap、stretch、scroll を切り替えられ、どの形式も紙面では全幅で印刷されます。
+
+## スマート列幅の GFM テーブル
+
+通常のパイプテーブルを書きます。ビルド時に Folio が各列の視覚的な幅を見積もり（ASCII は約 `0.6em`、全角文字は約 `1.0em`）、テーブルを計測用のコンテナで包み、CSS コンテナクエリによる 4 段階の狭幅コンテナのティアを適用します。これにより、段の中やサイドバーの中、折りたたみパネルの中にあるテーブルは、ビューポートではなく自分自身の幅に反応します。<strong>読書設定 → テーブル表示</strong>を開き、下のテーブルで<strong>フィット＆ラップ</strong>（既定）、<strong>ストレッチ</strong>、<strong>スクロール</strong>を切り替えてみてください：
+
+| サブシステム | 設定キー | 既定値 | 挙動 |
+| --- | --- | --- | --- |
+| ハイライター | `markdown.marker` | `true` | 8 色と意味別エイリアス、印刷に安全な淡い色 |
+| スマートテーブル | `markdown.tableLayout` | `true` | ソフトな改行ヒント付きのコンテナクエリ列幅 |
+| 数式レンダリング | `perf.katexOutput` | `"mathml"` | ネイティブ MathML と同梱の Latin Modern Math |
+| テーブル DSL | `markdown.richTable` | `true` | `table` フェンスをリッチなグリッドにコンパイル |
+
+```md
+| Subsystem | Config Key | Default | Behavior |
+| --- | --- | --- | --- |
+| Highlighter | `markdown.marker` | `true` | Eight hues plus semantic aliases, print-safe tints |
+| Smart tables | `markdown.tableLayout` | `true` | Container-query column widths with soft break hints |
+| Math rendering | `perf.katexOutput` | `"mathml"` | Native MathML plus bundled Latin Modern Math |
+| Table DSL | `markdown.richTable` | `true` | Compiles `table` fences into rich grids |
+```
+
+## セル結合、色合い、コードセルに対応する RichTable
+
+`RichTable` を `Row` と `Cell` と組み合わせると、セル結合、意味のある背景色、Shiki でハイライトしたコードセルが使えます。セルの色合い（`--folio-cell-bg`）はネストした表面の色合い（`--folio-surface-bg`）から切り離されているので、色付きのセルの中のコールアウトやカードは自分の色を保ちます。コードセル（`code="ts"`）はビルド時にハイライトされ、コピーボタンが付きます。
+
+<RichTable border="all" cols="22%, 40%, 38%" caption="セル結合、コードセル、ネストした表面">
+  <Row header>
+    <Cell>レイヤー</Cell>
+    <Cell>機能</Cell>
+    <Cell>コード / ネスト</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">レンダリングコア</Cell>
+    <Cell>ネイティブ MathML が同梱の Latin Modern Math フォントで $E = mc^2$ を描画します。</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const perf = {
+  katexOutput: "mathml",
+};`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Callout type="tip" title="ネストしたコールアウト">
+        コールアウト、リスト、数式は、親の色合いを漏らさずにどのセルの中にもネストできます。
+      </Callout>
+    </Cell>
+    <Cell>セルごとの色合いはネストしたコンテナとは独立しています。</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+import { Callout, Cell, RichTable, Row } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="22%, 40%, 38%" caption="Spans, code cells, and nested surfaces">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering Core</Cell>
+    <Cell>Native MathML renders $E = mc^2$ with the bundled Latin Modern Math font.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const perf = {
+  katexOutput: "mathml",
+};`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Callout type="tip" title="Nested callout">
+        Callouts, lists, and formulas nest inside any cell without leaking the parent tint.
+      </Callout>
+    </Cell>
+    <Cell>Per-cell tints stay independent of nested containers.</Cell>
+  </Row>
+</RichTable>
+```
+
+`border`、`density`、`striped`、`stickyHeader`、辺ごとのセル枠線を含む全プロパティは [RichTable コンポーネントのページ](/ja/components/data/rich-table/)を参照してください。
+
+## 純粋な Markdown のための table フェンス
+
+`table` とタグ付けされたフェンスは、コンポーネントを一切インポートせずに同じリッチなグリッドへコンパイルされるので、素の `.md` でも動作します。メタ属性（`border`、`cols`、`striped`）がフレームを設定し、`@row`、`@th`、`@cell` ディレクティブがグリッドを組み立て、`[color="muted" nowrap]` や `[align="center"]` のような角括弧の属性が個々のセルをスタイル付けします。セルにはブロックレベルの Markdown、数式、コードを書けます：
+
+```table border="all" cols="22%, 44%, 17%, 17%" striped
+@row header color="accent"
+@th Distribution
+@th Formula
+@th Mean
+@th Variance
+
+@row
+@cell [color="muted" nowrap] Binomial $X \sim B(n, p)$
+@cell $P(X = k) = \binom{n}{k} p^k (1-p)^{n-k}$
+@cell [align="center"] $np$
+@cell [align="center"] $np(1-p)$
+
+@row
+@cell [color="muted" nowrap] Poisson $X \sim P(\lambda)$
+@cell $P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!}$
+@cell [align="center"] $\lambda$
+@cell [align="center"] $\lambda$
+```
+
+最小限の骨組み：
+
+````md
+```table border="all" cols="30%, 70%"
+@row header
+@th Name
+@th Description
+
+@row
+@cell [color="muted"] Alpha
+@cell The first item, with **bold** and `$x^2$`.
+```
+````
+
+## 注意点
+
+- `table` フェンスは生の HTML 文字列の中ではなく、本物の Markdown フェンスとして書いてください。数式、ハイライト、コードセルが unified を通って解析されます。
+- 明示的な `layout`、`cols`、`nowrap` はテーブルを固定します（`data-folio-layout-locked`）。グローバルの stretch/scroll モードが固定されたレイアウトを上書きすることはありません。
+- スクロールモードでは、狭幅コンテナの幅ルールが設計上無効になります。狭い画面での折り返しをデバッグするときは wrap または full に戻してください。
+- `cols` の数が実際のグリッドの列数と一致しない場合、そのテーブルは狭幅コンテナのプランから完全に対象外になります。
+- 印刷時は全幅を強制し、影と横スクロールの枠を取り除き、狭い画面向けの列上書きをすべてリセットします。
+
+## 次のステップ
+
+- セルや図注の中に[数式](/ja/writing/math/)を描画します。
+- [RichTable](/ja/components/data/rich-table/)のプロパティリファレンスを読みます。
+- 基本の [Markdown 構文](/ja/writing/markdown/)を見直します。
+- 読者向けの[テーブル表示モード](/ja/reading/reader-settings/)を調整します。

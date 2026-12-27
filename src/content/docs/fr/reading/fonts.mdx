@@ -1,0 +1,116 @@
+---
+title: Polices et typographie
+description: "Bascule indépendante entre polices CJK et latines avec isolation par unicode-range, 12 polices chinoises et 8 latines chargées à la demande, et blocs de code verrouillés sur la police monospace intégrée."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [lecture, polices, typographie]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Changez les polices de lecture chinoise et latine indépendamment depuis le groupe Polices des paramètres de lecture (l’icône de curseurs dans l’en-tête). Les deux choix persistent d’une page à l’autre et dans la coque d’impression, tandis que les blocs de code gardent la police monospace intégrée quel que soit votre choix.
+
+## Changer les polices CJK et latines indépendamment
+
+Les paramètres de lecture exposent deux listes déroulantes, une pour le chinois et une pour le latin, toutes deux construites sur le `SelectDropdown` du kit, afin que le site ne rende jamais de `<select>` natif. Les sélections persistent sous `folio-font-cjk` et `folio-font-latin` dans `localStorage` ; la coque d’impression autonome lit les mêmes clés. Une première visite applique les valeurs par défaut sans écrire dans le stockage ; seul un changement explicite persiste un choix.
+
+Basculez les deux listes et observez cet échantillon en écriture mixte : les glyphes latins et la cadence chinoise changent indépendamment sans se perturber.
+
+La typographie papier-et-encre associe des glyphes latins nets à une cadence chinoise équilibrée : 纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+
+Le code source de l’échantillon :
+
+```mdx
+Paper-and-ink typography pairs crisp Latin letterforms with balanced Chinese cadence:
+纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+```
+
+## Comment unicode-range sépare les écritures
+
+La pile de texte place la police latine avant la police CJK, avec les piles emoji en dernier : `var(--folio-font-latin), var(--folio-font-cjk), "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`. Les polices latines déclarent un `unicode-range` de `U+0000-00FF, U+0100-024F, U+02B0-02FF, U+1E00-1EFF, U+20AC, U+2122, U+2190-21FF`, excluant délibérément le bloc de ponctuation générale `U+2000-206F`, afin que les guillemets chinois restent dans la police chinoise. Les caractères han tombent hors de la plage latine et atterrissent dans la pile CJK.
+
+```ts
+const stack = "var(--folio-font-latin), var(--folio-font-cjk), sans-serif";
+const code = "var(--folio-font-mono)";
+```
+
+Le code est l’exception qui ne bouge jamais : `code`, `pre`, `kbd` et `samp` sont verrouillés sur `--folio-font-mono`, mené par le Folio Maple Mono intégré. Choisir Inter ou Source Serif pour le texte latin ne change rien dans les blocs de code, et la coque d’impression verrouille sa police de code de la même manière.
+
+## Le registre par défaut
+
+Douze candidats chinois sont fournis par défaut : d’abord quatre piles purement système (zéro requête réseau), puis huit polices web découpées distantes servies par la FontsAPI de zeoseven :
+
+| id | Police | Source |
+| --- | --- | --- |
+| `hei` | Heiti (par défaut) | Pile système |
+| `song` | Songti | Pile système |
+| `kai` | Kaiti | Pile système |
+| `fangsong` | FangSong | Pile système |
+| `smiley` | Smiley Sans | Feuille de style zeoseven |
+| `wen-kai` | LXGW WenKai | Feuille de style zeoseven |
+| `sarasa` | Sarasa Gothic SC | Feuille de style zeoseven |
+| `siyuanhei` | Noto Sans CJK | Feuille de style zeoseven |
+| `siyuansong` | Noto Serif CJK | Feuille de style zeoseven |
+| `zhi-song` | LXGW Neo ZhiSong | Feuille de style zeoseven |
+| `xi-hei` | LXGW Neo XiHei | Feuille de style zeoseven |
+| `maple-cn` | Maple CN | Feuille de style zeoseven |
+
+Huit candidats latins : trois entrées intégrées plus cinq polices distantes.
+
+| id | Police | Source |
+| --- | --- | --- |
+| `mono` | Monospace (par défaut) | Maple Mono WOFF2 intégré |
+| `sans` | Sans-serif | Mappage système `local()` |
+| `serif` | Serif | Mappage système `local()` |
+| `inter` | Inter | Feuille de style découpée zeoseven |
+| `geist` | Geist | WOFF2 distant |
+| `jetbrains` | JetBrains Mono | WOFF2 distant |
+| `firamono` | Fira Mono | WOFF2 distant (statique 400) |
+| `sourceserif` | Source Serif | WOFF2 distant |
+
+<Callout type="note" title="À la demande par contrat">
+  Avec la sélection par défaut `hei` + `mono`, une première visite n’effectue aucune requête vers `fontsapi.zeoseven.com` ; seul le Maple Mono WOFF2 same-origin se charge. Les polices distantes ne se téléchargent que lorsqu’un lecteur les sélectionne réellement, et aucun binaire de police n’est livré dans le paquet npm.
+</Callout>
+
+## Polices intégrées et personnalisées
+
+`fonts.default` choisit les id de première visite (`{ cjk, latin }`), avec repli sur `hei`/`mono` lorsqu’un id manque dans vos tableaux. `fonts.cjk` et `fonts.latin` <strong>remplacent intégralement les listes par défaut</strong>, conservez donc dans vos tableaux toute entrée intégrée que vous voulez garder. Chaque entrée exige `id`, `label` et une `stack` CSS complète ; les champs facultatifs incluent `family`, `woff2`, `stylesheet`, `translations` (libellés localisés tels que `{ "zh-CN": "霞鹜新致宋" }`), `fallbackStack`, `weight` et `unicodeRange`.
+
+```js
+folio({
+  fonts: {
+    default: { cjk: "song", latin: "serif" },
+    cjk: [
+      { id: "song", label: "Songti (System)", stack: "'Songti SC', SimSun, 'Noto Serif CJK SC', serif" },
+      {
+        id: "zhi-song",
+        label: "LXGW Neo ZhiSong",
+        family: "Folio ZhiSong",
+        stack: "'Folio ZhiSong', 'Songti SC', serif",
+        woff2: "/fonts/zhi-song.woff2",
+      },
+    ],
+    latin: [
+      { id: "serif", label: "Serif", stack: "'Folio Latin Serif', Georgia, serif" },
+      { id: "mono", label: "Monospace", stack: "'Folio Maple Mono', ui-monospace, monospace" },
+    ],
+  },
+});
+```
+
+La validation au démarrage fait respecter le contrat de ressources : chaque chemin ou URL `woff2` doit se terminer par `.woff2` (requête et fragment retirés), un `stylesheet` doit être une URL `http(s)://` ou un chemin relatif à la racine, et toute `family` hors des trois noms latins intégrés doit fournir `woff2` ou `stylesheet`. Les piles purement système omettent ces trois champs de ressources. Au lieu de les intégrer, vous pouvez pointer `stylesheet` vers un CSS de police web découpée (tel qu’un `result.css` de `cn-font-split`) ou `woff2` vers une URL distante ; un `fallbackStack` garde le texte lisible si le chargement distant échoue.
+
+## Pièges
+
+- <strong>Les tableaux remplacent, ils ne fusionnent pas.</strong> Un `fonts.cjk` à une seule entrée masque les onze autres entrées intégrées ; copiez dans votre tableau celles que vous voulez garder.
+- <strong>Inter doit utiliser la feuille de style découpée.</strong> L’entrée `inter` charge `https://fontsapi.zeoseven.com/gh/main/result.css` ; la variante en fichier unique `/gh/main.woff2` renvoie 404.
+- <strong>Les ressources invalides échouent au démarrage.</strong> Une extension non `.woff2`, un protocole de feuille de style illégal ou une `family` personnalisée sans ressources lève une erreur lors de la configuration, pas à l’exécution.
+- <strong>Les échecs retombent visiblement.</strong> Une police distante qui échoue ou expire (8 s) marque `data-folio-font-failed-*` sur `<html>`, journalise un avertissement de diagnostic et bascule sur le `fallbackStack` ; une nouvelle sélection après le retour du réseau restaure la police principale.
+- <strong>Le code ne suit jamais le texte.</strong> Changer la police de lecture latine laisse `pre`, `code` en ligne et `kbd` sur Folio Maple Mono.
+
+## Étapes suivantes
+
+- Associer les polices à un papier dans [Thèmes et coloration syntaxique](/fr/reading/themes/).
+- Ajuster taille et espacement autour des polices dans [Paramètres de lecture et BlockTOC](/fr/reading/reader-settings/).
+- Voir comment la coque d’impression dérive ses rôles de police dans [Impression et filigrane](/fr/reading/print-watermark/).
+- Consulter chaque champ dans la [référence des options](/fr/getting-started/configuration/).

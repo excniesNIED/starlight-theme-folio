@@ -1,0 +1,100 @@
+---
+title: LinkCard
+description: "アイコン、説明、3 つの幅レイアウトを備え、カード全体が 1 つのアクセシブルなリンクになるストレッチリンク式のナビゲーションカード。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, カード, ナビゲーション]
+printable: true
+---
+
+import { LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+`LinkCard` はカード全体を 1 つのリンクに変えます。見出し、任意のアイコン、説明、末尾の矢印を含みます。素のコンテナである [Card](/ja/components/cards/card/) と違い、`LinkCard` はナビゲーション用です。「次のステップ」の壁、関連ページの一覧、外部リソースなどに使います。アンカーがカード全体に引き伸ばされるので、スクリーンリーダーは重複したテキストではなく 1 つの簡潔なリンクとして読み上げます。
+
+## 基本的な使い方
+
+<LinkCard
+  title="Markdown 拡張"
+  href="/ja/writing/markdown/"
+  icon="book-open"
+  description="Folio のページで使えるすべての構文拡張と、ライブ例。"
+/>
+
+```mdx
+import { LinkCard } from "starlight-theme-folio/kit";
+
+<LinkCard
+  title="Markdown extensions"
+  href="/writing/markdown/"
+  icon="book-open"
+  description="Every syntax extension available in Folio pages, with live examples."
+/>
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    title: { type: "string", required: true, description: "カードの見出し。インライン HTML として描画されるので、<code>&lt;code&gt;</code> などのインラインのマークアップを使えます。信頼できるコンテンツだけを渡してください。" },
+    href: { type: "string", description: "土台のアンカーに転送される対象 URL。任意の HTML アンカー属性（<code>target</code>、<code>rel</code>、<code>class</code>、…）を受け付け、リンクに展開されます。" },
+    description: { type: "string", description: "見出しの下に置く補足テキスト。これもインライン HTML として描画されます。" },
+    layout: { type: '"full" | "center" | "half"', default: '"center"', description: "幅の段階。full は行いっぱいに広がり、center は単一のカードを 480px に収めて中央に置き、half は 1 行に 2 枚のカードを置きます（連続する half カードは自動でグリッドにグループ化）。" },
+    icon: { type: "string", description: "任意のアイコン。同梱の Folio 名（book-open、sparkle、github、…）、Starlight のアイコン名（rocket、star、…）、# を含む SVG スプライト参照、または画像 URL。あるいはカスタムの <code>&lt;Fragment slot=\"icon\"&gt;</code> を渡します。" },
+  }}
+/>
+
+`title` と `description` は `set:html` で描画されるためインライン HTML を受け付けます。作者が管理するコンテンツだけにしてください。外部リンクには、通常のアンカーと同じように `target="_blank"` と `rel="noopener"` を追加してください。
+
+## バリアント
+
+幅のレイアウト：`full` はコンテンツ列いっぱいに広がり、連続する 2 枚の `half` カードは横に並びます：
+
+<LinkCard layout="full" title="全幅カード" href="/ja/components/" description="コンテンツ列いっぱいに広がります。" />
+<LinkCard layout="half" title="半幅の左" href="/ja/components/cards/card/" />
+<LinkCard layout="half" title="半幅の右" href="/ja/components/cards/card-grid/" />
+
+```mdx
+<LinkCard layout="full" title="Full-width card" href="/components/" description="Spans the whole content column." />
+<LinkCard layout="half" title="Half left" href="/components/cards/card/" />
+<LinkCard layout="half" title="Half right" href="/components/cards/card-grid/" />
+```
+
+アイコンの出どころ：Folio スプライト名、Starlight アイコン名、カスタムのアイコンスロット：
+
+<LinkCard title="Folio アイコン" href="/ja/components/cards/badge/" icon="sparkle" description="icon はまず同梱の Folio スプライトに照らして解決されます。" />
+<LinkCard title="Starlight アイコン" href="/ja/components/cards/icon/" icon="rocket" description="Folio スプライトにない名前は Starlight のアイコンにフォールバックします。" />
+<LinkCard title="カスタムスロット" href="/ja/components/cards/kbd/" description="アイコンスロットには任意のマークアップを置けます。">
+  <Fragment slot="icon"><strong>⌘</strong></Fragment>
+</LinkCard>
+
+```mdx
+<LinkCard title="Folio icon" href="/components/cards/badge/" icon="sparkle" description="icon resolves against the bundled Folio sprite first." />
+<LinkCard title="Starlight icon" href="/components/cards/icon/" icon="rocket" description="Names absent from the Folio sprite fall back to Starlight icons." />
+<LinkCard title="Custom slot" href="/components/cards/kbd/" description="Any markup works via the icon slot.">
+  <Fragment slot="icon"><strong>⌘</strong></Fragment>
+</LinkCard>
+```
+
+## アクセシビリティと印刷
+
+- アンカーの `::before` 疑似要素がヒット領域をカード全体に引き伸ばします（Starlight の a11y パターン）。可視の見出しがリンクテキストになり、1 回だけ読み上げられます。
+- `:has(a:focus-visible)` が、キーボード利用者向けにカード全体へ 2px のアクセントアウトラインを描きます。
+- ホバーで変わるのは背景と枠の色だけです。縦方向の移動がないので、クリック対象がぶれません。
+- アイコンは `aria-hidden` です。画像 URL のアイコンには空の `alt` と遅延読み込みが付きます。
+- カードは印刷時に `break-inside: avoid` を保ち、ボックスシャドウを失います。末尾の矢印は RTL レイアウトで反転します。
+
+## Markdown エクスポート
+
+`LinkCard` は説明をエムダッシュの後に添えたリスト項目リンクに劣化します。`title` が空なら `href` にフォールバックします：
+
+```md
+- [Markdown extensions](/writing/markdown/) — Every syntax extension available in Folio pages, with live examples.
+```
+
+## 関連ページ
+
+- [Card](/ja/components/cards/card/)：リンクではないサーフェスコンテナ。
+- [CardGrid](/ja/components/cards/card-grid/)：行優先で等間隔に揃える明示的なグリッド。
+- [GitHubCard](/ja/components/media/github-card/)：同じストレッチリンクのパターンを使うリポジトリカード。
+- すべてのコンポーネントは [Kit リファレンス](/ja/components/) にあります。

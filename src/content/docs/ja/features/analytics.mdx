@@ -1,0 +1,97 @@
+---
+title: アクセス解析
+description: "footer.analytics で Umami を接続：ページアイドル後の単発遅延スクリプト注入、umami.disabled によるオプトアウト、ポーリングなしのフッターカウンター、replaceState を使うワークベンチ向けの trackFolioPageview 仮想ページビュー。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [機能, アクセス解析, umami]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio はアクセス解析を、読者に配慮したフッターの機能として扱います。Umami のスクリプトはページがアイドル状態になってから 1 回だけ読み込まれ、公開カウンターはページ表示ごとに 1 回だけ取得してポーリングしません。インタラクティブなワークベンチは、Umami の自動トラッカーでは取りこぼす仮想ページビューを報告します。すべて `footer.analytics` からオプトインで有効にします。
+
+## Umami をフッターに接続する
+
+`footer.analytics` の既定値は `false` です。Umami のウェブサイト ID、公開共有 URL、読み込むスクリプトの URL を指定します。通常はページビュー用の `script.js` とセッション記録用の `recorder.js` です。`showViews` と `showOnline` の既定値はどちらも `true` です。`cacheTtlMs` の既定値は `0`（ページ表示ごとに 1 回取得）で、最大 1 時間に制限されます。
+
+```js
+folio({
+  footer: {
+    analytics: {
+      websiteId: "your-umami-id",
+      shareUrl: "https://analytics.example.com/share/your-share-slug",
+      scripts: [
+        "https://analytics.example.com/script.js",
+        "https://analytics.example.com/recorder.js",
+      ],
+      showViews: true,
+      showOnline: true,
+      cacheTtlMs: 0,
+    },
+  },
+});
+```
+
+公開共有の統計だけを表示する場合、`websiteId` は省略できます。指定した場合は注入するスクリプトに `data-website-id` として書き込まれます。テーマのソースにはサイト ID や非公開のブランド名を一切ハードコードしておらず、すべて設定から渡します。
+
+## アイドル後に 1 回だけ遅延注入
+
+`scheduleFolioAnalytics` は通常の `Footer` と全画面の `FullscreenShell`（MindMap ワークベンチで使用）で共有されており、どのページタイプでも同じ手順でスクリプトを読み込みます：
+
+```text
+window.load
+  → requestIdleCallback (timeout 2000 ms; fallback setTimeout 1200 ms)
+    → check document.scripts for the URL (skip if present)
+      → inject <script defer> into <head>
+        → script.js load: sync PV baseline, flush queued virtual PV
+```
+
+注入の前に、スケジューラーはメモリ上のフラグを信用せず、現在の DOM（`data-folio-analytics-src`、絶対 URL の `src`、または生の属性）を走査します。View Transition やサードパーティのスクリプトがノードを削除した場合、古いキーをクリアしてスクリプトを再注入します。同じフレーム内の並行呼び出しが二重に挿入することはありません。
+
+## 読者のオプトアウトを尊重する
+
+`localStorage["umami.disabled"]` を `"1"` にすると、個人的な処理がすべて抑止されます。スケジューラーは注入をスキップし、`trackFolioPageview` と注入ループはどちらも即座に返ります。スクリプトなし、ページビューなし、仮想ページビューなしです。
+
+```js
+localStorage.setItem("umami.disabled", "1"); // opt out
+localStorage.removeItem("umami.disabled");   // opt back in
+```
+
+フッターの公開カウンターは個人の追跡ではなく集計値なので、オプトアウトした読者にも表示されます。
+
+<Callout type="note" title="実際の例">
+  このサイトのフッターにあるカウンターが、ここで説明している機能です。ページ表示時の 1 回の取得、Views と Online のラベル、共有 API に到達できないときはエムダッシュを表示します。
+</Callout>
+
+## ポーリングなしのフッターカウンター
+
+`mountFolioFooterAnalytics` は、ページの表示時に共有 API（`shareUrl` から導出する `/api/share/<slug>`）を 1 回だけ問い合わせます。結果はメモリと `sessionStorage` に `folio-umami:` キーで、設定した TTL の間キャッシュされます。バックグラウンドのタイマーもポーリングループもありません。フッターには <strong>Views</strong>（総ページビュー数）と <strong>Online</strong>（過去 1 時間の訪問者数）が表示され、データが利用できないときは `—` を描画します。
+
+## ワークベンチ向けの仮想ページビュー
+
+Umami の自動トラッカーは `history.replaceState` を監視しないため、インタラクティブなワークベンチ内の状態変化は見えなくなります。パッケージのルートからエクスポートされる `trackFolioPageview(url, title)` は、クエリ文字列を含む仮想ページビューを報告します：
+
+```js
+import { trackFolioPageview } from "starlight-theme-folio";
+
+// After a workbench state change synced via history.replaceState:
+window.history.replaceState(null, "", "/mindmap?view=radial&theme=dark");
+trackFolioPageview("/mindmap?view=radial&theme=dark", "MindMap: radial view");
+```
+
+この呼び出しは完全な `pathname + search` のベースライン（初回読み込みと ClientRouter のページ読み込みで同期される）に対して重複を排除するので、初期化時や通常のナビゲーションで二重に報告されることはありません。`script.js` のアイドル読み込みが終わっていない場合は、最新の仮想 PV をキューに入れ、スクリプトの読み込み時に送信します。MindMap ワークベンチは、構造、テーマ、表示状態を切り替えたときに、まさにこの経路を使います。
+
+## 注意点
+
+- 「読み込み済み」の真偽値フラグでスクリプト注入を自前実装しないでください。SPA の切り替えでノードが消えてもフラグは立ったままになり、トラッキングが黙って止まります。実際の DOM を確認する `scheduleFolioAnalytics` を使ってください。
+- `cacheTtlMs: 0` は「ページ表示ごとに 1 回取得」の意味であり、「継続的にポーリング」ではありません。この機能のどの設定でもバックグラウンドのタイマーは作られません。
+- 仮想 PV は状態変化のためだけのものです。初期化時に報告すると自動ページビューと重複するため、意図的に行っていません。
+- 実際のウェブサイト ID と共有スラッグはサイトの設定に置き、テーマのソースや共有のサンプルには入れないでください。上のプレースホルダーは意図的なものです。
+- AdSense は別のオプトイン（`adsense`）で、独自の遅延ローダーを持ちます。`/print/` ページは完全にスキップし、Umami のカウンターとは無関係です。
+
+## 次のステップ
+
+- [ナビゲーションとカテゴリ](/ja/features/navigation/) は、カウンターの周囲にあるフッタースロットを扱います。
+- [MindMap](/ja/writing/mindmap/) は、仮想ページビューを報告するワークベンチです。
+- [SEO と GEO](/ja/features/seo-geo/) は、head とフッターの残りの配線を扱います。
+- [オプションリファレンス](/ja/getting-started/configuration/) に `footer.analytics` のすべてのフィールドがあります。

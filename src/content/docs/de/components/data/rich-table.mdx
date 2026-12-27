@@ -1,0 +1,409 @@
+---
+title: RichTable
+description: "Layout-Tabellen mit verbundenen Zellen, seitenweisen Rahmen, semantischen Tönungen und Shiki-hervorgehobenen Codezellen: Props und Muster von RichTable, Row und Cell."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, data, table]
+printable: true
+---
+
+import { Badge, Callout, Card, Cell, PropsTable, RichTable, Row } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`RichTable` ist eine Block-Layout-Tabelle für Inhalte, die GFM-Pipe-Tabellen nicht ausdrücken können: verbundene Zellen, Code-Snippets, Formeln, Karten und Callouts in Zellen. Es teilt den Build-Zeit-Spaltenbreiten-Solver mit GFM-Tabellen und der ```` ```table ````-DSL und folgt der dreistufigen Tabellenpräferenz des Lesers (`wrap` / `full` / `scroll`), sofern Sie das Layout nicht explizit sperren. Für alltägliche Markdown-Tabellen und die reine Markdown-DSL siehe [Tabellen](/de/writing/tables/).
+
+## Grundlegende Verwendung
+
+Komponieren Sie Zeilen mit `Row` und Zellen mit `Cell`. Zellen akzeptieren Spans, beliebige MDX-Kinder und Shiki-Code-Hervorhebung zur Build-Zeit:
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="Subsystemvergleich mit Spans, Codezellen und verschachtelten Flächen">
+  <Row header>
+    <Cell>Schicht</Cell>
+    <Cell>Fähigkeiten</Cell>
+    <Cell>Code / Verschachtelter Container</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">
+      <strong>Rendering-Kern</strong> <Badge text="0 JS" variant="ink" size="small" />
+    </Cell>
+    <Cell>
+      Natives MathML rendert $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$ mit der mitgelieferten Schrift Latin Modern Math.
+    </Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>
+{`export const perf = {
+  katexOutput: "mathml",
+  prosePatch: "apply",
+};`}
+    </Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Card title="Isolierte Karte in einer getönten Zelle" color="green" padding="compact">
+        Die verschachtelte Flächentönung bleibt unabhängig von der Tönung der übergeordneten Zelle.
+      </Card>
+    </Cell>
+    <Cell>
+      <Callout type="tip" title="Verschachtelter Callout">
+        Callouts, Listen, Badges und Formeln verschachteln sich in jeder Zelle.
+      </Callout>
+    </Cell>
+  </Row>
+</RichTable>
+
+````mdx
+import { RichTable, Row, Cell, Card, Callout } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="Subsystem comparison">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested container</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering core</Cell>
+    <Cell>Supports math $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$ and lists.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const ok = true;`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue"><Card title="Isolated" color="green" padding="compact">Independent surface tint</Card></Cell>
+    <Cell><Callout type="tip" title="Nested callout">Any MDX children work here.</Callout></Cell>
+  </Row>
+</RichTable>
+````
+
+## Props
+
+`RichTable` akzeptiert die folgenden Props. Lassen Sie `layout` weg, damit die Tabellenpräferenz des Lesers den Anzeigemodus bestimmt; das Setzen von `layout`, `cols` oder `nowrap` sperrt die Tabelle gegen globale `full` / `scroll`-Überschreibungen.
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    border: {
+      type: '"all" | "horizontal" | "outer" | "none"',
+      default: '"all"',
+      description: "Rahmen- und Rasterlinien-Modus der Tabelle.",
+    },
+    layout: {
+      type: '"auto" | "fit" | "fixed" | "full" | "scroll"',
+      description: "Explizite Layoutsperre. Weglassen, um der wrap- / full- / scroll-Präferenz des Lesers zu folgen.",
+    },
+    cols: {
+      type: "string | Array<string | number>",
+      description: 'Spaltenbreiten-Angabe: "1:3", "auto 1fr", "18% 82%" oder ["22%", "78%"].',
+    },
+    density: {
+      type: '"compact" | "normal" | "comfortable"',
+      default: '"normal"',
+      description: "Innenabstandsdichte der Zellen.",
+    },
+    striped: {
+      type: "boolean",
+      default: "false",
+      description: "Alternierende Zebra-Tönung auf ungefärbten Body-Zeilen.",
+    },
+    nowrap: {
+      type: "boolean",
+      default: "false",
+      description: "Verhindert Textumbruch in allen Zellen; verzichtet auf Pläne für schmale Container.",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "Standardmäßige horizontale Ausrichtung für Zellen.",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "Standardmäßige vertikale Ausrichtung für Zellen.",
+    },
+    caption: {
+      type: "string",
+      description: "Optionale Beschriftung, die über der Tabelle gerendert wird.",
+    },
+    stickyHeader: {
+      type: "boolean",
+      default: "false",
+      description: "Hält <thead>-Zeilen in scrollbaren Containern sichtbar.",
+    },
+    rounded: {
+      type: "boolean",
+      default: 'border !== "none"',
+      description: "Abgerundeter Außenrahmen.",
+    },
+    rows: {
+      type: "RichTableRowData[]",
+      description: "Strukturierte Datenzeilen als Alternative zu Row-/Cell-Slots. Jede Zeile: { header?, color?, textColor?, align?, valign?, border-Überschreibungen, cells: Array<string | RichTableCellData> }.",
+    },
+    class: {
+      type: "string",
+      description: "Zusätzliche Klasse am Tabellen-Wrapper.",
+    },
+  }}
+/>
+
+## Row
+
+`Row` rendert ein `<tr>` mit Header-Styling, theme-adaptiven Farben und Rahmen-Überschreibungen, die Zellen erben, sofern sie nicht eigene setzen. Nutzen Sie `header` für ein Kopfband; für echte `<th>`-Semantik an einzelnen Zellen setzen Sie `header` an `Cell`.
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    header: {
+      type: "boolean",
+      default: "false",
+      description: "Stylt die gesamte Zeile als Tabellenkopf.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Zeilenhintergrund: semantischer Name oder eigenes Hell-/Dunkel-Paar.",
+    },
+    textColor: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Standard-Textfarbe der Zeile.",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "Standardmäßige horizontale Ausrichtung der Zeile.",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "Standardmäßige vertikale Ausrichtung der Zeile.",
+    },
+    border: {
+      type: 'boolean | string | { top?, right?, bottom?, left? }',
+      description: 'Rahmen-Überschreibung pro Seite: true / false, "none", "top bottom", "-left +bottom" oder ein Seitenobjekt.',
+    },
+    borderTop: { type: "boolean", description: "Zeichnet den oberen Rahmen." },
+    borderRight: { type: "boolean", description: "Zeichnet den rechten Rahmen." },
+    borderBottom: { type: "boolean", description: "Zeichnet den unteren Rahmen." },
+    borderLeft: { type: "boolean", description: "Zeichnet den linken Rahmen." },
+    borderColor: {
+      type: "string",
+      description: "Rahmenfarbe: semantischer Name oder beliebige CSS-Farbe.",
+    },
+    borderStyle: {
+      type: '"solid" | "dashed" | "dotted"',
+      description: "Linienstil des Rahmens.",
+    },
+    class: { type: "string", description: "Zusätzliche Klasse am <tr>." },
+    style: { type: "string", description: "Zusätzliches Inline-CSS am <tr>." },
+  }}
+/>
+
+## Cell
+
+`Cell` rendert `<td>` (oder `<th>` mit `header`) und trägt die volle Styling-Oberfläche: Spans, semantische oder eigene Tönungen, Rahmen pro Seite, Größenangaben und Code-Modus. Im Code-Modus wird der Standard-Slot zu Quelltext zurückdekodiert und zur Build-Zeit mit Shiki hervorgehoben; übergeben Sie `codeText`, um die Quelle explizit anzugeben.
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    header: {
+      type: "boolean",
+      default: "false",
+      description: "Rendert als <th> statt <td>.",
+    },
+    colspan: { type: "number", description: "Anzahl der zu überspannenden Spalten (Werte über 1 erzeugen colspan)." },
+    rowspan: { type: "number", description: "Anzahl der zu überspannenden Zeilen (Werte über 1 erzeugen rowspan)." },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Hintergrund: muted / accent / blue / green / orange / purple / red / yellow / cyan oder ein eigenes Hell-/Dunkel-Paar.",
+    },
+    textColor: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Textfarbe: semantischer Name oder eigenes Hell-/Dunkel-Paar.",
+    },
+    highlight: {
+      type: "boolean",
+      default: "false",
+      description: "Dezente Akzent-Hervorhebung als linker Balken.",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "Horizontale Ausrichtung des Zellinhalts.",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "Vertikale Ausrichtung des Zellinhalts.",
+    },
+    nowrap: { type: "boolean", default: "false", description: "Verhindert Textumbruch in dieser Zelle." },
+    width: { type: "string", description: "CSS-Breite für diese Zelle." },
+    minWidth: { type: "string", description: "CSS-min-width für diese Zelle." },
+    maxWidth: { type: "string", description: "CSS-max-width für diese Zelle." },
+    padding: {
+      type: '"none" | "compact" | "normal"',
+      description: 'Zell-Innenabstand; Codezellen standardmäßig "none".',
+    },
+    code: {
+      type: "boolean | string",
+      description: "Rendert als hervorgehobenes Code-Snippet: ein Sprachname oder true für Klartext.",
+    },
+    codeText: {
+      type: "string",
+      description: "Explizite Code-Quelle; andernfalls aus dem Standard-Slot dekodiert.",
+    },
+    codeTitle: { type: "string", description: "Titel der Kopfleiste für Codezellen." },
+    lineNumbers: { type: "boolean", default: "false", description: "Zeigt Zeilennummern im Code-Modus." },
+    copyable: { type: "boolean", default: "true", description: "Zeigt den Kopierknopf im Code-Modus." },
+    border: {
+      type: 'boolean | string | { top?, right?, bottom?, left? }',
+      description: 'Rahmen-Überschreibung pro Seite: true / false, "none", "top bottom", "-left +bottom" oder ein Seitenobjekt.',
+    },
+    borderTop: { type: "boolean", description: "Zeichnet den oberen Rahmen." },
+    borderRight: { type: "boolean", description: "Zeichnet den rechten Rahmen." },
+    borderBottom: { type: "boolean", description: "Zeichnet den unteren Rahmen." },
+    borderLeft: { type: "boolean", description: "Zeichnet den linken Rahmen." },
+    borderColor: { type: "string", description: "Rahmenfarbe: semantischer Name oder beliebige CSS-Farbe." },
+    borderStyle: { type: '"solid" | "dashed" | "dotted"', description: "Linienstil des Rahmens." },
+    class: { type: "string", description: "Zusätzliche Klasse an der Zelle." },
+    style: { type: "string", description: "Zusätzliches Inline-CSS an der Zelle." },
+  }}
+/>
+
+## Varianten
+
+### Farben und Hervorhebungen
+
+Semantische Tönungen passen sich jeder Palette und dem dunklen Modus an; `highlight` fügt einen linken Akzentbalken hinzu. Eigene `{ light, dark }`-Paare stehen zur Verfügung, wenn Semantik nicht ausreicht:
+
+<RichTable cols="1:2:1" caption="Semantische Tönungen und Hervorhebungsbalken">
+  <Row header>
+    <Cell>Zustand</Cell>
+    <Cell>Bedeutung</Cell>
+    <Cell align="center">Verantwortlich</Cell>
+  </Row>
+  <Row>
+    <Cell color="green" highlight>Ausgeliefert</Cell>
+    <Cell>In der aktuellen Version veröffentlicht</Cell>
+    <Cell align="center">Core</Cell>
+  </Row>
+  <Row>
+    <Cell color="orange">In Prüfung</Cell>
+    <Cell textColor={{ light: "#7c2d12", dark: "#fdba74" }}>Wartet auf Freigabe</Cell>
+    <Cell align="center">Docs</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable cols="1:2:1" caption="Semantic tints and highlight bars">
+  <Row header>
+    <Cell>State</Cell>
+    <Cell>Meaning</Cell>
+    <Cell align="center">Owner</Cell>
+  </Row>
+  <Row>
+    <Cell color="green" highlight>Shipped</Cell>
+    <Cell>Released in the current version</Cell>
+    <Cell align="center">Core</Cell>
+  </Row>
+  <Row>
+    <Cell color="orange">In review</Cell>
+    <Cell textColor={{ light: "#7c2d12", dark: "#fdba74" }}>Waiting for sign-off</Cell>
+    <Cell align="center">Docs</Cell>
+  </Row>
+</RichTable>
+```
+
+### Codezellen
+
+Setzen Sie `code` auf eine Sprach-ID. Die Zelle erhält eine Titelleiste, optionale Zeilennummern und einen Kopierknopf; die Hervorhebung läuft zur Build-Zeit ohne clientseitiges JS:
+
+<RichTable cols="1:1" caption="Codezellen nebeneinander">
+  <Row header>
+    <Cell>Vorher</Cell>
+    <Cell>Nachher</Cell>
+  </Row>
+  <Row>
+    <Cell code="js" codeTitle="old.js">{`const total = items.reduce((a, b) => a + b, 0);`}</Cell>
+    <Cell code="ts" codeTitle="new.ts" lineNumbers>{`const total: number = items.reduce((a, b) => a + b, 0);`}</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable cols="1:1" caption="Side-by-side code cells">
+  <Row header>
+    <Cell>Before</Cell>
+    <Cell>After</Cell>
+  </Row>
+  <Row>
+    <Cell code="js" codeTitle="old.js">{`const total = items.reduce((a, b) => a + b, 0);`}</Cell>
+    <Cell code="ts" codeTitle="new.ts" lineNumbers>{`const total: number = items.reduce((a, b) => a + b, 0);`}</Cell>
+  </Row>
+</RichTable>
+```
+
+### Rahmen pro Seite
+
+Kombinieren Sie `border="none"` an der Tabelle mit Seiten-Überschreibungen pro Zelle, um nur die gewünschten Linien zu zeichnen. `borderColor` akzeptiert semantische Namen (`accent`, `muted`, …) oder jede CSS-Farbe:
+
+<RichTable border="none" cols="1:2" caption="Rahmen-Überschreibungen pro Seite">
+  <Row>
+    <Cell border={{ right: true }} borderColor="accent" padding="compact">
+      <strong>Randbemerkung</strong>
+    </Cell>
+    <Cell border={{ bottom: true }} borderStyle="dashed">
+      Nur die rechte Kante der linken Zelle und die untere Kante dieser Zelle zeichnen einen Rahmen.
+    </Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable border="none" cols="1:2" caption="Per-side border overrides">
+  <Row>
+    <Cell border={{ right: true }} borderColor="accent" padding="compact">
+      <strong>Aside</strong>
+    </Cell>
+    <Cell border={{ bottom: true }} borderStyle="dashed">
+      Only the right edge of the left cell and the bottom edge of this cell draw a border.
+    </Cell>
+  </Row>
+</RichTable>
+```
+
+### Datengetriebene Zeilen
+
+Übergeben Sie `rows` statt Slots, wenn die Tabelle aus Daten stammt. String-Zellen sind Kurzform für `{ content }`; Objekt-Zellen akzeptieren dieselben Span-, Farb- und Ausrichtungsfelder wie `Cell`:
+
+<RichTable
+  striped
+  cols="2:3:1"
+  caption="Release-Checkliste aus strukturierten Daten"
+  rows={[
+    { header: true, cells: ["Aufgabe", "Detail", "Erledigt"] },
+    { cells: ["Schema", "Jedes Feld gegen schema.ts prüfen", "Ja"] },
+    { cells: ["Beispiele", "Jede Variante auf der Seite rendern", "Ja"] },
+    { cells: [{ content: "Gesamt", colspan: 2, color: "muted" }, "2 / 2"] },
+  ]}
+/>
+
+```mdx
+<RichTable
+  striped
+  cols="2:3:1"
+  caption="Release checklist from structured data"
+  rows={[
+    { header: true, cells: ["Task", "Detail", "Done"] },
+    { cells: ["Schema", "Verify every field against schema.ts", "Yes"] },
+    { cells: ["Examples", "Render each variant on the page", "Yes"] },
+    { cells: [{ content: "Total", colspan: 2, color: "muted" }, "2 / 2"] },
+  ]}
+/>
+```
+
+## Barrierefreiheit & Druck
+
+- Native `<table>` / `<th>` / `<td>`-Semantik bleibt erhalten, einschließlich `colspan`, `rowspan` und der optionalen `<caption>`. Nutzen Sie `<Cell header>` für echte Kopfzellen; `<Row header>` stylt die Zeile als Kopfband.
+- `stickyHeader` hält `<thead>`-Zeilen in horizontal scrollbaren Containern angeheftet.
+- Zellinhalte kehren über `.folio-prose-slot` in die normale Fließtext-Typografie zurück, sodass verschachtelte Listen, Callouts und Karten ihre Abstände und ihr Tastaturverhalten behalten.
+- Im Druck hält der gemeinsame Spaltenbreiten-Solver Tabellen innerhalb der Papierbreite, und das Druck-Stylesheet bildet Dunkelmodus-eigene Tönungen auf helle Papieräquivalente ab, während semantische Tönungen lesbar bleiben.
+
+## Markdown-Export
+
+Für `/raw/*.md`, `llms.txt` und den MCP-Korpus degradiert `RichTable` ohne Informationsverlust:
+
+- Tabellen ohne Spans oder Block-Inhalte in Zellen werden zu GFM-Pipe-Tabellen; die Beschriftung wird zu einer fetten Zeile über der Tabelle, und die Spaltenausrichtung folgt dem `align` der ersten Zeile.
+- Tabellen mit Spans, Codezellen, Listen oder verschachtelten Blöcken werden zu HTML-`<table>`-Markup mit erhaltenem `colspan` / `rowspan`; Codezellen exportieren als `<pre><code class="language-…">` mit dem Code-Titel als fetter Zeile.
+
+## Verwandte Komponenten
+
+- [Tabellen-Leitfaden](/de/writing/tables/): die dreistufige GFM-Anzeige, die ```` ```table ````-DSL und der gemeinsame Spalten-Solver.
+- [Columns](/de/components/containers/columns/): responsive Nebeneinander-Layouts ohne Tabellensemantik.
+- [Card](/de/components/cards/card/): die Flächen-Primitive, die oben in Zellen verschachtelt wird.
+- [PropsTable](/de/components/code/props-table/): die Vertragstabelle, die auf dieser Seite verwendet wird.

@@ -1,0 +1,107 @@
+---
+title: Компоненты Kit
+description: "Все 37 компонентов Folio Kit в пяти семействах (карточки, контейнеры, код и файлы, медиа, данные), с единым соглашением об импорте, деградацией в Markdown и общими гарантиями доступности."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, reference]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+Каждый интерактивный элемент на этом сайте — либо компонент Kit, либо расширение Markdown. Выберите семейство ниже, откройте страницу компонента и скопируйте живой пример в свою страницу MDX.
+
+## Обзор
+
+Kit поставляет <strong>37 компонентов</strong> в пяти семействах; они описаны на 30 справочных страницах. Семь подкомпонентов (`TabItem`, `AccordionItem`, `Row`, `Cell`, `Column`, `FileTreeFolder` и `FileTreeFile`) живут на странице родителя. Всё рендерится на этапе сборки; на клиенте улучшаются только по-настоящему интерактивные части (кнопки копирования, проигрыватели, раскрывающиеся блоки), а для не-HTML каналов каждый компонент деградирует в обычный Markdown.
+
+## Соглашение об импорте
+
+Все компоненты берутся из одной точки входа, без глубоких путей и без отдельных пакетов для каждого компонента:
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard title="First page" href="/guides/hello/" icon="book-open" />
+  <LinkCard title="Second page" href="/guides/next/" icon="book-open" />
+</CardGrid>
+```
+
+Подкомпоненты импортируются так же (`import { Tabs, TabItem } from "starlight-theme-folio/kit";`). Каждый корневой элемент компонента несёт `not-content`, поэтому правила типографики Starlight не искажают внутренние кнопки, подписи и заголовки.
+
+## Карточки
+
+Поверхности и строчные подсказки: бумажные карточки, навигационные ссылки, бейджи, клавиши, иконки и рамки предпросмотра.
+
+<CardGrid>
+  <LinkCard title="Card" href="/ru/components/cards/card/" icon="categories" description="Единая карточка-поверхность для заметок, цитат и сгруппированного контента." />
+  <LinkCard title="CardGrid" href="/ru/components/cards/card-grid/" icon="columns" description="Сетки в две или три колонки с выравниванием строк или водопадом." />
+  <LinkCard title="LinkCard" href="/ru/components/cards/link-card/" icon="link" description="Растянутые карточки-ссылки со встроенными иконками или слотом иконки." />
+  <LinkCard title="LayerCard" href="/ru/components/cards/layer-card/" icon="expand" description="Двухслойная карточка с вертикальной или горизонтальной шапкой." />
+  <LinkCard title="Badge" href="/ru/components/cards/badge/" icon="tag" description="Семантические бейджи, включая высококонтрастный вариант ink." />
+  <LinkCard title="Icon" href="/ru/components/cards/icon/" icon="sparkle" description="Иконки Starlight и Seti прямо в тексте." />
+  <LinkCard title="Kbd" href="/ru/components/cards/kbd/" icon="keyboard" description="Подсказки клавиш (keycaps) для сочетаний с учётом платформы." />
+  <LinkCard title="Preview" href="/ru/components/cards/preview/" icon="monitor" description="Рамка предпросмотра для живых HTML-примеров." />
+</CardGrid>
+
+## Контейнеры
+
+Структура и поток: вкладки, раскрывающиеся блоки, шаги, колонки, выноски, выпадающие списки, закрытый контент и кнопки действий.
+
+<CardGrid>
+  <LinkCard title="Tabs" href="/ru/components/containers/tabs/" icon="swap-horizontal" description="Панели вкладок со скользящим индикатором и прямыми ссылками по хэшу URL." />
+  <LinkCard title="Accordion" href="/ru/components/containers/accordion/" icon="chevrons-up" description="Взаимоисключающие раскрывающиеся секции с навигацией с клавиатуры." />
+  <LinkCard title="Steps" href="/ru/components/containers/steps/" icon="list" description="Нумерованные последовательности шагов для инструкций." />
+  <LinkCard title="Columns" href="/ru/components/containers/columns/" icon="columns" description="Колонки, расположенные бок о бок." />
+  <LinkCard title="Callout" href="/ru/components/containers/callout/" icon="info" description="Семантические выноски с иконками и заголовками." />
+  <LinkCard title="SelectDropdown" href="/ru/components/containers/select-dropdown/" icon="chevron-down" description="Выпадающий список с привязкой к вьюпорту и полной поддержкой клавиатуры." />
+  <LinkCard title="EncryptedContent" href="/ru/components/containers/encrypted-content/" icon="archive" description="Парольный барьер AES-256-GCM для защищённых разделов." />
+  <LinkCard title="FuseButton" href="/ru/components/containers/fuse-button/" icon="alert-triangle" description="Кнопка подтверждения с обратным отсчётом и отменой." />
+  <LinkCard title="ButtonGroup" href="/ru/components/containers/button-group/" icon="dots" description="Соединённые ряды кнопок." />
+  <LinkCard title="McpExample" href="/ru/components/containers/mcp-example/" icon="ai-mcp" description="Брендированные карточки примеров промптов MCP." />
+</CardGrid>
+
+## Код и файлы
+
+Технический контент: подсвеченные фрагменты, карточки промптов, деревья каталогов и таблицы API-контрактов.
+
+<CardGrid>
+  <LinkCard title="CodeBlock" href="/ru/components/code/code-block/" icon="caret-right" description="Рамки кода Shiki с вкладками, компактными панелями и раздельным копированием." />
+  <LinkCard title="CopyPrompt" href="/ru/components/code/copy-prompt/" icon="prompt" description="Карточки промптов с копированием простого текста в один клик." />
+  <LinkCard title="FileTree" href="/ru/components/code/file-tree/" icon="folder" description="Деревья каталогов с иконками Seti, загрузками и кодами доступа." />
+  <LinkCard title="PropsTable" href="/ru/components/code/props-table/" icon="list" description="Раскрывающиеся таблицы API-контрактов без клиентского JS." />
+</CardGrid>
+
+## Медиа
+
+Внешний контент без сторонних затрат на первую отрисовку: карточки репозиториев, фасады видео и полноценный аудиопроигрыватель.
+
+<CardGrid>
+  <LinkCard title="GitHubCard" href="/ru/components/media/github-card/" icon="github" description="Карточки репозиториев с описанием, языком и статистикой, полученными на этапе сборки." />
+  <LinkCard title="BilibiliCard" href="/ru/components/media/bilibili-card/" icon="bilibili" description="Карточки видео, аниме-сериалов и курсов Bilibili." />
+  <LinkCard title="BilibiliVideo" href="/ru/components/media/bilibili-video/" icon="bilibili" description="Фасады проигрывателя Bilibili с загрузкой по клику." />
+  <LinkCard title="YouTubeVideo" href="/ru/components/media/youtube-video/" icon="audio-play" description="Фасады YouTube nocookie с загрузкой по клику." />
+  <LinkCard title="AudioPlayer" href="/ru/components/media/audio-player/" icon="audio-music" description="Плейлисты, всплывающая панель скорости и синхронизация текста LRC." />
+</CardGrid>
+
+## Данные и визуализация
+
+Структурированные данные и диаграммы: блочные таблицы, хронологии и интеллект-карты.
+
+<CardGrid>
+  <LinkCard title="RichTable" href="/ru/components/data/rich-table/" icon="columns" description="Блочные таблицы с объединёнными ячейками, кодом и формулами." />
+  <LinkCard title="Timeline" href="/ru/components/data/timeline/" icon="chart-line" description="Карточки событий хронологии с годами и описаниями." />
+  <LinkCard title="MindMap" href="/ru/components/data/mind-map/" icon="sitemap" description="Интерактивные SVG-интеллект-карты со сменой раскладки и экспортом." />
+</CardGrid>
+
+## Деградация и доступность
+
+У каждого компонента есть резервный вариант в обычном Markdown, который создаёт деградатор на этапе сборки: карточки становятся ссылками, код — блоками в обратных кавычках, таблицы — таблицами с вертикальными чертами, проигрыватели — ссылками на треки, а зашифрованные разделы — уведомлением со ссылкой на исходную страницу. Эти резервные варианты питают `llms.txt` и экспорт Markdown, поэтому ИИ-ассистенты и офлайн-читатели получают тот же контент без оформления. См. [SEO и GEO](/ru/features/seo-geo/).
+
+Интерактивные части следуют единому контракту клавиатуры: панели вкладок с `aria-selected`, нативные `<details>` для раскрывающихся блоков, `role="slider"` для ползунков и локализованные `aria-label` повсюду. Сетки карточек, рамки кода и карточки сохраняют `break-inside: avoid` в [оболочке печати](/ru/reading/print-watermark/), а текстоёмкие компоненты привязывают размер шрифта к настройкам читателя.
+
+## Дальнейшие шаги
+
+- Отрендерите свой первый компонент в [кратком руководстве](/ru/getting-started/quickstart/).
+- Изучите синтаксис блоков и списков в [расширениях Markdown](/ru/writing/markdown/).
+- Настройте тему под компоненты в [справочнике параметров](/ru/getting-started/configuration/).

@@ -1,0 +1,104 @@
+---
+title: BilibiliVideo
+description: "Intégrations Bilibili chargées au clic avec façade de couverture, résolution de la couverture et du cid au build, ciblage multipartie et préchargement au viewport facultatif : aucune iframe au premier affichage."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, médias, bilibili, vidéo]
+printable: true
+---
+
+import { BilibiliVideo, CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+Utilisez `BilibiliVideo` pour intégrer un lecteur Bilibili sans payer son coût tiers à chaque chargement de page. Les visiteurs voient une couverture et un bouton de lecture ; le vrai lecteur ne se monte que lorsqu’ils le demandent.
+
+## Vue d’ensemble
+
+Le serveur rend une façade (image de couverture, bouton de lecture et légende renvoyant vers la page de visionnage) sans aucune iframe ni script tiers. Au moment du build, le composant résout l’`aid` de la vidéo, le `cid` de la partie correspondante et l’URL de la couverture. Au clic, le runtime échange la façade contre une iframe `player.bilibili.com` avec la haute qualité activée et les danmaku désactivés. Avec `preload="auto"`, un IntersectionObserver monte le lecteur silencieusement (sans lecture automatique) quand la façade arrive à 200 px du viewport.
+
+## Utilisation de base
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Démo de lecteur à façade Bilibili" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade player demo" />
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    bvid: {
+      type: "string",
+      required: true,
+      description: "Identifiant vidéo BV, validé contre <code>^BV[1-9A-HJ-NP-Za-km-z]{10}$</code>. Des props invalides lèvent une exception au moment du build.",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "Texte de légende et nom accessible du bouton de lecture comme de l’iframe injectée.",
+    },
+    p: {
+      type: "number",
+      default: "1",
+      description: "Numéro de partie (entier positif) pour les vidéos multiparties ; le cid de la partie correspondante est résolu au moment du build.",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> attend un clic ; <code>auto</code> monte le lecteur sans lecture automatique quand la façade approche du viewport.",
+    },
+  }}
+/>
+
+## Variantes
+
+Préchargement au viewport pour les pages de format long où la vidéo est le contenu principal :
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Lecteur Bilibili préchargé" preload="auto" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Preloaded Bilibili player" preload="auto" />
+```
+
+Un `CardGrid` explicite apparient deux façades côte à côte, y compris entre fournisseurs :
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Démo de façade Bilibili" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="Démo de façade YouTube" />
+</CardGrid>
+
+```mdx
+import { BilibiliVideo, CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade demo" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="YouTube facade demo" />
+</CardGrid>
+```
+
+Les vidéos multiparties ciblent une partie précise avec `p`, p. ex. `<BilibiliVideo bvid="BV1GJ411x7h7" p={2} title="Partie 2" />`. Le lien source de la légende ouvre la page de visionnage à la même partie.
+
+## Accessibilité et impression
+
+Le contrôle de lecture de la façade est un vrai `<button>` avec un nom accessible dérivé de `title`, atteignable et activable au clavier. L’iframe injectée porte le même `title`, autorise le plein écran et l’image dans l’image, et définit `referrerPolicy="strict-origin-when-cross-origin"`. La lecture automatique n’a lieu qu’après un clic explicite, et le préchargement au viewport ne démarre jamais le son de lui-même.
+
+L’impression garde la façade statique (couverture et légende) ; le lecteur interactif est une amélioration réservée au navigateur.
+
+## Export Markdown
+
+Le dégradeur remplace la façade par un lien à puce vers la page de visionnage, libellé par `title` :
+
+```text
+- [Bilibili: Bilibili facade player demo](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## Voir aussi
+
+- [YouTubeVideo](/fr/components/media/youtube-video/) : le pendant nocookie.
+- [BilibiliCard](/fr/components/media/bilibili-card/) : carte de métadonnées pour les mêmes identifiants.
+- [CardGrid](/fr/components/cards/card-grid/) : grilles explicites pour apparier des intégrations.

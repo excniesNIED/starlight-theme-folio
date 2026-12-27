@@ -1,0 +1,88 @@
+---
+title: 搜尋
+description: 獨立 Pagefind 1.6 /search 頁與 Starlight 原生搜尋的取捨、OR 語義的分類樹篩選、請求 token 防舊結果覆蓋，以及按語言隔離的索引。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [功能, 搜尋, pagefind]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio 提供完整搜尋頁：`search: "page"` 注入由 Pagefind 1.6 驅動的獨立 `/search` 路由，帶遞迴分類篩選樹、小節命中與舊結果防護。讀者從頂欄按鈕或 `⌘K` / `Ctrl+K` 進入。
+
+## 選擇獨立頁或原生搜尋
+
+`search` 預設 `"page"`。設為 `"native"` 回退 Starlight 內建搜尋彈窗；獨立路由與頂欄入口同批發布，絕不會出現只有按鈕沒有頁面的情況。
+
+```js
+folio({
+  search: "page", // or "native" for Starlight's built-in modal
+});
+```
+
+## 獨立 /search 頁
+
+頁面直連 Pagefind 1.6 索引（`createInstance({ basePath, noWorker: true })`），不引入預設 Pagefind UI 套件。它渲染可見標題與引導語、搜尋表單、篩選面板，以及每頁最多 3 條小節命中的結果列表。URL 保持同步：非空關鍵詞經 `history.replaceState` 寫入 `?q=…`，頂欄入口把上次的搜尋地址記在 `sessionStorage` 中，方便一鍵跳回。
+
+<Callout type="tip" title="活元件">
+  試試 [即時搜尋頁](/zh-tw/search/)，或帶預填關鍵詞開啟，例如 [/zh-tw/search/?q=math](/zh-tw/search/?q=math)。按 <strong>Esc</strong> 清空，用頂欄按鈕回到上次搜尋。
+</Callout>
+
+頂欄入口在 `72rem` 以下是純圖示方形按鈕，絕不擠壓標題與 TOC 膠囊；桌面寬度展開為 `11.5rem` 輸入框樣式，顯示按平台區分的 `⌘K` 或 `Ctrl+K` 提示。快捷鍵監聽只綁定一次，每次觸發時重新查詢當前 DOM，View Transition 不會讓它重複或失效。
+
+## 按分類樹篩選
+
+篩選面板是由同一棵 `categories.tree` 建構的遞迴樹，這棵樹也驅動 [導航](/zh-tw/features/navigation/)。每篇文章攜帶<strong>完整祖先鏈</strong>作為 Pagefind `category` 過濾值，因此只選一個父路徑即可命中整個子樹。caret 按鈕只展開或收起分支；chip 按鈕切換選中，共三態：`all`（路徑本身選中）、`some`（某個嚴格後代選中）、`none`。計數直接取 `inst.filters()` 的子樹總數，絕不從子節點累加。
+
+同一分組內的多選按 OR 語義組合。傳給 Pagefind 的查詢物件把值包在 `any` 中：
+
+```js
+// Multi-select within one group is OR ("any"), never a raw array (AND).
+inst.search(trimmed || null, {
+  filters: { category: { any: ["docs", "docs/user"] } },
+});
+```
+
+有篩選而輸入為空時，頁面執行純篩選瀏覽（`null` 查詢詞），回傳整個選中子樹。已選篩選顯示為結果區上方可逐個移除的 chip，並有一鍵清除。
+
+## 防止舊結果覆蓋
+
+每次 `runSearch` 遞增請求 token；非同步取得實例與每批結果資料回傳後都重新校驗 token，不一致的回應直接丟棄。快速連續輸入絕不會被更慢的舊回應覆蓋。View Transition 同樣遞增 token，讓在途渲染失效。
+
+```text
+type "a"   → token 1 in flight
+type "ab"  → token 2 in flight
+token 1 response arrives → discarded (token ≠ 2)
+token 2 response arrives → rendered
+```
+
+輸入防抖 220 ms；提交表單立即搜尋。結果每頁 10 條，「載入更多」按鈕按當前 token 追加下一片。
+
+## 語言隔離與索引邊界
+
+每個非根 locale 都有獨立路由（`/search`、`/zh/search` 等）。Pagefind 實例按語言快取復用，語言切換時銷毀舊實例並重建，`init()` 前對齊 `document.documentElement.lang`。根容器按 locale 鍵控跨 View Transition 持久化（`folio-search-<code>`），切換語言會重建對應索引，而不是復用過期實例。
+
+聚合頁（搜尋頁自身、分類頁、歸檔與標籤）全部設定 `pagefind: false` 並在根節點標記 `data-pagefind-ignore`，導航外殼絕不污染結果。Folio 把預設排除選擇器（頁尾、TOC、相關推薦、公式標註等）與你的 Starlight `pagefind` 設定合併：
+
+```js
+starlight({
+  // Folio merges its default excludes with yours; false opts out entirely.
+  pagefind: { index: { excludeSelectors: [".my-private-widget"] } },
+});
+```
+
+## 注意
+
+- 把原始字串陣列直接作為過濾值傳給 Pagefind 意味著 AND 交集，多選幾個分類幾乎必然零結果。務必把值包在 `{ any: [...] }` 中。
+- 絕不把子節點計數相加來得到父級計數：每篇文章已攜帶全部祖先路徑，累加會把同一篇文章按祖先層數重複計數。直接讀 `inst.filters()` 的值。
+- 頂欄按鈕與 `/search` 路由必須同批發布；只搬按鈕會得到 404。
+- 空關鍵詞且無篩選時直接清空結果、不呼叫 Pagefind；這是刻意為之，不是索引壞了。
+- 開發模式下索引不可用時頁面顯示專門提示；生產環境則顯示本地化的「不可用」狀態文案。
+- 低記憶體 CI 可關閉 Starlight 的 Pagefind（`pagefind: false`），改在 `astro build` 後跑外部 Pagefind CLI；CLI 命令必須保留 Folio 的排除選擇器，否則索引會重新收錄外殼。見 [選項參考](/zh-tw/getting-started/configuration/)。
+
+## 下一步
+
+- [導航與分類](/zh-tw/features/navigation/) 宣告供給篩選面板的分類樹。
+- [歸檔與標籤](/zh-tw/features/archives-tags/) 覆蓋其餘聚合路由及其索引邊界。
+- [SEO 與 GEO](/zh-tw/features/seo-geo/) 說明還有哪些內容不進入索引。
+- [選項參考](/zh-tw/getting-started/configuration/) 列出 `search` 與 `perf.sidebarLazy` 的預設值。

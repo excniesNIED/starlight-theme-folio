@@ -1,0 +1,43 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh-tw
+en: src/content/docs/about.mdx
+sections:
+  s0:
+    zh-tw: "da1bb5a8de100d3c"
+    en: "da1bb5a8de100d3c"
+  s1:
+    zh-tw: "f0c146dfc5ac1a7c"
+    en: "82cdea6bf641509a"
+  s2:
+    zh-tw: "781fc491d0998c14"
+    en: "bd970c6dd8ce3ea6"
+  s3:
+    zh-tw: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s4:
+    zh-tw: "8c5b0f5f5b6bab33"
+    en: "d4e986c89c5a4cc0"
+  s5:
+    zh-tw: "4b26fcb90fb78283"
+    en: "6a4c501e6d6524ca"
+  s6:
+    zh-tw: "289ffb9412dea487"
+    en: "7a3619cfb8c7be32"
+  s7:
+    zh-tw: "cef413c94d5f7bdc"
+    en: "692cbc5d7c16da3e"
+  s8:
+    zh-tw: "ad2d6ff4362855ac"
+    en: "46b33ad9100116d4"
+  s9:
+    zh-tw: "f3a600a6fb80df21"
+    en: "4fa3d16ffd4e4f08"
+  s10:
+    zh-tw: "3133730ea101cf8a"
+    en: "1f4fa21c72ecf685"
+  s11:
+    zh-tw: "d3f1d464806d5560"
+    en: "d81052ef3a8b9051"
+  s12:
+    zh-tw: "4f1a5c92118ecb2b"
+    en: "a367529338f05ecd"

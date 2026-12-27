@@ -1,0 +1,110 @@
+---
+title: Steps 단계
+description: 원형 단계 배지와 연결 안내선이 있는 번호 매김 워크플로 목록입니다. 하나의 순서 있는 목록에서 빌드 시점에 검증합니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 단계]
+printable: true
+---
+
+import { Steps, Callout } from "starlight-theme-folio/kit";
+
+## 개요
+
+`Steps`는 순서 있는 목록을 번호 매김 워크플로로 바꿉니다. 원형 단계 배지, 배지를 잇는 세로 안내선, 본문에 맞춘 첫 줄을 제공합니다. 설치 순서, 마이그레이션 체크리스트, “이걸 하고 나서 저걸 하십시오” 식의 절차에 맞는 컨테이너입니다. 컴포넌트는 Markdown 위에서 빌드 시점에 동작하는 처리기이며, 클라이언트 스크립트도 런타임 상태도 없습니다.
+
+## 기본 사용법
+
+`Steps` 안에 최상위 순서 있는 목록 하나를 작성하십시오. 각 목록 항목이 단계 하나가 되고, 중첩 콘텐츠(단락, 코드, 콜아웃)는 해당 단계 안에 머뭅니다.
+
+<Steps>
+1. `starlight-theme-folio`를 설치합니다.
+2. `astro.config.mjs`에 `scopedStyleStrategy: "where"`를 설정합니다.
+3. `src/content.config.ts`에서 `docsSchema`를 `folioSchema`로 확장합니다.
+</Steps>
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. Install `starlight-theme-folio`.
+2. Set `scopedStyleStrategy: "where"` in `astro.config.mjs`.
+3. Extend `docsSchema` with `folioSchema` in `src/content.config.ts`.
+</Steps>
+```
+
+## 속성
+
+`Steps`는 속성을 선언하지 않습니다. 계약은 <strong>콘텐츠 형태</strong>에 관한 것이며, steps 처리기가 빌드 시점에 강제합니다.
+
+- 슬롯은 정확히 루트 요소 하나로 렌더링되어야 하며, 그것은 `<ol>`이어야 합니다. 자식이 없거나 루트 요소가 여러 개이거나 다른 루트 태그이면 문제가 된 HTML을 메시지에 인용한 `AstroError`를 던집니다.
+- 처리기는 `role="list"`(일부 스크린 리더에서 `list-style: none`이 없애는 목록 의미를 되살림)와 `sl-steps` / `not-content` 클래스를 추가합니다.
+- 번호는 CSS 카운터입니다. 배지(`::before`)와 연결 안내선(`::after`)은 장식용 의사 요소이며, 마지막 단계는 안내선을 그리지 않습니다.
+- 순서 있는 목록의 `start` 속성을 존중합니다. 처리기가 이를 `--sl-steps-start`로 변환하므로 배지가 1부터 다시 시작하지 않고 앞선 순서를 이어 갑니다.
+
+<Callout type="caution" title="순서 있는 목록만">
+  순서 없는 목록(`- item`)이나 목록 앞의 떠도는 단락은 빌드를 실패시킵니다. `1. … 2. …` 목록 정확히 하나만 최상위 자식으로 두십시오.
+</Callout>
+
+## 변형
+
+### 시퀀스 중간에서 번호 이어 가기
+
+긴 절차를 섹션이나 페이지로 나눌 때 원시 `<ol>`에 `start`를 전달하십시오. 배지가 앞선 목록이 끝난 지점에서 이어집니다.
+
+<Steps>
+<ol start={4}>
+<li>folio() 통합을 등록합니다.</li>
+<li>개발 서버를 실행하고 미리보기를 엽니다.</li>
+</ol>
+</Steps>
+
+```mdx
+<Steps>
+<ol start={4}>
+<li>Register the folio() integration.</li>
+<li>Run the dev server and open the preview.</li>
+</ol>
+</Steps>
+```
+
+### 풍부한 단계 콘텐츠
+
+단계는 본문 컨테이너입니다. 코드 펜스, 인라인 수식, 링크, 다른 Kit 컴포넌트가 일반 타이포그래피로 단계 안에 렌더링됩니다. 각 단계의 첫 자식은 제목이더라도 배지와 세로로 정렬됩니다.
+
+<Steps>
+1. 패키지를 설치합니다:
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. `astro.config.mjs`에 `folio()`를 등록한 다음 개발 서버를 다시 시작합니다.
+</Steps>
+
+````mdx
+<Steps>
+1. Install the package:
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. Register `folio()` in `astro.config.mjs`, then restart the dev server.
+</Steps>
+````
+
+## 접근성 및 인쇄
+
+- `role="list"`가 사용자 지정 마커에도 불구하고 보조 기술에 순서 있는 목록 의미를 그대로 유지합니다. 단계 순서는 DOM 순서입니다.
+- 배지 번호는 실제 `<li>` 요소의 CSS 카운터에서 나오므로 텍스트 추출과 복사에 단계 콘텐츠가 순서대로 포함됩니다.
+- 인쇄 스타일은 `ol.sl-steps`를 인라인 패딩 없이 마커 없는 상태로 유지하고, 단계 본문에 본문 타이포그래피를 다시 적용하며, 단계 안의 링크에 점선 밑줄을 그려 종이에서도 구분되게 합니다.
+
+## Markdown 내보내기
+
+`/raw/*.md` 폴백은 `Steps`를 풀어 내부 콘텐츠, 즉 일반 Markdown 순서 있는 목록으로 만듭니다. 배지와 안내선은 시각 전용이라 사라지고, 번호는 모든 Markdown 소비자가 이해하는 표준 `1. … 2. …` 문법으로 남습니다.
+
+## 관련 컴포넌트
+
+- [Tabs](/ko/components/containers/tabs/): 순서 대신 나란한 변형.
+- [Accordion](/ko/components/containers/accordion/): 절차 옆의 선택적 심화 내용.
+- [빠른 시작](/ko/getting-started/quickstart/): Steps로 만든 다섯 단계 첫 페이지 워크플로.

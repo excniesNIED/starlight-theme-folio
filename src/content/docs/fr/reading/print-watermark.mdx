@@ -1,0 +1,125 @@
+---
+title: Impression et filigrane
+description: "L’interrupteur d’impression et la coque autonome /print/[...slug] sur papier blanc, le dimensionnement des images en trois niveaux, les tableaux pleine largeur et un noyau de filigrane unique pour l’impression et tous les formats d’export MindMap."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [lecture, impression, filigrane]
+printable: true
+---
+
+import { Callout, Steps } from "starlight-theme-folio/kit";
+
+Transformez n’importe quelle page en PDF papier blanc propre : activez `print`, marquez la page `printable` et ouvrez la coque d’impression autonome depuis le titre de la page. Une configuration de filigrane suit la sortie jusqu’à l’impression et dans tous les formats d’export MindMap.
+
+## Activer l’export pour l’impression
+
+`print: true` injecte la route autonome `/print/[...slug]`. Une page n’obtient une route d’impression et un bouton d’impression dans les actions de son titre que lorsque son front matter déclare `printable: true`, ce qui exige que `folioSchema` soit branché dans votre configuration de contenu. Les pages brouillon et les pages avec `contentPassword` n’émettent jamais de route d’impression. Si votre site définit déjà une route `src/pages/print`, la configuration échoue avec une erreur de conflit explicite au lieu de la masquer silencieusement.
+
+```js
+folio({
+  print: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+  },
+});
+```
+
+```mdx
+---
+title: Course Notes
+printable: true
+---
+```
+
+Cette page est imprimable ; ouvrez son [aperçu d’impression](/print/fr/reading/print-watermark/) pour voir la coque. Ajoutez `?autoprint=1` pour ouvrir la boîte de dialogue d’impression du navigateur dès que les images ont fini de charger.
+
+## Exporter un PDF sur papier blanc
+
+<Steps>
+1. L’aperçu à l’écran se synchronise avec votre thème papier actif et vos choix de polices CJK/latines.
+2. Ajustez la taille de police, l’espacement des paragraphes, 1 à 3 colonnes, le dimensionnement des images en trois niveaux (compact / auto / plein) et les modes de réponse (dépliées, repliées ou annexe en fin de page).
+3. L’export PDF charge immédiatement les images différées, force le papier blanc pur et l’encre noire, réinitialise content-visibility et masque les barres d’outils interactives.
+</Steps>
+
+Les mêmes étapes en source :
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. The screen preview syncs with your active paper theme and CJK/Latin font choices.
+2. Adjust font size, paragraph spacing, 1–3 columns, three-tier image sizing (compact / auto / full), and answer modes (expanded, collapsed, or end appendix).
+3. Exporting to PDF eagerly loads lazy images, forces pure white paper and black ink, resets content-visibility, and hides interactive toolbars.
+</Steps>
+```
+
+Folio n’intercepte jamais `Ctrl+P` sur les pages ordinaires ; le navigateur les imprime comme d’habitude. Dans la coque d’impression, l’événement natif `beforeprint` passe les images différées en chargement immédiat et rafraîchit les indications de mise en page, afin que l’impression lancée depuis le navigateur soit aussi complète que le bouton d’export. Les paramètres d’URL remplacent ceux du panneau : `?cols=`, `?img=`, `?answers=`, `?fs=` et `?gap=`.
+
+| Paramètre | Modes | Persistance |
+| --- | --- | --- |
+| Colonnes | 1 / 2 / 3 | URL `?cols=` |
+| Taille d’image | compact / auto / plein | `folio-print-img-size` + `?img=` |
+| Réponses | dépliées / repliées / annexe | `folio-answers-default` + `?answers=` |
+
+<Callout type="tip" title="Callouts et surlignages sur papier">
+  Les callouts et les ==surlignages== <mark class="folio-mark folio-mark--yellow">compatibles papier</mark> <mark class="folio-mark folio-mark--purple">8 couleurs</mark> conservent une structure visuelle identique entre l’aperçu à l’écran et le PDF papier blanc.
+</Callout>
+
+## Images et tableaux sur papier
+
+Les images sont classées avant l’export : les images en ligne dans des conteneurs de texte restent en ligne, tandis que les paragraphes composés uniquement d’images sont marqués comme blocs et dimensionnés selon leur rapport d’aspect dans le palier compact / auto / plein choisi. Les courts paragraphes d’introduction se terminant par deux-points (1 à 85 caractères, comme « voir le tableau ci-dessous : ») sont collés au tableau ou à la figure suivants avec `break-after: avoid`, afin de ne jamais rester orphelins en bas de page.
+
+Les tableaux s’exportent en pleine largeur avec bordures fusionnées : le dimensionnement par requêtes de conteneur est désactivé, les largeurs de colonnes fixes et les cellules nowrap sont assouplies, `thead` se répète sur les pages et les lignes ne se coupent jamais. Les grilles de cartes retombent sur le flux en colonnes CSS : deux colonnes (trois avec le modificateur), ou une seule colonne de cartes lorsque la feuille elle-même est réglée sur 2 ou 3 colonnes.
+
+![Marque Starlight Folio](/favicon.svg)
+
+Les ombres sont retirées sous `@media print` sur les cartes, callouts, accordéons, cartes de liens, blocs de réponse, pagination et articles liés, afin que le papier reste propre.
+
+## Configurer le filigrane unifié
+
+Un seul noyau de rendu, partageant géométrie, composition des couleurs et mise à l’échelle des coordonnées, pilote l’aperçu et le PDF `/print/`, la vue MindMap en direct, les exports SVG / PNG / PNG transparent / JPG / PDF et la visionneuse HTML interactive hors ligne, y compris son export SVG intégré. Configurez-le une fois :
+
+| Option | Défaut | Rôle |
+| --- | --- | --- |
+| `title` | requis | Ligne principale du filigrane |
+| `description` | aucun | Ligne secondaire, généralement une URL |
+| `layout` | `auto` | Marque unique centrée jusqu’à 1400×1000, pavage léger au-delà ; ou forcer `center` / `tile` |
+| `angle` | `-28` | Rotation en degrés, bornée à −90…90 |
+| `color` / `darkColor` | `#000000` / `#ffffff` | Encre sur surfaces claires / sombres |
+| `opacity` / `darkOpacity` | `0.07` / `0.08` | Opacité de l’encre, bornée à 0.01–0.5 |
+| `gapX` / `gapY` | `1100` / `800` | Référence d’intervalle de pavage en px |
+| `targets` | tous `true` | Bascules par surface : `print`, `mindmapPreview`, `mindmapExport`, `mindmapHtml` |
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "tile",
+    angle: -28,
+    color: "#1e1d1a",
+    opacity: 0.07,
+    darkOpacity: 0.08,
+    targets: { print: true, mindmapPreview: true, mindmapExport: true, mindmapHtml: true },
+  },
+});
+```
+
+La ligne de titre utilise par défaut la police serif et la description Maple Mono ; `titleFont`, `descriptionFont`, tailles, graisses et interlettrage sont tous réglables. Une page peut s’en exclure avec `watermark: false` dans son front matter, masquant la marque dans l’aperçu d’impression de cette page. Ouvrez la coque d’impression de cette page pour voir le filigrane en direct sur papier.
+
+## Pièges
+
+- <strong>Un `folioSchema` manquant supprime `printable`.</strong> Sans l’extension de schéma, le champ est retiré et aucune route d’impression n’est générée ; branchez d’abord `docsSchema({ extend: folioSchema })`.
+- <strong>Laissez la réinitialisation de `content-visibility`.</strong> Les styles d’impression la forcent à `visible` ; un CSS personnalisé qui la remet à `auto` supprime silencieusement la fin des longs documents du PDF.
+- <strong>Les pages protégées restent protégées.</strong> Les pages avec `contentPassword` et `draft` n’émettent jamais de route d’impression, quel que soit `printable`.
+- <strong>Les conflits de route échouent bruyamment.</strong> Une route `src/pages/print` existante interrompt la configuration avec une erreur exploitable.
+- <strong>Ne réactivez pas les requêtes de conteneur sur les tableaux.</strong> Les règles d’impression définissent `container-type: normal` sur `.folio-table-box` ; remonter la spécificité à `inline-size` réapplique les largeurs de colonnes pour écran étroit sur papier.
+- <strong>Les exclusions de filigrane ont deux portées.</strong> `watermark: false` vaut par page ; les bascules `targets` valent par surface pour tout le site.
+
+## Étapes suivantes
+
+- Définir le rythme que la coque d’impression hérite dans [Paramètres de lecture et BlockTOC](/fr/reading/reader-settings/).
+- Choisir le papier synchronisé dans l’aperçu dans [Thèmes et coloration syntaxique](/fr/reading/themes/).
+- Exporter des diagrammes avec le même filigrane dans [MindMap](/fr/writing/mindmap/).
+- Vérifier `printable` et `watermark` dans la [référence du front matter](/fr/reference/frontmatter/).

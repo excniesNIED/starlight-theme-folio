@@ -1,0 +1,110 @@
+---
+title: Steps
+description: "Listes de flux de travail numérotées avec badges circulaires et ligne de connexion, validées au moment du build à partir d’une seule liste ordonnée."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, étapes]
+printable: true
+---
+
+import { Steps, Callout } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`Steps` transforme une liste ordonnée en flux de travail numéroté : badges circulaires d’étape, ligne verticale qui les relie et premières lignes alignées sur la prose. C’est le bon conteneur pour les séquences d’installation, les listes de vérification de migration et toute procédure « faites ceci, puis cela ». Le composant est un processeur de build sur votre Markdown ; il n’y a ni script client ni état au runtime.
+
+## Utilisation de base
+
+Écrivez une seule liste ordonnée de premier niveau dans `Steps`. Chaque élément de liste devient une étape ; le contenu imbriqué (paragraphes, code, encadrés) reste dans son étape :
+
+<Steps>
+1. Installez `starlight-theme-folio`.
+2. Définissez `scopedStyleStrategy: "where"` dans `astro.config.mjs`.
+3. Étendez `docsSchema` avec `folioSchema` dans `src/content.config.ts`.
+</Steps>
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. Install `starlight-theme-folio`.
+2. Set `scopedStyleStrategy: "where"` in `astro.config.mjs`.
+3. Extend `docsSchema` with `folioSchema` in `src/content.config.ts`.
+</Steps>
+```
+
+## Props
+
+`Steps` ne déclare aucune prop. Son contrat porte sur la <strong>forme du contenu</strong>, imposée au moment du build par le processeur d’étapes :
+
+- Le slot doit rendre exactement un élément racine, et ce doit être un `<ol>`. Zéro enfant, plusieurs éléments racine ou toute autre balise racine lèvent une `AstroError` avec le HTML fautif cité dans le message.
+- Le processeur ajoute `role="list"` (restaurant la sémantique de liste que `list-style: none` supprime dans certains lecteurs d’écran) ainsi que les classes `sl-steps` / `not-content`.
+- La numérotation est un compteur CSS. Les badges (`::before`) et la ligne de connexion (`::after`) sont des pseudo-éléments décoratifs ; la dernière étape ne dessine aucune ligne.
+- Un attribut `start` sur la liste ordonnée est respecté : le processeur le convertit en `--sl-steps-start`, pour que les badges poursuivent une séquence antérieure au lieu de repartir à 1.
+
+<Callout type="caution" title="Listes ordonnées uniquement">
+  Une liste non ordonnée (`- item`) ou un paragraphe égaré avant la liste fait échouer le build. Gardez exactement une liste `1. … 2. …` comme seul enfant de premier niveau.
+</Callout>
+
+## Variantes
+
+### Poursuivre la numérotation en cours de séquence
+
+Découpez une longue procédure entre sections ou pages en passant `start` sur un `<ol>` brut ; les badges reprennent là où la liste précédente s’était arrêtée :
+
+<Steps>
+<ol start={4}>
+<li>Enregistrez l’intégration folio().</li>
+<li>Lancez le serveur de développement et ouvrez l’aperçu.</li>
+</ol>
+</Steps>
+
+```mdx
+<Steps>
+<ol start={4}>
+<li>Register the folio() integration.</li>
+<li>Run the dev server and open the preview.</li>
+</ol>
+</Steps>
+```
+
+### Contenu d’étape riche
+
+Les étapes sont des conteneurs de prose : fences de code, mathématiques en ligne, liens et autres composants Kit se rendent dans une étape avec la typographie normale. Le premier enfant de chaque étape est aligné verticalement sur son badge, même quand c’est un titre :
+
+<Steps>
+1. Installez le paquet :
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. Enregistrez `folio()` dans `astro.config.mjs`, puis redémarrez le serveur de développement.
+</Steps>
+
+````mdx
+<Steps>
+1. Install the package:
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. Register `folio()` in `astro.config.mjs`, then restart the dev server.
+</Steps>
+````
+
+## Accessibilité et impression
+
+- `role="list"` garde la sémantique de liste ordonnée intacte pour les technologies d’assistance malgré les marqueurs personnalisés ; l’ordre des étapes est l’ordre DOM.
+- Les numéros de badge proviennent d’un compteur CSS sur de vrais éléments `<li>`, l’extraction de texte et la copie incluent donc le contenu des étapes dans l’ordre.
+- Les styles d’impression gardent `ol.sl-steps` sans marqueurs avec une marge intérieure en ligne nulle, retrouvent la typographie de prose pour le corps des étapes, et rendent les liens dans les étapes avec des soulignés en pointillés pour qu’ils restent identifiables sur papier.
+
+## Export Markdown
+
+La dégradation `/raw/*.md` déplie `Steps` vers son contenu interne : une liste ordonnée Markdown simple. Les badges et la ligne sont purement visuels et disparaissent ; la numérotation survit en syntaxe standard `1. … 2. …` que tout consommateur Markdown comprend.
+
+## Voir aussi
+
+- [Tabs](/fr/components/containers/tabs/) : variantes parallèles au lieu d’une séquence.
+- [Accordion](/fr/components/containers/accordion/) : plongées facultatives à côté d’une procédure.
+- [Démarrage rapide](/fr/getting-started/quickstart/) : un flux de travail complet de première page en cinq étapes construit avec Steps.

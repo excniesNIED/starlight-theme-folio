@@ -1,0 +1,297 @@
+---
+title: Варианты конфигурации
+description: "Четыре готовых профиля folio() для минимальной документации, справочника, полной документации продукта и AI-ориентированного сайта, карта развития, значения по умолчанию верхнего уровня и полный справочник параметров."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, recipes]
+printable: true
+---
+
+`folio()` предоставляет более двадцати групп параметров, и каждая возможность включается явно. Вместо того чтобы заранее разбирать всё дерево, начните с профиля, ближайшего к вашему сайту, скопируйте его в `astro.config.mjs` и развивайте по [карте развития](#карта-развития) ниже. Значения по умолчанию и готовые к вставке фрагменты собраны в разделе [Параметры верхнего уровня](#параметры-верхнего-уровня) и на шести тематических страницах из [Справочника](#справочник-по-темам).
+
+## Профиль 1: минимальная документация
+
+Базовая конфигурация без дополнительных настроек: бумажные палитры, настройки чтения, компоненты Kit и расширения Markdown уже включены. Добавляйте только то, что действительно нужно.
+
+```js
+folio({});
+```
+
+Доступно: четыре палитры с синхронизацией с системной темой, панель настроек чтения, 12 тем подсветки кода, нативный MathML и все 37 компонентов Kit. Не входит: страница поиска, категории, архивы, теги, маршруты печати и рабочая область MindMap.
+
+## Профиль 2: справочник или учебный курс
+
+Длинные тексты для чтения со сворачиваемыми ответами, печатью на белой бумаге и полной навигацией:
+
+```js
+folio({
+  prefs: true,
+  answers: true,
+  print: true,
+  search: "page",
+  archives: true,
+  tags: true,
+  categories: {
+    tree: [
+      { path: "guides", name: "Handbook" },
+      { path: "exercises", name: "Exercises" },
+    ],
+    onUncategorized: "error",
+  },
+});
+```
+
+Доступно: отдельная страница `/search`, `/archives`, `/tags`, страницы категорий на основе того же дерева, что и боковая панель, сворачивание `<details data-answer>` с трёхпозиционным переключателем в шапке и экспорт `/print/[...slug]` на белую бумагу. Ответы оформляются по инструкции [Выноски и ответы](/ru/writing/callouts-answers/).
+
+## Профиль 3: полная документация продукта
+
+Всё из профиля 2 плюс рабочая область MindMap, шифрование разделов, единый водяной знак, OG-карточки и структурированные данные:
+
+```js
+folio({
+  accents: ["gray", "green", "cream", "dark"],
+  prefs: true,
+  answers: true,
+  print: true,
+  search: "page",
+  archives: true,
+  tags: true,
+  mindmap: true,
+  encrypted: true,
+  langPref: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+  },
+  categories: { tree: categories, onUncategorized: "error" },
+  seo: {
+    jsonLd: {
+      organizationName: "My Org",
+      authorName: "Docs Team",
+      sameAs: ["https://github.com/my-org/my-docs"],
+    },
+  },
+  build: {
+    og: { outDir: "dist/og", scale: 0.75, concurrency: 4 },
+    optimizeSvg: true,
+  },
+});
+```
+
+Для `build.og` нужны необязательные зависимости `satori`, `sharp` и `@resvg/resvg-js`; `watermark` охватывает печать, предпросмотр MindMap и все форматы экспорта из одного ядра. См. [Печать и водяной знак](/ru/reading/print-watermark/) и [SEO и GEO](/ru/features/seo-geo/).
+
+## Профиль 4: документация для агентов
+
+Сделайте каждую страницу удобной для агентов написания кода: зеркала исходного Markdown, индекс `llms.txt` и точка MCP.
+
+```js
+folio({
+  geo: {
+    rawMarkdown: true,
+    llms: {
+      siteName: "My Docs",
+      summary: "What this documentation covers and when an agent should use it.",
+      whenToUse: ["Installing and configuring the product"],
+    },
+    mcp: {
+      endpoint: "https://docs.example.com/mcp",
+      docHref: "/ai/connect",
+    },
+  },
+});
+```
+
+`rawMarkdown` и `llms` работают на любом статическом хостинге. Живая точка `/mcp` требует серверных функций, поэтому `geo.mcp.serve` включайте только с SSR-адаптером, а затем следуйте [Самостоятельному размещению /mcp](/ru/ai/self-host/) с руководством для 12 платформ. Читатели подключаются через [Подключение агента](/ru/ai/connect/).
+
+## Карта развития
+
+| Что нужно | Параметр | Руководство |
+| --- | --- | --- |
+| Собственные шрифты в поставке | `fonts.default`, `fonts.cjk`, `fonts.latin` | [Шрифты и типографика](/ru/reading/fonts/) |
+| Счётчики аналитики в подвале | `footer.analytics` | [Аналитика](/ru/features/analytics/) |
+| Прокрутка больших документов | `perf.prosePatch`, `perf.contentVisibility` | [Сборка и производительность](/ru/getting-started/configuration/performance-build/#производительность-на-больших-документах) |
+| Управление выводом формул без JS | `perf.katexOutput` | [Формулы и схемы](/ru/writing/math/) |
+| Отложенная загрузка JSON боковой панели | `perf.sidebarLazy` | [Сборка и производительность](/ru/getting-started/configuration/performance-build/#производительность-на-больших-документах) |
+| Резервные варианты для старых браузеров | `compat.colorMixFallback`, `compat.legacyBrowsers` | [Сборка и производительность](/ru/getting-started/configuration/performance-build/#совместимость-со-старыми-браузерами) |
+| Слоты шапки и подвала | `nav`, `footer.links`, `footer.socials` | [Навигация и категории](/ru/features/navigation/) |
+| Внешние быстрые ссылки | `links` | [Навигация и категории](/ru/features/navigation/) |
+
+## Дальнейшие шаги
+
+- Просмотрите [параметры верхнего уровня](#параметры-верхнего-уровня) и [справочник](#справочник-по-темам), чтобы узнать типы и значения по умолчанию.
+- Загляните в [Front matter](/ru/reference/frontmatter/) за полями отдельных страниц.
+- Настройте [локализацию](/ru/features/i18n/), если ваши читатели говорят на разных языках.
+
+## Параметры верхнего уровня
+| Параметр | Тип | По умолчанию | Назначение и пример |
+| --- | --- | --- | --- |
+| `accents` | `Array<'gray' \| 'green' \| 'cream' \| 'dark'>` | все четыре | Бумажные схемы в ThemeSelect; [пример](/ru/getting-started/configuration/appearance/#внешний-вид-и-настройки-чтения) |
+| `prefs` | `boolean` | `true` | Панель настроек чтения (ширина, колонки, шапка, шрифты, размер, отступы); [пример](/ru/getting-started/configuration/appearance/#внешний-вид-и-настройки-чтения) |
+| `answers` | `boolean` | `false` | Стили сворачивания ответов, трёхпозиционный переключатель в шапке и таблицы приложения; [пример](/ru/getting-started/configuration/reading-output/#сворачивание-ответов-и-печать) |
+| `print` | `boolean` | `false` | Внедряет отдельный маршрут `/print/[...slug]` для белой бумаги; [пример](/ru/getting-started/configuration/reading-output/#сворачивание-ответов-и-печать) |
+| `watermark` | `false \| FolioWatermarkOptions` | `false` | Единый настраиваемый водяной знак (заголовок, описание, цвета, шрифты, прозрачность, угол, повторение и переключатели для поверхностей) для печати, предпросмотра MindMap и всех экспортов; [пример](/ru/getting-started/configuration/reading-output/#водяной-знак-и-mindmap) |
+| `encrypted` | `boolean` | `false` | Включает клиентскую среду разблокировки AES-256-GCM для `EncryptedContent`; [пример](#полная-конфигурация) |
+| `search` | `'page' \| 'native'` | `'page'` | Отдельная страница `/search` с фильтром по дереву категорий или встроенный поиск; [пример](/ru/getting-started/configuration/navigation/#поиск) |
+| `categories` | `false \| FolioCategoriesOptions` | `false` | Многоуровневые страницы категорий, группировка в боковой панели и проверка при сборке; [пример](/ru/getting-started/configuration/navigation/#категории) |
+| `archives` | `boolean \| FolioArchivesOptions` | `false` | Включает маршрут `/archives` с группировкой по годам и месяцам; [пример](/ru/getting-started/configuration/navigation/#категории) |
+| `tags` | `boolean \| FolioTagsOptions` | `false` | Включает индекс `/tags` и страницы `/tags/[tag]`; [пример](/ru/getting-started/configuration/navigation/#категории) |
+| `mindmap` | `boolean \| FolioMindmapOptions` | `false` | Включает отдельную рабочую область `/mindmap` на чистом SVG поверх `FullscreenShell`; [пример](/ru/getting-started/configuration/reading-output/#водяной-знак-и-mindmap) |
+| `fonts` | `FontsUserConfig` | Heiti + латинский моноширинный | Независимые реестры CJK и латиницы (фрагментированный CDN или локальные woff2); [пример](/ru/getting-started/configuration/appearance/#шрифты) |
+| `nav` | `FolioNavItem[]` | `[]` | Ссылки верхней панели с `translations` для отдельных локалей; [пример](/ru/getting-started/configuration/navigation/#верхняя-панель-и-подвал) |
+| `links` | `FolioLinkEntry[]` | `[]` | Внешние ссылки и быстрые переходы в дереве категорий без заглушек Markdown; [пример](/ru/getting-started/configuration/navigation/#внешние-ссылки-и-быстрые-переходы) |
+| `footer` | `FolioFooterOptions` | см. ниже | Подвал 2×2 (ссылки, копирайт, соцсети, отложенная аналитика Umami, похожие материалы); [пример](/ru/getting-started/configuration/navigation/#верхняя-панель-и-подвал) |
+| `langPref` | `boolean` | `false` | Перенаправление только после явного выбора языка посетителем; [пример](/ru/getting-started/configuration/appearance/#предпочтение-языка) |
+| `markdown` | `FolioMarkdownOptions` | все включены | Переключатели расширений remark и rehype для Markdown; [пример](/ru/getting-started/configuration/content/#расширения-markdown) |
+| `build` | `FolioBuildOptions` | см. ниже | OG-карточки, вынос хранилища данных и проход SVGO; [пример](/ru/getting-started/configuration/performance-build/#улучшения-сборки) |
+| `perf` | `FolioPerfOptions` | см. ниже | Оптимизации отрисовки больших документов; [пример](/ru/getting-started/configuration/performance-build/#производительность-на-больших-документах) |
+| `seo` | `FolioSeoOptions` | базовое включено | SEO в `<head>`, JSON-LD, `/robots.txt` и `/rss.xml`; [пример](/ru/getting-started/configuration/discoverability/#seo) |
+| `geo` | `FolioGeoOptions` | включается явно | `/raw/*.md`, разделённое меню Ask AI, `llms.txt`, корпус MCP и необязательная SSR-точка `/mcp`; [пример](/ru/getting-started/configuration/discoverability/#geo) |
+| `adsense` | `false \| FolioAdsenseOptions` | `false` | Мета-тег аккаунта Google AdSense и отложенная загрузка скрипта; [пример](/ru/getting-started/configuration/discoverability/#adsense) |
+| `compat` | `FolioCompatOptions` | см. [Совместимость со старыми браузерами](/ru/getting-started/configuration/performance-build/#совместимость-со-старыми-браузерами) | Резервные CSS для `color-mix()` и единиц области просмотра, выравнивание слоёв, запасной вариант MathML и уведомление об обновлении браузера; [пример](/ru/getting-started/configuration/performance-build/#совместимость-со-старыми-браузерами) |
+
+## Минимальная конфигурация
+Для активации темы достаточно двух файлов: подключить `folio()` в `starlight({ plugins })` в `astro.config.mjs` и расширить `docsSchema` через `folioSchema` в `src/content.config.ts`.
+
+`astro.config.mjs`:
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [folio()],
+    }),
+  ],
+});
+```
+
+`src/content.config.ts` (расширение `schema`; см. [Расширения front matter](/ru/getting-started/configuration/content/#расширения-front-matter)):
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+[К таблице параметров верхнего уровня](#параметры-верхнего-уровня)
+
+## Полная конфигурация
+Пример сочетания всех включаемых подсистем на сайте документации:
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import { unified } from "@astrojs/markdown-remark";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  markdown: {
+    processor: unified({}),
+  },
+  integrations: [
+    starlight({
+      title: "My Docs",
+      defaultLocale: "root",
+      locales: {
+        root: { label: "English", lang: "en" },
+        zh: { label: "简体中文", lang: "zh-CN" },
+      },
+      plugins: [
+        folio({
+          accents: ["gray", "green", "cream", "dark"],
+          prefs: true,
+          answers: true,
+          print: true,
+          watermark: {
+            title: "My Docs",
+            description: "https://docs.example.com",
+          },
+          encrypted: true,
+          search: "page",
+          archives: true,
+          tags: true,
+          mindmap: true,
+          langPref: true,
+          nav: [
+            { href: "/docs/", label: "Docs", translations: { "zh-CN": "文档" } },
+            { href: "/categories/", label: "Categories", translations: { "zh-CN": "分类" } },
+          ],
+          categories: {
+            basePath: "/categories",
+            onUncategorized: "error",
+            tree: [
+              {
+                name: "Guides",
+                translations: { "zh-CN": "指南" },
+                path: "guides",
+              },
+            ],
+          },
+          footer: {
+            copyright: "Copyright © 2026 My Docs. All rights reserved.",
+            links: [
+              { href: "/", label: "Home", translations: { "zh-CN": "首页" }, icon: "home" },
+              {
+                href: "/categories/",
+                label: "Categories",
+                translations: { "zh-CN": "分类" },
+                icon: "categories",
+              },
+            ],
+            socials: [
+              { href: "https://github.com/example/docs", label: "GitHub", icon: "github" },
+              { href: "mailto:hello@example.com", label: "Email", icon: "mail", external: false },
+            ],
+            relatedPosts: { limit: 6 },
+            rss: true,
+            sitemap: true,
+            analytics: {
+              websiteId: "00000000-0000-0000-0000-000000000000",
+              shareUrl: "https://analytics.example.com/share/your-share-slug",
+              scripts: ["https://analytics.example.com/script.js"],
+            },
+          },
+          seo: {
+            dedupTitle: true,
+            ogMeta: true,
+            jsonLd: { organizationName: "My Docs" },
+            robots: true,
+            rss: true,
+          },
+          geo: {
+            rawMarkdown: true,
+            llms: { siteName: "My Docs" },
+            mcp: { docHref: "/use-mcp" },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[К таблице параметров верхнего уровня](#параметры-верхнего-уровня)
+
+## Справочник по темам
+
+- [Внешний вид и шрифты](/ru/getting-started/configuration/appearance/): палитры, настройки чтения, реестры CJK и латиницы, выбор языка.
+- [Ответы, печать и водяной знак](/ru/getting-started/configuration/reading-output/): сворачивание ответов, печать на белой бумаге, водяные знаки и рабочая область MindMap.
+- [Навигация и поиск](/ru/getting-started/configuration/navigation/): поиск, категории, внешние и быстрые ссылки, верхняя панель и подвал.
+- [Markdown и front matter](/ru/getting-started/configuration/content/): переключатели расширений Markdown и поля front matter отдельных страниц.
+- [Сборка и производительность](/ru/getting-started/configuration/performance-build/): OG-карточки, вынос хранилища данных, оптимизация SVG, производительность и старые браузеры.
+- [SEO, GEO и AdSense](/ru/getting-started/configuration/discoverability/): метаданные SEO, JSON-LD, RSS, исходный Markdown, точки MCP и AdSense.

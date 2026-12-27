@@ -1,0 +1,101 @@
+---
+title: LinkCard 링크 카드
+description: 아이콘, 설명, 세 가지 너비 레이아웃을 갖춘 전체 카드 링크 내비게이션 카드입니다. 카드 전체가 하나의 접근 가능한 링크로 동작합니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 카드, 내비게이션]
+printable: true
+---
+
+import { LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## 개요
+
+`LinkCard`는 카드 전체를 하나의 링크로 만듭니다. 제목, 선택적 아이콘, 설명, 끝에 붙는 화살표로 구성됩니다. 일반 컨테이너인 [Card](/ko/components/cards/card/)와 달리 `LinkCard`는 “다음 단계” 모음, 관련 페이지 목록, 외부 리소스 같은 내비게이션에 씁니다. 앵커가 카드 전체에 펼쳐지므로 스크린 리더는 중복된 텍스트 대신 간결한 링크 하나만 읽어 줍니다.
+
+## 기본 사용법
+
+<LinkCard
+  title="Markdown 확장"
+  href="/ko/writing/markdown/"
+  icon="book-open"
+  description="실제 예제와 함께 정리한 Folio 페이지의 모든 문법 확장."
+/>
+
+```mdx
+import { LinkCard } from "starlight-theme-folio/kit";
+
+<LinkCard
+  title="Markdown extensions"
+  href="/writing/markdown/"
+  icon="book-open"
+  description="Every syntax extension available in Folio pages, with live examples."
+/>
+```
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    title: { type: "string", required: true, description: "카드 제목입니다. 인라인 HTML로 렌더링되므로 <code>&lt;code&gt;</code> 같은 인라인 마크업을 쓸 수 있습니다. 신뢰할 수 있는 콘텐츠만 전달하십시오." },
+    href: { type: "string", description: "내부 앵커로 전달되는 대상 URL입니다. 모든 HTML 앵커 속성(<code>target</code>, <code>rel</code>, <code>class</code>, …)을 받아 링크에 펼쳐서 전달합니다." },
+    description: { type: "string", description: "제목 아래에 표시되는 보조 문구입니다. 이것도 인라인 HTML로 렌더링됩니다." },
+    layout: { type: '"full" | "center" | "half"', default: '"center"', description: "너비 단계입니다. full은 행 전체를 차지하고, center는 카드 하나를 480px로 제한해 가운데 정렬하며, half는 한 행에 카드 두 개를 배치합니다(연속된 half 카드는 그리드로 자동 그룹화)." },
+    icon: { type: "string", description: "선택적 아이콘입니다. 번들 Folio 이름(book-open, sparkle, github, …), Starlight 아이콘 이름(rocket, star, …), #이 포함된 SVG 스프라이트 참조, 이미지 URL 중 하나를 받습니다. 또는 사용자 지정 <code>&lt;Fragment slot=\"icon\"&gt;</code>을 전달할 수 있습니다." },
+  }}
+/>
+
+`title`과 `description`은 `set:html`로 렌더링되므로 인라인 HTML을 받습니다. 작성자가 관리하는 콘텐츠만 넣으십시오. 외부 링크에는 일반 앵커와 마찬가지로 `target="_blank"`와 `rel="noopener"`를 추가하십시오.
+
+## 변형
+
+너비 레이아웃입니다. `full`은 콘텐츠 컬럼 전체를 차지하고, 연속된 `half` 카드 두 개는 나란히 놓입니다.
+
+<LinkCard layout="full" title="전체 너비 카드" href="/ko/components/" description="콘텐츠 컬럼 전체를 차지합니다." />
+<LinkCard layout="half" title="왼쪽 절반" href="/ko/components/cards/card/" />
+<LinkCard layout="half" title="오른쪽 절반" href="/ko/components/cards/card-grid/" />
+
+```mdx
+<LinkCard layout="full" title="Full-width card" href="/components/" description="Spans the whole content column." />
+<LinkCard layout="half" title="Half left" href="/components/cards/card/" />
+<LinkCard layout="half" title="Half right" href="/components/cards/card-grid/" />
+```
+
+아이콘 소스는 Folio 스프라이트 이름, Starlight 아이콘 이름, 사용자 지정 아이콘 슬롯입니다.
+
+<LinkCard title="Folio 아이콘" href="/ko/components/cards/badge/" icon="sparkle" description="icon은 먼저 번들 Folio 스프라이트에서 해석됩니다." />
+<LinkCard title="Starlight 아이콘" href="/ko/components/cards/icon/" icon="rocket" description="Folio 스프라이트에 없는 이름은 Starlight 아이콘으로 대체됩니다." />
+<LinkCard title="사용자 지정 슬롯" href="/ko/components/cards/kbd/" description="아이콘 슬롯으로는 어떤 마크업이든 넣을 수 있습니다.">
+  <Fragment slot="icon"><strong>⌘</strong></Fragment>
+</LinkCard>
+
+```mdx
+<LinkCard title="Folio icon" href="/components/cards/badge/" icon="sparkle" description="icon resolves against the bundled Folio sprite first." />
+<LinkCard title="Starlight icon" href="/components/cards/icon/" icon="rocket" description="Names absent from the Folio sprite fall back to Starlight icons." />
+<LinkCard title="Custom slot" href="/components/cards/kbd/" description="Any markup works via the icon slot.">
+  <Fragment slot="icon"><strong>⌘</strong></Fragment>
+</LinkCard>
+```
+
+## 접근성 및 인쇄
+
+- 앵커의 `::before` 의사 요소가 클릭 영역을 카드 전체로 펼칩니다(Starlight 접근성 패턴). 보이는 제목이 링크 텍스트가 되어 한 번만 읽힙니다.
+- `:has(a:focus-visible)`가 키보드 사용자를 위해 카드 전체에 2px 강조색 윤곽선을 그립니다.
+- 호버 시 배경과 테두리 색만 바뀝니다. 세로로 움직이지 않으므로 클릭 대상이 흔들리지 않습니다.
+- 아이콘은 `aria-hidden`입니다. 이미지 URL 아이콘에는 빈 `alt`와 지연 로딩이 붙습니다.
+- 카드는 인쇄에서 `break-inside: avoid`를 유지하고 박스 그림자를 잃습니다. 끝 화살표는 RTL 레이아웃에서 반전됩니다.
+
+## Markdown 내보내기
+
+`LinkCard`는 목록 항목 링크로 폴백되며, 설명은 em 대시 뒤에 붙습니다. `title`이 비어 있으면 `href`를 사용합니다.
+
+```md
+- [Markdown extensions](/writing/markdown/) — Every syntax extension available in Folio pages, with live examples.
+```
+
+## 관련 컴포넌트
+
+- [Card](/ko/components/cards/card/): 링크가 아닌 표면 컨테이너.
+- [CardGrid](/ko/components/cards/card-grid/): 행 우선 균등 간격의 명시적 그리드.
+- [GitHubCard](/ko/components/media/github-card/): 같은 전체 카드 링크 패턴을 쓰는 저장소 카드.
+- 전체 컴포넌트는 [Kit 레퍼런스](/ko/components/)에서 확인하십시오.

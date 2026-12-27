@@ -1,0 +1,129 @@
+---
+title: EncryptedContent
+description: ビルド時に AES-256-GCM で暗号化し、Web Crypto でローカルに解除するパスワードゲート付きの段落。平文が静的 HTML に載ることはありません。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, 暗号化]
+printable: true
+---
+
+import { EncryptedContent, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概要
+
+`EncryptedContent` は静的なコンテンツの一節をパスフレーズで保護します。ビルド時にスロットが AES-256-GCM のペイロードに暗号化されます（PBKDF2-SHA-256 の鍵導出、310,000 回の反復、ランダムな 16 バイトのソルトと 12 バイトの IV）。静的 HTML には暗号文と公開パラメーターだけが載り、平文の本文もパスワードも含まれません。ブラウザーでは、訪問者のパスフレーズがネイティブの Web Crypto API で鍵を導出し、ローカルで復号します。会員向けのメモ、下書きの章、もともと公開されているページ上の解答キーなどに使います。
+
+クライアント側の解除ランタイムは、テーマオプション `encrypted: true` を設定したときだけバンドルされます（既定は `false`）。同じ仕組みが、front matter のフィールド `contentPassword` によるページレベルのゲートも動かします。
+
+## 基本的な使い方
+
+下のデモはパスワード `folio` で解除できます：
+
+<EncryptedContent password="folio" scope="docs-encrypted-demo" hint="デモのパスワード：folio">
+  Web Crypto の AES-256-GCM と PBKDF2-SHA-256 を使ってブラウザーで問題なく解除されました。パスフレーズはメモリの中だけに留まり、ストレージ、URL、ログには何も書き込まれませんでした。
+</EncryptedContent>
+
+```mdx
+import { EncryptedContent } from "starlight-theme-folio/kit";
+
+<EncryptedContent password="folio" scope="chapter-1" hint="Ask the editor for the passphrase.">
+  Protected notes decrypted only after the visitor enters the password.
+</EncryptedContent>
+```
+
+成功するとゲートが取り除かれ、復号された本文が `.folio-prose-slot` のコンテナに注入され、`<html>` に `content-unlocked` クラスが付き、`folio:content-unlocked` と `folio:container-reveal` の両方が発火します。そのため、保護された本文の中の Mermaid 図が描画され、復号前に存在しなかったディープリンクのアンカーがビューにスクロールされます。誤ったパスワードは GCM の認証に失敗します。エラーの行（`role="alert"` で通知）が現れ、入力はクリアされます。
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    password: {
+      type: "string",
+      description:
+        "インラインのパスフレーズ。省略するとページの front matter の contentPassword を継承します。どちらもなければビルドエラーになり、空または空白だけのパスワードもエラーになります。",
+    },
+    scope: {
+      type: "string",
+      default: '"page:<entry id>"',
+      description:
+        "AES-GCM の追加認証データに結び付けるスコープ文字列（folio-protected-content:1:<scope>）。暗号文のペイロードを別のページで再生するのを防ぎます。セッションの持続用の鍵ではないので、訪問者は再読み込み後にパスワードを再入力します。",
+    },
+    hint: {
+      type: "string",
+      description: "解除フォームの下に描画する任意のヒントの行。",
+    },
+    pageGate: {
+      type: "boolean",
+      default: "false",
+      description:
+        "ページ全体のゲートを示します。front matter の contentPassword が本文全体を包むときに自動で設定され、ページが解除されるまで右サイドバーの目次とモバイルの目次を隠します。",
+    },
+    labels: {
+      type: "Partial<EncryptedGateLabels>",
+      description:
+        "ゲートの文言を上書きします：title、description、placeholder、unlock、showPassword、hidePassword、errorMessage。未設定のキーはローカライズされた既定値にフォールバックします。",
+    },
+  }}
+/>
+
+<Callout type="warning" title="先にランタイムを有効にする">
+  `folio()` の統合オプションに `encrypted: true` がないと、クライアントの復号スクリプトはバンドルされず、解除フォームは成功できません。ビルド時の暗号化は依然として行われ、コンテンツはロックされたままになります。
+</Callout>
+
+## バリアント
+
+### contentPassword によるページレベルのゲート
+
+front matter に `contentPassword` を設定すると、ページの本文全体が暗号化されます。テーマは自動で `pageGate` ブロックに包みます。目次は解除まで隠れたままなので、保護された見出しが目次から漏れることはありません：
+
+```yaml
+---
+title: Draft chapter
+contentPassword: "share-with-reviewers"
+---
+```
+
+```js
+folio({
+  encrypted: true,
+});
+```
+
+### カスタムラベルとヒント
+
+ゲートの文言をブロックごとに上書きします。ブランド付きの会員エリアや、既定以外の言語に便利です：
+
+<EncryptedContent
+  password="folio"
+  scope="docs-encrypted-labels"
+  hint="デモのパスワードは folio です。"
+  labels={{ title: "会員専用", description: "このセクションはレビュアー向けです。", unlock: "セクションを解除" }}
+>
+  カスタムのゲート文言で、暗号化は同じです。スコープが最初のデモと異なるので、その暗号文をここで再生することはできません。
+</EncryptedContent>
+
+```mdx
+<EncryptedContent
+  password="folio"
+  scope="reviewers"
+  hint="The demo password is folio."
+  labels={{ title: "Members only", description: "Reserved for reviewers.", unlock: "Unlock section" }}
+>
+  Custom gate copy, same cryptography.
+</EncryptedContent>
+```
+
+## アクセシビリティと印刷
+
+- ゲートは本物のフォームで、ラベルの付いたパスワード入力、送信ボタン、`aria-pressed` とアクセシブル名を更新する表示切り替え（「パスワードを表示」/「パスワードを隠す」）を備えます。
+- エラーは `role="alert"` の領域に描画されます。失敗した試行の後はフォーカスが入力に戻り、復号の間は送信ボタンが無効になります。
+- 保護されたものは印刷されません。静的な出力には暗号文しか含まれないので、ブラウザーの印刷も `/print/` シェルも本文ではなくゲートを表示します。解除はブラウザー側の操作であり、印刷物には持続しません。
+
+## Markdown エクスポート
+
+`/raw/*.md` の劣化は復号を試みません。すべての `EncryptedContent` ブロックは 1 つのブロッククォートのプレースホルダーになります：「[パスワードで保護されたコンテンツ。元のページを開いて解除してください]」（zh ページではローカライズ）。AI エージェントや Markdown の消費者は、保護されたコンテンツが存在することを知りますが、その内容を受け取ることはありません。
+
+## 関連ページ
+
+- [Frontmatter リファレンス](/ja/reference/frontmatter/)：`contentPassword` フィールドとそのスキーマ。
+- [オプションリファレンス](/ja/getting-started/configuration/)：`encrypted` テーマオプション。
+- [McpExample](/ja/components/containers/mcp-example/)：保護されたページ向けの AI プロンプトのガード条項。

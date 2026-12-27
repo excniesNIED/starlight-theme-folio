@@ -1,0 +1,108 @@
+---
+title: 아카이브와 태그
+description: "로케일 격리를 갖춘 옵트인 /archives, /tags, /tags/[tag] 라우트와 pubDatetime 정렬 및 날짜 없는 항목 처리, 태그 front matter, 타임라인에 합쳐지는 피드 링크를 다룹니다."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [기능, 아카이브, 태그]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+아카이브와 태그는 기존 front matter 위에 얹는 두 가지 옵트인 탐색 계층입니다. `archives: true`는 연대순 `/archives` 타임라인을 주입하고, `tags: true`는 `/tags` 색인과 태그별 상세 페이지를 주입합니다. 둘 다 `pubDatetime`과 `tags`를 읽으므로 별도의 콘텐츠 파일이 필요 없습니다.
+
+## 라우트 활성화하기
+
+두 옵션의 기본값은 `false`입니다. 기본값을 쓰려면 `true`를, 마운트 접두사와 콘텐츠 범위를 조정하려면 객체를 전달합니다.
+
+```js
+folio({
+  archives: true,
+  tags: true,
+});
+```
+
+```js
+folio({
+  archives: { basePath: "/archives", contentPrefix: "posts" },
+  tags: { basePath: "/tags", skipTopLevel: ["legal"] },
+});
+```
+
+`basePath`의 기본값은 `/archives`와 `/tags`입니다. `contentPrefix`와 `skipTopLevel`은 `categories`에 같은 값이 설정되어 있으면 그 값을 따르므로, 이미 카테고리 범위를 정한 사이트는 여기서도 같은 범위를 사용합니다. 주입되는 라우트는 다음과 같습니다.
+
+| URL | 콘텐츠 |
+| --- | --- |
+| `/archives` | 연도별로 묶인 모든 페이지. 최신순이며 날짜 없는 섹션이 맨 끝에 있음 |
+| `/tags` | 페이지 수, 그다음 로케일 이름 순으로 정렬된 태그 색인 |
+| `/tags/[tag]` | 태그 하나의 페이지와 피드 링크를 날짜순으로 병합 |
+
+모든 라우트는 루트가 아닌 각 로케일 접두사 아래에도 존재합니다(`/zh/archives`, `/zh/tags`, …).
+
+## 날짜 front matter와 정렬
+
+`pubDatetime`이 정렬 키입니다. 항목은 이 값을 기준으로 내림차순 정렬됩니다. 누락되거나 잘못된 날짜는 0으로 간주되어 맨 아래의 날짜 없음 섹션에 배치되고, 동률이면 문서 id 순으로 정렬합니다. 연도 그룹은 UTC 연도를 사용하며 최신 연도가 먼저 표시됩니다.
+
+```mdx
+---
+title: Release Notes 1.2
+description: Changes in the 1.2 release, including the new tag detail layout.
+pubDatetime: 2026-12-01T00:00:00Z
+modDatetime: 2026-12-20T00:00:00Z
+tags: [release, changelog]
+---
+```
+
+`modDatetime`은 아카이브 정렬 키가 아니라 마지막 수정 시각입니다. 이 값은 `article:modified_time` 메타 태그, 페이지 제목 아래에 표시되는 날짜(`lastUpdated`, 그다음 `pubDatetime` 순으로 폴백), 관련 글 점수의 최신성 항목에 사용됩니다.
+
+## 태그 페이지
+
+`tags` front matter는 기본값이 `[]`인 문자열 배열입니다. 서로 다른 태그마다 버킷이 생기며, 버킷은 항목 수 내림차순, 그다음 로케일 태그 이름순으로 정렬됩니다(중국어 이름은 `zh-Hans-CN`으로 정렬). 태그 라우트 매개변수는 유니코드 문자를 그대로 유지하고 경로에 안전하지 않은 문자(`/ \ ? # %`)만 `-`로 바꾸므로 중국어 태그도 읽을 수 있는 URL을 얻습니다.
+
+<Callout type="tip" title="실제 예시">
+  이 사이트의 [아카이브 타임라인](/ko/archives/)과 [태그 색인](/ko/tags/)을 둘러보십시오. 모든 항목은 어떤 페이지에든 작성하는 동일한 `pubDatetime`과 `tags` front matter에서 나옵니다.
+</Callout>
+
+상세 페이지는 문서와 피드 링크를 날짜 내림차순으로 병합하며, 헤더의 개수에는 둘 다 포함됩니다. 태그는 각 글 끝의 관련 글 매칭에도 사용됩니다.
+
+## 로케일 격리
+
+각 로케일은 자기 문서만 봅니다. 피드 필터는 문서 id에서 로케일을 확인(`zh/…` id는 `zh` 로케일에 속함)하고 나머지는 모두 제외하며, `draft`, `unlisted`, `template: "splash"` 페이지도 제외합니다. 루트와 로케일별 태그 상세 라우트는 따로 생성되므로, 중국어 콘텐츠에만 있는 태그는 영어 대응 페이지 없이 `/zh/tags/…` 페이지를 갖습니다.
+
+피드 링크는 로케일 중립적입니다. 모든 로케일의 타임라인에 나타나며 제목은 `translations` 맵으로 로케일에 맞게 번역됩니다.
+
+## 피드 링크가 타임라인에 합류하기
+
+`placement.feed`가 활성화된(기본값) `links` 항목은 아카이브와 태그 페이지 모두에 합쳐지므로 외부 자료가 자리표시용 글 없이 일등급 타임라인 행이 됩니다. 날짜가 있는 링크는 `pubDatetime` 순으로 정렬되고, 날짜 없는 외부 링크는 현지화된 "외부 링크" 그룹 레이블 아래 날짜 없음 섹션에 모입니다. 링크의 `tags`도 문서 태그처럼 태그 버킷을 만들거나 확장합니다.
+
+```js
+folio({
+  links: [
+    {
+      id: "release-feed",
+      title: "Release RSS",
+      href: "https://example.com/releases.xml",
+      category: "docs",
+      pubDatetime: "2026-12-01T00:00:00Z",
+      tags: ["release"],
+      placement: { sidebar: false, category: false, feed: true },
+    },
+  ],
+});
+```
+
+피드 전용 링크라도 `category`는 유효한 전체 트리 경로여야 합니다. 모든 항목에 대해 `categories.tree` 기준으로 검증합니다.
+
+## 주의 사항
+
+- 아카이브와 태그는 `categories` 없이도 동작합니다. 트리가 설정되지 않으면 카테고리 열이 표시되지 않을 뿐입니다.
+- 집계 라우트는 `pagefind: false`로 설정되어 목록이 검색 결과에 나타나지 않으며, 초안, 미등록, 스플래시 페이지도 마찬가지입니다.
+- `pubDatetime`이 없다고 "1970"으로 취급하지 않습니다. 날짜 없는 항목은 가장 오래된 연도의 맨 아래로 정렬되지 않고 별도의 섹션을 이룹니다.
+- 경로에 안전하지 않은 문자만 다른 태그는 하나의 라우트 매개변수로 합쳐집니다(`a/b`와 `a?b` 모두 `a-b`가 됨). 태그 이름에서 이런 충돌을 피해야 합니다.
+- `seo.aggregateDescriptions`(기본값 `true`)는 이 페이지들의 `<title>`과 메타 설명에 개수와 샘플 이름을 더해 풍부하게 만들며, 화면에 보이는 `<h1>`은 짧게 유지됩니다. 이 텍스트를 페이지 본문에 중복해서 넣어서는 안 됩니다.
+
+## 다음 단계
+
+- [탐색과 카테고리](/ko/features/navigation/)에서 피드 링크가 마운트되는 트리를 다룹니다.
+- [검색](/ko/features/search/)에서 이 페이지들이 공유하는 색인 경계를 설명합니다.
+- [Front matter](/ko/reference/frontmatter/)에 `pubDatetime`과 `tags`를 포함한 모든 페이지별 필드가 있습니다.
+- [다국어](/ko/features/i18n/)에서 이 라우트들이 사용하는 로케일 접두사를 다룹니다.

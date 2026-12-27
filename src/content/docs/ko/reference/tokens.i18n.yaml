@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ko
+en: src/content/docs/reference/tokens.md
+sections:
+  s0:
+    ko: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    ko: "de59e4fc80e426c1"
+    en: "a72030822ff62546"
+  s2:
+    ko: "36a64bf833bf9eca"
+    en: "84d8547ff2346ec1"
+  s3:
+    ko: "77f74ff27674a8d0"
+    en: "6afb99e1192a78c6"
+  s4:
+    ko: "c3f036dd8e12e0a6"
+    en: "401f0722dfd36dc0"
+  s5:
+    ko: "2aed08a2da62be62"
+    en: "bcbbdc3c41c72171"
+  s6:
+    ko: "5ff481a820f3363a"
+    en: "b7e7e72b97d0d626"
+  s7:
+    ko: "3344651c3bc2a110"
+    en: "c4753fdd7e81ad46"

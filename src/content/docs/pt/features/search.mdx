@@ -1,0 +1,88 @@
+---
+title: Busca
+description: A página independente de busca Pagefind 1.6 em /search em comparação com a busca nativa do Starlight, filtragem pela árvore de categorias com semântica OR, proteção contra resultados obsoletos por token de requisição e índices isolados por locale.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [funcionalidades, pesquisa, pagefind]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+O Folio inclui uma página de busca completa: `search: "page"` injeta uma rota independente `/search` apoiada no Pagefind 1.6, com árvore recursiva de filtros por categoria, resultados de subseções e proteção contra resultados obsoletos. O leitor chega até ela pelo botão do cabeçalho ou por `⌘K` / `Ctrl+K`.
+
+## Escolher entre busca em página ou nativa
+
+`search` tem padrão `"page"`. Defina `"native"` para voltar ao modal de busca embutido do Starlight; a rota independente e a entrada no cabeçalho são publicadas juntas, então você nunca fica com um botão sem página.
+
+```js
+folio({
+  search: "page", // or "native" for Starlight's built-in modal
+});
+```
+
+## A página independente /search
+
+A página conversa diretamente com o índice do Pagefind 1.6 (`createInstance({ basePath, noWorker: true })`), sem o bundle padrão de UI do Pagefind. Ela renderiza um título e uma chamada visíveis, um formulário de busca, um painel de filtros e uma lista de resultados com até 3 resultados de subseções por página. A URL fica sincronizada: uma consulta não vazia grava `?q=…` via `history.replaceState`, e a entrada no cabeçalho guarda o endereço da sua última busca em `sessionStorage` para você voltar a ele.
+
+<Callout type="tip" title="Exemplo ao vivo">
+  Experimente a [página de busca ao vivo](/pt/search/) ou abra-a já com uma consulta preenchida, como [/pt/search/?q=math](/pt/search/?q=math). Pressione <strong>Esc</strong> para limpar e use o botão do cabeçalho para voltar à sua última busca.
+</Callout>
+
+A entrada no cabeçalho é um botão quadrado só com ícone abaixo de `72rem`, para nunca apertar o título nem a cápsula do sumário; em largura de desktop ela se expande para um campo de `11.5rem` mostrando a dica correta da plataforma, `⌘K` ou `Ctrl+K`. O ouvinte de atalho é vinculado uma única vez e consulta o DOM atual a cada toque, então transições de visualização nunca o duplicam nem o deixam preso.
+
+## Filtrar pela árvore de categorias
+
+O painel de filtros é uma árvore recursiva construída a partir da mesma `categories.tree` que dirige a [navegação](/pt/features/navigation/). Cada documento carrega sua <strong>cadeia completa de ancestrais</strong> como valores do filtro `category` do Pagefind, então selecionar um caminho pai corresponde a toda a sua subárvore. Botões de caret apenas expandem ou recolhem ramificações; botões de chip alternam a seleção com três estados: `all` (o próprio caminho está selecionado), `some` (um descendente estrito está selecionado) e `none`. As contagens vêm direto dos totais de subárvore de `inst.filters()` e nunca são somadas a partir dos filhos.
+
+Seleções dentro de um mesmo grupo se combinam com semântica OR. O objeto de consulta passado ao Pagefind envolve os valores em `any`:
+
+```js
+// Multi-select within one group is OR ("any"), never a raw array (AND).
+inst.search(trimmed || null, {
+  filters: { category: { any: ["docs", "docs/user"] } },
+});
+```
+
+Com filtros ativos e o campo de entrada vazio, a página faz uma navegação só com filtros (consulta `null`) e retorna a subárvore inteira selecionada. Os filtros ativos aparecem como chips removíveis acima dos resultados, com limpeza total em um clique.
+
+## Proteção contra resultados obsoletos
+
+Cada `runSearch` incrementa um token de requisição; depois da busca assíncrona da instância e de cada lote de dados de resultado, o token é verificado de novo e respostas que não correspondem são descartadas. Digitar rápido nunca é sobrescrito por uma resposta mais antiga e mais lenta. As transições de visualização também avançam o token, invalidando o que estiver em trânsito.
+
+```text
+type "a"   → token 1 in flight
+type "ab"  → token 2 in flight
+token 1 response arrives → discarded (token ≠ 2)
+token 2 response arrives → rendered
+```
+
+A entrada tem debounce de 220 ms; enviar o formulário busca imediatamente. Os resultados são paginados em 10 por página com um botão “Carregar mais resultados” que anexa a próxima fatia sob o token atual.
+
+## Isolamento por locale e fronteiras de índice
+
+Cada locale que não seja a raiz recebe sua própria rota (`/search`, `/zh/search`, …). A instância do Pagefind é guardada em cache por idioma e destruída/recriada quando o idioma muda, com `document.documentElement.lang` alinhado antes de `init()`. O contêiner raiz persiste entre transições de visualização com chave por locale (`folio-search-<code>`), então trocar de idioma reconstrói o índice certo em vez de reutilizar um obsoleto.
+
+Páginas agregadas (a própria página de busca, páginas de categoria, arquivos e tags) definem `pagefind: false` e marcam suas raízes com `data-pagefind-ignore`, para que a interface de navegação nunca polua os resultados. O Folio mescla seus seletores de exclusão padrão (rodapé, sumário, artigos relacionados, anotações de fórmulas e mais) com a sua configuração `pagefind` do Starlight:
+
+```js
+starlight({
+  // Folio merges its default excludes with yours; false opts out entirely.
+  pagefind: { index: { excludeSelectors: [".my-private-widget"] } },
+});
+```
+
+## Armadilhas
+
+- Passar um array cru de strings como valor de filtro significa interseção AND no Pagefind, então multisselecionar categorias acaba retornando quase nada. Envolva os valores sempre em `{ any: [...] }`.
+- Nunca some contagens filhas para calcular a contagem de um pai: cada documento já carrega todos os caminhos ancestrais, então somar conta cada artigo uma vez por nível de ancestral. Leia os valores de `inst.filters()` diretamente.
+- O botão do cabeçalho e a rota `/search` precisam ser publicados juntos; mover só o botão produz um 404.
+- Uma consulta vazia sem filtros limpa os resultados sem chamar o Pagefind; isso é intencional, não um índice quebrado.
+- No modo dev a página mostra uma dica dedicada quando o índice está indisponível; um índice ausente em produção exibe o status localizado de "indisponível".
+- Em CI com pouca memória você pode desativar o Pagefind do Starlight (`pagefind: false`) e rodar o CLI externo do Pagefind depois de `astro build`; mantenha os seletores de exclusão do Folio no comando do CLI, senão o índice reingere a interface. Veja a [referência de opções](/pt/getting-started/configuration/).
+
+## Próximos passos
+
+- [Navegação e categorias](/pt/features/navigation/) declara a árvore que alimenta o painel de filtros.
+- [Arquivos e tags](/pt/features/archives-tags/) cobre as outras rotas agregadas e sua fronteira de indexação.
+- [SEO e GEO](/pt/features/seo-geo/) explica o que mais fica de fora do índice.
+- A [referência de opções](/pt/getting-started/configuration/) lista os padrões de `search` e `perf.sidebarLazy`.

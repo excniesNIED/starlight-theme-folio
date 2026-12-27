@@ -1,0 +1,117 @@
+---
+title: CardGrid
+description: "Grille explicite à deux ou trois colonnes pour les cartes Kit, avec une disposition par lignes à écarts égaux, un flux en cascade multicolonne et un regroupement automatique des cartes demi-largeur adjacentes."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, cartes, mise-en-page]
+printable: true
+---
+
+import { CardGrid, LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`CardGrid` dispose des cartes côte à côte dans une grille CSS. Le flux `flow="row"` par défaut conserve l’ordre DOM de gauche à droite et de haut en bas tout en égalisant les écarts verticaux, si bien que des cartes de hauteurs inégales ne laissent jamais de trous de maçonnerie et que l’ordre de lecture reste intact. Utilisez-le pour les murs de cartes de navigation, les comparaisons de fonctionnalités ou toute paire d’enfants [LinkCard](/fr/components/cards/link-card/) / [Card](/fr/components/cards/card/).
+
+## Utilisation de base
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/fr/components/cards/card/"
+    icon="book-open"
+    description="Le conteneur de surface polyvalent pour la prose et les composants imbriqués."
+  />
+  <LinkCard
+    title="Référence des options"
+    href="/fr/getting-started/configuration/"
+    icon="sliders"
+    description="Chaque option Folio avec des extraits astro.config.mjs exécutables."
+  />
+</CardGrid>
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/components/cards/card/"
+    icon="book-open"
+    description="The general-purpose surface container for prose and nested components."
+  />
+  <LinkCard
+    title="Options reference"
+    href="/getting-started/configuration/"
+    icon="sliders"
+    description="Every Folio option with runnable astro.config.mjs snippets."
+  />
+</CardGrid>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    columns: { type: "2 | 3", default: "2", description: "Nombre de colonnes sur ordinateur. Les viewports étroits se replient sur une seule colonne." },
+    flow: {
+      type: '"row" | "column"',
+      default: '"row"',
+      description: "row conserve l’ordre DOM et égalise les écarts par colonne via initCardGrids ; column bascule sur une cascade CSS multicolonne.",
+    },
+    class: { type: "string", description: "Noms de classe supplémentaires sur le conteneur de grille." },
+  }}
+/>
+
+`CardGrid` attend des cartes comme enfants directs. Envelopper les cartes dans des conteneurs de bloc supplémentaires ou y mêler des paragraphes de prose casse l’alignement des hauteurs.
+
+## Variantes
+
+Trois colonnes avec des hauteurs de carte inégales ; le flux par lignes garde chaque écart de colonne identique :
+
+<CardGrid columns={3}>
+  <LinkCard title="Carte courte" href="/fr/components/cards/card/" />
+  <LinkCard title="Carte plus haute" description="Des lignes de détail supplémentaires produisent une hauteur inégale." href="/fr/components/cards/link-card/" />
+  <LinkCard title="Troisième carte" href="/fr/components/cards/layer-card/" />
+</CardGrid>
+
+```mdx
+<CardGrid columns={3}>
+  <LinkCard title="Short card" href="/components/cards/card/" />
+  <LinkCard title="Taller card" description="More detail lines here produce an uneven height." href="/components/cards/link-card/" />
+  <LinkCard title="Third card" href="/components/cards/layer-card/" />
+</CardGrid>
+```
+
+Les cartes `layout="half"` adjacentes sont aussi regroupées automatiquement, sans `CardGrid` explicite. Le plugin `rehype-card-grid` enveloppe les cartes demi-largeur consécutives (`LinkCard`, `GitHubCard`, `BilibiliCard`) dans la même grille au moment du build :
+
+<LinkCard layout="half" title="Gauche regroupée automatiquement" href="/fr/components/cards/link-card/" />
+<LinkCard layout="half" title="Droite regroupée automatiquement" href="/fr/components/cards/card/" />
+
+```mdx
+<LinkCard layout="half" title="Auto-grouped left" href="/components/cards/link-card/" />
+<LinkCard layout="half" title="Auto-grouped right" href="/components/cards/card/" />
+```
+
+## Accessibilité et impression
+
+- Sur les pages de contenu, `initFolioKitEnhancements()` exécute `initCardGrids()` automatiquement ; aucune configuration manuelle n’est requise. Dans les modèles `.astro` personnalisés, importez `initCardGrids` depuis `starlight-theme-folio/lib/kit/card-grid.ts` et appelez-le vous-même.
+- Le flux par lignes applique des décalages `margin-top` négatifs pour que chaque carte se trouve exactement à un écart de ligne sous la carte au-dessus, sans réordonner le DOM ; les lecteurs d’écran et l’ordre de tabulation suivent la séquence visuelle de gauche à droite.
+- La mise en page se recalcule sur les changements de `ResizeObserver`, `folio:container-reveal` (ouverture de conteneurs), `astro:page-load` et `document.fonts.ready`.
+- Les marges négatives sont annulées dans les contextes d’impression, et les cartes gardent `break-inside: avoid` pour qu’une carte ne soit jamais coupée entre deux pages.
+
+## Export Markdown
+
+L’enveloppe de grille est retirée et les enfants se dégradent sur place, dans l’ordre DOM. L’exemple de base ci-dessus s’exporte ainsi :
+
+```md
+- [Card](/components/cards/card/) — The general-purpose surface container for prose and nested components.
+- [Options reference](/getting-started/configuration/) — Every Folio option with runnable astro.config.mjs snippets.
+```
+
+## Voir aussi
+
+- [LinkCard](/fr/components/cards/link-card/) : la carte à lien étiré conçue pour les grilles.
+- [Card](/fr/components/cards/card/) : conteneur de surface non cliquable.
+- [GitHubCard](/fr/components/media/github-card/) : cartes de dépôt qui rejoignent le regroupement automatique demi-largeur.
+- Parcourez tous les composants dans la [référence Kit](/fr/components/).

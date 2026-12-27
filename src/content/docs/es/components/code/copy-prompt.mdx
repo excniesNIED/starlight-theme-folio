@@ -1,0 +1,115 @@
+---
+title: CopyPrompt
+description: Tarjetas de prompt con etiqueta de encabezado y botón de copia de texto plano siempre visible, junto con el bloque delimitado equivalente de lenguaje prompt compilado por remark-prompt.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, código, ia]
+printable: true
+---
+
+import { CopyPrompt, PropsTable } from "starlight-theme-folio/kit";
+
+Use `CopyPrompt` para publicar prompts reutilizables de IA (instrucciones de sistema, listas de comprobación de revisión, plantillas de tareas MCP) como tarjetas legibles que los visitantes copian como texto plano limpio con un clic.
+
+## Información general
+
+`CopyPrompt` renderiza una `<figure>` con un encabezado etiquetado (icono de prompt más texto de etiqueta) y un botón de copia visible por defecto, no oculto tras el paso del puntero. El cuerpo es texto plano: el Markdown interno no se interpreta, las líneas en blanco separan párrafos y los saltos de línea simples dentro de un párrafo se conservan. El bloque delimitado ```` ```prompt ```` equivalente se compila al mismo DOM tanto en páginas `.md` como en `.mdx`.
+
+## Uso básico
+
+<CopyPrompt
+  label="System prompt"
+  text={`You are a documentation reviewer for a static site built with Astro and Starlight.\nCheck terminology, link targets, and code-fence languages.\n\nReturn findings ordered by severity, each with a file path and a suggested fix.`}
+/>
+
+```mdx
+import { CopyPrompt } from "starlight-theme-folio/kit";
+
+<CopyPrompt
+  label="System prompt"
+  text={`You are a documentation reviewer for a static site built with Astro and Starlight.\nCheck terminology, link targets, and code-fence languages.\n\nReturn findings ordered by severity, each with a file path and a suggested fix.`}
+/>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    text: {
+      type: "string",
+      required: true,
+      description:
+        "Texto plano del prompt. Las líneas en blanco lo dividen en párrafos; el Markdown interno no se interpreta.",
+    },
+    label: {
+      type: "string",
+      default: '"Prompt"',
+      description: "Etiqueta del encabezado mostrada junto al icono de prompt.",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "Renderiza el botón de copia superior derecho. Cuando está habilitado, el botón es siempre visible.",
+    },
+  }}
+/>
+
+## Variantes
+
+En cualquier página Markdown o MDX, un bloque delimitado `prompt` genera la misma tarjeta. Los metadatos `label="…"` (o `title="…"`) sustituyen la etiqueta predeterminada del encabezado:
+
+```prompt label="Code review prompt"
+Review the following diff for correctness, edge cases, and missing tests.
+Return findings ordered by severity with file and line references.
+```
+
+````mdx
+```prompt label="Code review prompt"
+Review the following diff for correctness, edge cases, and missing tests.
+Return findings ordered by severity with file and line references.
+```
+````
+
+La forma de bloque delimitado incluye siempre el botón de copia. Para publicar un prompt de solo lectura sin botón, use el componente con `copyable={false}`:
+
+<CopyPrompt
+  label="Read-only prompt"
+  copyable={false}
+  text="Summarize the article in three bullet points."
+/>
+
+```mdx
+import { CopyPrompt } from "starlight-theme-folio/kit";
+
+<CopyPrompt
+  label="Read-only prompt"
+  copyable={false}
+  text="Summarize the article in three bullet points."
+/>
+```
+
+## Accesibilidad e impresión
+
+El botón de copia lleva un `aria-label` y un `title` localizados («Copiar prompt»), intercambia su icono de copia o verificación en el mismo sitio sin cambio de tamaño y no requiere pasar el puntero ni foco para descubrirse. El tamaño de fuente y el espacio entre párrafos de la tarjeta se vinculan a las variables de configuración de lectura `--folio-doc-font-size` y `--folio-doc-block-gap`, de modo que los prompts escalan con el resto de la página. El entorno de impresión fija el cuerpo sobre fondo blanco, con la fuente de papel y un interlineado de 1,65.
+
+Al copiar se unen los párrafos renderizados con `\n\n` mediante `extractPromptPlainText`, de modo que el texto del portapapeles refleja exactamente la estructura visible de párrafos: sin HTML ni restos de viñetas.
+
+## Exportación a Markdown
+
+El degradador envuelve `text` literalmente en un bloque delimitado `text`, conservando los saltos entre párrafos. La tarjeta del uso básico anterior exporta como:
+
+````text
+```text
+You are a documentation reviewer for a static site built with Astro and Starlight.
+Check terminology, link targets, and code-fence languages.
+
+Return findings ordered by severity, each with a file path and a suggested fix.
+```
+````
+
+## Relacionados
+
+- [CodeBlock](/es/components/code/code-block/): marcos de código resaltado con copia dividida.
+- [McpExample](/es/components/containers/mcp-example/): tarjetas de ejemplo de prompts MCP con identidad de marca.
+- [Conectar un asistente de IA](/es/ai/connect/): configuración MCP para visitantes donde se usan los prompts.
+- [Bloques de código](/es/writing/code-blocks/): lenguajes de los bloques delimitados y preferencias de copia.

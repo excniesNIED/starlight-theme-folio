@@ -1,0 +1,139 @@
+---
+title: FuseButton
+description: Botão de ação com confirmação atrasada, anel de contagem regressiva em CSS e semântica real de desfazer; segundo clique, Escape ou navegação cancelam antes que qualquer coisa aconteça.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, botao]
+printable: true
+---
+
+import { FuseButton, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`FuseButton` torna ações destrutivas reversíveis por padrão. O primeiro clique arma um pavio: um anel de contagem regressiva em CSS puro aparece com uma leitura inteira de segundos, e o rótulo muda para “Desfazer”. Clicar novamente durante a contagem, ou pressionar `Escape`, cancela e restaura o botão exatamente como estava. Só quando a contagem termina naturalmente o botão despacha `folio:fuse-confirm`, e navegar para longe (`astro:before-swap`) cancela qualquer pavio pendente. Experimente; nada nesta página é realmente apagado:
+
+<FuseButton label="Excluir rascunho" seconds={5} doneLabel="Excluído" id="docs-fuse-demo" />
+
+O componente é a casca de contagem regressiva e desfazer; a ação em si vive no seu manipulador de eventos. Essa separação é deliberada: o mesmo botão pode proteger uma exclusão, uma publicação ou uma redefinição sem que o componente saiba nada sobre seus dados.
+
+## Uso básico
+
+```mdx
+import { FuseButton } from "starlight-theme-folio/kit";
+
+<FuseButton label="Delete draft" seconds={5} doneLabel="Deleted" id="docs-fuse-demo" />
+```
+
+Ciclo de vida de uma interação:
+
+1. <strong>Ocioso → armado</strong>: o primeiro clique trava as dimensões do botão, troca para o anel mais o rótulo de desfazer e define `aria-label` como “Desfazer: Excluir rascunho”. O anel é uma animação CSS de `stroke-dashoffset`; um intervalo de 250ms só atualiza o texto inteiro de segundos.
+2. <strong>Armado → cancelado</strong>: um segundo clique ou `Escape` desmonta o temporizador e restaura o conteúdo e as dimensões originais. Um botão desativado ou desconectado também cancela automaticamente no próximo tique.
+3. <strong>Armado → confirmado</strong>: quando o temporizador termina, `folio:fuse-confirm` borbulha do botão com `detail: { id }`. Se `doneLabel` estiver definido, ele pisca por 1600ms antes de o rótulo ocioso voltar; sem `doneLabel`, o botão restaura imediatamente.
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "Texto do botão ocioso.",
+    },
+    seconds: {
+      type: "number",
+      default: "5",
+      description: "Duração do pavio em segundos. Limitada a pelo menos 1; valores não numéricos recaem para 5.",
+    },
+    variant: {
+      type: '"default" | "danger"',
+      default: '"danger"',
+      description: "Variante visual. danger estiliza o botão para ações destrutivas; default é o estilo neutro de acento.",
+    },
+    doneLabel: {
+      type: "string",
+      description: "Rótulo breve que pisca por 1600ms após a confirmação. Omita para restaurar o rótulo ocioso imediatamente.",
+    },
+    undoLabel: {
+      type: "string",
+      description: 'Rótulo mostrado enquanto armado. O padrão é o "Desfazer" / "撤销" localizado.',
+    },
+    id: {
+      type: "string",
+      description: "Id do botão, ecoado no detail de folio:fuse-confirm para que um único listener possa rotear muitos botões.",
+    },
+    class: {
+      type: "string",
+      description: "Nomes de classe extras no botão.",
+    },
+    type: {
+      type: '"button" | "submit"',
+      default: '"button"',
+      description: "Atributo type nativo do botão.",
+    },
+  }}
+/>
+
+<Callout type="note" title="Sem ação embutida">
+  Um FuseButton declarativo nunca exclui, envia nem navega por conta própria. A confirmação é um evento; conecte seu próprio manipulador para fazer o trabalho.
+</Callout>
+
+## Variantes
+
+### Ouvir a confirmação
+
+`folio:fuse-confirm` borbulha, então um único listener em nível de documento pode rotear cada botão de pavio por `detail.id`:
+
+```ts
+const status = document.querySelector("#fuse-status");
+
+document.addEventListener("folio:fuse-confirm", event => {
+  const { id } = (event as CustomEvent<{ id: string }>).detail;
+  if (id === "docs-fuse-demo" && status) {
+    status.textContent = "Draft deleted.";
+  }
+});
+```
+
+Para botões programáticos fora do MDX, o runtime também exporta `bindFuseButton(button, onConfirm, options)` e `cancelFuse(button)` de `starlight-theme-folio/lib/kit/fuse-button`, com uma consulta `isFuseArmed(button)`.
+
+### Variante não destrutiva e tempo personalizado
+
+`variant="default"` com um pavio mais curto serve para ações reversíveis mas consequentes, como publicar. Um `undoLabel` personalizado mantém o estado armado honesto sobre o que um novo clique faz:
+
+<FuseButton
+  variant="default"
+  label="Publicar página"
+  seconds={3}
+  undoLabel="Cancelar"
+  doneLabel="Publicada"
+  id="docs-fuse-publish"
+/>
+
+```mdx
+<FuseButton
+  variant="default"
+  label="Publish page"
+  seconds={3}
+  undoLabel="Cancel"
+  doneLabel="Published"
+  id="docs-fuse-publish"
+/>
+```
+
+## Acessibilidade e impressão
+
+- O estado armado atualiza `aria-label` para `Desfazer: <label>`, então leitores de tela anunciam o significado alterado em vez de apenas o anel visual.
+- As dimensões ficam travadas enquanto armado e concluído: uma cópia oculta do conteúdo original mantém a largura e a altura, então a contagem regressiva nunca desloca o layout ao redor.
+- `prefers-reduced-motion: reduce` desativa a animação do anel; a contagem regressiva e a semântica de desfazer continuam rodando no mesmo temporizador.
+- Segurança na navegação: `astro:before-swap` cancela pavios armados e limpa estados concluídos, então uma confirmação pendente nunca dispara em uma página que o leitor já deixou.
+- Impressão: o botão degrada para seu texto simples de rótulo; a parafernália de contagem regressiva é só de tela.
+
+## Exportação Markdown
+
+A degradação em `/raw/*.md` reduz `FuseButton` ao seu texto `label`. Uma contagem regressiva é uma interação, não conteúdo; leitores de Markdown veem o nome da ação sem nenhuma pista enganosa.
+
+## Relacionados
+
+- [ButtonGroup](/pt/components/containers/button-group/): emoldura um botão de pavio junto com ações relacionadas na altura constante de 2rem.
+- [SelectDropdown](/pt/components/containers/select-dropdown/): a outra metade do vocabulário de controles de barra de ferramentas do Folio.
+- [Callout](/pt/components/containers/callout/): avise os leitores em prosa antes que eles alcancem um botão de perigo.

@@ -1,0 +1,34 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: de
+en: src/content/docs/components/containers/fuse-button.mdx
+sections:
+  s0:
+    de: "04f4ed45e775ff32"
+    en: "04f4ed45e775ff32"
+  s1:
+    de: "cd7ff7103f6f063c"
+    en: "47f01cf0b5d0fddc"
+  s2:
+    de: "de3c33d96de64eb5"
+    en: "c05ee20592d6dd9f"
+  s3:
+    de: "32e254040849be0e"
+    en: "6c2aaafd5b84963e"
+  s4:
+    de: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s5:
+    de: "3b8b27e87732f8cd"
+    en: "de186d6f7d99c0dd"
+  s6:
+    de: "df6018278c6cc70c"
+    en: "d187c81f0e603e71"
+  s7:
+    de: "52414423a3dd5aec"
+    en: "f70c2cf4eceaf15b"
+  s8:
+    de: "a6e7bb8bc80cd8fe"
+    en: "54d936006a440a6d"
+  s9:
+    de: "53cb8d1ae1a3d107"
+    en: "c1d8864b5e6a260f"

@@ -1,0 +1,163 @@
+---
+title: Tabs 標籤頁
+description: 在並列內容面板間切換：偏好同步、鍵盤導覽、滑動指示器，以及直達隱藏面板的 #hash 深鏈。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, 標籤頁]
+printable: true
+---
+
+import { Tabs, TabItem, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概覽
+
+`Tabs` 把同一內容的並列變體收進一個符合 WAI-ARIA 規範的標籤清單：套件管理員命令、分平台說明、備選程式碼範例。它編譯為靜態 Astro HTML 加一個輕量原生自訂元素（`starlight-tabs`），不引入任何前端框架。讀者每次只需看到一個變體時用它；需要多個小節各自獨立展開時，改用 [手風琴](/zh-tw/components/containers/accordion/)。
+
+三個行為讓切換器具備實際功能：
+
+- <strong>偏好同步</strong>：共享 `syncKey` 的分組互相跟隨，並在每個頁面從 `localStorage` 恢復上次選擇。
+- <strong>深鏈直達</strong>：指向隱藏面板內部的 `#hash` 會自動啟用該面板，巢狀標籤頁也能逐層開啟。
+- <strong>揭示事件</strong>：每次切換都會派發 `folio:container-reveal`，讓新顯示面板裡的 Mermaid 圖與思維導圖按真實尺寸初始化。
+
+## 基本用法
+
+每個變體包一個 `TabItem`。首項在載入時啟用；每個面板透過 `.folio-prose-slot` 重新進入正文排版，Markdown、程式碼圍欄與其他 Kit 元件都能在其中正常渲染：
+
+<Tabs syncKey="docs-tabs-pkg">
+  <TabItem label="Bun">執行 `bun install` 與 `bun run dev`。</TabItem>
+  <TabItem label="pnpm" icon="approve-check">執行 `pnpm install` 與 `pnpm dev`。</TabItem>
+  <TabItem label="npm">執行 `npm install` 與 `npm run dev`。</TabItem>
+</Tabs>
+
+```mdx
+import { Tabs, TabItem } from "starlight-theme-folio/kit";
+
+<Tabs syncKey="pkg">
+  <TabItem label="Bun">執行 `bun install` 與 `bun run dev`。</TabItem>
+  <TabItem label="pnpm" icon="approve-check">執行 `pnpm install` 與 `pnpm dev`。</TabItem>
+  <TabItem label="npm">執行 `npm install` 與 `npm run dev`。</TabItem>
+</Tabs>
+```
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    syncKey: {
+      type: "string",
+      description:
+        "可選同步鍵。頁面上所有同鍵的 Tabs 分組按標籤文案匹配、一起切換，選擇持久化在 localStorage 鍵 starlight-synced-tabs__<syncKey> 下。",
+    },
+  }}
+/>
+
+一段內聯恢復指令碼在繪製前執行，同步分組絕不會閃現錯誤的啟用標籤。切換時還會按面板高度差補償捲動位置，讓標籤清單在視覺上保持錨定。
+
+<Callout type="tip" title="同步匹配的是文案，不是位置">
+  接收方查找去除首尾空白後文案與發送方一致的標籤。請讓各同步分組的標籤文案保持一致；沒有匹配標籤的分組會保持原狀。
+</Callout>
+
+## TabItem
+
+`TabItem` 是 `Tabs` 唯一合法的子元件。它的子內容成為一個 `role="tabpanel"` 面板；建置期處理器為面板與標籤分配 id，隱藏除首個之外的所有面板，並為不含可聚焦元素的面板補上 `tabindex="0"`，鍵盤使用者仍能進入其內容。
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "標籤按鈕文案。缺失會在建置期報錯。它同時是同步身分與 #hash slug 的來源。",
+    },
+    icon: {
+      type: "StarlightIcon",
+      description:
+        '可選前置圖示，取自 Starlight 內建圖示集（如 "approve-check" 或 "seti:npm"），渲染在文案之前。',
+    },
+  }}
+/>
+
+標籤文案會被 slug 化為 `data-tab-slug`（轉小寫、空格與底線變連字號、保留中文字元），`#hash` 路由可以直接命中它。
+
+## 進階用法
+
+### 同步多組標籤頁
+
+給兩個或更多分組相同的 `syncKey`。點選其中一組的標籤，頁面上所有匹配分組一起切換，持久化的文案在下次造訪時恢復，也包括使用同鍵的其他頁面：
+
+<Tabs syncKey="docs-tabs-sync">
+  <TabItem label="npm">`npm run build` 在 `dist/` 產出靜態站點。</TabItem>
+  <TabItem label="Bun">`bun run build` 在 `dist/` 產出靜態站點。</TabItem>
+</Tabs>
+
+<Tabs syncKey="docs-tabs-sync">
+  <TabItem label="npm">`npm run preview` 在本機預覽建置產物。</TabItem>
+  <TabItem label="Bun">`bun run preview` 在本機預覽建置產物。</TabItem>
+</Tabs>
+
+```mdx
+<Tabs syncKey="build">
+  <TabItem label="npm">`npm run build` 在 `dist/` 產出靜態站點。</TabItem>
+  <TabItem label="Bun">`bun run build` 在 `dist/` 產出靜態站點。</TabItem>
+</Tabs>
+
+<Tabs syncKey="build">
+  <TabItem label="npm">`npm run preview` 在本機預覽建置產物。</TabItem>
+  <TabItem label="Bun">`bun run preview` 在本機預覽建置產物。</TabItem>
+</Tabs>
+```
+
+### 深鏈直達隱藏面板
+
+任何能解析到非啟用面板內元素的 `#hash`，都會自外而內啟用整條標籤鏈，再把目標捲動進視口。試試看：[跳到隱藏面板](#tabs-deeplink-target)。揭示事件讓下方 Mermaid 圖在面板開啟的瞬間按真實尺寸渲染：
+
+<Tabs syncKey="docs-tabs-deeplink">
+  <TabItem label="概覽">
+    第二個標籤藏著一張 Mermaid 圖，直到被點選或透過 `#tabs-deeplink-target` 連結命中。
+  </TabItem>
+  <TabItem label="圖示">
+    <h4 id="tabs-deeplink-target">由 hash 錨點揭示</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL hash"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+
+````mdx
+<Tabs syncKey="diagram">
+  <TabItem label="概覽">第二個標籤藏著一張 Mermaid 圖。</TabItem>
+  <TabItem label="圖示">
+    <h4 id="tabs-deeplink-target">由 hash 錨點揭示</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL hash"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+````
+
+hash 路由接受四種目標形式：面板內元素 id、面板 id、標籤 id，或標籤 slug（`#圖示` 命中標籤「圖示」）。它在載入、`hashchange`、`astro:page-load` 與頁內錨點點選時執行，並逐層走訪巢狀的 `starlight-tabs` 鏈，深層面板也能正確開啟。
+
+## 無障礙與列印
+
+- 完整的 WAI-ARIA `tablist` / `tab` / `tabpanel` 模式，帶 `aria-selected` 與漫遊 `tabindex`。
+- 鍵盤：`ArrowLeft` / `ArrowRight` 在標籤間移動，`Home` / `End` 跳到首 / 末標籤。
+- 共享的 `.tab-glider` 指示器在任意 `[data-sliding-tabs]` 容器內滑向啟用標籤；標籤清單攜帶 `data-sliding-tabs` 與 `data-glider-active='[aria-selected="true"]'`。
+- 非啟用面板使用 `hidden` 屬性，瀏覽器列印只包含目前啟用面板。想把全部變體印在紙上，請改用 Markdown 匯出，它會把所有面板平鋪展開。
+
+## Markdown 匯出降級
+
+`/raw/*.md` 降級把每個 `TabItem` 變成 `#### 標籤文案` 標題加降級後的正文，按原順序排列。內容零遺失：所有變體依次呈現，正適合 AI Agent 或純 Markdown 讀者。`syncKey`、hash 路由與滑動指示器沒有 Markdown 對應物，直接捨棄。
+
+## 相關元件
+
+- [手風琴](/zh-tw/components/containers/accordion/)：各自獨立展開的小節，而非互斥面板。
+- [步驟條](/zh-tw/components/containers/steps/)：帶編號的順序流程。
+- [CodeBlock](/zh-tw/components/code/code-block/)：面板內帶標題、行號與複製按鈕的程式碼圍欄。

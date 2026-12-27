@@ -1,0 +1,227 @@
+---
+title: MindMap
+description: "純粋な SVG のマインドマップ埋め込み：データソース、14 のレイアウト、7 つのテーマ、展開、透かし、多形式のエクスポートパラメーター。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, データ, マインドマップ]
+printable: true
+---
+
+import { MindMap, PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+`MindMap` は、サードパーティのマインドマップランタイムを一切使わない、純粋な SVG のインタラクティブなマインドマップを埋め込みます。ビルド時の KaTeX MathML、Shiki のコードトークン、ネストしたサブマップ、そしてレイアウトの切り替え、検索、ズーム、全画面、エクスポートのためのツールバーを備えます。[MindMap ガイド](/ja/writing/mindmap/) は、```` ```mindmap ```` フェンスや全画面のワークベンチといった作成の作業を扱っています。このページはコンポーネントのパラメーターのリファレンスです。
+
+## 基本的な使い方
+
+`src` を `src/content/mindmaps/` の下の JSON ファイルに向けます（`.json` 拡張子は省略可能）。ドキュメントはビルド時に解決されてハイドレートされ、キャンバスはランタイムに `/mindmap-data/*.json` から非同期でハイドレートされます。Ctrl（または ⌘）を押しながらスクロールすると、ページのスクロールを奪わずにズームできます：
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    data: {
+      type: "MindMapDocument",
+      description: "インラインの JSON ドキュメントのオブジェクト。src と markdown より優先されます。",
+    },
+    src: {
+      type: "string",
+      description: "src/content/mindmaps/ の下のファイル名（.json の有無は問いません）。パスの横断は拒否され、ファイルがなければビルドを落とさずにエラーパネルを描画します。",
+    },
+    markdown: {
+      type: "string",
+      description: "アウトラインの Markdown（# の見出しがノードになる）、または { で始まる JSON 文字列。data と src がないときに使います。",
+    },
+    structure: {
+      type: '"mindmap" | "logic-right" | "logic-left" | "org-down" | "org-up" | "tree-right" | "tree-left" | "timeline-h" | "timeline-v" | "fishbone-left" | "fishbone-right" | "brace-right" | "brace-left" | "radial"',
+      description: "レイアウトの上書き。なければドキュメントの structure が使われます（既定は mindmap）。",
+    },
+    theme: {
+      type: '"auto" | "classic" | "fresh" | "business" | "rainbow" | "sketch" | "night"',
+      description: "テーマの上書き。なければドキュメントの theme が使われます（既定は auto で、サイトのパレットに従います）。",
+    },
+    expandLevel: {
+      type: "number",
+      description: "初期の展開の深さ。0 以上の整数に切り捨てられます。読者はツールバーからさらに展開できます。",
+    },
+    height: {
+      type: "string",
+      default: "clamp(20rem, 56vh, 36rem)",
+      description: "キャンバス領域の CSS 長さ。例：540px。",
+    },
+    readonly: {
+      type: "boolean",
+      default: "false",
+      description: '「ワークベンチエディターで開く」ツールバーボタンを隠し、埋め込みをビューアーのままにします。',
+    },
+    placeholder: {
+      type: "string",
+      default: '"Loading mind map…"',
+      description: "キャンバスがハイドレートされる前に表示する読み込みのテキスト。",
+    },
+  }}
+/>
+
+## データ形式
+
+ドキュメントは `folio-mindmap-v1` 形式を使います。`root` は必須で、`structure` と `theme` は欠けているか無効なとき `mindmap` と `auto` にフォールバックします。任意のトップレベルの配列が、浮遊ノード、ノード間の関連、要約の括弧、境界のフレームを追加します：
+
+```json
+{
+  "format": "folio-mindmap-v1",
+  "id": "release-plan",
+  "title": "Release plan",
+  "structure": "mindmap",
+  "theme": "auto",
+  "root": {
+    "id": "root",
+    "topic": "Release plan",
+    "children": [
+      {
+        "id": "docs",
+        "topic": "Docs",
+        "direction": "right",
+        "children": [{ "id": "docs-rewrite", "topic": "Rewrite" }]
+      },
+      { "id": "qa", "topic": "QA", "direction": "left" }
+    ]
+  }
+}
+```
+
+各ノードは `id` と `topic` を持ち、さらにビルド時にハイドレートされる任意のペイロードを持ちます：
+
+| フィールド | 用途 |
+| --- | --- |
+| `children` | 子ノード。`expanded` が初期の折りたたみ状態を制御します |
+| `direction` | 双方向の `mindmap` レイアウトでの主な枝の側（`left` / `right`） |
+| `style` | 色、背景、枠、形、フォント、枝の色の上書き |
+| `note` | ポップオーバーに表示する注記のテキスト |
+| `icons` | `priority:1`、`progress:50`、`flag:red`、`star:#eab308`、`emoji:🔥` などのトークン |
+| `hyperlink` | ノードから開く、サニタイズされたリンク |
+| `image` | URL、データ URL、または `idb://` のローカル参照。任意でサイズと alt を指定 |
+| `formula` | ビルド時に MathML へ描画する LaTeX の `tex` |
+| `code` | 言語、タイトル、行番号、Shiki トークン付きのコードブロック |
+| `nestedMap` | `src` またはインラインの `doc` によるサブマップのプレビュー（深さは 2 未満に制限） |
+
+## バリアント
+
+### インラインのアウトライン
+
+JSON ファイルなしで見出しのアウトラインからマップを作るには、`markdown` を渡します。ページと並べて書く小さなマップに便利です：
+
+<MindMap
+  structure="logic-right"
+  height="320px"
+  markdown={`# 執筆のワークフロー
+## 作成
+### Markdown と MDX
+### MathML の数式
+## 検証
+### 構造のゲート
+### 説明のゲート
+## 配信
+### 印刷エクスポート
+### オフライン HTML`}
+/>
+
+```mdx
+<MindMap
+  structure="logic-right"
+  height="320px"
+  markdown={`# Writing workflow
+## Authoring
+### Markdown & MDX
+### MathML formulas
+## Verification
+### Structure gates
+### Description gate
+## Delivery
+### Print export
+### Offline HTML`}
+/>
+```
+
+### 構造とテーマの上書き
+
+`structure` と `theme` はドキュメント自身の値を上書きします。14 のレイアウトと 7 つのテーマはすべて実行時にツールバーからも使えます。読者ごとの表示設定はマップごとに保存されます：
+
+<MindMap src="folio-architecture" structure="logic-right" theme="fresh" height="360px" expandLevel={1} />
+
+```mdx
+<MindMap
+  src="folio-architecture"
+  structure="logic-right"
+  theme="fresh"
+  height="360px"
+  expandLevel={1}
+/>
+```
+
+### 読み取り専用の埋め込み
+
+コンパクトに保ち、エディターを宣伝したくない参照用のマップには、`readonly` と浅い `expandLevel` を組み合わせます：
+
+<MindMap src="folio-architecture" height="300px" readonly expandLevel={0} placeholder="アーキテクチャのマップを読み込み中…" />
+
+```mdx
+<MindMap
+  src="folio-architecture"
+  height="300px"
+  readonly
+  expandLevel={0}
+  placeholder="Loading architecture map…"
+/>
+```
+
+## 透かしとエクスポート
+
+`mindmap: true` でワークベンチのルートを有効にし、統一された透かしを一度設定します。同じカーネルがライブのキャンバス、下のすべてのエクスポート、`/print/` シェルを動かします。ページごとの front matter の `watermark: false` は、そのページを印刷の透かしから外します：
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+透かしのオプションには `layout`（`auto` / `center` / `tile`）、`angle`、`color` / `darkColor`、`opacity` / `darkOpacity`、`titleFont` / `descriptionFont`、`titleSize` / `descriptionSize`、`gapX` / `gapY`、対象ごとの `targets` トグルがあります。
+
+ツールバーのエクスポートメニューは、埋め込みフォント、MathML の CSS、インライン化した画像、同じ透かしの形状を備えた、プレビューに忠実な出力を作ります：
+
+- <strong>画像 / ドキュメント</strong>：SVG、PNG（2 倍）、透明 PNG、JPG、ラスター PDF、ベクター印刷 PDF、そして自己完結したオフラインのインタラクティブ HTML ビューアー（その SVG エクスポートも透かしを保ちます）。
+- <strong>構造化形式</strong>：JSON、Markdown、XMind、FreeMind、Freeplane、MindManager（`.mmap`）、OPML、draw.io。
+
+全画面のワークベンチはさらに JSON（`folio-mindmap-v1`、`brushup-mindmap-v1`、Mind Elixir）、Markdown のアウトライン、XMind、FreeMind / Freeplane、MindManager、OPML、draw.io をインポートします。ZIP アーカイブは 32 MB / 2,000 エントリの爆弾対策を通り、インポートされたリンク、画像、MathML はサニタイズされます。
+
+## アクセシビリティと印刷
+
+- ツールバーはラベルの付いた `role="toolbar"` です。ズーム、検索、全画面、エクスポートのコントロールはキーボードで到達でき、キャンバスはノードの移動を提供します。
+- 埋め込んだマップは Ctrl/Meta + ホイールでズームするので、通常のスクロールが閉じ込められることはありません。全画面はネイティブ API がブロックされたとき固定のオーバーレイにフォールバックします。
+- 印刷では、埋め込みは枠なしの、静かで完全に展開されたライト紙面の SVG 版に切り替わり（`break-inside: avoid`）、マップはレイアウトどおりに紙面へ載ります。
+
+## Markdown エクスポート
+
+`/raw/*.md`、`llms.txt`、MCP コーパス向けに、`MindMap` は元に応じて劣化します。`markdown` プロパティは ```` ```mindmap ```` フェンスになり、`data` または解決できる `src` はネストしたトピックのアウトラインリストになり、解決できない `src` はマップへのリンクにフォールバックします。
+
+## 関連ページ
+
+- [MindMap ガイド](/ja/writing/mindmap/)：フェンスでの作成、全画面のワークベンチ、インポート/エクスポートの作業。
+- [印刷と透かし](/ja/reading/print-watermark/)：統一された透かしのカーネルと印刷シェル。
+- [オプションリファレンス](/ja/getting-started/configuration/)：`mindmap` と `watermark` の設定。
+- [Timeline](/ja/components/data/timeline/)：直線的なビューの方が合うときのマイルストーンの背骨。

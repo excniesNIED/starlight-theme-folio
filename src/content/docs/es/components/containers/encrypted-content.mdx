@@ -1,0 +1,130 @@
+---
+title: EncryptedContent
+description: Pasajes protegidos con contraseña y cifrados en tiempo de compilación con AES-256-GCM, desbloqueados localmente mediante Web Crypto; el texto en claro nunca viaja en el HTML estático.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, cifrado]
+printable: true
+---
+
+import { EncryptedContent, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Información general
+
+`EncryptedContent` protege un pasaje de contenido estático con una frase de contraseña. En tiempo de compilación el slot se cifra en una carga AES-256-GCM (derivación de clave PBKDF2-SHA-256, 310 000 iteraciones, sal aleatoria de 16 bytes e IV de 12 bytes); el HTML estático solo incluye el texto cifrado y los parámetros públicos, nunca el cuerpo en claro ni la contraseña. En el navegador, la frase de contraseña del visitante deriva la clave mediante la API nativa Web Crypto y descifra localmente. Úselo para notas de miembros, capítulos en borrador o claves de respuestas en páginas por lo demás públicas.
+
+El tiempo de ejecución de desbloqueo en el cliente solo se incluye en el paquete cuando la opción del tema `encrypted: true` está activada (por defecto es `false`). El mismo mecanismo alimenta la protección de página completa mediante el campo de front matter `contentPassword`.
+
+## Uso básico
+
+La demostración siguiente se desbloquea con la contraseña `folio`:
+
+<EncryptedContent password="folio" scope="docs-encrypted-demo" hint="Contraseña de demostración: folio">
+  Desbloqueado sin problemas en el navegador mediante Web Crypto AES-256-GCM y PBKDF2-SHA-256. La frase de contraseña permaneció solo en memoria; no se escribió nada en el almacenamiento, la URL ni los registros.
+</EncryptedContent>
+
+```mdx
+import { EncryptedContent } from "starlight-theme-folio/kit";
+
+<EncryptedContent password="folio" scope="chapter-1" hint="Ask the editor for the passphrase.">
+  Protected notes decrypted only after the visitor enters the password.
+</EncryptedContent>
+```
+
+Al acertar, la puerta desaparece, el cuerpo descifrado se inyecta en un contenedor `.folio-prose-slot`, `<html>` gana la clase `content-unlocked` y se despachan tanto `folio:content-unlocked` como `folio:container-reveal`, de modo que los diagramas Mermaid dentro del cuerpo protegido se renderizan y los anclas de enlaces profundos que no existían antes del descifrado se desplazan a la vista. Una contraseña incorrecta falla la autenticación GCM: aparece la línea de error (anunciada mediante `role="alert"`) y se vacía el campo.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    password: {
+      type: "string",
+      description:
+        "Frase de contraseña en línea. Si se omite, hereda el contentPassword del front matter de la página. Si faltan ambos se produce un error de compilación; una contraseña vacía o formada solo por espacios también lo produce.",
+    },
+    scope: {
+      type: "string",
+      default: '"page:<entry id>"',
+      description:
+        "Cadena de ámbito incluida en los datos autenticados adicionales de AES-GCM (folio-protected-content:1:<scope>). Impide reproducir una carga cifrada en otra página; no es una clave de persistencia de sesión: los visitantes vuelven a introducir la contraseña tras recargar.",
+    },
+    hint: {
+      type: "string",
+      description: "Línea de pista opcional renderizada bajo el formulario de desbloqueo.",
+    },
+    pageGate: {
+      type: "boolean",
+      default: "false",
+      description:
+        "Marca una puerta de página completa. Se activa automáticamente cuando el contentPassword del front matter envuelve todo el cuerpo; oculta el índice de la barra lateral derecha y el índice móvil hasta que la página se desbloquea.",
+    },
+    labels: {
+      type: "Partial<EncryptedGateLabels>",
+      description:
+        "Sustituye los textos de la puerta: title, description, placeholder, unlock, showPassword, hidePassword y errorMessage. Las claves no definidas recurren a los valores localizados predeterminados.",
+    },
+  }}
+/>
+
+<Callout type="warning" title="Habilite primero el tiempo de ejecución">
+  Sin `encrypted: true` en las opciones de la integración `folio()`, el script de descifrado en el cliente no se incluye en el paquete y el formulario de desbloqueo no puede funcionar. El cifrado en tiempo de compilación se realiza de todos modos; el contenido simplemente permanece bloqueado.
+</Callout>
+
+## Variantes
+
+### Puerta de página completa mediante contentPassword
+
+Defina `contentPassword` en el front matter para cifrar todo el cuerpo de la página. El tema lo envuelve automáticamente en un bloque `pageGate`: el índice de contenidos permanece oculto hasta el desbloqueo, de modo que los encabezados protegidos no se filtran por el índice:
+
+```yaml
+---
+title: Draft chapter
+contentPassword: "share-with-reviewers"
+---
+```
+
+```js
+folio({
+  encrypted: true,
+});
+```
+
+### Etiquetas y pista personalizadas
+
+Sustituya los textos de la puerta por bloque; resulta útil para áreas de miembros con identidad propia o idiomas no predeterminados:
+
+<EncryptedContent
+  password="folio"
+  scope="docs-encrypted-labels"
+  hint="La contraseña de demostración es folio."
+  labels={{ title: "Solo para miembros", description: "Esta sección está reservada a los revisores.", unlock: "Desbloquear sección" }}
+>
+  Textos personalizados de la puerta, con el mismo cifrado. El ámbito difiere del de la primera demostración, de modo que su texto cifrado no puede reproducirse allí.
+</EncryptedContent>
+
+```mdx
+<EncryptedContent
+  password="folio"
+  scope="reviewers"
+  hint="The demo password is folio."
+  labels={{ title: "Members only", description: "Reserved for reviewers.", unlock: "Unlock section" }}
+>
+  Custom gate copy, same cryptography.
+</EncryptedContent>
+```
+
+## Accesibilidad e impresión
+
+- La puerta es un formulario real con un campo de contraseña etiquetado, un botón de envío y un conmutador de visibilidad que actualiza `aria-pressed` y su nombre accesible («Mostrar contraseña» / «Ocultar contraseña»).
+- Los errores se renderizan en una región `role="alert"`; el foco vuelve al campo tras un intento fallido y el botón de envío se deshabilita mientras se descifra.
+- Nada protegido se imprime: la salida estática contiene solo texto cifrado, de modo que la impresión del navegador y el entorno `/print/` muestran la puerta, no el cuerpo. El desbloqueo es una acción del navegador y no se conserva en los artefactos de impresión.
+
+## Exportación a Markdown
+
+La degradación `/raw/*.md` nunca intenta descifrar. Cada bloque `EncryptedContent` pasa a ser una única cita de marcador: «[Contenido protegido con contraseña; abra la página original para desbloquearlo]» (en las páginas chinas aparece su equivalente localizado). Los agentes de IA y los consumidores de Markdown saben que existe contenido protegido, pero nunca lo reciben.
+
+## Relacionados
+
+- [Referencia de front matter](/es/reference/frontmatter/): el campo `contentPassword` y su esquema.
+- [Referencia de opciones](/es/getting-started/configuration/): la opción de tema `encrypted`.
+- [McpExample](/es/components/containers/mcp-example/): la cláusula de protección de prompts de IA para páginas restringidas.

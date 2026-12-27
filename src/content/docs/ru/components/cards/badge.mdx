@@ -1,0 +1,89 @@
+---
+title: Badge
+description: "Встроенная семантическая капсула статуса с семью тонами, тремя размерами и сплошным вариантом ink для меток вроде «Новинка» или «Стабильно»."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, badges, inline]
+printable: true
+---
+
+import { Badge, PropsTable } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`Badge` рендерит короткую встроенную капсулу статуса: метки версий, обозначения сложности, маркеры состояния. Семь семантических тонов сопоставлены с палитрой Starlight, поэтому бейджи выглядят согласованно во всех четырёх цветовых схемах. Бейджи — декоративные текстовые маркеры, а не ссылки и не кнопки; для блочных предупреждений используйте [Callout](/ru/components/containers/callout/).
+
+## Базовое использование
+
+Тона прямо в предложении; обратите внимание на явный `{" "}` между соседними JSX-тегами — MDX нужен он, чтобы сохранить видимый пробел:
+
+В этом выпуске: <Badge text="Стабильно" variant="success" />{" "}
+и <Badge text="Примечание" variant="note" />{" "}
+<Badge text="Совет" variant="tip" />{" "}
+<Badge text="Осторожно" variant="caution" />{" "}
+<Badge text="Опасно" variant="danger" />{" "}
+а также <Badge text="По умолчанию" /> тона.
+
+```mdx
+import { Badge } from "starlight-theme-folio/kit";
+
+This release is <Badge text="Stable" variant="success" />{" "}
+with <Badge text="Note" variant="note" />{" "}
+<Badge text="Tip" variant="tip" />{" "}
+<Badge text="Caution" variant="caution" />{" "}
+<Badge text="Danger" variant="danger" />{" "}
+and <Badge text="Default" /> tones available.
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    text: { type: "string", required: true, description: "Короткая подпись бейджа." },
+    variant: {
+      type: '"default" | "note" | "tip" | "caution" | "danger" | "success" | "ink"',
+      default: '"default"',
+      description: "Семантический тон, сопоставленный токенам палитры Starlight: note — синий, tip — фиолетовый, caution — оранжевый, danger — красный, success — зелёный, default — акцентный. ink рисует сплошную высококонтрастную капсулу.",
+    },
+    size: { type: '"small" | "medium" | "large"', default: '"small"', description: "Ступень размера шрифта и внутренних отступов." },
+    class: { type: "string", description: "Дополнительные имена классов для span бейджа." },
+  }}
+/>
+
+Параметры проверяются схемой Zod с понятными ошибками сборки: неизвестный `variant` или `size` валит сборку сообщением с именем компонента, а не молча рендерит неверный вид. Любые дополнительные HTML-атрибуты `<span>` переносятся на корневой элемент.
+
+## Варианты
+
+Вариант `ink` — это сплошная акцентная капсула для меток «Новинка» и «Лучшее совпадение»; размеры растут от сноски в строке до спутника заголовка:
+
+<Badge text="Новинка" variant="ink" />{" "}
+<Badge text="Маленький" size="small" />{" "}
+<Badge text="Средний" size="medium" variant="note" />{" "}
+<Badge text="Большой" size="large" variant="success" />
+
+```mdx
+<Badge text="Latest" variant="ink" />{" "}
+<Badge text="Small" size="small" />{" "}
+<Badge text="Medium" size="medium" variant="note" />{" "}
+<Badge text="Large" size="large" variant="success" />
+```
+
+## Доступность и печать
+
+- Бейдж — обычный `<span>`: подпись остаётся настоящим текстом, её читают скринридеры и можно выделить. Никогда не передавайте смысл только цветом: текст должен нести состояние («Опасно», а не просто красная капсула).
+- Бейджи выровнены по середине окружающего текста и спокойно помещаются в заголовках.
+- Стили печати сохраняют каждый тон (правила `print-doc-body .sl-badge`), поэтому метки статуса попадают в бумажный экспорт со своими семантическими цветами.
+
+## Экспорт в Markdown
+
+Бейджи деградируют в текст в квадратных скобках: `[Stable]` в англоязычных экспортах и `【稳定】` в китайских. Бейдж с пустым `text` исчезает целиком:
+
+```md
+This release is [Stable] with [Note] [Tip] [Caution] [Danger] and [Default] tones available.
+```
+
+## См. также
+
+- [Callout](/ru/components/containers/callout/): блочные семантические предупреждения.
+- [Kbd](/ru/components/cards/kbd/): встроенные клавиши клавиатуры.
+- [Icon](/ru/components/cards/icon/): встроенные векторные иконки.
+- Все компоненты в [справочнике Kit](/ru/components/).

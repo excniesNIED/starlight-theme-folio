@@ -1,0 +1,100 @@
+---
+title: Paramètres de lecture et BlockTOC
+description: "Le panneau de paramètres de lecture pour la largeur, les colonnes, la taille de police et l’espacement des blocs, plus le BlockTOC H2–H4 avec suivi continu du défilement, compression tocCompact et repli mémorisé."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [lecture, paramètres, sommaire]
+tocCompact: [4, 2]
+printable: true
+---
+
+import { Callout, Kbd } from "starlight-theme-folio/kit";
+
+Ouvrez les paramètres de lecture depuis l’icône de curseurs dans l’en-tête pour remodeler la page pendant votre lecture : masquer les barres latérales, élargir la colonne, mettre le texte à l’échelle et aérer l’espacement des blocs. Le BlockTOC de droite suit votre position à travers les titres H2–H4 et se souvient de son état replié. Chaque préférence persiste d’une page à l’autre, entre rechargements et dans la coque d’impression.
+
+## Ouvrir le panneau de paramètres de lecture
+
+Le panneau se monte lorsque `prefs: true` est défini. Il regroupe mise en page, largeur du contenu, zone d’en-tête, affichage des tableaux, polices chinoises/latines, thème de code, taille de police et espacement des paragraphes, plus les réponses par défaut et les paramètres du tableau de réponses à l’impression lorsque `answers` est activé. Toutes les fenêtres du site se coordonnent via un même gestionnaire : ouvrir un menu ferme tout autre menu. Le bouton de réinitialisation restaure toutes les valeurs de lecture par défaut mais conserve délibérément votre palette papier.
+
+```js
+folio({
+  prefs: true,
+});
+```
+
+## Régler largeur, colonnes et rythme
+
+Le groupe Mise en page bascule entre `all`, `no-toc`, `no-nav` et `clean` ; les options sont conditionnées à la présence réelle de barres latérales sur la page. La largeur propose `default`, `wide` et `full`, conditionnées au point d’arrêt et à la mise en page. Le groupe En-tête affiche ou masque le titre et la couverture (`show-all`, `hide-title`, `hide-cover`, `hide-both`), et le groupe Tableau choisit l’affichage `wrap`, `full` ou `scroll`.
+
+Deux curseurs pilotent le rythme du texte. La taille de police passe par dix préréglages de 8pt à 20pt (12pt par défaut) ; l’espacement des paragraphes va de 0.25em à 2.5em (1.3em par défaut). La hauteur de ligne reste à la valeur par défaut du texte, 2.05, exposée sous `--folio-doc-line-height` pour les surcharges CSS du site. Chaque changement s’applique en direct et émet `folio:prefs-changed`, afin que la géométrie du sommaire et les indicateurs glissants se recalibrent immédiatement.
+
+> Une bonne typographie disparaît quand le lecteur est absorbé par l’idée, mais réapparaît dès qu’il cherche la structure.
+
+Déplacez les deux curseurs et observez la mesure et l’espacement de ce bloc de citation changer. Les échelles de préréglages derrière eux :
+
+```ts
+export const FONT_PRESETS = ["8pt", "9pt", "10pt", "11pt", "12pt", "13pt", "14pt", "16pt", "18pt", "20pt"];
+export const GAP_PRESETS = ["0.25em", "0.35em", "0.45em", "0.65em", "0.85em", "1.3em", "1.4em", "1.75em", "2.1em", "2.5em"];
+
+export const DEFAULT_FONT_IDX = 4; // 12pt
+export const DEFAULT_GAP_IDX = 5; // 1.3em
+```
+
+## Naviguer avec le BlockTOC
+
+Le rail de droite remplace le sommaire en liste de Starlight par un plan en blocs couvrant les titres H2–H4. Les niveaux de titre sautés conservent un écart de colonne propre de 5px au lieu de lignes guides orphelines. Le défilement met en évidence la <strong>plage visible continue</strong> : lorsque plusieurs sections courtes partagent le viewport, l’indicateur les couvre toutes au lieu de clignoter entre des titres isolés. Les décalages des titres sont mis en cache et rafraîchis uniquement au changement de viewport, d’échelle de police, d’espacement des blocs ou de repli, si bien que le défilement ne lit aucune géométrie du DOM par image.
+
+Sous `72rem`, le rail cède la place à la pilule de sommaire compacte de l’en-tête, rendant aux longs documents leur pleine largeur de lecture. La bascule de repli en haut du rail persiste sous `folio-toc-folded` et se restaure avant le premier rendu, afin que votre densité de plan préférée survive à la navigation. Utilisez <Kbd keys={["Tab"]} /> et <Kbd keys={["Enter"]} /> pour sauter directement à n’importe quelle section.
+
+La pilule de sommaire de l’en-tête et la ligne de titre du rail portent toutes deux un anneau de progression de lecture : une seule boucle requestAnimationFrame pilote un pourcentage continu de la plage d’article, sans aucune lecture de géométrie dans les images de défilement. Les téléphones n’affichent que l’anneau ; les tablettes et le rail de bureau ajoutent un pourcentage entier à côté.
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Use <Kbd keys={["Tab"]} /> and <Kbd keys={["Enter"]} /> to jump directly to any section.
+```
+
+## Compacter les longs plans avec tocCompact
+
+Les manuels de référence et les banques de questions répètent des dizaines de titres de même profondeur. Le tuple de front matter `tocCompact` `[level, step]` replie les entrées consécutives à la profondeur cible en pilules d’intervalle compactes : `level` est la profondeur des titres (0 désigne le niveau le plus profond présent) et `step` le nombre de titres consécutifs repliés ensemble (minimum 2). Les tuples invalides sont ignorés silencieusement. Cette page définit `[4, 2]` ; observez les quatre éléments H4 ci-dessous se replier en pilules dans le rail tandis que les repères H2 et H3 restent lisibles d’un coup d’œil.
+
+```mdx
+---
+title: API Reference
+tocCompact: [4, 2]
+---
+```
+
+### Démonstration de compactage en direct
+
+Faites défiler le rail de droite : les quatre éléments ci-dessous se replient en pilules d’intervalle compactes sous ce H3.
+
+#### Élément A : nommage des jetons
+
+Toutes les propriétés personnalisées CSS utilisent le préfixe `--folio-*` pour éviter toute collision avec Starlight ou les feuilles de style des consommateurs.
+
+#### Élément B : clés de stockage
+
+Les préférences de lecture persistent sous des clés `folio-*` dans `localStorage` et se répercutent sur `<html>` avant le premier rendu.
+
+#### Élément C : bus d’événements
+
+Les mises à jour de mise en page, de typographie et de thème émettent `folio:prefs-changed` afin que la géométrie du sommaire et les indicateurs glissants se recalibrent automatiquement.
+
+#### Élément D : exclusion de l’impression
+
+Les exports d’impression masquent l’habillage interactif du sommaire sous `@media print`, ne laissant que le texte, les tableaux et les figures.
+
+## Pièges
+
+- <strong>La réinitialisation n’est pas un effacement complet.</strong> Elle efface la mise en page, la largeur, les polices, les tailles, le thème de code et les réponses par défaut, mais jamais la palette papier (`folio-theme`).
+- <strong>Respectez la barrière prefs-ready.</strong> Un CSS personnalisé qui masque les barres latérales via `data-folio-columns` sans la précondition `data-folio-prefs-ready` les masquera dans le HTML SSR nu avant l’exécution de JavaScript, provoquant des sauts de mise en page.
+- <strong>Bornes de tocCompact.</strong> `level` accepte 0–6 et `step` doit valoir au moins 2 ; les valeurs malformées sont abandonnées sans erreur, si bien qu’une faute de frappe désactive silencieusement le compactage.
+- <strong>Les paliers de largeur sont conditionnels.</strong> `wide` et `full` dépendent du point d’arrêt et de la mise en page ; les combinaisons à barres latérales masquées désactivent les paliers indisponibles au lieu de déborder.
+- <strong>Le repli est global.</strong> `folio-toc-folded` est une préférence unique à l’échelle du site, partagée par le rail de chaque page, et non un état par page.
+
+## Étapes suivantes
+
+- Choisir le papier derrière ces paramètres dans [Thèmes et coloration syntaxique](/fr/reading/themes/).
+- Choisir les polices qu’ils mettent à l’échelle dans [Polices et typographie](/fr/reading/fonts/).
+- Porter votre rythme jusqu’au PDF dans [Impression et filigrane](/fr/reading/print-watermark/).
+- Configurer l’habillage environnant dans [Navigation et catégories](/fr/features/navigation/).

@@ -1,0 +1,119 @@
+---
+title: Card
+description: "Универсальный контейнер-поверхность с необязательной шапкой, семантическим или собственным оттенком и тремя уровнями внутренних отступов для группировки текста, кода и вложенных компонентов."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, cards]
+printable: true
+---
+
+import { Badge, Card, CardGrid, PropsTable } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`Card` — простой контейнер-поверхность: `<section>` с рамкой, необязательной шапкой и телом, принимающим произвольный Markdown и вложенные компоненты Kit. Используйте его, чтобы сгруппировать связанный текст, выделить заметку или обрамить демонстрацию. Он не кликабелен; когда вся карточка должна быть ссылкой, берите [LinkCard](/ru/components/cards/link-card/).
+
+## Базовое использование
+
+Карточка ниже отрендерена прямо на этой странице. `title` и `subtitle` создают шапку, а слот по умолчанию становится телом:
+
+<Card title="Заметки о выпуске" subtitle="Версия 2.4">
+  Тело карточки — это слот для текста: Markdown, блоки кода и другие компоненты Kit вкладываются сюда, не наследуя оттенок карточки.
+</Card>
+
+```mdx
+import { Card } from "starlight-theme-folio/kit";
+
+<Card title="Release notes" subtitle="Version 2.4">
+  Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+</Card>
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    title: { type: "string", description: "Заголовок шапки. Шапка отображается, когда заданы title, subtitle или слот header." },
+    subtitle: { type: "string", description: "Вторая строка под заголовком в шапке." },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Оттенок поверхности. Семантическое имя (<code>muted</code>, <code>accent</code>, <code>blue</code>, <code>green</code>, <code>orange</code>, <code>purple</code>, <code>red</code>, <code>yellow</code>, <code>cyan</code>), любой цвет CSS, пара <code>light:… dark:…</code> или объект с отдельными значениями для светлой и тёмной темы. Оттенок изолирован через <code>--folio-surface-bg</code> и не протекает во вложенные компоненты.",
+    },
+    padding: { type: '"compact" | "normal" | "comfortable"', default: '"normal"', description: "Уровень внутренних отступов тела." },
+    bordered: { type: "boolean", default: "true", description: "Установите false, чтобы убрать рамку и тень (оттенок остаётся)." },
+    class: { type: "string", description: "Дополнительные имена классов для корневой секции." },
+  }}
+/>
+
+Доступны два слота: слот по умолчанию заполняет тело, а `<Fragment slot="header">…</Fragment>` вставляет контент в правую часть шапки (бейджи, кнопки или иконки).
+
+## Варианты
+
+Уровни внутренних отступов и стиль без рамки:
+
+<CardGrid columns={3}>
+  <Card title="Компактная" padding="compact">Плотные отступы для насыщенных заметок.</Card>
+  <Card title="Обычная">Внутренние отступы тела по умолчанию.</Card>
+  <Card title="Просторная" padding="comfortable" bordered={false}>Широкие отступы, без рамки.</Card>
+</CardGrid>
+
+```mdx
+import { Card, CardGrid } from "starlight-theme-folio/kit";
+
+<CardGrid columns={3}>
+  <Card title="Compact" padding="compact">Tight padding for dense notes.</Card>
+  <Card title="Normal">The default body padding.</Card>
+  <Card title="Comfortable" padding="comfortable" bordered={false}>Roomy padding, no border.</Card>
+</CardGrid>
+```
+
+Семантический оттенок, цвета для каждой схемы и слот шапки:
+
+<Card color="green" title="Семантический оттенок">
+  Зелёная поверхность адаптируется ко всем четырём цветовым схемам.
+</Card>
+
+<Card title="Свой оттенок для светлой и тёмной темы" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="Новинка" variant="ink" /></Fragment>
+  Объект цвета задаёт значения для светлой и тёмной схемы независимо.
+</Card>
+
+```mdx
+import { Badge, Card } from "starlight-theme-folio/kit";
+
+<Card color="green" title="Semantic tint">
+  The green surface adapts to all four color schemes.
+</Card>
+
+<Card title="Custom light/dark tint" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="New" variant="ink" /></Fragment>
+  Object colors set the light and dark scheme values independently.
+</Card>
+```
+
+## Доступность и печать
+
+- Корневой элемент — ориентир `<section>`; заголовок — стилизованный `<div>`, а не заголовочный тег, поэтому он не засоряет структуру документа и оглавление.
+- `print-color-adjust: exact` сохраняет оттенок поверхности на бумаге; тени в печати снимаются, а оттенок только для тёмной темы (`--folio-surface-bg-dark`) откатывается к светлому значению, чтобы печать оставалась читаемой.
+- Фокус клавиатуры внутри вложенных интерактивных компонентов не затрагивается; сама карточка не получает фокус.
+
+## Экспорт в Markdown
+
+В экспорте в обычный Markdown (`llms.txt`, копирование как Markdown) `Card` деградирует в заголовок четвёртого уровня с курсивным подзаголовком, а тело деградирует рекурсивно:
+
+```md
+#### Release notes
+
+*Version 2.4*
+
+Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+```
+
+Содержимое слота `header` отбрасывается; важную информацию держите в теле.
+
+## См. также
+
+- [LinkCard](/ru/components/cards/link-card/): вся карточка как одна растянутая ссылка.
+- [LayerCard](/ru/components/cards/layer-card/): тонированная внешняя рамка с внутренним телом в рамке.
+- [CardGrid](/ru/components/cards/card-grid/): раскладка карточек бок о бок.
+- [Callout](/ru/components/containers/callout/): семантические предупреждения с иконками.
+- Все компоненты в [справочнике Kit](/ru/components/).
