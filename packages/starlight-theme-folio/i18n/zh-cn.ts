@@ -250,6 +250,7 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.filetree.codeCopyFailed": "提取码复制失败",
   "folio.filetree.downloads": "网盘下载",
   "folio.filetree.downloadFrom": "从 {provider} 下载",
+  "folio.filetree.download": "点击下载",
 
   // 搜索页
   "folio.search.lead": "输入关键词检索标题与正文，也可以按分类逐级筛选。",

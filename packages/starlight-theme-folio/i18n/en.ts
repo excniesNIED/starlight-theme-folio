@@ -250,6 +250,7 @@ export const en = {
   "folio.filetree.codeCopyFailed": "Failed to copy extraction code",
   "folio.filetree.downloads": "Cloud downloads",
   "folio.filetree.downloadFrom": "Download from {provider}",
+  "folio.filetree.download": "Download",
 
   // Search page
   "folio.search.lead": "Search titles and full text, or narrow down results by category.",
