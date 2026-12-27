@@ -1,0 +1,69 @@
+---
+title: Kbd
+description: "Platform-aware keyboard keycaps: shortcut strings or key arrays, Mod resolution per OS, vector modifier glyphs, and three sizes."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, keyboard, inline]
+printable: true
+---
+
+import { Kbd, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+`Kbd` renders keyboard shortcuts as semantic keycaps: <Kbd keys="Ctrl+K" />. It understands `+`-separated strings and key arrays, swaps modifier glyphs per platform (`Mod` becomes Cmd on macOS, Win on Windows, Super on Linux), and re-resolves `platform="auto"` from the visitor's user agent on the client.
+
+## Basic usage
+
+Press <Kbd keys="Ctrl+K" /> to open search, <Kbd keys="Cmd+Shift+P" platform="mac" /> for the command palette on macOS, or pass an explicit array: <Kbd keys={["Ctrl", "Shift", "K"]} />.
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Press <Kbd keys="Ctrl+K" /> to open search, <Kbd keys="Cmd+Shift+P" platform="mac" /> for the command palette on macOS, or pass an explicit array: <Kbd keys={["Ctrl", "Shift", "K"]} />.
+```
+
+## Props
+
+<PropsTable
+  type={{
+    keys: { type: "string | string[]", default: '""', description: '+-separated shortcut string ("Ctrl+F5") or an array of key labels (["Ctrl", "Shift", "T"]).' },
+    keyName: { type: "string", default: '""', description: 'Single-key or shortcut alias used when keys is empty, e.g. <Kbd keyName="Mod+K" />.' },
+    platform: { type: '"auto" | "win" | "linux" | "mac"', default: '"auto"', description: "auto pre-renders the win shape on the server, then re-resolves from navigator.userAgent on the client; explicit values pin the glyph set." },
+    size: { type: '"sm" | "md" | "lg"', default: '"md"', description: "Keycap size tier." },
+    separator: { type: "string", default: '"+"', description: "Text rendered between keycaps." },
+  }}
+/>
+
+With neither `keys` nor `keyName`, the component renders a visible `<Kbd />` fallback code tag instead of failing silently.
+
+## Variants
+
+`Mod` adapts to the visitor's OS; sizes and a custom separator cover sequences and dense inline text:
+
+Press <Kbd keyName="Mod+K" /> to search. Windows: <Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />. Small inline hint: <Kbd keys="Esc" size="sm" />. Sequence: <Kbd keys={["Ctrl", "K", "S"]} separator=" then " />.
+
+```mdx
+Press <Kbd keyName="Mod+K" /> to search. Windows: <Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />. Small inline hint: <Kbd keys="Esc" size="sm" />. Sequence: <Kbd keys={["Ctrl", "K", "S"]} separator=" then " />.
+```
+
+## Accessibility & print
+
+- Each keycap is a semantic `<kbd>` with a `title` and `aria-label` spelling out the key (“Control”, “Shift”); the wrapper carries the full chord as its `aria-label`, so screen readers hear the complete shortcut.
+- `Ctrl`, `Option`/`Alt`, `Shift`, `Enter`, `Tab`, `Backspace`, and the platform modifiers render as vector icon keycaps where available; separators are `aria-hidden`.
+- Keycaps use the mono font stack; in print the stack switches to `--folio-print-font-mono` via `--folio-kit-font-mono`, keeping shortcuts distinct from body prose on paper.
+- Client-side re-rendering escapes generated HTML and updates labels on both wrapper and keys; it re-runs on `astro:page-load`.
+
+## Markdown export
+
+`Kbd` degrades to plain `<kbd>` elements joined by the separator, with token aliases normalized (`ctrl` → `Ctrl`, `cmd`/`command` → `Cmd`, `win`/`windows` → `Win`, `esc` → `Esc`, arrows → `↑↓←→`). `keys` falls back to `keyName`:
+
+```md
+Press <kbd>Ctrl</kbd>+<kbd>K</kbd> to open search.
+```
+
+## Related
+
+- [Badge](/components/cards/badge/): inline semantic status pills.
+- [Icon](/components/cards/icon/): inline vector icons.
+- [Search](/features/search/): the Pagefind dialog opened by Ctrl+K.
+- Browse all components in the [Kit reference](/components/).

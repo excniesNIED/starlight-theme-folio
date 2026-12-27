@@ -1,0 +1,108 @@
+---
+title: Archives & Tags
+description: Opt-in /archives, /tags, and /tags/[tag] routes with locale isolation, pubDatetime ordering and undated fallbacks, tag front matter, and feed links merged into the timeline.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [features, archives, tags]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Archives and tags are two opt-in navigation layers over your existing front matter: `archives: true` injects a chronological `/archives` timeline, and `tags: true` injects a `/tags` index plus a detail page per tag. Both read `pubDatetime` and `tags`, so no extra content files are needed.
+
+## Enable the routes
+
+Both options default to `false`. Pass `true` for the defaults, or an object to tune the mount prefix and content scope:
+
+```js
+folio({
+  archives: true,
+  tags: true,
+});
+```
+
+```js
+folio({
+  archives: { basePath: "/archives", contentPrefix: "posts" },
+  tags: { basePath: "/tags", skipTopLevel: ["legal"] },
+});
+```
+
+`basePath` defaults to `/archives` and `/tags`. `contentPrefix` and `skipTopLevel` fall back to the matching `categories` values when configured, so a site that already scopes its categories gets the same scope here. The injected routes are:
+
+| URL | Content |
+| --- | --- |
+| `/archives` | All pages grouped by year, newest first, with an undated section at the end |
+| `/tags` | Tag index sorted by page count, then localized name |
+| `/tags/[tag]` | One tag's pages and feed links, merged by date |
+
+Every route also exists under each non-root locale prefix (`/zh/archives`, `/zh/tags`, …).
+
+## Date front matter and ordering
+
+`pubDatetime` is the sort key. Entries sort by it descending; missing or invalid dates count as 0 and land in the undated section at the bottom, and ties break by document id. Year groups use the UTC year and render newest year first.
+
+```mdx
+---
+title: Release Notes 1.2
+description: Changes in the 1.2 release, including the new tag detail layout.
+pubDatetime: 2026-12-01T00:00:00Z
+modDatetime: 2026-12-20T00:00:00Z
+tags: [release, changelog]
+---
+```
+
+`modDatetime` is the last-updated stamp, not the archive sort key: it feeds the `article:modified_time` meta tag, the date displayed under the page title (falling back to `lastUpdated`, then `pubDatetime`), and the recency term in related-post scoring.
+
+## Tag pages
+
+`tags` front matter is a string array defaulting to `[]`. Each distinct tag becomes a bucket; buckets sort by entry count descending, then by localized tag name (Chinese names collate with `zh-Hans-CN`). Tag route params keep Unicode letters verbatim and only replace path-unsafe characters (`/ \ ? # %`) with `-`, so Chinese tags get readable URLs.
+
+<Callout type="tip" title="Live example">
+  Browse this site's [archive timeline](/archives/) and [tag index](/tags/). Every entry comes from the same `pubDatetime` and `tags` front matter you write on any page.
+</Callout>
+
+Detail pages merge documents and feed links by date descending; the header count includes both. Tags also power the related-posts matcher at the end of each article.
+
+## Locale isolation
+
+Each locale sees only its own documents: the feed filter resolves the locale from the document id (`zh/…` ids belong to the `zh` locale) and drops everything else, along with `draft`, `unlisted`, and `template: "splash"` pages. Root and localized tag detail routes are generated separately, so a tag that exists only in Chinese content gets a `/zh/tags/…` page without an English counterpart.
+
+Feed links are locale-neutral: they appear in every locale's timeline, with titles localized through their `translations` map.
+
+## Feed links join the timeline
+
+`links` entries with `placement.feed` enabled (the default) merge into both archives and tag pages, so external resources become first-class timeline rows without placeholder articles. Dated links sort by their `pubDatetime`; undated external links collect in the undated section under a localized "External link" group label. A link's `tags` create or grow tag buckets just like document tags.
+
+```js
+folio({
+  links: [
+    {
+      id: "release-feed",
+      title: "Release RSS",
+      href: "https://example.com/releases.xml",
+      category: "docs",
+      pubDatetime: "2026-12-01T00:00:00Z",
+      tags: ["release"],
+      placement: { sidebar: false, category: false, feed: true },
+    },
+  ],
+});
+```
+
+The `category` must still be a valid full tree path even for feed-only links; validation runs against `categories.tree` for every entry.
+
+## Pitfalls
+
+- Archives and tags work without `categories`; the category column simply stays hidden when no tree is configured.
+- Aggregate routes set `pagefind: false`, so their listings never appear in search results, and neither do draft, unlisted, or splash pages.
+- A missing `pubDatetime` is not "1970": undated entries form their own section instead of sorting to the bottom of the oldest year.
+- Tags differing only by path-unsafe characters collapse into one route param (`a/b` and `a?b` both become `a-b`); avoid such collisions in tag names.
+- `seo.aggregateDescriptions` (default `true`) enriches the `<title>` and meta description of these pages with counts and sample names while the visible `<h1>` stays short; do not duplicate that text into page bodies.
+
+## Next steps
+
+- [Navigation & Categories](/features/navigation/) covers the tree that feed links mount onto.
+- [Search](/features/search/) explains the indexing boundary these pages share.
+- [Front Matter](/reference/frontmatter/) lists every per-page field, including `pubDatetime` and `tags`.
+- [Internationalization](/features/i18n/) covers the locale prefixes used by these routes.

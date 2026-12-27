@@ -1,0 +1,229 @@
+---
+title: AudioPlayer
+description: A full audio player with playlists, seek and scrubbing, a 0.1–3.0x rate popover, persisted volume and mute, LRC lyric sync, and cache-before-play with streaming fallback.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, audio]
+printable: true
+---
+
+import { AudioPlayer, PropsTable } from "starlight-theme-folio/kit";
+
+Use `AudioPlayer` for podcast episodes, course audio, music samples, or any page where sound is part of the content. One component covers single tracks and playlists, with a compact single-row form for inline use.
+
+## Overview
+
+Before the first play of a track, the runtime fetches the audio into an in-memory Blob URL cache (shared across instances of the same `src`) with a progress indicator; if CORS or the network blocks the fetch, playback falls back to direct streaming. Covers and same-name `.lrc` lyrics are discovered at build time for site-local paths and probed at runtime otherwise. The demos on this page stream public test tracks from SoundHelix.
+
+## Basic usage
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="SoundHelix Song 1"
+  artist="SoundHelix"
+  album="Test songs"
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="SoundHelix Song 1"
+  artist="SoundHelix"
+  album="Test songs"
+/>
+```
+
+Either `src` or a non-empty `tracks` array is required. Missing both throws at build time. Without a `title`, the file name (minus extension) becomes the track title.
+
+## Props
+
+<PropsTable
+  type={{
+    src: {
+      type: "string",
+      description: "Single-track URL; used when <code>tracks</code> is absent or empty.",
+    },
+    title: { type: "string", description: "Track title; falls back to the file name, then a localized default." },
+    artist: { type: "string", description: "Artist subtitle." },
+    album: { type: "string", description: "Album subtitle, joined with the artist." },
+    duration: {
+      type: "string",
+      description: "Initial duration text; replaced by the real duration once metadata loads.",
+    },
+    cover: {
+      type: "string | false",
+      default: '"auto"',
+      description:
+        "Cover URL, <code>&quot;auto&quot;</code> (same-name probe), or <code>&quot;none&quot;</code>/<code>false</code> (music icon).",
+    },
+    lyrics: {
+      type: "string | false",
+      description:
+        "Inline LRC text (containing <code>[mm:ss</code>), a <code>.lrc</code> URL, <code>&quot;auto&quot;</code>, or <code>false</code>.",
+    },
+    lrc: { type: "string | false", description: "Alias used when <code>lyrics</code> is not passed." },
+    tracks: {
+      type: "AudioTrackInput[]",
+      description:
+        "Playlist; each item takes <code>src</code> plus optional <code>title</code>, <code>artist</code>, <code>album</code>, <code>duration</code>, <code>cover</code>, <code>lyrics</code>/<code>lrc</code>. More than one track enables prev/next and the playlist panel (full variant).",
+    },
+    variant: {
+      type: '"full" | "compact"',
+      default: '"full"',
+      description: "Compact is a single-row form without the playlist panel.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"full"',
+      description: "Outer width mode, compatible with half-card grid grouping.",
+    },
+    seekStep: {
+      type: "number",
+      default: "10",
+      description: "Skip-back/forward step in seconds; defaults to 5 in the compact variant.",
+    },
+    defaultLyricsOpen: {
+      type: "boolean",
+      default: "false",
+      description: "Open the lyrics panel initially; the toggle hides itself when no lyrics exist.",
+    },
+    defaultPlaylistOpen: {
+      type: "boolean",
+      default: "false",
+      description: "Open the playlist panel initially.",
+    },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      description: "Initial loop mode; the loop button keeps cycling at runtime.",
+    },
+    class: { type: "string", description: "Extra class on the root <code>&lt;figure&gt;</code>." },
+  }}
+/>
+
+## Variants
+
+The compact single-row form, with single-track loop and no cover:
+
+<AudioPlayer
+  variant="compact"
+  loop="one"
+  cover={false}
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  title="Compact loop demo"
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  variant="compact"
+  loop="one"
+  cover={false}
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  title="Compact loop demo"
+/>
+```
+
+A three-track playlist, opened by default:
+
+<AudioPlayer
+  defaultPlaylistOpen
+  tracks={[
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      title: "Song 1",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      title: "Song 2",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      title: "Song 3",
+      artist: "SoundHelix",
+    },
+  ]}
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  defaultPlaylistOpen
+  tracks={[
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      title: "Song 1",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      title: "Song 2",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      title: "Song 3",
+      artist: "SoundHelix",
+    },
+  ]}
+/>
+```
+
+Inline LRC lyrics with timed demo lines (the track is instrumental, and the lines demonstrate sync, click-to-seek, and scroll protection):
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="Lyrics sync demo"
+  cover={false}
+  defaultLyricsOpen
+  lyrics={`[00:00.00]Instrumental test track\n[00:08.00]Lines highlight in sync with playback\n[00:16.00]Click any line to seek to its time\n[00:24.00]Scrolling pauses the auto-follow\n[00:32.00]The sync pill brings you back`}
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="Lyrics sync demo"
+  cover={false}
+  defaultLyricsOpen
+  lyrics={`[00:00.00]Instrumental test track\n[00:08.00]Lines highlight in sync with playback\n[00:16.00]Click any line to seek to its time\n[00:24.00]Scrolling pauses the auto-follow\n[00:32.00]The sync pill brings you back`}
+/>
+```
+
+For site-local audio, put files under `public/` and reference them as `/audio/episode.mp3`: a same-name cover (`.webp`, `.avif`, `.jpg`, `.jpeg`, `.png`, `.svg`) and a same-name `.lrc`/`.txt` are picked up at build time, and lyrics up to 64 KiB are inlined into the HTML. Lines sharing a timestamp merge into original plus translation for bilingual display.
+
+## Loop, rate & volume
+
+The loop button cycles <strong>list → one → none</strong> and reflects the state with `aria-pressed` and a single-track icon variant; `loop` only sets the initial mode. List loop wraps the playlist, single loop repeats the current track, and none stops after the last track.
+
+The rate button opens a viewport-clamped popover with a continuous 0.1x–3.0x slider (0.01 steps) plus 0.5 / 1.0 / 1.5 / 2.0 / 2.5 / 3.0 preset chips. Rate, volume, and mute persist across pages and sessions in `localStorage`: `folio-audio-rate` (default 1), `folio-audio-vol` (0–1, default 0.8), and `folio-audio-muted`. The volume slider steps by 0.02; the mute button swaps between high/low/muted icons.
+
+External scripts can drive a player by dispatching `CustomEvent`s on its `<figure data-folio-audio>` element (not on `window`): `folio:audio-select` with `{ index, autoPlay? }` and `folio:audio-seek` with `{ time, autoPlay? }`. Track changes bubble out as `folio:audio-track` with `{ index, track }`.
+
+## Accessibility & print
+
+The scrubber is a focusable `role="slider"` with `aria-valuenow` tracking and a hover time preview; transport, loop, rate, mute, and lyrics controls are labelled buttons, and the volume range carries an `aria-label`. Lyrics controls disappear entirely when a track has no lyrics. `prefers-reduced-motion` disables the cover badge animation and lyric auto-scroll smoothing.
+
+In print, the player chrome (controls, progress row, rate popover) is hidden; the full variant keeps cover, title, and subtitle, the compact variant shows a text meta line, and lyrics and playlist panels expand to their full height on a white background.
+
+## Markdown export
+
+The degrader lists every track as a bullet link, title (or file name) plus URL, deduplicated by `src`, skipping `data:` and `blob:` sources. The playlist example above exports as:
+
+```text
+- [Song 1](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3)
+- [Song 2](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3)
+- [Song 3](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3)
+```
+
+## Related
+
+- [BilibiliVideo](/components/media/bilibili-video/): video embeds with the same lazy discipline.
+- [YouTubeVideo](/components/media/youtube-video/): nocookie video facades.
+- [Tabs](/components/containers/tabs/): organize multiple players or episodes.

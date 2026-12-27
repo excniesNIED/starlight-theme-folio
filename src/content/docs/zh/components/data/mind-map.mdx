@@ -1,0 +1,228 @@
+---
+title: MindMap
+description: 纯 SVG 思维导图嵌入：数据源、14 种布局、7 套主题、展开层级、水印与多格式导出参数。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, 数据, 思维导图]
+printable: true
+---
+
+import { MindMap, PropsTable } from "starlight-theme-folio/kit";
+
+## 概览
+
+`MindMap` 嵌入纯 SVG 交互思维导图，零第三方导图运行时：构建期 KaTeX MathML、Shiki 代码令牌、嵌套子图，以及布局切换、搜索、缩放、全屏与导出工具栏。[思维导图指南](/zh/writing/mindmap/) 讲创作任务：```` ```mindmap ```` 围栏与全屏工作台；本页是组件参数参考。
+
+## 基本用法
+
+把 `src` 指向 `src/content/mindmaps/` 下的 JSON 文件（`.json` 扩展名可省略）。文档在构建期解析并水合，画布在运行时从 `/mindmap-data/*.json` 异步加载。按住 Ctrl（或 ⌘）滚动即可缩放，不会劫持页面滚动：
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    data: {
+      type: "MindMapDocument",
+      description: "内联 JSON 文档对象，优先级高于 src 与 markdown。",
+    },
+    src: {
+      type: "string",
+      description: "src/content/mindmaps/ 下的文件名（带或不带 .json）。拒绝路径穿越；文件缺失时渲染错误面板而不是让构建崩溃。",
+    },
+    markdown: {
+      type: "string",
+      description: "大纲 Markdown（# 标题成为节点），或以 { 开头的 JSON 字符串。在 data 与 src 均缺省时使用。",
+    },
+    structure: {
+      type: '"mindmap" | "logic-right" | "logic-left" | "org-down" | "org-up" | "tree-right" | "tree-left" | "timeline-h" | "timeline-v" | "fishbone-left" | "fishbone-right" | "brace-right" | "brace-left" | "radial"',
+      description: "布局覆写；缺省使用文档自身的 structure（默认 mindmap）。",
+    },
+    theme: {
+      type: '"auto" | "classic" | "fresh" | "business" | "rainbow" | "sketch" | "night"',
+      description: "主题覆写；缺省使用文档自身的 theme（默认 auto，跟随站点配色）。",
+    },
+    expandLevel: {
+      type: "number",
+      description: "初始展开深度，向下取整为不小于 0 的整数。读者可从工具栏继续展开。",
+    },
+    height: {
+      type: "string",
+      default: "clamp(20rem, 56vh, 36rem)",
+      description: "画布区域的 CSS 长度，例如 540px。",
+    },
+    readonly: {
+      type: "boolean",
+      default: "false",
+      description: "隐藏工具栏的“在全屏编辑器中打开”按钮，让嵌入保持只读查看。",
+    },
+    placeholder: {
+      type: "string",
+      default: '"Loading mind map…"',
+      description: "画布水合前显示的加载文案。",
+    },
+  }}
+/>
+
+## 数据格式
+
+文档使用 `folio-mindmap-v1` 格式。`root` 必填；`structure` 与 `theme` 缺失或非法时回退到 `mindmap` 与 `auto`。可选的顶层数组用于浮动节点、跨节点关联线、概括括号与边界框：
+
+```json
+{
+  "format": "folio-mindmap-v1",
+  "id": "release-plan",
+  "title": "Release plan",
+  "structure": "mindmap",
+  "theme": "auto",
+  "root": {
+    "id": "root",
+    "topic": "Release plan",
+    "children": [
+      {
+        "id": "docs",
+        "topic": "Docs",
+        "direction": "right",
+        "children": [{ "id": "docs-rewrite", "topic": "Rewrite" }]
+      },
+      { "id": "qa", "topic": "QA", "direction": "left" }
+    ]
+  }
+}
+```
+
+每个节点携带 `id` 与 `topic`，以及构建期水合的可选载荷：
+
+| 字段 | 用途 |
+| --- | --- |
+| `children` | 子节点；`expanded` 控制初始折叠状态 |
+| `direction` | 双向 `mindmap` 布局中的主分支侧（`left` / `right`） |
+| `style` | 颜色、背景、边框、形状、字体与分支色覆写 |
+| `note` | 弹层中显示的备注文本 |
+| `icons` | 形如 `priority:1`、`progress:50`、`flag:red`、`star:#eab308`、`emoji:🔥` 的令牌 |
+| `hyperlink` | 从节点打开的已净化链接 |
+| `image` | URL、data URL 或 `idb://` 本地引用，可选尺寸与 alt |
+| `formula` | LaTeX `tex`，构建期渲染为 MathML |
+| `code` | 代码块，含语言、标题、行号与 Shiki 令牌 |
+| `nestedMap` | 通过 `src` 或内联 `doc` 引用子图预览（深度上限小于 2） |
+
+## 进阶用法
+
+### 内联大纲
+
+传 `markdown` 即可从标题大纲生成导图，无需 JSON 文件，适合与页面一起编写的小型导图：
+
+<MindMap
+  structure="logic-right"
+  height="320px"
+  markdown={`# Writing workflow
+## Authoring
+### Markdown & MDX
+### MathML formulas
+## Verification
+### Structure gates
+### Description gate
+## Delivery
+### Print export
+### Offline HTML`}
+/>
+
+```mdx
+<MindMap
+  structure="logic-right"
+  height="320px"
+  markdown={`# Writing workflow
+## Authoring
+### Markdown & MDX
+### MathML formulas
+## Verification
+### Structure gates
+### Description gate
+## Delivery
+### Print export
+### Offline HTML`}
+/>
+```
+
+### 布局与主题覆写
+
+`structure` 与 `theme` 覆写文档自身的取值。全部 14 种布局与 7 套主题也可以在运行时从工具栏切换；读者的视图偏好按导图持久化：
+
+<MindMap src="folio-architecture" structure="logic-right" theme="fresh" height="360px" expandLevel={1} />
+
+```mdx
+<MindMap
+  src="folio-architecture"
+  structure="logic-right"
+  theme="fresh"
+  height="360px"
+  expandLevel={1}
+/>
+```
+
+### 只读嵌入
+
+把 `readonly` 与较浅的 `expandLevel` 组合，用于保持紧凑、不展示编辑器入口的参考导图：
+
+<MindMap src="folio-architecture" height="300px" readonly expandLevel={0} placeholder="Loading architecture map…" />
+
+```mdx
+<MindMap
+  src="folio-architecture"
+  height="300px"
+  readonly
+  expandLevel={0}
+  placeholder="Loading architecture map…"
+/>
+```
+
+## 水印与导出
+
+用 `mindmap: true` 开启工作台路由，并一次性配置统一水印。同一渲染内核驱动实时画布、下列所有导出与 `/print/` 打印壳；单页 front matter 设 `watermark: false` 可让该页退出打印水印：
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+水印选项包括 `layout`（`auto` / `center` / `tile`）、`angle`、`color` / `darkColor`、`opacity` / `darkOpacity`、`titleFont` / `descriptionFont`、`titleSize` / `descriptionSize`、`gapX` / `gapY` 与按目标开关的 `targets`。
+
+工具栏导出菜单生成与预览一致的输出：内嵌字体、MathML CSS、内联图片与完全相同的水印几何：
+
+- <strong>图像 / 文档</strong>：SVG、PNG（2×）、透明 PNG、JPG、栅格 PDF、矢量打印 PDF，以及自包含离线交互 HTML 查看器（其内置 SVG 导出同样保留水印）。
+- <strong>结构化格式</strong>：JSON、Markdown、XMind、FreeMind、Freeplane、MindManager（`.mmap`）、OPML 与 draw.io。
+
+全屏工作台还支持导入 JSON（`folio-mindmap-v1`、`brushup-mindmap-v1`、Mind Elixir）、Markdown 大纲、XMind、FreeMind / Freeplane、MindManager、OPML 与 draw.io。ZIP 压缩包经过 32 MB / 2000 条目的炸弹防护，导入的链接、图片与 MathML 均被净化。
+
+## 无障碍与打印
+
+- 工具栏是带标签的 `role="toolbar"`；缩放、搜索、全屏与导出控件可键盘访问，画布暴露节点导航。
+- 嵌入导图使用 Ctrl/Meta + 滚轮缩放，普通滚动不会被困住；原生全屏 API 受限时回退为固定覆盖层。
+- 打印时嵌入切换为静态、完全展开、浅色纸面的 SVG 变体，无边框且 `break-inside: avoid`，导图按屏幕布局完整落纸。
+
+## Markdown 导出
+
+在 `/raw/*.md`、`llms.txt` 与 MCP 语料中，`MindMap` 按数据源降级：`markdown` 参数变为 ```` ```mindmap ```` 围栏；`data` 或可解析的 `src` 变为嵌套主题大纲列表；无法解析的 `src` 回退为指向导图的链接。
+
+## 相关组件
+
+- [思维导图指南](/zh/writing/mindmap/)：围栏创作、全屏工作台与导入导出任务。
+- [打印与水印](/zh/reading/print-watermark/)：统一水印内核与打印壳。
+- [选项参考](/zh/getting-started/configuration/)：`mindmap` 与 `watermark` 配置。
+- [Timeline](/zh/components/data/timeline/)：线性视图更合适时的里程碑轴线。

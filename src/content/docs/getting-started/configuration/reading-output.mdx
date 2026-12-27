@@ -1,0 +1,62 @@
+---
+title: Answers, Print & Watermark
+description: Collapsible answer styling, white-paper print routes, unified watermark parameters, and the standalone MindMap workbench.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, print]
+printable: true
+---
+
+## Answer folding and print
+- `answers: true` styles `<details data-answer>` blocks, adds the header three-state toggle (collapsed / expanded / hidden), and exposes the four-state default plus end-of-page appendix controls in ReaderPrefs.
+- `print: true` injects the standalone `/print/[...slug]` shell. The "Answers in print" settings section renders only when the document actually contains collapsible answers; screen preview follows active theme and fonts while PDF export stays black ink on white paper.
+- If a site already owns `/print`, startup fails immediately with a conflict error.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "Course Notes",
+      plugins: [
+        folio({
+          answers: true,
+          print: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+Add `printable: true` in front matter on any document that should expose the print trigger (requires `folioSchema`).
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Watermark and MindMap
+- `watermark` drives `/print/` preview & PDF, live MindMap viewports, exported SVG, PNG / transparent PNG / JPG / PDF, and offline interactive HTML (including its in-viewer Export SVG) from one unified rendering kernel. Supports `title`, `description`, `layout` (`'auto' | 'center' | 'tile'`), `angle` (default `-28`), `color` / `darkColor`, `opacity` / `darkOpacity`, `titleFont` / `descriptionFont`, `titleSize` / `descriptionSize`, `gapX` / `gapY`, and per-surface `targets`; individual pages can opt out via `watermark: false` in front matter.
+- `mindmap: true` (or `{ basePath: '/mindmap' }`) injects the standalone fullscreen MindMap workbench built on `FullscreenShell`, sharing the 14-layout engine and export suite with ```` ```mindmap ```` fences and `<MindMap />`.
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://folio.hxcn.dev",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Next steps
+
+- Back to [Configuration overview and recipes](/getting-started/configuration/) for ready-made profiles and top-level defaults.
+- Continue to [Print & Watermark](/reading/print-watermark/) for print layout and watermark rendering.

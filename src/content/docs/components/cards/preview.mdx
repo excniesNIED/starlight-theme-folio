@@ -1,0 +1,87 @@
+---
+title: Preview
+description: Labeled frame for live component demos or raw HTML builder output, with an optional uppercase header and prose-slot body.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, preview, inline]
+printable: true
+---
+
+import { Badge, Icon, Preview, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+`Preview` frames a live demo inside a bordered box with an optional uppercase header label. It has two modes: children rendered in a prose slot (component demos), or an `html` string injected verbatim (output of the Kit HTML builders). Use it to separate “this is a demo” from the surrounding documentation prose.
+
+## Basic usage
+
+<Preview title="Status badges & inline icons">
+  <Badge text="Note" variant="note" />{" "}
+  <Badge text="Tip" variant="tip" />{" "}
+  <Badge text="Success" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+
+```mdx
+import { Badge, Icon, Preview } from "starlight-theme-folio/kit";
+
+<Preview title="Status badges & inline icons">
+  <Badge text="Note" variant="note" />{" "}
+  <Badge text="Tip" variant="tip" />{" "}
+  <Badge text="Success" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+```
+
+## Props
+
+<PropsTable
+  type={{
+    html: { type: "string", description: "Raw HTML string rendered inside the frame (mutually exclusive with the default slot). Intended for Kit builder output and author-controlled static demos; never pass user input." },
+    label: { type: "string", description: "Optional frame header, rendered as a small uppercase label bar." },
+    title: { type: "string", description: "Alias of label for inline MDX writing. When both are set, label wins." },
+  }}
+/>
+
+When `html` is present it takes precedence over children: the string is injected with `set:html` into the same prose-slot body, so builder output keeps Folio prose styling.
+
+## Variants
+
+The `html` mode renders builder output or any static snippet without importing components:
+
+<Preview
+  label="Raw HTML builder preview"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendered via the <code>html</code> prop inside <code>Preview</code>.</div>'
+/>
+
+```mdx
+<Preview
+  label="Raw HTML builder preview"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendered via the <code>html</code> prop inside <code>Preview</code>.</div>'
+/>
+```
+
+## Accessibility & print
+
+- The label bar is a plain styled `<div>`, not a heading; previews never enter the document outline or table of contents.
+- The body is a `.folio-prose-slot`: nested components keep their own accessibility semantics; the frame adds no interactive behavior.
+- The frame prints as a bordered box with its label; keep demo content print-safe (no hover-only information).
+- `html` is unescaped by design. Treat it like `set:html`: only author-controlled, trusted markup.
+
+## Markdown export
+
+The frame disappears; the label becomes bold text and the body degrades recursively. Note that the exporter reads `label` only: a header set via the `title` alias is dropped, so prefer `label` when the heading matters in exports. An `html` string passes through verbatim:
+
+```md
+**Status badges & inline icons**
+
+[Note] [Tip] [Success]
+```
+
+## Related
+
+- [Badge](/components/cards/badge/): the status pills used in the demo above.
+- [Icon](/components/cards/icon/): inline icons for demo rows.
+- [PropsTable](/components/code/props-table/): contract tables often previewed beside demos.
+- Browse all components in the [Kit reference](/components/).

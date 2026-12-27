@@ -1,0 +1,89 @@
+---
+title: Badge
+description: Inline semantic status pill with seven tones, three sizes, and a solid-ink emphasis variant for labels like “Latest” or “Stable”.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, badges, inline]
+printable: true
+---
+
+import { Badge, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+`Badge` renders a short inline status pill: version tags, difficulty labels, state markers. Seven semantic tones map to the Starlight palette, so badges stay consistent across all four color schemes. Badges are decorative text markers, not links or buttons; for block-level admonitions use [Callout](/components/containers/callout/).
+
+## Basic usage
+
+Tones inline in a sentence; note the explicit `{" "}` between adjacent JSX tags, which MDX needs to keep a visible space:
+
+This release is <Badge text="Stable" variant="success" />{" "}
+with <Badge text="Note" variant="note" />{" "}
+<Badge text="Tip" variant="tip" />{" "}
+<Badge text="Caution" variant="caution" />{" "}
+<Badge text="Danger" variant="danger" />{" "}
+and <Badge text="Default" /> tones available.
+
+```mdx
+import { Badge } from "starlight-theme-folio/kit";
+
+This release is <Badge text="Stable" variant="success" />{" "}
+with <Badge text="Note" variant="note" />{" "}
+<Badge text="Tip" variant="tip" />{" "}
+<Badge text="Caution" variant="caution" />{" "}
+<Badge text="Danger" variant="danger" />{" "}
+and <Badge text="Default" /> tones available.
+```
+
+## Props
+
+<PropsTable
+  type={{
+    text: { type: "string", required: true, description: "Short badge label." },
+    variant: {
+      type: '"default" | "note" | "tip" | "caution" | "danger" | "success" | "ink"',
+      default: '"default"',
+      description: "Semantic tone mapped to Starlight palette tokens: note blue, tip purple, caution orange, danger red, success green, default accent. ink renders a solid high-contrast pill.",
+    },
+    size: { type: '"small" | "medium" | "large"', default: '"small"', description: "Font-size and padding tier." },
+    class: { type: "string", description: "Extra class names on the badge span." },
+  }}
+/>
+
+Props are validated by a Zod schema with friendly build errors: an unknown `variant` or `size` fails the build with a message naming the component instead of rendering silently wrong. Any additional HTML `<span>` attribute is forwarded to the root.
+
+## Variants
+
+The `ink` variant is the solid emphasis pill used for “Latest” and “Best match” labels; sizes scale from inline footnote to heading companion:
+
+<Badge text="Latest" variant="ink" />{" "}
+<Badge text="Small" size="small" />{" "}
+<Badge text="Medium" size="medium" variant="note" />{" "}
+<Badge text="Large" size="large" variant="success" />
+
+```mdx
+<Badge text="Latest" variant="ink" />{" "}
+<Badge text="Small" size="small" />{" "}
+<Badge text="Medium" size="medium" variant="note" />{" "}
+<Badge text="Large" size="large" variant="success" />
+```
+
+## Accessibility & print
+
+- A badge is a plain `<span>`: the label is real text, readable by screen readers and selectable. Never encode meaning in color alone; the text must carry the state (“Danger”, rather than a red pill alone).
+- Badges align to the middle of surrounding text and sit comfortably inside headings.
+- Print styles keep every tone (`print-doc-body .sl-badge` rules), so status labels survive paper export with their semantic colors.
+
+## Markdown export
+
+Badges degrade to bracketed text: `[Stable]` in English exports and `【稳定】` in Chinese exports. A badge with empty `text` disappears entirely:
+
+```md
+This release is [Stable] with [Note] [Tip] [Caution] [Danger] and [Default] tones available.
+```
+
+## Related
+
+- [Callout](/components/containers/callout/): block-level semantic admonitions.
+- [Kbd](/components/cards/kbd/): inline keyboard keycaps.
+- [Icon](/components/cards/icon/): inline vector icons.
+- Browse all components in the [Kit reference](/components/).

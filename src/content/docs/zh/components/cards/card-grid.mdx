@@ -1,0 +1,117 @@
+---
+title: CardGrid 卡片网格
+description: 显式双列或三列卡片网格：行优先等距排布、多列瀑布流，以及相邻半宽卡片的自动分组。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 卡片, 布局]
+printable: true
+---
+
+import { CardGrid, LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## 概览
+
+`CardGrid` 用 CSS 网格把卡片并排排布。默认 `flow="row"` 保持从左到右、从上到下的 DOM 顺序，同时均衡纵向间距，高度不一的卡片不会留下瀑布流空洞，阅读顺序也不被打乱。适合导航卡片墙、特性对比，或任意 [LinkCard](/zh/components/cards/link-card/) 与 [Card](/zh/components/cards/card/) 子组件的并排场景。
+
+## 基本用法
+
+<CardGrid>
+  <LinkCard
+    title="Card 卡片"
+    href="/zh/components/cards/card/"
+    icon="book-open"
+    description="通用表面容器，容纳正文与嵌套组件。"
+  />
+  <LinkCard
+    title="选项参考"
+    href="/zh/getting-started/configuration/"
+    icon="sliders"
+    description="全部 Folio 选项与可直接运行的 astro.config.mjs 片段。"
+  />
+</CardGrid>
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/components/cards/card/"
+    icon="book-open"
+    description="The general-purpose surface container for prose and nested components."
+  />
+  <LinkCard
+    title="Options reference"
+    href="/getting-started/configuration/"
+    icon="sliders"
+    description="Every Folio option with runnable astro.config.mjs snippets."
+  />
+</CardGrid>
+```
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    columns: { type: "2 | 3", default: "2", description: "桌面端列数。窄视口自动折叠为单列。" },
+    flow: {
+      type: '"row" | "column"',
+      default: '"row"',
+      description: "row 保持 DOM 顺序并由 initCardGrids 均衡每列间距；column 切换为 CSS 多列瀑布流。",
+    },
+    class: { type: "string", description: "追加到网格容器的类名。" },
+  }}
+/>
+
+`CardGrid` 应直接包裹卡片子组件。再套一层块级容器或混入普通段落，会破坏等高对齐。
+
+## 进阶用法
+
+三列且卡片高度不一，行优先流让每一列的间距严格一致：
+
+<CardGrid columns={3}>
+  <LinkCard title="矮卡片" href="/zh/components/cards/card/" />
+  <LinkCard title="高卡片" description="更多说明文字让这张卡片更高。" href="/zh/components/cards/link-card/" />
+  <LinkCard title="第三张" href="/zh/components/cards/layer-card/" />
+</CardGrid>
+
+```mdx
+<CardGrid columns={3}>
+  <LinkCard title="Short card" href="/components/cards/card/" />
+  <LinkCard title="Taller card" description="More detail lines here produce an uneven height." href="/components/cards/link-card/" />
+  <LinkCard title="Third card" href="/components/cards/layer-card/" />
+</CardGrid>
+```
+
+相邻的 `layout="half"` 卡片还会被自动分组，无需显式 `CardGrid`。`rehype-card-grid` 插件在构建期把连续的半宽卡片（`LinkCard`、`GitHubCard`、`BilibiliCard`）包进同一网格：
+
+<LinkCard layout="half" title="自动分组左侧" href="/zh/components/cards/link-card/" />
+<LinkCard layout="half" title="自动分组右侧" href="/zh/components/cards/card/" />
+
+```mdx
+<LinkCard layout="half" title="Auto-grouped left" href="/components/cards/link-card/" />
+<LinkCard layout="half" title="Auto-grouped right" href="/components/cards/card/" />
+```
+
+## 无障碍与打印
+
+- 内容页由 `initFolioKitEnhancements()` 自动执行 `initCardGrids()`，无需手动初始化。在自定义 `.astro` 模板中，请从 `starlight-theme-folio/lib/kit/card-grid.ts` 导入 `initCardGrids` 自行调用。
+- 行优先流通过负 `margin-top` 让每张卡片恰好位于上一张下方一个行间距处，不重排 DOM，屏幕阅读器与 Tab 顺序跟随视觉上的从左到右顺序。
+- 布局在 `ResizeObserver` 尺寸变化、`folio:container-reveal`（容器展开）、`astro:page-load` 与 `document.fonts.ready` 时重新计算。
+- 打印上下文自动清除负边距；卡片保持 `break-inside: avoid`，不会被跨页截断。
+
+## Markdown 导出降级
+
+网格外壳被移除，子组件按 DOM 顺序原地降级。上方基本用法示例导出为：
+
+```md
+- [Card](/components/cards/card/) — The general-purpose surface container for prose and nested components.
+- [Options reference](/getting-started/configuration/) — Every Folio option with runnable astro.config.mjs snippets.
+```
+
+## 相关组件
+
+- [LinkCard](/zh/components/cards/link-card/)：为网格而生的伸展链接卡片。
+- [Card](/zh/components/cards/card/)：非链接表面容器。
+- [GitHubCard](/zh/components/media/github-card/)：参与半宽自动分组的仓库卡片。
+- 全部组件见 [Kit 参考](/zh/components/)。

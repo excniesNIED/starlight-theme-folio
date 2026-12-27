@@ -1,0 +1,125 @@
+---
+title: Print & Watermark
+description: The print switch and standalone /print/[...slug] white-paper shell, three-tier image sizing, full-width tables, and one watermark kernel covering print and every MindMap export format.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [reading, print, watermark]
+printable: true
+---
+
+import { Callout, Steps } from "starlight-theme-folio/kit";
+
+Turn any page into a clean white-paper PDF: enable `print`, mark the page `printable`, and open the standalone print shell from the page title. One watermark configuration follows the output into print and every MindMap export format.
+
+## Enable print export
+
+`print: true` injects the standalone `/print/[...slug]` route. A page gets a print route and a print button in its title actions only when its front matter declares `printable: true`, which requires `folioSchema` wired into your content config. Draft pages and pages with `contentPassword` never emit print routes. If your site already defines a `src/pages/print` route, configuration fails with an explicit conflict error instead of silently shadowing it.
+
+```js
+folio({
+  print: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+  },
+});
+```
+
+```mdx
+---
+title: Course Notes
+printable: true
+---
+```
+
+This page is printable; open its [print preview](/print/reading/print-watermark/) to see the shell. Append `?autoprint=1` to open the browser print dialog as soon as images finish loading.
+
+## Export white-paper PDF
+
+<Steps>
+1. The screen preview syncs with your active paper theme and CJK/Latin font choices.
+2. Adjust font size, paragraph spacing, 1–3 columns, three-tier image sizing (compact / auto / full), and answer modes (expanded, collapsed, or end appendix).
+3. Exporting to PDF eagerly loads lazy images, forces pure white paper and black ink, resets content-visibility, and hides interactive toolbars.
+</Steps>
+
+The same steps in source:
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. The screen preview syncs with your active paper theme and CJK/Latin font choices.
+2. Adjust font size, paragraph spacing, 1–3 columns, three-tier image sizing (compact / auto / full), and answer modes (expanded, collapsed, or end appendix).
+3. Exporting to PDF eagerly loads lazy images, forces pure white paper and black ink, resets content-visibility, and hides interactive toolbars.
+</Steps>
+```
+
+Folio never intercepts `Ctrl+P` on ordinary pages; the browser prints them as usual. Inside the print shell, the native `beforeprint` event promotes lazy images to eager and refreshes layout hints, so browser-initiated printing is just as complete as the export button. URL parameters override the panel: `?cols=`, `?img=`, `?answers=`, `?fs=`, and `?gap=`.
+
+| Setting | Modes | Persistence |
+| --- | --- | --- |
+| Columns | 1 / 2 / 3 | URL `?cols=` |
+| Image size | compact / auto / full | `folio-print-img-size` + `?img=` |
+| Answers | expanded / collapsed / appendix | `folio-answers-default` + `?answers=` |
+
+<Callout type="tip" title="Callouts & highlights on paper">
+  Callouts and <mark class="folio-mark folio-mark--yellow">paper-safe</mark> <mark class="folio-mark folio-mark--purple">8-color</mark> ==highlights== keep identical visual structure between the screen preview and the white-paper PDF.
+</Callout>
+
+## Images and tables on paper
+
+Images are classified before export: inline images inside text containers stay inline, while pure-image paragraphs are marked as blocks and sized by aspect ratio under the compact / auto / full tier you picked. Short lead-in paragraphs ending in a colon (1–85 characters, such as “see the table below:”) are glued to the following table or figure with `break-after: avoid`, so they never strand at the bottom of a page.
+
+Tables export full width with collapsed borders: container-query sizing is disabled, fixed column widths and nowrap cells are relaxed, `thead` repeats across pages, and single rows never split. Card grids fall back to CSS column flow: two columns (three with the modifier), or a single card column when the sheet itself is set to 2 or 3 columns.
+
+![Starlight Folio mark](/favicon.svg)
+
+Shadows are stripped under `@media print` across cards, callouts, accordions, link cards, answer blocks, pagination, and related posts, so the paper stays clean.
+
+## Configure the unified watermark
+
+One rendering kernel, sharing geometry, color composition, and coordinate scaling, drives the `/print/` preview and PDF, the live MindMap viewport, exported SVG / PNG / transparent PNG / JPG / PDF, and the offline interactive HTML viewer including its in-viewer SVG export. Configure it once:
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `title` | required | Primary watermark line |
+| `description` | none | Secondary line, typically a URL |
+| `layout` | `auto` | Single centered mark up to 1400×1000, gentle tiling above; or force `center` / `tile` |
+| `angle` | `-28` | Rotation in degrees, clamped to −90…90 |
+| `color` / `darkColor` | `#000000` / `#ffffff` | Ink on light / dark surfaces |
+| `opacity` / `darkOpacity` | `0.07` / `0.08` | Ink opacity, clamped to 0.01–0.5 |
+| `gapX` / `gapY` | `1100` / `800` | Tile interval reference in px |
+| `targets` | all `true` | Per-surface toggles: `print`, `mindmapPreview`, `mindmapExport`, `mindmapHtml` |
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "tile",
+    angle: -28,
+    color: "#1e1d1a",
+    opacity: 0.07,
+    darkOpacity: 0.08,
+    targets: { print: true, mindmapPreview: true, mindmapExport: true, mindmapHtml: true },
+  },
+});
+```
+
+The title line defaults to the serif face and the description to Maple Mono; `titleFont`, `descriptionFont`, sizes, weights, and letter spacing are all tunable. A single page can opt out with `watermark: false` in its front matter, hiding the mark in that page's print preview. Open this page's print shell to see the live watermark on paper.
+
+## Pitfalls
+
+- <strong>Missing `folioSchema` strips `printable`.</strong> Without the schema extension the field is dropped and zero print routes are generated, so wire `docsSchema({ extend: folioSchema })` first.
+- <strong>Keep `content-visibility` reset.</strong> Print styles force it to `visible`; custom CSS that restores `auto` silently drops the tail of long documents from the PDF.
+- <strong>Protected pages stay protected.</strong> `contentPassword` and `draft` pages never emit print routes, regardless of `printable`.
+- <strong>Route conflicts fail loudly.</strong> An existing `src/pages/print` route aborts configuration with an actionable error.
+- <strong>Do not re-enable container queries on tables.</strong> Print rules set `container-type: normal` on `.folio-table-box`; raising specificity back to `inline-size` re-applies narrow-screen column widths on paper.
+- <strong>Watermark opt-outs have two scopes.</strong> `watermark: false` is per page; `targets` toggles are per surface across the whole site.
+
+## Next steps
+
+- Set the rhythm the print shell inherits in [Reader Settings & BlockTOC](/reading/reader-settings/).
+- Choose the paper synced into the preview in [Themes & Code Highlighting](/reading/themes/).
+- Export diagrams with the same watermark in [MindMap](/writing/mindmap/).
+- Check `printable` and `watermark` in the [front matter reference](/reference/frontmatter/).

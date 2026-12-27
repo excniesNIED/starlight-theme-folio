@@ -1,0 +1,36 @@
+---
+title: 介绍
+description: Starlight Folio 将纸墨长文阅读与高性能 Starlight 文档框架合一：四档纸墨配色、零 JS MathML、37 个 MDX Kit 组件，以及面向 Agent 的内容出口。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [开始, 概览]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+Starlight Folio 是面向 Astro 7 与 Starlight 0.43+ 的阅读型主题与文档框架，为数百页的手册、课程仓库与技术规格而建：表面是沉静的纸墨排版，底层是近乎为零的客户端 JavaScript，Markdown 内容管线同时服务人类读者与编码 Agent。
+
+## 浏览文档
+
+<CardGrid>
+  <LinkCard title="开始使用" description="装包、接入内容 schema，几分钟内发布第一页。" href="/zh/getting-started/installation/" icon="book-open" />
+  <LinkCard title="内容写作" description="Markdown 扩展、零 JS MathML、代码主题、表格、提示框、折叠答案与思维导图。" href="/zh/writing/markdown/" icon="keyboard" />
+  <LinkCard title="阅读体验" description="四档纸墨配色、码位隔离的中英文字体、阅读设置、目录、打印与水印。" href="/zh/reading/themes/" icon="sparkle" />
+  <LinkCard title="站点功能" description="分类、Pagefind 搜索、归档、标签、多语言、统计与 SEO/GEO 出口。" href="/zh/features/navigation/" icon="categories" />
+  <LinkCard title="组件库" description="37 个零框架 MDX 组件，含参数参考与活示例。" href="/zh/components/" icon="list" />
+  <LinkCard title="AI 与 MCP" description="llms.txt、原始 Markdown 镜像、问问 AI 菜单与可自建的 MCP 端点。" href="/zh/ai/connect/" icon="ai-mcp" />
+  <LinkCard title="参考" description="全部配置选项、front matter 字段与设计令牌。" href="/zh/getting-started/configuration/" icon="bookmark" />
+</CardGrid>
+
+## 设计原则
+
+- <strong>近乎为零的客户端 JavaScript。</strong>公式在构建期输出原生 MathML，代码主题经 CSS 变量切换，字体按 unicode-range 分片加载 WOFF2；交互表面按需水合。
+- <strong>纸墨阅读。</strong>灰、绿、米、深四档低眩光配色加系统同步，默认行高 2.05，宽度、栏位与字号交给读者设置。
+- <strong>Markdown 是唯一事实来源。</strong>每页既输出 HTML 供人阅读，也经 `/raw/*.md`、`llms.txt` 与可选 MCP 语料输出干净 Markdown 供 Agent 使用。
+- <strong>一套主题贯穿全站。</strong>搜索、分类、归档、标签、打印导出、水印与思维导图工作台共享同一套配色、字体与配置。
+
+## 下一步
+
+- 在现有 Astro Starlight 项目中 [安装 Folio](/zh/getting-started/installation/)。
+- 跟随 [快速上手](/zh/getting-started/quickstart/) 发布第一页。
+- 选一份匹配站点的 [配置方案](/zh/getting-started/configuration/)，再逐项扩展。

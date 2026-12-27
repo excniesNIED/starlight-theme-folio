@@ -1,0 +1,106 @@
+---
+title: GitHubCard
+description: Repository cards with build-time fetched description, language color, stars and forks; half-width auto-grid pairing and a plain-link fallback when the API is unreachable.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, github]
+printable: true
+---
+
+import { CardGrid, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+Use `GitHubCard` to reference a repository inline (the theme this site is built on, a starter template, a tool you recommend) without sending visitors away to read a README first.
+
+## Overview
+
+At build time the card fetches the repository's description, primary language (with its linguist color), star count, and fork count from the GitHub API. The whole card is one clickable link. If the fetch fails (rate limit, network error, private or missing repo), the card degrades to a plain link card instead of breaking the build.
+
+## Basic usage
+
+<GitHubCard owner="withastro" repo="starlight" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" />
+```
+
+The default `layout="center"` centers a single card at a readable width.
+
+## Props
+
+<PropsTable
+  type={{
+    owner: { type: "string", required: true, description: "GitHub user or organization login." },
+    repo: { type: "string", required: true, description: "Repository name." },
+    target: {
+      type: "string",
+      default: '"_blank"',
+      description: "Link target. <code>_blank</code> adds <code>rel=&quot;noopener noreferrer&quot;</code>.",
+    },
+    auth: {
+      type: "string",
+      description:
+        "Optional GitHub token used for the build-time request; raises the API rate limit. Never commit a real token; pass it from an environment variable.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description:
+        "Width mode. Consecutive <code>half</code> cards auto-group into a two-column grid.",
+    },
+  }}
+/>
+
+## Variants
+
+Two adjacent `half` cards pair into one row. Blank lines between them make no difference, because `rehypeCardGrid` groups siblings either way:
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+```
+
+`full` stretches a card across the content width. An explicit `CardGrid` arranges any cards into columns, including full-width ones:
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+
+```mdx
+import { CardGrid, GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+```
+
+An odd number of half cards wraps cleanly (2 + 1) without stretching the last row. Do not wrap half cards in extra `<div>` elements: the grouping plugin works on siblings; use an explicit `CardGrid` when you need a custom wrapper.
+
+## Accessibility & print
+
+The entire card is a single `<a>` with the repository name as its accessible text, so keyboard users tab once per card. External links opened with `_blank` carry `rel="noopener noreferrer"`. Print keeps each card intact (`break-inside: avoid`), removes card shadows, and reflows card grids into balanced columns.
+
+## Markdown export
+
+The degrader replaces the card with a plain bullet link, dropping the fetched stats:
+
+```text
+- [GitHub: withastro/starlight](https://github.com/withastro/starlight)
+```
+
+## Related
+
+- [BilibiliCard](/components/media/bilibili-card/): the same layout system for Bilibili videos.
+- [CardGrid](/components/cards/card-grid/): explicit column and waterfall grids.
+- [LinkCard](/components/cards/link-card/): lightweight navigation cards with icons.

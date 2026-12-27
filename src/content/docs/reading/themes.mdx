@@ -1,0 +1,97 @@
+---
+title: Themes & Code Highlighting
+description: Four paper-and-ink palettes with system sync, an interruptible 420 ms diagonal wipe, and 12 Shiki code themes swapped through CSS variables with zero client re-highlighting.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [reading, themes, shiki]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Readers switch the whole site between four paper-and-ink palettes from the palette menu in the header, follow the operating system scheme, and re-theme every code block without a reload. Site owners decide which palettes appear through the `accents` option. Every switch described here is live on this site. Try them while reading.
+
+## Switch paper palettes
+
+The palette menu replaces Starlight's light/dark toggle. `system` always sits first; the remaining entries come from `accents`. Choosing a paper writes `data-theme` and `data-mode` on `<html>`, updates `meta[name="theme-color"]`, and persists the choice under `folio-theme` in `localStorage`.
+
+| Scheme | Paper surface | Primary ink | Mode |
+| --- | --- | --- | --- |
+| Gray | `#f4f5f6` | `#191c1f` | `light` |
+| Green | `#eef5eb` | `#1b1f19` | `light` |
+| Cream | `#f7f4ed` | `#1e1d1a` | `light` |
+| Dark | `#222019` | `#eae9e6` | `dark` |
+
+Restrict the menu by listing only the papers you want. Omitted schemes disappear from the menu while `system` stays; the default enables all four:
+
+```js
+folio({
+  accents: ["gray", "green", "cream", "dark"],
+});
+```
+
+## Follow the system scheme
+
+With `system` selected, Folio resolves the paper from `prefers-color-scheme`: light becomes Gray, dark becomes Dark. When the operating system flips its scheme, the page follows immediately, but only while the reader's choice is still `system`; a manually picked paper is never overridden. Legacy storage values of `light` from older Starlight setups map to Cream on first load.
+
+The resolved paper also drives the browser chrome color through `meta[name="theme-color"]`:
+
+```ts title="reader-prefs.ts" collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+## The 420 ms wipe transition
+
+Switching papers plays a diagonal wipe built on the View Transitions API: the new paper is revealed from the top-right corner through a gradient mask over 420 ms while the old snapshot stays frozen underneath. The wipe is fully interruptible: any pointer press, key press, or client-side navigation aborts the running transition, and the latest choice always wins. Transition snapshots never block input, so clicks during the wipe land on the real page.
+
+<Callout type="tip" title="Try to break it">
+  Open the palette menu and click rapidly between Gray and Dark mid-wipe, or press a key while the sweep is running. The old sweep terminates instantly, the newest paper applies, and no overlay is left behind.
+</Callout>
+
+When the browser lacks `document.startViewTransition` or the reader requests reduced motion, the paper applies instantly with no mask animation. Code theme switches, window resizes, and operating-system scheme changes never play the wipe; only explicit paper switches do.
+
+## Code themes without re-rendering
+
+Twelve code highlighting themes ship with the theme: the default `folio` palette, calibrated against `palette.css` across all four papers, plus eleven curated Shiki presets: `github`, `catppuccin`, `vitesse`, `one`, `rose-pine`, `everforest`, `gruvbox`, `solarized`, `nord`, `tokyo-night`, and `dracula`. Switch them from the collapsible code-theme section inside the palette menu, or from the code-theme dropdown in [Reading settings](/reading/reader-settings/); both controls stay in sync.
+
+The switch is a pure CSS variable swap keyed by `data-folio-code-theme` on `<html>`: zero client re-highlighting JavaScript, no reload, and no wipe animation. The choice persists under `folio-code-theme`; selecting the default `folio` removes the attribute entirely. Watch this block while you switch:
+
+```rust title="cache_policy.rs" showLineNumbers
+#[derive(Debug, Clone, Copy)]
+pub enum CacheTier {
+    ImmutableAsset, // /_astro/*, /fonts/*, /mindmap-data/*
+    DerivedCorpus,  // /llms*, /raw/*, /pagefind/*
+    HtmlDocument,   // /docs/*, /examples/*, /
+}
+
+pub fn header_value(tier: CacheTier) -> &'static str {
+    match tier {
+        CacheTier::ImmutableAsset => "public, max-age=31536000, immutable",
+        CacheTier::DerivedCorpus => "public, max-age=86400, stale-while-revalidate=604800",
+        CacheTier::HtmlDocument => "public, max-age=300, stale-while-revalidate=86400",
+    }
+}
+```
+
+## Pitfalls
+
+- <strong>Never hand-edit `data-theme` alone.</strong> Light papers must also carry `data-mode="light"` and the light-derived variables, or scrollbars and inline code inherit dark values. Always switch through the menu so `applyThemeOnly`/`applyAll` writes the full attribute set.
+- <strong>Reset keeps your paper.</strong> The reading-settings reset clears the code theme, layout, width, fonts, and sizing, but `folio-theme` is deliberately excluded, so the paper palette survives.
+- <strong>Code themes do not wipe.</strong> Only paper switches run the 420 ms transition; a code theme change applies instantly through CSS variables.
+- <strong>Keyboard parity.</strong> The menu is fully operable with arrow keys, `Home`/`End`, and `Escape`, which closes it and returns focus to the trigger.
+
+## Next steps
+
+- Pair the paper with readable faces in [Fonts & Typography](/reading/fonts/).
+- Tune width, spacing, and the outline in [Reader Settings & BlockTOC](/reading/reader-settings/).
+- Carry the palette into PDF in [Print & Watermark](/reading/print-watermark/).
+- Look up every color variable in the [design tokens reference](/reference/tokens/).

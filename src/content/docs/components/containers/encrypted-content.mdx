@@ -1,0 +1,129 @@
+---
+title: EncryptedContent
+description: Password-gated passages encrypted at build time with AES-256-GCM and unlocked locally via Web Crypto; the plaintext never ships in static HTML.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, encryption]
+printable: true
+---
+
+import { EncryptedContent, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Overview
+
+`EncryptedContent` protects a passage of static content with a passphrase. At build time the slot is encrypted into an AES-256-GCM payload (PBKDF2-SHA-256 key derivation, 310,000 iterations, random 16-byte salt and 12-byte IV); the static HTML ships only ciphertext and public parameters, never the plaintext body or the password. In the browser, the visitor's passphrase derives the key via the native Web Crypto API and decrypts locally. Use it for member notes, draft chapters, and answer keys on otherwise public pages.
+
+The client unlock runtime is only bundled when the theme option `encrypted: true` is set (it defaults to `false`). The same machinery powers page-level gating through the front matter field `contentPassword`.
+
+## Basic usage
+
+The demo below unlocks with the password `folio`:
+
+<EncryptedContent password="folio" scope="docs-encrypted-demo" hint="Demo password: folio">
+  Unlocked cleanly in the browser using Web Crypto AES-256-GCM and PBKDF2-SHA-256. The passphrase stayed in memory only; nothing was written to storage, the URL, or logs.
+</EncryptedContent>
+
+```mdx
+import { EncryptedContent } from "starlight-theme-folio/kit";
+
+<EncryptedContent password="folio" scope="chapter-1" hint="Ask the editor for the passphrase.">
+  Protected notes decrypted only after the visitor enters the password.
+</EncryptedContent>
+```
+
+On success the gate is removed, the decrypted body is injected into a `.folio-prose-slot` container, `<html>` gains the `content-unlocked` class, and both `folio:content-unlocked` and `folio:container-reveal` fire, so Mermaid diagrams inside the protected body render, and deep-link anchors that did not exist before decryption are scrolled into view. A wrong password fails GCM authentication: the error line (announced via `role="alert"`) appears and the input is cleared.
+
+## Props
+
+<PropsTable
+  type={{
+    password: {
+      type: "string",
+      description:
+        "Inline passphrase. When omitted, inherits the page's front matter contentPassword. Missing both throws a build error; an empty or whitespace-only password also throws.",
+    },
+    scope: {
+      type: "string",
+      default: '"page:<entry id>"',
+      description:
+        "Scope string bound into the AES-GCM additional authenticated data (folio-protected-content:1:<scope>). It prevents replaying a ciphertext payload on another page; it is not a session-persistence key; visitors re-enter the password after a reload.",
+    },
+    hint: {
+      type: "string",
+      description: "Optional hint line rendered under the unlock form.",
+    },
+    pageGate: {
+      type: "boolean",
+      default: "false",
+      description:
+        "Marks a whole-page gate. Set automatically when front matter contentPassword wraps the entire body; hides the right-sidebar TOC and mobile TOC until the page is unlocked.",
+    },
+    labels: {
+      type: "Partial<EncryptedGateLabels>",
+      description:
+        "Override gate copy: title, description, placeholder, unlock, showPassword, hidePassword, errorMessage. Unset keys fall back to localized defaults.",
+    },
+  }}
+/>
+
+<Callout type="warning" title="Enable the runtime first">
+  Without `encrypted: true` in the `folio()` integration options, the client decryption script is not bundled and the unlock form cannot succeed. Encryption at build time still happens; the content simply stays locked.
+</Callout>
+
+## Variants
+
+### Page-level gate via contentPassword
+
+Set `contentPassword` in front matter to encrypt the entire page body. The theme wraps it in a `pageGate` block automatically: the table of contents stays hidden until unlock, so protected headings never leak through the TOC:
+
+```yaml
+---
+title: Draft chapter
+contentPassword: "share-with-reviewers"
+---
+```
+
+```js
+folio({
+  encrypted: true,
+});
+```
+
+### Custom labels and hint
+
+Override the gate copy per block; useful for branded member areas or non-default languages:
+
+<EncryptedContent
+  password="folio"
+  scope="docs-encrypted-labels"
+  hint="The demo password is folio."
+  labels={{ title: "Members only", description: "This section is reserved for reviewers.", unlock: "Unlock section" }}
+>
+  Custom gate copy, same cryptography. The scope differs from the first demo, so its ciphertext cannot be replayed there.
+</EncryptedContent>
+
+```mdx
+<EncryptedContent
+  password="folio"
+  scope="reviewers"
+  hint="The demo password is folio."
+  labels={{ title: "Members only", description: "Reserved for reviewers.", unlock: "Unlock section" }}
+>
+  Custom gate copy, same cryptography.
+</EncryptedContent>
+```
+
+## Accessibility & print
+
+- The gate is a real form with a labeled password input, a submit button, and a visibility toggle that updates `aria-pressed` and its accessible name (“Show password” / “Hide password”).
+- Errors render in a `role="alert"` region; focus returns to the input after a failed attempt, and the submit button disables while decryption runs.
+- Nothing protected prints: the static output contains only ciphertext, so browser print and the `/print/` shell show the gate, not the body. Unlocking is a browser-side act and does not persist into print artifacts.
+
+## Markdown export
+
+The `/raw/*.md` degradation never attempts decryption. Every `EncryptedContent` block becomes a single blockquote placeholder: “[Password-protected content — open the original page to unlock]” (localized on zh pages). AI agents and Markdown consumers see that protected content exists, without ever receiving it.
+
+## Related
+
+- [Frontmatter reference](/reference/frontmatter/): the `contentPassword` field and its schema.
+- [Options reference](/getting-started/configuration/): the `encrypted` theme option.
+- [McpExample](/components/containers/mcp-example/): the AI prompt guard clause for protected pages.

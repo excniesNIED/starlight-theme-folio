@@ -1,0 +1,70 @@
+---
+title: Kbd 键帽
+description: 平台感知的键盘键帽：组合键字符串或键帽数组、按操作系统解析 Mod、矢量修饰键图形与三档尺寸。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 键盘, 行内]
+printable: true
+---
+
+import { Kbd, PropsTable } from "starlight-theme-folio/kit";
+
+## 概览
+
+`Kbd` 把键盘快捷键渲染为语义化键帽：<Kbd keys="Ctrl+K" />。它支持 `+` 分隔的字符串与键帽数组，按平台切换修饰键图形（`Mod` 在 macOS 上是 Cmd、Windows 上是 Win、Linux 上是 Super），`platform="auto"` 还会在客户端根据访问者的 user agent 重新解析。
+
+## 基本用法
+
+按 <Kbd keys="Ctrl+K" /> 打开搜索，macOS 上按 <Kbd keys="Cmd+Shift+P" platform="mac" /> 唤出命令面板，也可以传显式数组：<Kbd keys={["Ctrl", "Shift", "K"]} />。
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Press <Kbd keys="Ctrl+K" /> to open search, <Kbd keys="Cmd+Shift+P" platform="mac" /> for the command palette on macOS, or pass an explicit array: <Kbd keys={["Ctrl", "Shift", "K"]} />.
+```
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    keys: { type: "string | string[]", default: '""', description: '+ 分隔的组合键字符串（"Ctrl+F5"）或键帽标签数组（["Ctrl", "Shift", "T"]）。' },
+    keyName: { type: "string", default: '""', description: 'keys 为空时使用的单键或组合键别名，如 <Kbd keyName="Mod+K" />。' },
+    platform: { type: '"auto" | "win" | "linux" | "mac"', default: '"auto"', description: "auto 在服务端预渲染 win 形态，客户端再按 navigator.userAgent 重新解析；显式值固定图形集。" },
+    size: { type: '"sm" | "md" | "lg"', default: '"md"', description: "键帽尺寸档位。" },
+    separator: { type: "string", default: '"+"', description: "键帽之间渲染的分隔文本。" },
+  }}
+/>
+
+`keys` 与 `keyName` 都为空时，组件渲染可见的 `<Kbd />` 回退代码标签，而不是静默失败。
+
+## 进阶用法
+
+`Mod` 随访问者操作系统自适应；尺寸与自定义分隔符覆盖按键序列与密集行内文本：
+
+按 <Kbd keyName="Mod+K" /> 搜索。Windows：<Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />。小号行内提示：<Kbd keys="Esc" size="sm" />。按键序列：<Kbd keys={["Ctrl", "K", "S"]} separator=" then " />。
+
+```mdx
+Press <Kbd keyName="Mod+K" /> to search. Windows: <Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />. Small inline hint: <Kbd keys="Esc" size="sm" />. Sequence: <Kbd keys={["Ctrl", "K", "S"]} separator=" then " />.
+```
+
+## 无障碍与打印
+
+- 每个键帽都是语义化 `<kbd>`，带拼出键名的 `title` 与 `aria-label`（“Control”“Shift”）；外层包裹元素的 `aria-label` 是完整组合键，屏幕阅读器能听到整个快捷键。
+- `Ctrl`、`Option`/`Alt`、`Shift`、`Enter`、`Tab`、`Backspace` 与平台修饰键在有矢量图形时渲染为图标键帽；分隔符带 `aria-hidden`。
+- 键帽使用等宽字体栈；打印时经 `--folio-kit-font-mono` 切换到 `--folio-print-font-mono`，快捷键在纸面上仍与正文明确区分。
+- 客户端重渲染会转义生成的 HTML，并同时更新外层与键帽的标签；`astro:page-load` 时重新执行。
+
+## Markdown 导出降级
+
+`Kbd` 降级为普通 `<kbd>` 元素并以分隔符连接，键名别名归一化（`ctrl` → `Ctrl`、`cmd`/`command` → `Cmd`、`win`/`windows` → `Win`、`esc` → `Esc`、方向键 → `↑↓←→`）。`keys` 为空时回退 `keyName`：
+
+```md
+Press <kbd>Ctrl</kbd>+<kbd>K</kbd> to open search.
+```
+
+## 相关组件
+
+- [Badge](/zh/components/cards/badge/)：行内语义状态胶囊。
+- [Icon](/zh/components/cards/icon/)：行内矢量图标。
+- [搜索](/zh/features/search/)：Ctrl+K 唤出的 Pagefind 搜索对话框。
+- 全部组件见 [Kit 参考](/zh/components/)。

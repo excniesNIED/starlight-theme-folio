@@ -1,0 +1,164 @@
+---
+title: McpExample
+description: "An interactive AI-agent prompt preview card: height-locked rotating showcase questions, a copy payload decoupled from the animation, and protected-page guard clauses."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, mcp, ai]
+printable: true
+---
+
+import { McpExample, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Overview
+
+`McpExample` demonstrates how a visitor's AI agent connects to your documentation over MCP. It renders a composer-style card with two lines: a monospace project/MCP endpoint context on line one, and a rotating showcase question on line two. The copy button hands the agent a fixed two-line prompt pointing at your site's absolute MCP guide URL; the rotation is pure showcase and never enters the clipboard. Drop it on the homepage or an AI guide page to make the connect flow tangible; the full visitor walkthrough lives in [Connect an AI agent](/ai/connect/).
+
+Layout guarantees are built in: every prompt slide occupies the same CSS Grid cell (`grid-area: 1 / 1`), so the prompt viewport is locked to the tallest prompt and the toolbar never jumps; long questions wrap with `overflow-wrap: anywhere` inside a `minmax(0, 1fr)` track, surviving 320px viewports.
+
+## Basic usage
+
+<McpExample />
+
+```mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+```
+
+With no props, the card localizes itself: badge, title, default prompts, caption, and copy labels follow the page locale, and `brand` resolves from `geo.mcp.siteName` or the site title. The first line is built from the MCP guide URL derived from Astro's `site` config (`<site>/raw/<docHref>.md`), so the copied prompt always points at an absolute, reachable address.
+
+## Props
+
+<PropsTable
+  type={{
+    badge: {
+      type: "string",
+      default: '"Example" / "示例"',
+      description: "Top-left label above the card.",
+    },
+    title: {
+      type: "string",
+      default: '"What should we explore in" / "在 Agent 中直接查询"',
+      description: "Lead-in headline before the brand name. A trailing question mark is appended unless title + brand already ends with punctuation.",
+    },
+    brand: {
+      type: "string",
+      default: "geo.mcp.siteName or site title",
+      description: "Highlighted brand name in the headline.",
+    },
+    docUrl: {
+      type: "string",
+      description: "Explicit MCP guide URL override. Defaults to the absolute <site>/raw/<docHref>.md derived from site config and geo.mcp.",
+    },
+    intro: {
+      type: "string",
+      description: "First-line monospace project or MCP documentation context. Defaults to the generated guide-URL line.",
+    },
+    prompts: {
+      type: "string[]",
+      description: "Rotating showcase questions on the second line. Showcase only; never copied into the clipboard. Empty entries are filtered out.",
+    },
+    caption: {
+      type: "string",
+      description: "Figure caption under the composer explaining the two-step send flow.",
+    },
+    copyText: {
+      type: "string",
+      description: "Explicit clipboard override. When omitted, copies the fixed two-line template: site MCP guide URL plus a replaceable article placeholder.",
+    },
+    protectedContent: {
+      type: "boolean",
+      description: "Force the protected-content AI/MCP guard clause on or off. When omitted, auto-detected from copyable: false or explicit printable: false in front matter.",
+    },
+    copyLabel: {
+      type: "string",
+      default: '"Copy prompt" / "复制提示词"',
+      description: "Copy button label before copying.",
+    },
+    copiedLabel: {
+      type: "string",
+      default: '"Copied" / "已复制"',
+      description: "Copy button label after copying.",
+    },
+    modelLabel: {
+      type: "string",
+      default: '"DeepSeek-V4.1-Flash"',
+      description: "Model identifier displayed in the composer toolbar.",
+    },
+    modelTier: {
+      type: "string",
+      default: '"Max"',
+      description: "Tier badge next to the model label.",
+    },
+    modelIcon: {
+      type: "FolioIconName",
+      default: '"ai-deepseek"',
+      description: "Toolbar model icon from the Folio sprite (ai-claude, ai-openai, ai-mcp, …).",
+    },
+    intervalMs: {
+      type: "number",
+      default: "3200",
+      description: "Rotation interval in milliseconds. Clamped to a minimum of 1200; non-finite values fall back to 3200.",
+    },
+  }}
+/>
+
+## Variants
+
+### Custom brand and prompts
+
+Point the card at your own project and seed the rotation with questions your docs actually answer:
+
+<McpExample
+  brand="Folio Docs"
+  prompts={[
+    "How do I configure multi-level categories?",
+    "Show the minimal astro.config.mjs setup.",
+  ]}
+/>
+
+```mdx
+<McpExample
+  brand="Folio Docs"
+  prompts={[
+    "How do I configure multi-level categories?",
+    "Show the minimal astro.config.mjs setup.",
+  ]}
+/>
+```
+
+### Protected-content guard
+
+On pages marked `copyable: false` (or explicitly `printable: false`), the copied prompt automatically appends the AI/MCP guard clause asking agents to respect the protection. `protectedContent` overrides the detection in either direction:
+
+```mdx
+---
+title: Protected chapter
+copyable: false
+---
+
+<McpExample />
+```
+
+The guard is part of the copy payload rather than the showcase: rotating questions stay public-friendly while the clipboard text carries the restriction.
+
+<Callout type="tip" title="Rotation is showcase, copy is contract">
+  Visitors copy the fixed two-line template, guide URL first, replaceable article placeholder second, regardless of which question is on screen. Set `copyText` only when you need a wholly different payload.
+</Callout>
+
+## Accessibility & print
+
+- The copy button announces state through `aria-live="polite"`; feedback swaps both icon (`copy-alt` → `check-alt`) and label inside fixed CSS Grid cells, so the button's width and height never shift.
+- `prefers-reduced-motion: reduce` freezes the rotation statically on the first prompt with no timer; the card remains fully readable and copyable.
+- The prompt viewport's intrinsic height lock means screen magnification and font scaling do not cause toolbar jitter during transitions.
+- Print: the card is interactive chrome; the Markdown export replaces it with a static prompt list (below). The composer toolbar and rotation have no paper equivalent.
+
+## Markdown export
+
+The `/raw/*.md` degradation turns the card into a bold title (the brand plus “MCP Prompt Examples”, or the `label` prop when present) followed by a bullet list of the `prompts`. With no prompts but a `text` prop, it emits a blockquote instead. The copy payload, guard clause, and rotation are interaction-only and do not export; agents reading the raw Markdown still get the showcase questions as plain text.
+
+## Related
+
+- [Connect an AI agent](/ai/connect/): the full visitor-side MCP connection guide.
+- [Self-host /mcp](/ai/self-host/): deploy the MCP endpoint on 12 platforms.
+- [CopyPrompt](/components/code/copy-prompt/): a plain copy-to-clipboard block for arbitrary text.
+- [EncryptedContent](/components/containers/encrypted-content/): password-gated passages on protected pages.

@@ -1,0 +1,146 @@
+---
+title: 代码块
+description: Shiki 高亮与 Expressive Code 围栏、十二套零 JS 代码主题、带格式/纯文本分裂复制、提示词围栏与多 tab CodeBlock 组件。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [写作, 代码, shiki]
+printable: true
+---
+
+import { CodeBlock, CopyPrompt } from "starlight-theme-folio/kit";
+
+Folio 在构建期用 Shiki 高亮代码。Markdown 围栏渲染为带行号与可折叠区段的 Expressive Code 框架；`CodeBlock` 组件另提供多 tab 与 compact 变体。十二套代码主题只需切换一个 CSS 属性，零客户端 JavaScript：随配色校准的 `folio` 默认主题，加十一套精选 Shiki 预设。
+
+## 用 Expressive Code 写围栏
+
+每个围栏都要标注语言，再追加 meta 属性：`title="..."` 显示文件名头部，`showLineNumbers` 打开行号栏，`collapse={4-9}` 把一段行号折叠到展开开关后。
+
+```ts title="reader-prefs.ts" showLineNumbers collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+上方框架的源码：
+
+````md
+```ts title="reader-prefs.ts" showLineNumbers collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+````
+
+## 切换十二套代码主题
+
+打开顶栏的主题菜单或阅读设置即可切换代码主题。默认的 `folio` 主题随 Gray、Green、Cream、Dark 四套配色校准；十一套预设为 `github`、`catppuccin`、`vitesse`、`one`（One Dark / Light）、`rose-pine`、`everforest`、`gruvbox`、`solarized`、`nord`、`tokyo-night` 与 `dracula`。切换只是替换 `<html>` 上的一个 `data-folio-code-theme` 属性，不运行任何重新高亮的 JS；打印时始终回落到纸面浅色调色板。切换时观察下方代码的 token 变化：
+
+```python title="hybrid_score.py"
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Candidate:
+    slug: str
+    url_sim: float
+    idf_tags: float
+    recency: float
+
+def score(c: Candidate) -> float:
+    """Weighted hybrid recommender matching Folio's build-time scorer."""
+    return 0.40 * c.url_sim + 0.30 * c.idf_tags + 0.30 * c.recency
+```
+
+## 带格式或纯文本复制
+
+每个非 compact 框架都带分裂复制按钮。点主图标按当前格式立即复制；点旁边的箭头可在<strong>带格式复制</strong>与<strong>纯文本复制</strong>之间选择。带格式模式（默认）同时写入 `text/plain` 与 `text/html`，于是 Word、Notion、Google Docs 拿到语法配色，而终端与编辑器拿到干净源码。纯文本模式只写 `text/plain`。选择持久化在 `localStorage["folio-code-copy"]`，且即便从深色模式复制，带格式输出也始终使用纸面浅色调色板。
+
+```bash
+bun add starlight-theme-folio
+```
+
+## 提示词围栏与 CopyPrompt
+
+标注为 `prompt` 的围栏会编译成与 `CopyPrompt` 组件完全一致的卡片，带一键纯文本复制按钮，在 `.md` 与 `.mdx` 中通用。正文是字面纯文本：内部的 Markdown 记号不会被二次解析，空行将其拆分为段落。用 `label="..."`（或 `title="..."`）设置头部标题，默认标签为 `Prompt`。
+
+```prompt label="Translation prompt"
+Translate the following Markdown into concise technical Chinese, preserving all code spans.
+```
+
+组件形式接受 `text`、`label` 与 `copyable`（设 `copyable={false}` 隐藏按钮，而围栏形式始终显示按钮）：
+
+<CopyPrompt
+  text="Summarize the section above in three bullet points, keeping every code span intact."
+  label="Study prompt"
+/>
+
+````mdx
+```prompt label="Translation prompt"
+Translate the following Markdown into concise technical Chinese, preserving all code spans.
+```
+
+<CopyPrompt
+  text="Summarize the section above in three bullet points, keeping every code span intact."
+  label="Study prompt"
+/>
+````
+
+## CodeBlock：多 tab、文件名与 compact
+
+`CodeBlock` 可渲染单段代码、文件名头部或多 tab 分组。`tabs` 会覆盖 `code` 与 `filename`；多行非 shell 块默认开启 `lineNumbers`；`compact` 生成行内宽度的命令条，只有单个复制按钮且无行号。给 shell 语言追加 `-root`（如 `bash-root`）可标记 root 提示符。
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock code="npx astro build" lang="bash" compact />
+
+<CodeBlock code="export const ok = true;" lang="ts" filename="config.ts" />
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock code="npx astro build" lang="bash" compact />
+
+<CodeBlock code="export const ok = true;" lang="ts" filename="config.ts" />
+```
+
+## 注意
+
+- 围栏务必标注语言，Shiki 才能高亮；仓库门禁会拒绝无语言围栏。
+- shell 块（`bash`、`sh` 等）永远不会自动加行号，`compact` 也会在所有场景强制关闭行号。
+- `prompt` 围栏正文是字面文本：不要指望内部 Markdown 被渲染；用空行分段。
+- 主题切换是纯 CSS；额外加入客户端重新高亮 JS 会破坏零 JS 设计。
+- 围栏形式的提示词始终显示复制按钮；只有组件形式能用 `copyable={false}` 关闭。
+
+## 下一步
+
+- 回顾基础 [Markdown 语法](/zh/writing/markdown/) 及其扩展。
+- 在 [CodeBlock](/zh/components/code/code-block/) 与 [CopyPrompt](/zh/components/code/copy-prompt/) 组件页查看完整参数。
+- 将代码主题与站点 [配色](/zh/reading/themes/) 搭配使用。

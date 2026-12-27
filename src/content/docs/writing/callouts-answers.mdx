@@ -1,0 +1,155 @@
+---
+title: Callouts & Answers
+description: Starlight asides and the six-kind Kit Callout for contextual notes, plus collapsible data-answer blocks with a three-state header control and an end-of-page answer appendix.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [writing, callouts, answers]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Highlight context with asides and callouts, and hide exercise solutions behind collapsible answer blocks. Folio styles both consistently across the four palettes, and an optional header control lets readers collapse, expand, or hide every answer on the page at once.
+
+## Starlight asides
+
+Starlight's native container directives give you four aside types (`note`, `tip`, `caution`, and `danger`), each with an optional `[Title]`. They need no import and render in both `.md` and `.mdx`:
+
+:::note
+Standard note callouts highlight contextual architecture notes and default behavior.
+:::
+
+:::tip[Reading comfort]
+Switch between Gray, Green, Cream, and Dark in the header palette menu; callout tints stay balanced across every scheme.
+:::
+
+:::caution[Schema required]
+Attach `folioSchema` via `docsSchema({ extend: folioSchema })` in `src/content.config.ts` when you use `cover`, `printable`, `tocCompact`, or `contentPassword`.
+:::
+
+:::danger[Route conflicts]
+Enabling `print: true` or `search: "page"` checks `src/pages/` at startup and throws if a colliding route already exists.
+:::
+
+```md
+:::note
+Standard note callouts highlight contextual architecture notes and default behavior.
+:::
+
+:::tip[Reading comfort]
+Switch between Gray, Green, Cream, and Dark in the header palette menu.
+:::
+
+:::caution[Schema required]
+Attach `folioSchema` via `docsSchema({ extend: folioSchema })` in `src/content.config.ts`.
+:::
+
+:::danger[Route conflicts]
+Enabling `print: true` or `search: "page"` throws if a colliding route already exists.
+:::
+```
+
+## Kit Callout variants
+
+The Kit `Callout` adds six semantic kinds (`note`, `tip`, `caution`, `danger`, `memory`, and `accent`), with `info` aliasing `note` and `warning` aliasing `caution`. Each kind carries a default icon and a localized default title; override `title`, `color`, or `icon` as needed. Set `collapsible` (with optional `open`) to render a native `<details>` disclosure that stays keyboard-accessible and prints without hiding content. Use Kit callouts when you need nesting, collapsibility, or custom colors; use native asides for simple single-paragraph notes.
+
+<Callout type="tip" title="Live component">
+  Everything on this page is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+
+<Callout type="caution" title="Narrow viewports">
+  Columns stack below 48rem unless you opt out, so callouts inside them reflow cleanly.
+</Callout>
+
+<Callout type="memory" title="Collapsible memory" collapsible open>
+  Collapsible callouts build on native details and summary, and print cleanly without hiding content.
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this page is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+
+<Callout type="caution" title="Narrow viewports">
+  Columns stack below 48rem unless you opt out, so callouts inside them reflow cleanly.
+</Callout>
+
+<Callout type="memory" title="Collapsible memory" collapsible open>
+  Collapsible callouts build on native details and summary, and print cleanly without hiding content.
+</Callout>
+```
+
+## Collapsible answers
+
+With `answers: true`, wrap each solution in `<details data-answer>`. The `data-answer` attribute is mandatory: bare `<details>` is reserved and rejected by the content gate, and the visible question stem must never leak the answer. Try the two exercises below, then use the header control described in the next section.
+
+### Q1. Which `scopedStyleStrategy` does Folio recommend?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>Show answer</summary>
+
+<strong>C</strong>. Setting `scopedStyleStrategy: "where"` keeps Astro's scoped rules at zero specificity and avoids injecting per-node attributes across large documents.
+
+</details>
+
+### Q2. Which attribute drives light vs dark code highlighting?
+
+- A. `data-scheme`
+- B. `data-mode`
+- C. `data-color`
+- D. `data-contrast`
+
+<details data-answer>
+<summary>Show answer</summary>
+
+<strong>B</strong>. Folio writes both `data-theme` (`gray | green | cream | dark`) and `data-mode` (`light | dark`), so all three light schemes inherit light derived tokens and light code palettes.
+
+</details>
+
+```mdx
+### Q1. Which `scopedStyleStrategy` does Folio recommend?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>Show answer</summary>
+
+<strong>C</strong>. Setting `scopedStyleStrategy: "where"` keeps Astro's scoped rules at zero specificity.
+
+</details>
+```
+
+## Answer controls and defaults
+
+Pages that contain answer blocks show a three-state split button in the header that cycles between <strong>Collapsed</strong>, <strong>Expanded</strong>, and <strong>Hidden</strong>. It affects only the current page and never writes the persisted default. In Reading settings, the four-state <strong>Default answers</strong> preference (`expanded`, `collapsed`, `end`, `hidden`) persists in `localStorage["folio-answers-default"]`. The `end` mode hides inline blocks and builds a `#folio-answers-appendix` reference section that auto-detects objective questions and lays them out in parallel columns. Set `foldQuestionHeadings: true` in front matter to additionally fold each question's stem under its heading.
+
+```js
+folio({
+  answers: true,
+});
+```
+
+## Pitfalls
+
+- A solution missing `data-answer` fails the `check:answers` gate and cannot be driven by the header button.
+- Bare `<details>` is reserved for answers; use `Callout collapsible` or `Accordion` for other disclosures.
+- Answer text must not appear in the visible question stem.
+- The header button changes only the current page; it never overwrites the persisted default.
+- In `end` mode inline blocks hide and an appendix renders; switching back to `expanded` removes the appendix.
+- Answers survive print: `content-visibility` applies only on screen, so off-screen blocks are not clipped in PDF export.
+
+## Next steps
+
+- See every prop on the [Callout component page](/components/containers/callout/).
+- Review the base [Markdown syntax](/writing/markdown/).
+- Tune reader-facing [defaults](/reading/reader-settings/).
+- Check the `foldQuestionHeadings` field in the [front matter reference](/reference/frontmatter/).

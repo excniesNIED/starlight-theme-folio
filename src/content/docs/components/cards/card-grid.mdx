@@ -1,0 +1,116 @@
+---
+title: CardGrid
+description: Explicit two- or three-column grid for Kit cards, with row-first equal-gap layout, a multi-column waterfall flow, and automatic grouping of adjacent half-width cards.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, cards, layout]
+printable: true
+---
+
+import { CardGrid, LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+`CardGrid` lays out cards side by side in a CSS grid. The default `flow="row"` keeps left-to-right, top-to-bottom DOM order while equalizing vertical gaps, so cards of unequal height never leave masonry holes and reading order stays intact. Use it for navigation card walls, feature comparisons, or any pair of [LinkCard](/components/cards/link-card/) / [Card](/components/cards/card/) children.
+
+## Basic usage
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/components/cards/card/"
+    icon="book-open"
+    description="The general-purpose surface container for prose and nested components."
+  />
+  <LinkCard
+    title="Options reference"
+    href="/getting-started/configuration/"
+    icon="sliders"
+    description="Every Folio option with runnable astro.config.mjs snippets."
+  />
+</CardGrid>
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/components/cards/card/"
+    icon="book-open"
+    description="The general-purpose surface container for prose and nested components."
+  />
+  <LinkCard
+    title="Options reference"
+    href="/getting-started/configuration/"
+    icon="sliders"
+    description="Every Folio option with runnable astro.config.mjs snippets."
+  />
+</CardGrid>
+```
+
+## Props
+
+<PropsTable
+  type={{
+    columns: { type: "2 | 3", default: "2", description: "Desktop column count. Narrow viewports collapse to a single column." },
+    flow: {
+      type: '"row" | "column"',
+      default: '"row"',
+      description: "row keeps DOM order and equalizes gaps per column via initCardGrids; column switches to a CSS multi-column waterfall.",
+    },
+    class: { type: "string", description: "Extra class names on the grid container." },
+  }}
+/>
+
+`CardGrid` expects card children directly. Wrapping cards in extra block containers or mixing in prose paragraphs breaks the equal-height alignment.
+
+## Variants
+
+Three columns with uneven card heights; the row flow keeps every column gap identical:
+
+<CardGrid columns={3}>
+  <LinkCard title="Short card" href="/components/cards/card/" />
+  <LinkCard title="Taller card" description="More detail lines here produce an uneven height." href="/components/cards/link-card/" />
+  <LinkCard title="Third card" href="/components/cards/layer-card/" />
+</CardGrid>
+
+```mdx
+<CardGrid columns={3}>
+  <LinkCard title="Short card" href="/components/cards/card/" />
+  <LinkCard title="Taller card" description="More detail lines here produce an uneven height." href="/components/cards/link-card/" />
+  <LinkCard title="Third card" href="/components/cards/layer-card/" />
+</CardGrid>
+```
+
+Adjacent `layout="half"` cards are also grouped automatically; no explicit `CardGrid` needed. The `rehype-card-grid` plugin wraps consecutive half-width cards (`LinkCard`, `GitHubCard`, `BilibiliCard`) into the same grid at build time:
+
+<LinkCard layout="half" title="Auto-grouped left" href="/components/cards/link-card/" />
+<LinkCard layout="half" title="Auto-grouped right" href="/components/cards/card/" />
+
+```mdx
+<LinkCard layout="half" title="Auto-grouped left" href="/components/cards/link-card/" />
+<LinkCard layout="half" title="Auto-grouped right" href="/components/cards/card/" />
+```
+
+## Accessibility & print
+
+- On content pages `initFolioKitEnhancements()` runs `initCardGrids()` automatically; no manual setup is required. In custom `.astro` templates, import `initCardGrids` from `starlight-theme-folio/lib/kit/card-grid.ts` and call it yourself.
+- The row flow assigns negative `margin-top` offsets so each card sits exactly one row gap below the card above it, without reordering DOM; screen readers and Tab order follow the visual left-to-right sequence.
+- Layout recalculates on `ResizeObserver` changes, `folio:container-reveal` (containers opening), `astro:page-load`, and `document.fonts.ready`.
+- Negative margins are cleared in print contexts, and cards keep `break-inside: avoid` so a card is never split across pages.
+
+## Markdown export
+
+The grid wrapper is removed and children degrade in place, in DOM order. The basic example above exports as:
+
+```md
+- [Card](/components/cards/card/) — The general-purpose surface container for prose and nested components.
+- [Options reference](/getting-started/configuration/) — Every Folio option with runnable astro.config.mjs snippets.
+```
+
+## Related
+
+- [LinkCard](/components/cards/link-card/): the stretched-link card built for grids.
+- [Card](/components/cards/card/): non-link surface container.
+- [GitHubCard](/components/media/github-card/): repository cards that join half-width auto-grouping.
+- Browse all components in the [Kit reference](/components/).

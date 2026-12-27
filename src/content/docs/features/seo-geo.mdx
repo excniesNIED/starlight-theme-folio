@@ -1,0 +1,159 @@
+---
+title: SEO & GEO
+description: Head metadata and JSON-LD, build-time OG share cards, raw Markdown mirrors with MDX degradation, llms.txt exports, MCP corpus options, robots/RSS/sitemap wiring, and tiered CDN cache headers.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [features, seo, geo]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio splits discoverability into two layers: classic SEO (`seo.*`) is on by default (deduplicated titles, structured data, social meta, robots, and RSS), while GEO (`geo.*`, generative engine optimization) is opt-in machinery that makes every page readable by coding agents: raw Markdown mirrors, `llms.txt` exports, and an MCP corpus or endpoint.
+
+## Titles and structured data
+
+The defaults cover most sites: `dedupTitle` removes `Site | Site` suffix duplication, `ogMeta` completes Open Graph image tags, `chinaSocialMeta` adds `qq:*` / `weibo:*` / `bdapp:*` share tags, `noindexUnlisted` emits `noindex, nofollow` for `unlisted: true` pages, and `jsonLd` outputs Schema.org data: `Organization` + `WebSite` (with `SearchAction`) + `Blog` on the home page, `BlogPosting` + a tree-derived `BreadcrumbList` on document pages.
+
+```js
+folio({
+  seo: {
+    homeTitle: "My Docs: Product Handbook",
+    titleTemplate: "{title} | {category} | {site}",
+    jsonLd: {
+      organizationName: "My Org",
+      authorName: "Docs Team",
+      sameAs: ["https://github.com/my-org/my-docs"],
+    },
+  },
+});
+```
+
+`titleTemplate` supports `{title}`, `{category}` (nearest category name), `{rootCategory}`, and `{site}`. When the template uses `{category}` but the page has no category chain, Folio keeps the default title instead of rendering broken separators. The template never touches `og:title` or the visible `<h1>`. `aggregateDescriptions` (default `true`) enriches category, tag, and archive pages' `<title>` and meta description with counts and sample names while their visible headings stay short.
+
+## Share cards and social meta
+
+Per-page `ogImage` front matter wins; `seo.defaultOgImage` is the site-wide fallback. For generated cards, `build.og` renders progressive JPEG share images in worker threads at `astro:build:done`: a 1200×630 design canvas scaled by `scale` (default `0.75`, producing 900×473), `concurrency` workers (default 4, clamped to 1–8), written to `outDir` (default `dist/og`).
+
+```js
+folio({
+  build: {
+    og: {
+      outDir: "dist/og",
+      scale: 0.75,
+      concurrency: 4,
+      brand: "My Docs",
+      fonts: [{ name: "Inter", path: "assets/fonts/inter.ttf", weight: 400 }],
+    },
+  },
+});
+```
+
+Generation needs the optional peers `satori`, `sharp`, and `@resvg/resvg-js`, plus at least one TTF/OTF font in `build.og.fonts`. Missing peers or fonts produce a clear warning and skip generation; they never block the build.
+
+## Raw Markdown for agents
+
+`geo.rawMarkdown` (default `false`) injects `/raw/[...id].md`: a plain-Markdown mirror of every page, addressed by document id including the locale prefix.
+
+```text
+/features/search/        → /raw/features/search.md
+/zh/features/search/     → /raw/zh/features/search.md
+```
+
+`.mdx` sources pass through the zero-dependency degrader (`build/mdx-degrade.ts`): Kit components become plain Markdown while fenced code, inline code, and math stay untouched; front matter is preserved and `<details data-answer>` blocks keep their folded structure. The route computes an ETag, emits `<link rel="alternate" type="text/markdown">`, and enables the PageTitle split button: copy/download Markdown plus the "Ask AI" web and agent tabs. Without `rawMarkdown`, only `printable: true` pages show a lone print button. Draft, splash, and password-encrypted pages never get a mirror.
+
+<Callout type="tip" title="Live example">
+  This site runs with `rawMarkdown` enabled: open [/raw/features/seo-geo.md](/raw/features/seo-geo.md) to read the page you are on as plain Markdown, or use the split button next to the title.
+</Callout>
+
+## llms.txt exports
+
+`geo.llms` (default `false`) generates agent-facing exports at build done: `dist/llms.txt` (the index), `dist/llms-full.txt` (full text, controlled by `full`, default `true`), and per-category slices `dist/llms/{category}.txt`. Bodies reuse the same MDX degrader and expand folded answers, so agents read complete content.
+
+```js
+folio({
+  geo: {
+    llms: {
+      siteName: "My Docs",
+      summary: "What this documentation covers and when an agent should use it.",
+      whenToUse: ["Installing and configuring the product"],
+      notFor: ["Private internal runbooks"],
+      maxSliceBytes: 200000,
+      full: true,
+    },
+  },
+});
+```
+
+Beyond `siteName`, `tagline`, `summary`, `whenToUse`, and `notFor`, the options include `navLinks`, `recentLimit` (default 15), `contentPrefix`, and `extraSources` for external doc directories. `maxSliceBytes` defaults to `0` (one non-recursive slice per top-level category); a positive budget recursively splits oversized slices into non-overlapping subtree files (every article appears exactly once), and stale `.txt` slices are cleaned automatically. Setting `full: false` removes `llms-full.txt` and points the index at the slices instead.
+
+## MCP corpus and endpoint
+
+`geo.mcp` (default `false`) adds the MCP entry to the PageTitle agent menu (`docHref`, default `/use-mcp`) and, with `outDir`, emits a named-export static corpus (`catalog.js` plus `bodies.js`) for self-built serverless functions. `maxBodyChunkBytes` splits bodies into `bodies-N.js` chunks aggregated by `bodies.js`, keeping the `import { bodies }` contract unchanged.
+
+```js
+folio({
+  geo: {
+    mcp: {
+      endpoint: "https://docs.example.com/mcp",
+      docHref: "/ai/connect",
+      outDir: "dist/mcp",
+    },
+  },
+});
+```
+
+`serve: true` instead injects the built-in read-only SSR `/mcp` Streamable HTTP endpoint (four tools: `search_posts`, `get_post`, `list_categories`, `get_llms_index`). It requires `output: "server"` or an SSR adapter, auto-enables `rawMarkdown`, and lazily imports the optional peer `@modelcontextprotocol/server`. `llms.txt` advertises a connectable `/mcp` URL only when `endpoint` is explicitly set or `serve` actually injected the route; generating corpus files alone never claims an endpoint exists.
+
+Readers connect via [Connect an Agent](/ai/connect/); deployment across 12 platforms is covered in [Self-Host /mcp](/ai/self-host/).
+
+## robots, RSS, and sitemap
+
+`seo.robots` (default `true`) injects `/robots.txt` with a `Sitemap:` line; `perf.sidebarLazy` adds a `Disallow` for the sidebar JSON. `seo.rss` (default `true`) injects a zero-dependency `/rss.xml` with RSS autodiscovery in the head. Both skip injection when your site already defines the file or route. `footer.rss` and `footer.sitemap` append the corresponding links to the footer navigation; the sitemap link targets `sitemap-index.xml`, which the `@astrojs/sitemap` integration generates:
+
+```js
+import sitemap from "@astrojs/sitemap";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  integrations: [
+    sitemap(),
+    starlight({ plugins: [folio({ footer: { rss: true, sitemap: true } })] }),
+  ],
+});
+```
+
+## Tiered CDN cache headers
+
+For static deployment to Cloudflare Pages / Workers, Netlify, or similar CDNs, declare tiered `Cache-Control` rules in `public/_headers` (copied verbatim into `dist/`): hashed assets immutable for a year, derived corpora a day with week-long stale-while-revalidate, HTML routes five minutes with day-long SWR.
+
+```text
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/pagefind/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/raw/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+```
+
+`stale-while-revalidate` keeps origin revalidation non-blocking. `/sidebar-data.json` already ships its own `Cache-Control` and `ETag`; do not stack conflicting rules on it.
+
+## Pitfalls
+
+- Cloudflare Pages / Workers <strong>append</strong> every matching `_headers` rule instead of overriding. A broad `/*` + `Cache-Control` rule at the top produces duplicate, conflicting headers on `/_astro/*` and `/pagefind/*`; declare only your real content prefixes.
+- Draft and password-encrypted pages never enter RSS, `/raw`, `llms*.txt`, or MCP corpus. Restricted pages (`copyable: false` with `printable` not `true`) return only the access policy, never the body.
+- `geo.mcp.serve` on a purely static site logs a warning and skips route injection; it does not silently fail at request time.
+- Missing OG peers or fonts warn and skip; a build that "succeeded" without share images is the expected degradation, not a silent bug.
+- Your own `robots.txt` / `rss.xml` files take precedence: the plugin detects them in `public/` and `src/pages/` and skips injection. A conflicting `/mcp` route, by contrast, is a hard build error.
+- `titleTemplate` with `{category}` falls back to the default title on pages without a category chain; do not expect the template on non-document routes.
+
+## Next steps
+
+- [Connect an Agent](/ai/connect/) is the reader-facing MCP guide.
+- [Self-Host /mcp](/ai/self-host/) deploys the endpoint on 12 platforms.
+- [Navigation & Categories](/features/navigation/) supplies the breadcrumb and category data used by JSON-LD.
+- The [options reference](/getting-started/configuration/) lists every `seo.*`, `geo.*`, and `build.*` default.

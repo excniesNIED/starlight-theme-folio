@@ -1,0 +1,94 @@
+---
+title: Quickstart
+description: "Publish your first Folio page: front matter, sidebar entries, a live Kit component, category organization, and the dev/build loop."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, quickstart]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+This walkthrough assumes Folio is already [installed](/getting-started/installation/). In five steps you will have a published page, a sidebar entry, a live component, and a category tree.
+
+## Create your first page
+
+Add `src/content/docs/guides/hello.mdx`. The `description` feeds the subtitle, Open Graph card, RSS, and the `llms.txt` summary, so write it about the content itself:
+
+```mdx
+---
+title: Hello Folio
+description: "First page of the handbook, covering setup notes and reading conventions."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [handbook]
+---
+
+Welcome to the handbook. Switch palettes and fonts from the header toolbar.
+```
+
+## Add a sidebar entry
+
+Reference the page by its slug (file path without extension) in `astro.config.mjs`:
+
+```js
+starlight({
+  sidebar: [
+    {
+      label: "Handbook",
+      items: [{ label: "Hello Folio", slug: "guides/hello" }],
+    },
+  ],
+});
+```
+
+## Use a Kit component
+
+MDX pages import components from `starlight-theme-folio/kit`. This callout renders live on this page:
+
+<Callout type="tip" title="Live component">
+  Everything on this site, including this callout, is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+
+The source of the callout above:
+
+````mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this site, including this callout, is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+````
+
+Browse all 37 components in the [Kit reference](/components/).
+
+## Organize with categories
+
+Declare a category tree once; category pages and the sidebar consume the same source. Every page must fall under a declared path when `onUncategorized: "error"` is set:
+
+```ts
+import type { FolioCategoryNode } from "starlight-theme-folio";
+
+export const categories: FolioCategoryNode[] = [
+  { path: "guides", name: "Handbook" },
+];
+```
+
+```js
+folio({
+  categories: { tree: categories, onUncategorized: "error" },
+});
+```
+
+See [Navigation & Categories](/features/navigation/) for multi-level trees, groups, and redirects.
+
+## Dev and build
+
+```bash
+npx astro dev      # live preview at localhost:4321
+npx astro build    # static output in dist/
+```
+
+## Next steps
+
+- Choose a [configuration recipe](/getting-started/configuration/) and grow it.
+- Learn the [Markdown extensions](/writing/markdown/) available in every page.
+- Set up [search](/features/search/) and [print export](/reading/print-watermark/) for readers.

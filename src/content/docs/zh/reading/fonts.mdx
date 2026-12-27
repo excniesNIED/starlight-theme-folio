@@ -1,0 +1,116 @@
+---
+title: 字体与排版
+description: 中西文独立切换与 unicode-range 码位隔离：12 档中文、8 档西文按需加载，代码块恒用随包等宽字体。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [阅读, 字体, 排版]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+在阅读设置（顶栏滑块图标）的字体分组中，可以分别更换中文与西文阅读字体。两项选择跨页面与打印壳持久化，而代码块无论怎么选都保持随包等宽字体。
+
+## 中西文独立切换
+
+阅读设置提供两个下拉，中文一个、西文一个，均基于 kit 的 `SelectDropdown` 实现，全站不出现原生 `<select>`。选择持久化在 `localStorage` 的 `folio-font-cjk` 与 `folio-font-latin` 键；独立打印壳读取同一组键。首次访问只应用默认值、不写入存储，只有主动切换才持久化选择。
+
+切换两个下拉，观察这段中西混排样张：西文字形与中文节奏各自变化、互不干扰。
+
+Paper-and-ink typography pairs crisp Latin letterforms with balanced Chinese cadence: 纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+
+样张源码：
+
+```mdx
+Paper-and-ink typography pairs crisp Latin letterforms with balanced Chinese cadence:
+纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+```
+
+## unicode-range 码位隔离
+
+正文栈把西文字体排在中文之前，emoji 栈垫底：`var(--folio-font-latin), var(--folio-font-cjk), "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`。西文字体声明的 `unicode-range` 为 `U+0000-00FF, U+0100-024F, U+02B0-02FF, U+1E00-1EFF, U+20AC, U+2122, U+2190-21FF`，刻意排除通用标点区 `U+2000-206F`，因此中文弯引号仍由中文字体渲染。汉字落在西文码位之外，干净地穿透到中文栈。
+
+```ts
+const stack = "var(--folio-font-latin), var(--folio-font-cjk), sans-serif";
+const code = "var(--folio-font-mono)";
+```
+
+代码是永不跟随的例外：`code`、`pre`、`kbd`、`samp` 锁定 `--folio-font-mono`，以随包的 Folio Maple Mono 为首。为西文正文选择 Inter 或 Source Serif 不会改变代码块分毫，打印壳的代码字体同样锁定。
+
+## 默认字体清单
+
+默认内置 12 档中文候选，4 个纯系统栈在前（零网络请求），8 个由 zeoseven FontsAPI 提供的切片远程字体在后：
+
+| id | 字体 | 来源 |
+| --- | --- | --- |
+| `hei` | 黑体（默认） | 系统栈 |
+| `song` | 宋体 | 系统栈 |
+| `kai` | 楷体 | 系统栈 |
+| `fangsong` | 仿宋 | 系统栈 |
+| `smiley` | 得意黑 | zeoseven 切片 |
+| `wen-kai` | 霞鹜文楷 | zeoseven 切片 |
+| `sarasa` | 更纱黑体 | zeoseven 切片 |
+| `siyuanhei` | 思源黑体 | zeoseven 切片 |
+| `siyuansong` | 思源宋体 | zeoseven 切片 |
+| `zhi-song` | 霞鹜新致宋 | zeoseven 切片 |
+| `xi-hei` | 霞鹜新晰黑 | zeoseven 切片 |
+| `maple-cn` | Maple CN | zeoseven 切片 |
+
+8 档西文候选：3 个内置条目加 5 个远程字体。
+
+| id | 字体 | 来源 |
+| --- | --- | --- |
+| `mono` | 等宽（默认） | 随包 Maple Mono WOFF2 |
+| `sans` | 无衬线 | `local()` 本机映射 |
+| `serif` | 衬线 | `local()` 本机映射 |
+| `inter` | Inter | zeoseven 切片样式表 |
+| `geist` | Geist | 远程 WOFF2 |
+| `jetbrains` | JetBrains Mono | 远程 WOFF2 |
+| `firamono` | Fira Mono | 远程 WOFF2（静态 400） |
+| `sourceserif` | Source Serif | 远程 WOFF2 |
+
+<Callout type="note" title="按需加载是硬承诺">
+  默认 `hei` + `mono` 组合下，首次访问对 `fontsapi.zeoseven.com` 的请求数为 0，只加载本站同源的 Maple Mono WOFF2。远程字体仅在读者实际选中时才下载，npm 包内不打包任何字体二进制。
+</Callout>
+
+## 随包与自定义字体
+
+`fonts.default` 指定首访默认 id（`{ cjk, latin }`），指定的 id 不在数组中时回退 `hei`/`mono`。`fonts.cjk` 与 `fonts.latin` <strong>整体替换默认列表</strong>，想保留的内置条目必须一并写进数组。每个条目必填 `id`、`label` 与完整 CSS `stack`；可选字段包括 `family`、`woff2`、`stylesheet`、`translations`（本地化标签，如 `{ "zh-CN": "霞鹜新致宋" }`）、`fallbackStack`、`weight` 与 `unicodeRange`。
+
+```js
+folio({
+  fonts: {
+    default: { cjk: "song", latin: "serif" },
+    cjk: [
+      { id: "song", label: "Songti (System)", stack: "'Songti SC', SimSun, 'Noto Serif CJK SC', serif" },
+      {
+        id: "zhi-song",
+        label: "LXGW Neo ZhiSong",
+        family: "Folio ZhiSong",
+        stack: "'Folio ZhiSong', 'Songti SC', serif",
+        woff2: "/fonts/zhi-song.woff2",
+      },
+    ],
+    latin: [
+      { id: "serif", label: "Serif", stack: "'Folio Latin Serif', Georgia, serif" },
+      { id: "mono", label: "Monospace", stack: "'Folio Maple Mono', ui-monospace, monospace" },
+    ],
+  },
+});
+```
+
+启动期校验强制执行资源契约：每个 `woff2` 路径或 URL 去掉查询与哈希后必须以 `.woff2` 结尾；`stylesheet` 必须是 `http(s)://` URL 或根相对路径；三个内置西文名之外的 `family` 必须提供 `woff2` 或 `stylesheet` 之一。纯系统栈省略全部三个资源字段即可。除了随包，也可以把 `stylesheet` 指向切片 WebFont CSS（如 `cn-font-split` 的 `result.css`），或把 `woff2` 指向远程 URL；配置 `fallbackStack` 后远程加载失败时正文仍有可读回退。
+
+## 注意
+
+- <strong>数组是替换不是合并。</strong>只写一个条目的 `fonts.cjk` 会隐藏其余 11 个内置候选；想保留就把对应条目复制进数组。
+- <strong>Inter 必须用切片样式表。</strong>`inter` 条目加载 `https://fontsapi.zeoseven.com/gh/main/result.css`；单文件 `/gh/main.woff2` 变体返回 404。
+- <strong>非法资源在启动期报错。</strong>非 `.woff2` 扩展名、非法 stylesheet 协议、缺少资源的自定义 `family` 都在配置阶段抛错，而非运行时。
+- <strong>失败回退可见可恢复。</strong>远程字体加载失败或超时（8 秒）会在 `<html>` 标记 `data-folio-font-failed-*`、输出一条诊断警告并切入 `fallbackStack`；网络恢复后重新选择即可恢复主字体。
+- <strong>代码永不跟随正文。</strong>切换西文阅读字体后，`pre`、行内 `code` 与 `kbd` 仍用 Folio Maple Mono。
+
+## 下一步
+
+- 在 [主题与代码高亮](/zh/reading/themes/) 中为字面挑选纸面。
+- 在 [阅读设置与页内目录](/zh/reading/reader-settings/) 中调节字号与间距。
+- 在 [打印与水印](/zh/reading/print-watermark/) 中了解打印壳如何派生字体角色。
+- 在 [选项参考](/zh/getting-started/configuration/) 中查阅每个字段。

@@ -1,0 +1,212 @@
+---
+title: PropsTable
+description: Fumadocs 风格的 API 契约表格：必填星标、废弃徽标、可展开的完整类型签名与默认值，原生 details 行、零客户端 JS。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 代码, API]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+用 `PropsTable` 把组件 props、REST 参数或配置项记录为结构化契约表格，取代松散的 Markdown 表格。每一行都可展开查看说明、完整类型签名与默认值。
+
+## 概览
+
+`PropsTable` 是纯 TS `typeTable` 构建器的 Astro 薄包装，即 Fumadocs `TypeTable` 的无框架移植。属性名以等宽加粗呈现，必填带 `*` 星标，废弃带删除线加徽标；类型以行内等宽标签呈现。详情用原生 `<details>`，整个表格零客户端 JavaScript 即可工作。
+
+## 基本用法
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    title: { type: "string", required: true, description: "Page title shown in the header." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclude the page from production builds.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  type={{
+    title: { type: "string", required: true, description: "Page title shown in the header." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclude the page from production builds.",
+    },
+  }}
+/>
+```
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    type: {
+      type: "Record<string, TypeNode>",
+      required: true,
+      description: "属性名到 <code>TypeNode</code> 规格的映射（形状见下节）。",
+    },
+    labels: {
+      type: "{ prop?: string; type?: string; default?: string }",
+      description:
+        "表头与键值行标签覆写。缺省：<code>Prop</code>、<code>Type</code>、<code>Default</code>。中文页传 <code>{ prop: '参数', type: '类型', default: '默认值' }</code>。",
+    },
+  }}
+/>
+
+## TypeNode 形状
+
+`type` 中的每个条目接受以下字段。下表用组件自身记录这些字段：
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    type: {
+      type: "string",
+      required: true,
+      description: "短类型签名，显示为摘要行的行内等宽标签。",
+    },
+    description: {
+      type: "string",
+      description: "展开后显示的字段说明。允许 <code>&lt;code&gt;</code> 等行内 HTML。",
+    },
+    typeDescription: {
+      type: "string",
+      description: "完整类型签名，展开后显示；多行或复杂类型使用。",
+    },
+    typeDescriptionLink: {
+      type: "string",
+      description: "完整签名的跳转链接，指向其规范定义。",
+    },
+    default: {
+      type: "string",
+      description: "展开后以键值行呈现的默认值。",
+    },
+    required: {
+      type: "boolean",
+      description: "在属性名后追加 <code>*</code> 星标。",
+    },
+    deprecated: {
+      type: "boolean",
+      description: "名称加删除线并附废弃徽标。",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  type={{
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode.",
+    },
+  }}
+/>
+```
+
+## 进阶用法
+
+必填星标、可展开默认值、带链接的完整签名与废弃行同表呈现：
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    src: { type: "string", required: true, description: "Audio source URL." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode; the full signature lives on the AudioPlayer page.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Removed; use <code>loop</code> instead.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  type={{
+    src: { type: "string", required: true, description: "Audio source URL." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode; the full signature lives on the AudioPlayer page.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Removed; use <code>loop</code> instead.",
+    },
+  }}
+/>
+```
+
+`labels` 本地化表头与展开后的键值行。中文页的每张表都使用它：
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Active paper-and-ink scheme.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Active paper-and-ink scheme.",
+    },
+  }}
+/>
+```
+
+## 无障碍与打印
+
+每行都是带 `<summary>` 的原生 `<details>`：Enter 或 Space 展开，无需客户端 JS。装饰性表头行带 `aria-hidden`，必填星标带 `title="required"`，废弃名称在删除线下仍保持可读。打印时各行保持读者离开时的状态；独立打印壳只自动展开答案块，需要完全展开的纸面副本时请用 Markdown 导出压平表格。
+
+## Markdown 导出
+
+降级器把契约压平为普通 Markdown 表格，含 Prop、Type、Required、Default、Description 五列（随 `labels` 与页面语言本地化）。类型签名中的竖线会转义，说明中的换行变为 `<br>`。基本用法表格导出为：
+
+```text
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `title` | `string` | 是 | — | Page title shown in the header. |
+| `draft` | `boolean` | 否 | `false` | Exclude the page from production builds. |
+```
+
+## 相关组件
+
+- [RichTable](/zh/components/data/rich-table/)：带代码单元格的通用数据表格。
+- [选项参考](/zh/getting-started/configuration/)：契约形式的全部 Folio 选项。
+- [Frontmatter 参考](/zh/reference/frontmatter/)：页面级字段。
+- [CodeBlock](/zh/components/code/code-block/)：签名示例的代码框。

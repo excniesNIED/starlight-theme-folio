@@ -1,0 +1,88 @@
+---
+title: 搜索
+description: 独立 Pagefind 1.6 /search 页与 Starlight 原生搜索的取舍、OR 语义的分类树筛选、请求 token 防旧结果覆盖，以及按语言隔离的索引。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [功能, 搜索, pagefind]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio 提供完整搜索页：`search: "page"` 注入由 Pagefind 1.6 驱动的独立 `/search` 路由，带递归分类筛选树、小节命中与旧结果防护。读者从顶栏按钮或 `⌘K` / `Ctrl+K` 进入。
+
+## 选择独立页或原生搜索
+
+`search` 默认 `"page"`。设为 `"native"` 回退 Starlight 内置搜索弹窗；独立路由与顶栏入口同批发布，绝不会出现只有按钮没有页面的情况。
+
+```js
+folio({
+  search: "page", // or "native" for Starlight's built-in modal
+});
+```
+
+## 独立 /search 页
+
+页面直连 Pagefind 1.6 索引（`createInstance({ basePath, noWorker: true })`），不引入默认 Pagefind UI 包。它渲染可见标题与引导语、搜索表单、筛选面板，以及每页最多 3 条小节命中的结果列表。URL 保持同步：非空关键词经 `history.replaceState` 写入 `?q=…`，顶栏入口把上次的搜索地址记在 `sessionStorage` 中，方便一键跳回。
+
+<Callout type="tip" title="活示例">
+  试试 [实时搜索页](/zh/search/)，或带预填关键词打开，例如 [/zh/search/?q=math](/zh/search/?q=math)。按 <strong>Esc</strong> 清空，用顶栏按钮回到上次搜索。
+</Callout>
+
+顶栏入口在 `72rem` 以下是纯图标方形按钮，绝不挤压标题与 TOC 胶囊；桌面宽度展开为 `11.5rem` 输入框样式，显示按平台区分的 `⌘K` 或 `Ctrl+K` 提示。快捷键监听只绑定一次，每次触发时重新查询当前 DOM，视图过渡不会让它重复或失效。
+
+## 按分类树筛选
+
+筛选面板是由同一棵 `categories.tree` 构建的递归树，这棵树也驱动 [导航](/zh/features/navigation/)。每篇文章携带<strong>完整祖先链</strong>作为 Pagefind `category` 过滤值，因此只选一个父路径即可命中整个子树。caret 按钮只展开或收起分支；chip 按钮切换选中，共三态：`all`（路径本身选中）、`some`（某个严格后代选中）、`none`。计数直接取 `inst.filters()` 的子树总数，绝不从子节点累加。
+
+同一分组内的多选按 OR 语义组合。传给 Pagefind 的查询对象把值包在 `any` 中：
+
+```js
+// Multi-select within one group is OR ("any"), never a raw array (AND).
+inst.search(trimmed || null, {
+  filters: { category: { any: ["docs", "docs/user"] } },
+});
+```
+
+有筛选而输入为空时，页面执行纯筛选浏览（`null` 查询词），返回整个选中子树。已选筛选显示为结果区上方可逐个移除的 chip，并有一键清除。
+
+## 防止旧结果覆盖
+
+每次 `runSearch` 递增请求 token；异步获取实例与每批结果数据返回后都重新校验 token，不一致的响应直接丢弃。快速连续输入绝不会被更慢的旧响应覆盖。视图过渡同样递增 token，让在途渲染失效。
+
+```text
+type "a"   → token 1 in flight
+type "ab"  → token 2 in flight
+token 1 response arrives → discarded (token ≠ 2)
+token 2 response arrives → rendered
+```
+
+输入防抖 220 ms；提交表单立即搜索。结果每页 10 条，“加载更多”按钮按当前 token 追加下一片。
+
+## 语言隔离与索引边界
+
+每个非根 locale 都有独立路由（`/search`、`/zh/search` 等）。Pagefind 实例按语言缓存复用，语言切换时销毁旧实例并重建，`init()` 前对齐 `document.documentElement.lang`。根容器按 locale 键控跨视图过渡持久化（`folio-search-<code>`），切换语言会重建对应索引，而不是复用过期实例。
+
+聚合页（搜索页自身、分类页、归档与标签）全部设置 `pagefind: false` 并在根节点标记 `data-pagefind-ignore`，导航外壳绝不污染结果。Folio 把默认排除选择器（页脚、TOC、相关推荐、公式标注等）与你的 Starlight `pagefind` 配置合并：
+
+```js
+starlight({
+  // Folio merges its default excludes with yours; false opts out entirely.
+  pagefind: { index: { excludeSelectors: [".my-private-widget"] } },
+});
+```
+
+## 注意
+
+- 把原始字符串数组直接作为过滤值传给 Pagefind 意味着 AND 交集，多选几个分类几乎必然零结果。务必把值包在 `{ any: [...] }` 中。
+- 绝不把子节点计数相加来得到父级计数：每篇文章已携带全部祖先路径，累加会把同一篇文章按祖先层数重复计数。直接读 `inst.filters()` 的值。
+- 顶栏按钮与 `/search` 路由必须同批发布；只搬按钮会得到 404。
+- 空关键词且无筛选时直接清空结果、不调用 Pagefind；这是有意行为，不是索引坏了。
+- 开发模式下索引不可用时页面显示专门提示；生产环境则显示本地化的“不可用”状态文案。
+- 低内存 CI 可关闭 Starlight 的 Pagefind（`pagefind: false`），改在 `astro build` 后跑外部 Pagefind CLI；CLI 命令必须保留 Folio 的排除选择器，否则索引会重新收录外壳。见 [选项参考](/zh/getting-started/configuration/)。
+
+## 下一步
+
+- [导航与分类](/zh/features/navigation/) 声明供给筛选面板的分类树。
+- [归档与标签](/zh/features/archives-tags/) 覆盖其余聚合路由及其索引边界。
+- [SEO 与 GEO](/zh/features/seo-geo/) 说明还有哪些内容不进入索引。
+- [选项参考](/zh/getting-started/configuration/) 列出 `search` 与 `perf.sidebarLazy` 的默认值。

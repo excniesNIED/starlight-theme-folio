@@ -1,0 +1,125 @@
+---
+title: 打印与水印
+description: print 开关与独立 /print/[...slug] 白纸壳、三档图片尺寸、全宽表格，以及覆盖打印与思维导图全格式导出的统一水印内核。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [阅读, 打印, 水印]
+printable: true
+---
+
+import { Callout, Steps } from "starlight-theme-folio/kit";
+
+把任意页面变成干净的白纸 PDF：开启 `print`、为页面标记 `printable`，再从页面标题打开独立打印壳。一份水印配置会跟随输出进入打印与思维导图的每种导出格式。
+
+## 开启打印导出
+
+`print: true` 注入独立的 `/print/[...slug]` 路由。页面只有在 front matter 声明 `printable: true` 时才获得打印路由与标题区的打印按钮，这要求内容配置已接入 `folioSchema`。草稿页与设置 `contentPassword` 的页面永不生成打印路由。站点若已自行定义 `src/pages/print` 路由，配置阶段会直接报出明确的冲突错误，而不是静默覆盖。
+
+```js
+folio({
+  print: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+  },
+});
+```
+
+```mdx
+---
+title: Course Notes
+printable: true
+---
+```
+
+本页可打印，打开它的 [打印预览](/print/zh/reading/print-watermark/) 查看打印壳。追加 `?autoprint=1` 可在图片加载完成后立即打开浏览器打印对话框。
+
+## 导出白纸 PDF
+
+<Steps>
+1. 屏幕预览同步当前纸墨主题与中/西文字体选择。
+2. 调节字号、段落间距、1–3 栏分栏、三档图片尺寸（compact / auto / full）与答案模式（展开、收起或文末汇总）。
+3. 导出 PDF 时提前加载懒加载图片、强制纯白底黑字、重置 content-visibility，并隐藏交互式工具条。
+</Steps>
+
+同样步骤的源码：
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. The screen preview syncs with your active paper theme and CJK/Latin font choices.
+2. Adjust font size, paragraph spacing, 1–3 columns, three-tier image sizing (compact / auto / full), and answer modes (expanded, collapsed, or end appendix).
+3. Exporting to PDF eagerly loads lazy images, forces pure white paper and black ink, resets content-visibility, and hides interactive toolbars.
+</Steps>
+```
+
+Folio 绝不在普通页面拦截 `Ctrl+P`，浏览器照常打印。在打印壳内，原生 `beforeprint` 事件把懒加载图片提升为立即加载并刷新排版提示，因此浏览器发起的打印与导出按钮一样完整。URL 参数可覆写面板状态：`?cols=`、`?img=`、`?answers=`、`?fs=`、`?gap=`。
+
+| 设置 | 档位 | 持久化 |
+| --- | --- | --- |
+| 分栏 | 1 / 2 / 3 | URL `?cols=` |
+| 图片尺寸 | compact / auto / full | `folio-print-img-size` + `?img=` |
+| 答案 | 展开 / 收起 / 文末汇总 | `folio-answers-default` + `?answers=` |
+
+<Callout type="tip" title="纸面上的提示框与荧光笔">
+  提示框与 <mark class="folio-mark folio-mark--yellow">纸张安全</mark> 的 <mark class="folio-mark folio-mark--purple">8 色</mark> ==荧光标记== 在屏幕预览与白纸 PDF 之间保持完全一致的视觉结构。
+</Callout>
+
+## 纸面图片与表格
+
+导出前先对图片分类：文本容器内的行内图片保持行内；纯图段落被标记为图块，按宽高比在你选择的 compact / auto / full 档位下定尺寸。以冒号结尾的短引导语（1–85 个字符，如“如下表：”）通过 `break-after: avoid` 与紧随的表格或图片粘连，不会孤零零留在上一页底部。
+
+表格以全宽、合并边框导出：容器查询尺寸被禁用，固定列宽与不折行单元格被放松，`thead` 跨页重复，单行永不拦腰截断。卡片网格回退为 CSS 列流：2 列（修饰类 3 列）；当纸张本身设为 2 栏或 3 栏时降为单卡片列流。
+
+![Starlight Folio mark](/favicon.svg)
+
+`@media print` 下卡片、提示框、手风琴、链接卡片、答案块、分页与相关推荐的阴影全部剥离，纸面保持干净。
+
+## 配置统一水印
+
+同一个渲染内核共享几何、颜色合成与坐标缩放，驱动 `/print/` 预览与 PDF、思维导图实时视口、导出的 SVG / PNG / 透明 PNG / JPG / PDF，以及离线交互 HTML 查看器（含其内部的 SVG 导出）。一次配置即可：
+
+| 选项 | 默认值 | 用途 |
+| --- | --- | --- |
+| `title` | 必填 | 水印主行 |
+| `description` | 无 | 副行，通常是 URL |
+| `layout` | `auto` | 1400×1000 以内单枚居中，更大画布温和铺 tile；也可强制 `center` / `tile` |
+| `angle` | `-28` | 旋转角度，钳制在 -90–90 |
+| `color` / `darkColor` | `#000000` / `#ffffff` | 亮/暗纸面墨色 |
+| `opacity` / `darkOpacity` | `0.07` / `0.08` | 墨色不透明度，钳制在 0.01–0.5 |
+| `gapX` / `gapY` | `1100` / `800` | 平铺间距参考（px） |
+| `targets` | 全 `true` | 按表面开关：`print`、`mindmapPreview`、`mindmapExport`、`mindmapHtml` |
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "tile",
+    angle: -28,
+    color: "#1e1d1a",
+    opacity: 0.07,
+    darkOpacity: 0.08,
+    targets: { print: true, mindmapPreview: true, mindmapExport: true, mindmapHtml: true },
+  },
+});
+```
+
+主行默认衬线字体、副行默认 Maple Mono；`titleFont`、`descriptionFont`、字号、字重与字距均可调。单页可在 front matter 写 `watermark: false` 退出，在该页打印预览中隐藏水印。打开本页打印壳即可看到纸面上的实时水印。
+
+## 注意
+
+- <strong>漏接 `folioSchema` 会剥掉 `printable`。</strong>没有 schema 扩展，字段被丢弃、打印路由为零，先接入 `docsSchema({ extend: folioSchema })`。
+- <strong>保持 `content-visibility` 重置。</strong>打印样式强制其为 `visible`；自定义 CSS 若改回 `auto`，长文后半段会从 PDF 中静默丢失。
+- <strong>受保护页面始终受保护。</strong>`contentPassword` 与 `draft` 页面无论 `printable` 如何都不生成打印路由。
+- <strong>路由冲突响亮失败。</strong>已存在的 `src/pages/print` 路由会让配置阶段报出可操作的错误。
+- <strong>不要在表格上重新启用容器查询。</strong>打印规则把 `.folio-table-box` 设为 `container-type: normal`；提高特异性改回 `inline-size` 会让窄屏列宽重新作用于纸面。
+- <strong>水印退出有两个作用域。</strong>`watermark: false` 作用于单页；`targets` 开关按表面作用于全站。
+
+## 下一步
+
+- 在 [阅读设置与页内目录](/zh/reading/reader-settings/) 中设定打印壳继承的节奏。
+- 在 [主题与代码高亮](/zh/reading/themes/) 中挑选同步进预览的纸面。
+- 在 [思维导图](/zh/writing/mindmap/) 中导出带同一水印的图示。
+- 在 [front matter 参考](/zh/reference/frontmatter/) 中查阅 `printable` 与 `watermark`。

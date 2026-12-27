@@ -1,0 +1,107 @@
+---
+title: Kit components
+description: All 37 Folio Kit components in five families (cards, containers, code and files, media, and data), with one import convention, Markdown degradation, and shared accessibility guarantees.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, reference]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+Every interactive element on this site is a Kit component or a Markdown extension. Pick a family below, open a component page, and copy its live example into your own MDX.
+
+## Overview
+
+The Kit ships <strong>37 components</strong> across five families, documented on 30 reference pages. Seven subcomponents (`TabItem`, `AccordionItem`, `Row`, `Cell`, `Column`, `FileTreeFolder`, and `FileTreeFile`) live inside their parent's page. Everything renders at build time; only the genuinely interactive parts (copy buttons, players, collapsibles) enhance on the client, and every component degrades to plain Markdown for non-HTML outlets.
+
+## Import convention
+
+All components come from one barrel entry, with no deep paths and no per-component packages:
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard title="First page" href="/guides/hello/" icon="book-open" />
+  <LinkCard title="Second page" href="/guides/next/" icon="book-open" />
+</CardGrid>
+```
+
+Subcomponents import the same way (`import { Tabs, TabItem } from "starlight-theme-folio/kit";`). Each component root carries `not-content`, so Starlight's prose rules never distort internal buttons, labels, or headings.
+
+## Cards
+
+Surfaces and inline cues: paper cards, navigation links, badges, keycaps, icons, and preview frames.
+
+<CardGrid>
+  <LinkCard title="Card" href="/components/cards/card/" icon="categories" description="Unified paper-surface card for notes, quotes, and grouped content." />
+  <LinkCard title="CardGrid" href="/components/cards/card-grid/" icon="columns" description="Row-equalized or waterfall grids in two or three columns." />
+  <LinkCard title="LinkCard" href="/components/cards/link-card/" icon="link" description="Stretch link cards with built-in icons or an icon slot." />
+  <LinkCard title="LayerCard" href="/components/cards/layer-card/" icon="expand" description="Double-layer card with a vertical or horizontal header." />
+  <LinkCard title="Badge" href="/components/cards/badge/" icon="tag" description="Semantic badges, including the high-contrast ink variant." />
+  <LinkCard title="Icon" href="/components/cards/icon/" icon="sparkle" description="Starlight and Seti icons inline in prose." />
+  <LinkCard title="Kbd" href="/components/cards/kbd/" icon="keyboard" description="Platform-adaptive keycaps for keyboard shortcuts." />
+  <LinkCard title="Preview" href="/components/cards/preview/" icon="monitor" description="Preview frame for live HTML examples." />
+</CardGrid>
+
+## Containers
+
+Structure and flow: tabs, collapsibles, steps, columns, callouts, dropdowns, gated content, and action buttons.
+
+<CardGrid>
+  <LinkCard title="Tabs" href="/components/containers/tabs/" icon="swap-horizontal" description="Tabbed panels with a sliding indicator and URL hash deep-links." />
+  <LinkCard title="Accordion" href="/components/containers/accordion/" icon="chevrons-up" description="Mutually exclusive collapsible sections with keyboard navigation." />
+  <LinkCard title="Steps" href="/components/containers/steps/" icon="list" description="Numbered step sequences for procedures." />
+  <LinkCard title="Columns" href="/components/containers/columns/" icon="columns" description="Side-by-side column layouts." />
+  <LinkCard title="Callout" href="/components/containers/callout/" icon="info" description="Semantic callouts with icons and titles." />
+  <LinkCard title="SelectDropdown" href="/components/containers/select-dropdown/" icon="chevron-down" description="Viewport-clamped dropdown with full keyboard navigation." />
+  <LinkCard title="EncryptedContent" href="/components/containers/encrypted-content/" icon="archive" description="AES-256-GCM password gate for protected sections." />
+  <LinkCard title="FuseButton" href="/components/containers/fuse-button/" icon="alert-triangle" description="Countdown confirmation button with undo." />
+  <LinkCard title="ButtonGroup" href="/components/containers/button-group/" icon="dots" description="Joined button rows." />
+  <LinkCard title="McpExample" href="/components/containers/mcp-example/" icon="ai-mcp" description="Branded MCP prompt example cards." />
+</CardGrid>
+
+## Code & files
+
+Technical content: highlighted snippets, prompt cards, directory trees, and API contract tables.
+
+<CardGrid>
+  <LinkCard title="CodeBlock" href="/components/code/code-block/" icon="caret-right" description="Shiki code frames with tabs, compact bars, and split copy." />
+  <LinkCard title="CopyPrompt" href="/components/code/copy-prompt/" icon="prompt" description="Prompt cards with one-click plain-text copy." />
+  <LinkCard title="FileTree" href="/components/code/file-tree/" icon="folder" description="Directory trees with Seti icons, downloads, and extraction codes." />
+  <LinkCard title="PropsTable" href="/components/code/props-table/" icon="list" description="Expandable API contract tables with zero client JS." />
+</CardGrid>
+
+## Media
+
+External content without first-paint third-party cost: repository cards, video facades, and a full audio player.
+
+<CardGrid>
+  <LinkCard title="GitHubCard" href="/components/media/github-card/" icon="github" description="Repository cards with build-time description, language, and stats." />
+  <LinkCard title="BilibiliCard" href="/components/media/bilibili-card/" icon="bilibili" description="Bilibili video, bangumi, and course cards." />
+  <LinkCard title="BilibiliVideo" href="/components/media/bilibili-video/" icon="bilibili" description="Click-to-load Bilibili player facades." />
+  <LinkCard title="YouTubeVideo" href="/components/media/youtube-video/" icon="audio-play" description="Click-to-load nocookie YouTube facades." />
+  <LinkCard title="AudioPlayer" href="/components/media/audio-player/" icon="audio-music" description="Playlists, a rate popover, and LRC lyric sync." />
+</CardGrid>
+
+## Data & visualization
+
+Structured data and diagrams: block-level tables, chronologies, and mind maps.
+
+<CardGrid>
+  <LinkCard title="RichTable" href="/components/data/rich-table/" icon="columns" description="Block-level tables with spans, code, and math cells." />
+  <LinkCard title="Timeline" href="/components/data/timeline/" icon="chart-line" description="Chronological event cards with years and descriptions." />
+  <LinkCard title="MindMap" href="/components/data/mind-map/" icon="sitemap" description="Interactive SVG mind maps with layout switching and export." />
+</CardGrid>
+
+## Degradation & accessibility
+
+Every component has a plain-Markdown fallback produced by the build-time degrader: cards become links, code becomes fences, tables become pipe tables, players become track links, and encrypted sections become a notice pointing at the original page. These fallbacks feed `llms.txt` and Markdown export, so AI assistants and offline readers get the same content without the chrome. See [SEO & GEO](/features/seo-geo/).
+
+Interactive parts follow one keyboard contract: tablists with `aria-selected`, native `<details>` for collapsibles, `role="slider"` for scrubbers, and localized `aria-label`s throughout. Card grids, code frames, and cards keep `break-inside: avoid` in the [print shell](/reading/print-watermark/), and text-heavy components bind their font size to the reader settings.
+
+## Next steps
+
+- Render your first component in the [quickstart](/getting-started/quickstart/).
+- Learn the fence and list syntax in [Markdown extensions](/writing/markdown/).
+- Tune the theme around the components in the [options reference](/getting-started/configuration/).

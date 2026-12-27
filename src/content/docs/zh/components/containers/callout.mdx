@@ -1,0 +1,169 @@
+---
+title: Callout 提示框
+description: 六种视觉类型的语义高亮框：本地化默认标题、折叠形态、自定义图标与着色，以及任意内容嵌套。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 提示框]
+printable: true
+---
+
+import { Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## 概览
+
+`Callout` 渲染与 Folio 的 aside 视觉语法对齐的语义高亮框：笔记、技巧、注意、危险、记忆助背或重点强调。8 个 `type` 值映射到 6 种视觉类型（`info` 与 note 同型，`warning` 与 caution 同型），每种自带 SVG 图标与本地化默认标题。正文通过 `.folio-prose-slot` 重入正文排版，列表、代码围栏、表格、公式与其他 Kit 组件都能任意嵌套。简单单段提示也可以用 Starlight 原生 `:::note[标题]` 指令；需要折叠形态、自定义图标、着色或富嵌套时，用 `Callout`。
+
+## 基本用法
+
+<Callout type="tip" title="活组件">
+  本站的一切，包括这个提示框，都是 Kit 组件或构建期渲染的 Markdown 扩展。
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="活组件">
+  本站的一切都是 Kit 组件或 Markdown 扩展。
+</Callout>
+```
+
+省略 `title` 会得到该类型的本地化默认标题（如“技巧”/“Tip”）；标题在构建期经 Folio 的 i18n 层解析。
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    type: {
+      type: '"note" | "info" | "tip" | "caution" | "warning" | "danger" | "memory" | "accent"',
+      default: '"note"',
+      description:
+        "语义类型。note/info 渲染 note 样式，tip 渲染 tip 样式，caution/warning 渲染 caution 样式，另有 danger、memory、accent。未知值回退为 note。",
+    },
+    title: {
+      type: "string",
+      description: "标题文案。默认取该类型的本地化标题；名为 title 的插槽可追加富文本内容。",
+    },
+    collapsible: {
+      type: "boolean",
+      default: "false",
+      description: "渲染为原生 details/summary 折叠块，而非静态 aside。",
+    },
+    open: {
+      type: "boolean",
+      default: "false",
+      description: "collapsible 为 true 时的初始展开状态。",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        '覆盖表面着色：语义名（muted、accent、blue、green、orange、purple、red、yellow、cyan）、"#hex"、"light:#… dark:#…" 或 { light, dark } 对象。只设置 --folio-surface-bg，不改变类型强调色。',
+    },
+    icon: {
+      type: "FolioIconName | string | boolean",
+      default: "true",
+      description:
+        'true 使用类型默认图标（info、sparkle、alert-triangle、book-open、bookmark）；Folio sprite 名（如 "bookmark"）或外部 SVG "#i" URL 可覆盖；false 隐藏图标。',
+    },
+    class: {
+      type: "string",
+      description: "aside 或 details 元素上的额外类名。",
+    },
+  }}
+/>
+
+## 进阶用法
+
+### 六种类型
+
+<Callout type="note">
+  中性笔记：背景、约定与值得了解的事。
+</Callout>
+
+<Callout type="tip">
+  技巧：更快的路径或更妙的做法。
+</Callout>
+
+<Callout type="caution">
+  注意：谨慎操作；`warning` 是此类型的别名。
+</Callout>
+
+<Callout type="danger">
+  危险：破坏性或不可逆的操作区域。
+</Callout>
+
+<Callout type="memory">
+  记忆助背：学习内容的口诀与回忆钩子。
+</Callout>
+
+<Callout type="accent">
+  重点强调：读者绝不能错过的那一句话。
+</Callout>
+
+```mdx
+<Callout type="note">中性笔记。</Callout>
+<Callout type="tip">技巧。</Callout>
+<Callout type="caution">注意；warning 是别名。</Callout>
+<Callout type="danger">危险。</Callout>
+<Callout type="memory">记忆助背。</Callout>
+<Callout type="accent">重点强调。</Callout>
+```
+
+`info` 渲染为 note 样式加“说明”标题；`warning` 渲染为 caution 样式加“易错”标题。各类型默认图标：`info`（note/info）、`sparkle`（tip）、`alert-triangle`（caution/warning/danger）、`book-open`（memory）、`bookmark`（accent）。
+
+### 折叠提示框
+
+`collapsible` 把盒子变成原生 `<details>` 折叠块，享有与手风琴项相同的 280ms 平滑开合动画。展开时派发 `folio:container-reveal`，内部对尺寸敏感的内容得以正确初始化：
+
+<Callout type="memory" title="可折叠的记忆提示框" collapsible open>
+  折叠提示框基于原生 `details` / `summary`：键盘可操作、JavaScript 执行前即可用，并按当前状态打印。
+</Callout>
+
+```mdx
+<Callout type="memory" title="可折叠的记忆提示框" collapsible open>
+  底层是原生 details/summary。
+</Callout>
+```
+
+### 嵌套任意内容
+
+`.folio-prose-slot` 正文接受正文能接受的一切，这里是一个提示框内嵌列表与代码围栏，并换了自定义图标：
+
+<Callout type="note" title="发布清单" icon="bookmark">
+  打标签发布之前：
+
+  - 运行 description 与 i18n 门禁。
+  - 核验每个改动页面的 raw Markdown 导出：
+
+    ```bash
+    curl -s https://docs.example.com/raw/components/containers/callout.md
+    ```
+</Callout>
+
+````mdx
+<Callout type="note" title="发布清单" icon="bookmark">
+  打标签发布之前：
+
+  - 运行 description 与 i18n 门禁。
+  - 核验 raw Markdown 导出：
+
+    ```bash
+    curl -s https://docs.example.com/raw/components/containers/callout.md
+    ```
+</Callout>
+````
+
+## 无障碍与打印
+
+- 静态提示框渲染为 `<aside>`；折叠形态渲染为 `<details>` / `<summary>`，`Enter` / `Space` 开合，屏幕阅读器原生播报展开状态。
+- 图标是 `aria-hidden` 装饰；含义由标题文字承载。颜色从不作为唯一信号，每种类型都有自己的图标与标题。
+- 打印样式去除阴影，保留强调描边与着色（在 `/print/` 壳中映射为纸面安全色），并把提示框归入避免跨页截断的块分组。折叠提示框按当前开 / 合状态打印。
+
+## Markdown 导出降级
+
+`/raw/*.md` 降级把提示框转为 Starlight 指令：`:::note`、`:::tip`、`:::caution`、`:::danger`，标题放在方括号里。别名归一化：`info` 变 `:::note[说明]`，`warning` 变 `:::caution[易错]`，`memory` 变 `:::note[记忆助背]`，`accent` 变 `:::note[重点]`（英文页为对应英文标题）。嵌套内容递归降级；折叠状态舍弃，正文始终完整导出。
+
+## 相关组件
+
+- [Accordion 手风琴](/zh/components/containers/accordion/)：更长 FAQ 式内容的分组折叠。
+- [Columns 分栏](/zh/components/containers/columns/)：把提示框与卡片、公式并排摆放。
+- [提示框与答案](/zh/writing/callouts-answers/)：原生指令与独立的测验答案体系。

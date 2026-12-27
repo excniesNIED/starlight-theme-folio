@@ -1,0 +1,161 @@
+---
+title: Tabs
+description: Switch between parallel content panels with synced preferences, keyboard navigation, a sliding indicator, and #hash deep links into hidden panels.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, tabs]
+printable: true
+---
+
+import { Tabs, TabItem, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Overview
+
+`Tabs` organizes parallel variants of the same content behind a single WAI-ARIA tablist: package-manager commands, platform-specific instructions, alternative code samples. It compiles to static Astro HTML plus a lightweight vanilla custom element (`starlight-tabs`), with no client framework. Use it when readers need exactly one variant at a time; use [Accordion](/components/containers/accordion/) when several sections should stay independently expandable.
+
+Three behaviors make the switcher functional:
+
+- <strong>Synced preferences</strong>: groups sharing a `syncKey` follow each other and restore the last choice from `localStorage` on every page.
+- <strong>Deep links</strong>: a `#hash` pointing inside a hidden panel activates that panel automatically, even across nested tabs.
+- <strong>Reveal events</strong>: every switch dispatches `folio:container-reveal`, so Mermaid diagrams and mind maps inside a newly shown panel initialize with correct dimensions.
+
+## Basic usage
+
+Wrap one `TabItem` per variant. The first item is active on load; each panel re-enters prose typography via `.folio-prose-slot`, so Markdown, code fences, and other Kit components render normally inside:
+
+<Tabs syncKey="docs-tabs-pkg">
+  <TabItem label="Bun">Run `bun install` and `bun run dev`.</TabItem>
+  <TabItem label="pnpm" icon="approve-check">Run `pnpm install` and `pnpm dev`.</TabItem>
+  <TabItem label="npm">Run `npm install` and `npm run dev`.</TabItem>
+</Tabs>
+
+```mdx
+import { Tabs, TabItem } from "starlight-theme-folio/kit";
+
+<Tabs syncKey="pkg">
+  <TabItem label="Bun">Run `bun install` and `bun run dev`.</TabItem>
+  <TabItem label="pnpm" icon="approve-check">Run `pnpm install` and `pnpm dev`.</TabItem>
+  <TabItem label="npm">Run `npm install` and `npm run dev`.</TabItem>
+</Tabs>
+```
+
+## Props
+
+<PropsTable
+  type={{
+    syncKey: {
+      type: "string",
+      description:
+        "Optional synchronization key. All Tabs groups on the page with the same key switch together by matching tab label, and the choice persists under localStorage key starlight-synced-tabs__<syncKey>.",
+    },
+  }}
+/>
+
+An inline restore script runs before paint, so a synced group never flashes the wrong active tab. Switching also compensates scroll position when panels have different heights, keeping the tablist visually anchored.
+
+<Callout type="tip" title="Sync matches labels, not positions">
+  Receivers look up a tab whose trimmed label text equals the emitter's. Keep labels identical across synced groups; a group without a matching label simply stays put.
+</Callout>
+
+## TabItem
+
+`TabItem` is the only valid child of `Tabs`. Its children become one `role="tabpanel"` panel; the build-time processor assigns panel/tab ids, hides every panel except the first, and adds `tabindex="0"` to a panel that contains no focusable element so keyboard users can still reach its content.
+
+<PropsTable
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "Tab button text. Missing label throws a build error. Also used as the sync identity and as the #hash slug source.",
+    },
+    icon: {
+      type: "StarlightIcon",
+      description:
+        'Optional leading icon from Starlight\'s built-in icon set (for example "approve-check" or "seti:npm"), rendered before the label.',
+    },
+  }}
+/>
+
+The label is slugified into `data-tab-slug` (lowercased, spaces and underscores become hyphens, CJK characters preserved), which `#hash` routing can target directly.
+
+## Variants
+
+### Sync multiple tab groups
+
+Give two or more groups the same `syncKey`. Clicking a tab in one group switches every matching group on the page, and the persisted label restores on the next visit, including on other pages that use the same key:
+
+<Tabs syncKey="docs-tabs-sync">
+  <TabItem label="npm">`npm run build` produces the static site in `dist/`.</TabItem>
+  <TabItem label="Bun">`bun run build` produces the static site in `dist/`.</TabItem>
+</Tabs>
+
+<Tabs syncKey="docs-tabs-sync">
+  <TabItem label="npm">`npm run preview` serves the built site locally.</TabItem>
+  <TabItem label="Bun">`bun run preview` serves the built site locally.</TabItem>
+</Tabs>
+
+```mdx
+<Tabs syncKey="build">
+  <TabItem label="npm">`npm run build` produces the static site in `dist/`.</TabItem>
+  <TabItem label="Bun">`bun run build` produces the static site in `dist/`.</TabItem>
+</Tabs>
+
+<Tabs syncKey="build">
+  <TabItem label="npm">`npm run preview` serves the built site locally.</TabItem>
+  <TabItem label="Bun">`bun run preview` serves the built site locally.</TabItem>
+</Tabs>
+```
+
+### Deep-link into a hidden panel
+
+Any `#hash` that resolves to an element inside an inactive panel activates the whole containing tab chain, outermost first, then scrolls the target into view. Try it: [jump to the hidden panel](#tabs-deeplink-target). The reveal event lets the Mermaid diagram below render at its real size the moment the panel opens:
+
+<Tabs syncKey="docs-tabs-deeplink">
+  <TabItem label="Overview">
+    The second tab hides a Mermaid diagram until it is clicked or linked to via `#tabs-deeplink-target`.
+  </TabItem>
+  <TabItem label="Diagram">
+    <h4 id="tabs-deeplink-target">Revealed via hash anchor</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL hash"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+
+````mdx
+<Tabs syncKey="diagram">
+  <TabItem label="Overview">The second tab hides a Mermaid diagram.</TabItem>
+  <TabItem label="Diagram">
+    <h4 id="tabs-deeplink-target">Revealed via hash anchor</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL hash"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+````
+
+Hash routing accepts four target forms: an element id inside a panel, a panel id, a tab id, or a label slug (`#diagram` matches the tab labeled “Diagram”). It runs on load, on `hashchange`, on `astro:page-load`, and on in-page anchor clicks, and it walks nested `starlight-tabs` chains so deeply nested panels open correctly.
+
+## Accessibility & print
+
+- Full WAI-ARIA `tablist` / `tab` / `tabpanel` pattern with `aria-selected` and roving `tabindex`.
+- Keyboard: `ArrowLeft` / `ArrowRight` move between tabs, `Home` / `End` jump to the first / last tab.
+- The shared `.tab-glider` indicator slides to the active tab inside any `[data-sliding-tabs]` container; the tablist carries `data-sliding-tabs` with `data-glider-active='[aria-selected="true"]'`.
+- Inactive panels use the `hidden` attribute, so browser printing includes only the active panel. To put every variant on paper, use the Markdown export instead; it flattens all panels.
+
+## Markdown export
+
+The `/raw/*.md` degradation turns each `TabItem` into a `#### label` heading followed by its degraded body, in order. No content is lost: all variants appear sequentially, which is exactly what an AI agent or a plain-Markdown reader needs. `syncKey`, hash routing, and the glider have no Markdown equivalent and are dropped.
+
+## Related
+
+- [Accordion](/components/containers/accordion/): independently expandable sections instead of mutually exclusive panels.
+- [Steps](/components/containers/steps/): numbered sequential workflows.
+- [CodeBlock](/components/code/code-block/): code fences with titles, line numbers, and copy buttons inside panels.

@@ -1,0 +1,114 @@
+---
+title: ButtonGroup
+description: "One outer frame with fixed hairline dividers for related actions: every group and every standalone button shares a constant 2rem total height."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, button, toolbar]
+printable: true
+---
+
+import { ButtonGroup, FuseButton, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+`ButtonGroup` frames related actions, such as view switchers, prev/next pairs, and a reset beside a link, inside a single outer border with fixed 1px hairline dividers between children. It enforces Folio's button height contract: the group's total outer height is exactly `2rem`, the same as a standalone `.folio-q-btn`, so toolbars never jag when controls mix. Children surrender their own borders, radii, shadows, and margins; hover, active, armed, and danger states never change any outer dimension.
+
+Buttons are controls rather than prose: the group applies no `.folio-prose-slot`, and its children should be buttons, links, or other Kit controls, never paragraphs.
+
+## Basic usage
+
+Any `.folio-q-btn` button or link can be a child. Here three documentation shortcuts share one frame:
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/components/">Components</a>
+  <a class="folio-q-btn" href="/getting-started/configuration/">Options</a>
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/components/">Components</a>
+  <a class="folio-q-btn" href="/getting-started/configuration/">Options</a>
+</ButtonGroup>
+```
+
+The wrapper renders `role="group"`; each child keeps its own native semantics (a link navigates, a button activates). The first and last children inherit the frame's rounded corners (`--folio-radius-md` minus the 1px border); middle children are square.
+
+## Props
+
+<PropsTable
+  type={{
+    class: {
+      type: "string",
+      description: "Extra class names on the group wrapper. The group itself takes no other props; its contract is structural and visual.",
+    },
+  }}
+/>
+
+The height contract, shared with standalone buttons:
+
+- Total outer height `2rem`; children inside a group are `calc(2rem - 2px)` to account for the frame's top and bottom borders.
+- Font `0.8125rem`, line-height `1.3`, weight `400`, identical inside and outside prose.
+- Outer frame: 1px `--sl-color-gray-5` border, `--folio-radius-md` (8px) radius. Dividers: 1px `--sl-color-hairline` left borders on every child except the first.
+- State changes (hover, `is-active`, `is-fused`, danger) recolor only; border widths and outer dimensions never move.
+
+## Variants
+
+### Button states
+
+The shared `.folio-q-btn` primitive carries the state classes; inside a group they keep the frame intact:
+
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Primary</button>
+  <button type="button" class="folio-q-btn is-active">Active</button>
+  <button type="button" class="folio-q-btn has-dot">Updates</button>
+  <button type="button" class="folio-q-btn" disabled>Disabled</button>
+</ButtonGroup>
+
+```mdx
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Primary</button>
+  <button type="button" class="folio-q-btn is-active">Active</button>
+  <button type="button" class="folio-q-btn has-dot">Updates</button>
+  <button type="button" class="folio-q-btn" disabled>Disabled</button>
+</ButtonGroup>
+```
+
+`is-primary` fills with the accent color, `is-active` marks the current choice with a tinted background, `has-dot` appends a 6px accent dot, and `disabled` halves opacity. These are visual specimens of the state contract.
+
+### Group a FuseButton with links
+
+A `FuseButton` already carries `.folio-q-btn`, so it slots into the same frame at the same height; its armed countdown never stretches the group:
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/components/containers/fuse-button/">Fuse docs</a>
+  <FuseButton label="Reset" seconds={3} doneLabel="Done" id="docs-fuse-group" />
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup, FuseButton } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/components/containers/fuse-button/">Fuse docs</a>
+  <FuseButton label="Reset" seconds={3} doneLabel="Done" id="docs-fuse-group" />
+</ButtonGroup>
+```
+
+## Accessibility & print
+
+- `role="group"` announces the controls as one related set; individual buttons and links keep their native roles, names, and keyboard behavior.
+- Dividers and the frame are decorative borders; no extra tab stops, no ARIA noise. Disabled children are genuinely `disabled`, so keyboard and pointer both skip them.
+- The group does not wrap (`flex-wrap: nowrap`) but caps at `max-width: 100%`; keep labels short so the row survives narrow viewports.
+- Print: the frame is screen chrome. The Markdown export unwraps the group to its children's degraded content, and the height contract has no paper equivalent.
+
+## Markdown export
+
+The `/raw/*.md` degradation unwraps `ButtonGroup` to its degraded inner content: link text, button labels, and any nested components survive in order; the frame, dividers, and state classes disappear. A `FuseButton` inside degrades to its label like anywhere else.
+
+## Related
+
+- [FuseButton](/components/containers/fuse-button/): the delayed-confirm button that shares the height contract.
+- [SelectDropdown](/components/containers/select-dropdown/): enumerated choices beside grouped actions.
+- [Kbd](/components/cards/kbd/): keyboard keycaps for shortcut hints next to toolbars.

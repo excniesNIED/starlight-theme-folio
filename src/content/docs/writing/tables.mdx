@@ -1,0 +1,140 @@
+---
+title: Tables
+description: GFM tables with build-time smart column widths and reader-controlled wrap/full/scroll modes, RichTable spans and code cells, and the pure-Markdown table fence DSL.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [writing, tables]
+printable: true
+---
+
+import { Callout, Cell, RichTable, Row } from "starlight-theme-folio/kit";
+
+Folio gives you three table forms that all share one build-time column-width solver: GFM pipe tables, the `RichTable` component, and a pure-Markdown `table` fence. Readers switch between fit-and-wrap, stretch, and scroll from Reading settings, and every form prints full width on paper.
+
+## GFM tables with smart widths
+
+Write an ordinary pipe table. At build time Folio estimates each column's visual width (ASCII about `0.6em`, full-width characters about `1.0em`), wraps the table in a measuring container, and applies four narrow-container tiers via CSS container queries, so tables in columns, sidebars, or collapsible panels respond to their own width, not the viewport. Open <strong>Reading settings → Table display</strong> to toggle <strong>Fit & wrap</strong> (default), <strong>Stretch</strong>, and <strong>Scroll</strong> on the table below:
+
+| Subsystem | Config Key | Default | Behavior |
+| --- | --- | --- | --- |
+| Highlighter | `markdown.marker` | `true` | Eight hues plus semantic aliases, print-safe tints |
+| Smart tables | `markdown.tableLayout` | `true` | Container-query column widths with soft break hints |
+| Math rendering | `perf.katexOutput` | `"mathml"` | Native MathML plus bundled Latin Modern Math |
+| Table DSL | `markdown.richTable` | `true` | Compiles `table` fences into rich grids |
+
+```md
+| Subsystem | Config Key | Default | Behavior |
+| --- | --- | --- | --- |
+| Highlighter | `markdown.marker` | `true` | Eight hues plus semantic aliases, print-safe tints |
+| Smart tables | `markdown.tableLayout` | `true` | Container-query column widths with soft break hints |
+| Math rendering | `perf.katexOutput` | `"mathml"` | Native MathML plus bundled Latin Modern Math |
+| Table DSL | `markdown.richTable` | `true` | Compiles `table` fences into rich grids |
+```
+
+## RichTable for spans, tints, and code cells
+
+`RichTable` with `Row` and `Cell` adds spanning, semantic background tints, and Shiki-highlighted code cells. Cell tints (`--folio-cell-bg`) stay isolated from nested surface tints (`--folio-surface-bg`), so a callout or card inside a tinted cell keeps its own colors. Code cells (`code="ts"`) highlight at build time and carry a copy button.
+
+<RichTable border="all" cols="22%, 40%, 38%" caption="Spans, code cells, and nested surfaces">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering Core</Cell>
+    <Cell>Native MathML renders $E = mc^2$ with the bundled Latin Modern Math font.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const perf = {
+  katexOutput: "mathml",
+};`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Callout type="tip" title="Nested callout">
+        Callouts, lists, and formulas nest inside any cell without leaking the parent tint.
+      </Callout>
+    </Cell>
+    <Cell>Per-cell tints stay independent of nested containers.</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+import { Callout, Cell, RichTable, Row } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="22%, 40%, 38%" caption="Spans, code cells, and nested surfaces">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering Core</Cell>
+    <Cell>Native MathML renders $E = mc^2$ with the bundled Latin Modern Math font.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const perf = {
+  katexOutput: "mathml",
+};`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Callout type="tip" title="Nested callout">
+        Callouts, lists, and formulas nest inside any cell without leaking the parent tint.
+      </Callout>
+    </Cell>
+    <Cell>Per-cell tints stay independent of nested containers.</Cell>
+  </Row>
+</RichTable>
+```
+
+See the [RichTable component page](/components/data/rich-table/) for every prop, including `border`, `density`, `striped`, `stickyHeader`, and per-side cell borders.
+
+## The table fence for pure Markdown
+
+A fence tagged `table` compiles into the same rich grid without importing any component, so it works in plain `.md`. Meta attributes (`border`, `cols`, `striped`) configure the frame; `@row`, `@th`, and `@cell` directives build the grid, and bracket attributes such as `[color="muted" nowrap]` or `[align="center"]` style individual cells. Cells accept full block Markdown, formulas, and code:
+
+```table border="all" cols="22%, 44%, 17%, 17%" striped
+@row header color="accent"
+@th Distribution
+@th Formula
+@th Mean
+@th Variance
+
+@row
+@cell [color="muted" nowrap] Binomial $X \sim B(n, p)$
+@cell $P(X = k) = \binom{n}{k} p^k (1-p)^{n-k}$
+@cell [align="center"] $np$
+@cell [align="center"] $np(1-p)$
+
+@row
+@cell [color="muted" nowrap] Poisson $X \sim P(\lambda)$
+@cell $P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!}$
+@cell [align="center"] $\lambda$
+@cell [align="center"] $\lambda$
+```
+
+A minimal skeleton:
+
+````md
+```table border="all" cols="30%, 70%"
+@row header
+@th Name
+@th Description
+
+@row
+@cell [color="muted"] Alpha
+@cell The first item, with **bold** and `$x^2$`.
+```
+````
+
+## Pitfalls
+
+- Write the `table` fence as a real Markdown fence, never inside a raw HTML string, so formulas, highlights, and code cells parse through unified.
+- An explicit `layout`, `cols`, or `nowrap` locks the table (`data-folio-layout-locked`); global stretch/scroll modes will not override a locked layout.
+- In scroll mode the narrow-container width rules are disabled by design; switch back to wrap or full when debugging narrow-screen wrapping.
+- A `cols` count that does not match the actual grid column count opts the table out of the narrow-container plan entirely.
+- Print forces full width, removes shadows and horizontal scroll boxes, and resets every narrow-screen column override.
+
+## Next steps
+
+- Render [formulas](/writing/math/) inside cells and captions.
+- Read the full [RichTable](/components/data/rich-table/) prop reference.
+- Review the base [Markdown syntax](/writing/markdown/).
+- Tune the reader-facing [table display mode](/reading/reader-settings/).

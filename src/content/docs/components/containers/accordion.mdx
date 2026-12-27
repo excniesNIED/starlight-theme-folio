@@ -1,0 +1,166 @@
+---
+title: Accordion
+description: Group disclosure panels built on native details/summary, with scoped exclusive mode, smooth 280ms open/close motion, and container-reveal events.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, accordion]
+printable: true
+---
+
+import { Accordion, AccordionItem, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Overview
+
+`Accordion` groups collapsible sections into a single vertical list: FAQs, long-form explanations, optional deep dives. Each `AccordionItem` is a native `<details>` / `<summary>` pair, so disclosure works with keyboard and even before JavaScript executes. Use it for content readers may want to skip; use [Tabs](/components/containers/tabs/) for mutually exclusive variants of the same thing.
+
+Two refinements sit on top of the native element:
+
+- <strong>Smooth motion</strong>: a delegated WAAPI engine animates open and close over 280ms with `cubic-bezier(0.22, 1, 0.36, 1)`, including the sibling that an exclusive accordion closes for you. With `prefers-reduced-motion: reduce` (or no WAAPI support) the toggle is instant.
+- <strong>Reveal events</strong>: opening any item dispatches `folio:container-reveal` on `document`, so Mermaid diagrams, mind maps, and other size-sensitive content inside a panel initialize correctly.
+
+## Basic usage
+
+<Accordion>
+  <AccordionItem title="Does Kit require React or Vue?">
+    No. Every component compiles to static Astro HTML with lightweight vanilla scripts.
+  </AccordionItem>
+  <AccordionItem title="Do containers remain readable in print export?" open>
+    Yes. Print styles remove shadows, preserve borders, and keep panels from breaking awkwardly across pages.
+  </AccordionItem>
+</Accordion>
+
+```mdx
+import { Accordion, AccordionItem } from "starlight-theme-folio/kit";
+
+<Accordion>
+  <AccordionItem title="Does Kit require React or Vue?">
+    No. Every component compiles to static Astro HTML with lightweight vanilla scripts.
+  </AccordionItem>
+  <AccordionItem title="Do containers remain readable in print export?" open>
+    Yes. Print styles preserve borders and keep panels intact across pages.
+  </AccordionItem>
+</Accordion>
+```
+
+The item body carries `.folio-prose-slot`, so lists, code fences, tables, math, and other Kit components nest inside with full prose typography.
+
+## Props
+
+<PropsTable
+  type={{
+    exclusive: {
+      type: "boolean",
+      default: "false",
+      description:
+        "When true, opening one item collapses the other open items in the same accordion. Exclusivity is scoped to direct children: a nested Accordion never collapses its outer parent's items.",
+    },
+  }}
+/>
+
+<Callout type="note" title="Not an answer block">
+  Accordion items are general content grouping. They do not carry `data-answer`, so they stay out of the answer count, the global answer toggle, and the self-test hiding logic reserved for quiz answers.
+</Callout>
+
+## AccordionItem
+
+One disclosure panel. The `title` prop renders plain text inside `<summary>`; for a rich summary (badges, icons, inline code), pass a `Fragment` through the named `title` slot instead:
+
+```mdx
+<AccordionItem title="Fallback plain title">
+  <Fragment slot="title">
+    <strong>Rich title</strong> with a <Badge text="new" variant="ink" size="small" /> badge
+  </Fragment>
+  Panel body.
+</AccordionItem>
+```
+
+<PropsTable
+  type={{
+    title: {
+      type: "string",
+      required: true,
+      description: "Summary heading text. A named title slot can supplement or replace it with rich content.",
+    },
+    open: {
+      type: "boolean",
+      default: "false",
+      description: "Render the panel expanded initially.",
+    },
+  }}
+/>
+
+## Variants
+
+### Exclusive mode
+
+With `exclusive`, opening one item closes its siblings; readers always see at most one open panel, which keeps long FAQ lists compact:
+
+<Accordion exclusive>
+  <AccordionItem title="How is the password stored?" open>
+    It is never stored. EncryptedContent keeps the passphrase in memory only during decryption.
+  </AccordionItem>
+  <AccordionItem title="Can I sync tab choices across pages?">
+    Yes. Give Tabs groups the same syncKey and the choice persists in localStorage.
+  </AccordionItem>
+  <AccordionItem title="What happens without JavaScript?">
+    Native details/summary still toggles; only the smooth animation and reveal events need scripts.
+  </AccordionItem>
+</Accordion>
+
+```mdx
+<Accordion exclusive>
+  <AccordionItem title="How is the password stored?" open>
+    It is never stored.
+  </AccordionItem>
+  <AccordionItem title="Can I sync tab choices across pages?">
+    Yes, via a shared syncKey.
+  </AccordionItem>
+</Accordion>
+```
+
+### Nested exclusive accordions
+
+Exclusivity is strictly scoped to direct children of the same accordion. Opening an item in the inner exclusive group below never collapses the outer panel that contains it:
+
+<Accordion exclusive>
+  <AccordionItem title="Outer panel A (contains an inner exclusive accordion)" open>
+    <Accordion exclusive>
+      <AccordionItem title="Inner item 1" open>
+        Toggle inner item 2: outer panel A stays open because exclusivity is scoped per accordion.
+      </AccordionItem>
+      <AccordionItem title="Inner item 2">
+        Scoped exclusivity works cleanly across arbitrary nesting depths.
+      </AccordionItem>
+    </Accordion>
+  </AccordionItem>
+  <AccordionItem title="Outer panel B">
+    Expanding outer panel B closes outer panel A, but never touches the inner group's state.
+  </AccordionItem>
+</Accordion>
+
+```mdx
+<Accordion exclusive>
+  <AccordionItem title="Outer panel A" open>
+    <Accordion exclusive>
+      <AccordionItem title="Inner item 1" open>Scoped to the inner group.</AccordionItem>
+      <AccordionItem title="Inner item 2">Outer panel A stays open.</AccordionItem>
+    </Accordion>
+  </AccordionItem>
+  <AccordionItem title="Outer panel B">Closes outer panel A only.</AccordionItem>
+</Accordion>
+```
+
+## Accessibility & print
+
+- Native `<details>` / `<summary>` semantics: `Enter` and `Space` toggle the focused summary, and screen readers announce expanded/collapsed state without any ARIA patching.
+- The smooth-motion engine preserves the internal DOM structure of `<details>`, so parsers and the answer appendix are unaffected; it respects `event.defaultPrevented` and caps concurrent body animations.
+- Print styles strip box shadows from `.kit-accordion-item` and avoid splitting a panel across pages. A collapsed panel prints collapsed; open the panels you want on paper before printing, or use the Markdown export, which can unwrap every item.
+
+## Markdown export
+
+The `/raw/*.md` degradation keeps each item as a real `<details><summary>…</summary>…</details>` block, preserving the `open` attribute, so GitHub and other Markdown renderers still show working disclosures. With the `unwrapDetails` option (used for the search content index), items flatten to a bold title followed by the body; nothing stays hidden from plain-text consumers.
+
+## Related
+
+- [Callout](/components/containers/callout/): semantic highlight boxes, also available as collapsible disclosures.
+- [Tabs](/components/containers/tabs/): mutually exclusive panels with synced preferences.
+- [Callouts & answers](/writing/callouts-answers/): the separate `details[data-answer]` system for quiz content.

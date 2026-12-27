@@ -1,0 +1,190 @@
+---
+title: Columns 分栏
+description: 正文、代码与公式的响应式并排布局：比例轨道、间距缩写、视口堆叠与隔离的表面着色。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 分栏, 布局]
+printable: true
+---
+
+import { Columns, Column, Card, Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## 概览
+
+`Columns` 把内容并排摆放在一个窄视口自动堆叠的 CSS 网格上：公式与解释、两张对比卡片、代码示例旁的笔记。每个 `Column` 通过 `.folio-prose-slot` 重入正文排版，并拥有隔离的 `--folio-surface-bg`，着色栏绝不会渗进嵌套其中的卡片或提示框。空间对比用它；内容本质是表格时，改用 [RichTable](/zh/components/data/rich-table/)。
+
+## 基本用法
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="纸墨表面" subtitle="四套校准配色" padding="compact">
+      在 Gray、Green、Cream、Dark 之间切换，嵌套对比度始终不破。
+    </Card>
+    <Callout type="note" title="笔记提示框">
+      提示框嵌套在分栏内，仍保持完整正文排版。
+    </Callout>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="技巧提示框">
+      用 `ratio="1:2"` 让公式与解释正文并排。
+    </Callout>
+    <Callout type="caution" title="注意提示框">
+      窄视口下分栏在 `48rem` 以下自动堆叠，除非设置 `stack="never"`。
+    </Callout>
+  </Column>
+</Columns>
+
+```mdx
+import { Columns, Column, Card, Callout } from "starlight-theme-folio/kit";
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="纸墨表面" padding="compact">
+      四套校准配色让嵌套对比度保持完整。
+    </Card>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="技巧提示框">
+      用 ratio="1:2" 让公式与正文并排。
+    </Callout>
+  </Column>
+</Columns>
+```
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    cols: {
+      type: "number",
+      default: "2",
+      description: "等宽轨道数量。提供 ratio 时被忽略。",
+    },
+    ratio: {
+      type: "string | string[]",
+      description:
+        '显式轨道尺寸："1:2"（fr 比例）、"2fr 3fr"（裸 fr token 会包进 minmax(0, …)）、任意 CSS 网格模板如 "40% 60%"，或 ["40%", "60%"] 数组。',
+    },
+    gap: {
+      type: "string",
+      default: '"1rem"',
+      description: "栏间距。缩写：sm = 0.65rem、md = 1rem、lg = 1.5rem；其他合法 CSS 长度原样透传。",
+    },
+    valign: {
+      type: '"start" | "center" | "end" | "stretch"',
+      default: '"stretch"',
+      description: "轨道垂直对齐方式（网格 align-items）。",
+    },
+    stack: {
+      type: '"md" | "sm" | "never"',
+      default: '"md"',
+      description: "窄屏堆叠断点：md 在 48rem 以下堆叠，sm 在 36rem 以下，never 在任何宽度都保持并排。",
+    },
+    class: {
+      type: "string",
+      description: "网格包装器上的额外类名。",
+    },
+  }}
+/>
+
+每条轨道都基于 `minmax(0, …)`，子元素带 `min-width: 0`，长代码行与宽表格会在轨道内收缩，而不是撑爆网格。
+
+## Column
+
+`Columns` 内的单条轨道。正文位于 `.folio-prose-slot`；设置 `color` 或 `bordered` 会把轨道变成带内边距、细线边框与圆角的盒装表面。
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    span: {
+      type: "number",
+      description: "网格列跨度。大于 1 时输出 grid-column: span N；默认占一条轨道。",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        '表面着色。语义名（muted、accent、blue、green、orange、purple、red、yellow、cyan）自适应全部四套主题与打印；自定义值接受 "#hex"、"light:#… dark:#…" 或 { light, dark } 对象。设置 color 会自动启用盒装边框。',
+    },
+    bordered: {
+      type: "boolean",
+      default: "false",
+      description: "不着色也显示盒装边框（内边距、描边、圆角、表面底色）。",
+    },
+    class: {
+      type: "string",
+      description: "轨道元素上的额外类名。",
+    },
+    style: {
+      type: "string",
+      description: "追加到轨道生成样式之后的额外内联 CSS。",
+    },
+  }}
+/>
+
+着色存放在 `--folio-surface-bg`，与表格单元格使用的 `--folio-cell-bg` 刻意分离，着色栏内的卡片保持自己的表面，反之亦然。
+
+## 进阶用法
+
+### 不等宽轨道
+
+`ratio="1:2"` 让解释正文的宽度是公式的两倍。公式在任意栏内都以原生 MathML 渲染：
+
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    巴塞尔问题，由欧拉于 1734 年解决。该级数收敛缓慢，是收敛加速的经典试验对象，也顺便演示了不等宽轨道中公式与正文的并排效果。
+  </Column>
+</Columns>
+
+```mdx
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    巴塞尔问题，由欧拉于 1734 年解决。
+  </Column>
+</Columns>
+```
+
+### 三栏与跨栏
+
+`cols={3}` 生成三条等宽轨道；带 `span={2}` 的 `Column` 占据其中两条。语义着色始终跟随主题：
+
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    跨栏且着色的主论证轨道，占据三条网格列中的两条。
+  </Column>
+  <Column bordered>
+    单轨侧栏，放旁注与交叉引用。
+  </Column>
+</Columns>
+
+```mdx
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    跨栏且着色的主论证轨道。
+  </Column>
+  <Column bordered>
+    单轨侧栏，放旁注。
+  </Column>
+</Columns>
+```
+
+## 无障碍与打印
+
+- 阅读顺序即 DOM 顺序：屏幕阅读器与键盘导航按源码顺序遍历各栏，窄屏堆叠也保持这一顺序。
+- 轨道是普通 `<div>`，不发明任何地标或列表语义，嵌套的标题与列表保留自身含义。
+- 在 `/print/` 打印壳中，语义表面着色映射为纸面安全色（含专门的深色着色回退），盒装边框保留细线。过宽的布局堆叠后更易读；`stack` 只响应视口宽度，请选择能在窄打印栏中存活的比例。
+
+## Markdown 导出降级
+
+`/raw/*.md` 降级把网格摊平：每个 `Column` 的正文按顺序降级、以空行连接；没有 `Column` 子组件的 `Columns` 直接降级原始正文。着色、跨度与间距纯属视觉，随之消失；全部内容以顺序正文保留。
+
+## 相关组件
+
+- [Card 卡片](/zh/components/cards/card/)：最常放进分栏的盒装表面。
+- [Callout 提示框](/zh/components/containers/callout/)：能干净嵌套在轨道里的语义高亮。
+- [RichTable 富表格](/zh/components/data/rich-table/)：并排内容本质是带跨度与代码单元格的表格时用它。

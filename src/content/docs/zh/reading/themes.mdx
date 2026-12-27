@@ -1,0 +1,97 @@
+---
+title: 主题与代码高亮
+description: 四档纸墨配色与系统同步、可打断的 420 毫秒对角扫屏过渡，以及 12 套通过 CSS 变量切换、零客户端重渲染的 Shiki 代码主题。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [阅读, 主题, 代码高亮]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+读者可以从顶栏的调色板菜单把整站切换到四档纸墨配色、跟随操作系统配色，并在不刷新页面的情况下为所有代码块更换高亮主题。站点作者通过 `accents` 选项决定菜单中出现哪些配色。下文描述的每次切换都在本站实时生效，边读边试。
+
+## 切换纸墨配色
+
+调色板菜单取代了 Starlight 原生的明暗切换。`system` 恒在首位，其余条目由 `accents` 决定。选中一档纸色会向 `<html>` 写入 `data-theme` 与 `data-mode`，更新 `meta[name="theme-color"]`，并把选择持久化到 `localStorage` 的 `folio-theme` 键。
+
+| 配色 | 纸面底色 | 主墨色 | 模式 |
+| --- | --- | --- | --- |
+| Gray | `#f4f5f6` | `#191c1f` | `light` |
+| Green | `#eef5eb` | `#1b1f19` | `light` |
+| Cream | `#f7f4ed` | `#1e1d1a` | `light` |
+| Dark | `#222019` | `#eae9e6` | `dark` |
+
+只列出想要的纸色即可收窄菜单：未列出的配色从菜单中消失，`system` 始终保留；默认四档全开：
+
+```js
+folio({
+  accents: ["gray", "green", "cream", "dark"],
+});
+```
+
+## 跟随系统配色
+
+选择 `system` 时，Folio 按 `prefers-color-scheme` 解析纸色：亮色对应 Gray，暗色对应 Dark。操作系统切换配色时页面立即跟随，但仅在读者仍选择 `system` 时生效，手动选定的纸色不会被覆盖。旧版 Starlight 遗留的存储值 `light` 会在首次加载时映射为 Cream。
+
+解析出的纸色还会通过 `meta[name="theme-color"]` 驱动浏览器外壳颜色：
+
+```ts title="reader-prefs.ts" collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+## 420 毫秒扫屏过渡
+
+切换纸色会播放基于 View Transitions API 的对角擦除动效：新纸面以渐变遮罩从右上角揭开，历时 420 毫秒，旧快照静止垫底。扫屏完全可打断：任何指针按下、按键或客户端导航都会终止进行中的过渡，最新选择始终生效。过渡快照不拦截输入，扫屏期间的点击会直达真实页面。
+
+<Callout type="tip" title="试着打断它">
+  打开调色板菜单，在扫屏进行中快速连点 Gray 与 Dark，或在扫屏时按下按键。旧扫屏立即终止，最新纸色生效，不会残留任何遮罩。
+</Callout>
+
+浏览器不支持 `document.startViewTransition` 或读者要求减少动态效果时，纸色立即应用、不播放遮罩动画。代码主题切换、窗口缩放与操作系统配色变化都不播放扫屏，只有显式切换纸色才会触发。
+
+## 无刷新切换代码主题
+
+主题内置 12 套代码高亮主题：默认 `folio` 调色板针对四档纸色逐一校准，另有 11 套精选 Shiki 预设：`github`、`catppuccin`、`vitesse`、`one`、`rose-pine`、`everforest`、`gruvbox`、`solarized`、`nord`、`tokyo-night` 与 `dracula`。可以在调色板菜单内可折叠的代码主题分区切换，也可以在 [阅读设置](/zh/reading/reader-settings/) 的代码主题下拉中切换，两处控件实时同步。
+
+切换是按 `<html>` 上 `data-folio-code-theme` 属性键控的纯 CSS 变量替换：零客户端重渲染 JavaScript、不刷新页面、不播放扫屏动画。选择持久化在 `folio-code-theme` 键；选回默认 `folio` 会直接移除该属性。切换时观察下面这个代码块：
+
+```rust title="cache_policy.rs" showLineNumbers
+#[derive(Debug, Clone, Copy)]
+pub enum CacheTier {
+    ImmutableAsset, // /_astro/*, /fonts/*, /mindmap-data/*
+    DerivedCorpus,  // /llms*, /raw/*, /pagefind/*
+    HtmlDocument,   // /docs/*, /examples/*, /
+}
+
+pub fn header_value(tier: CacheTier) -> &'static str {
+    match tier {
+        CacheTier::ImmutableAsset => "public, max-age=31536000, immutable",
+        CacheTier::DerivedCorpus => "public, max-age=86400, stale-while-revalidate=604800",
+        CacheTier::HtmlDocument => "public, max-age=300, stale-while-revalidate=86400",
+    }
+}
+```
+
+## 注意
+
+- <strong>不要只手改 `data-theme`。</strong>亮色纸面必须同时写入 `data-mode="light"` 与亮色衍生变量，否则滚动条与行内代码底色会继承暗色值。请始终通过菜单切换，让 `applyThemeOnly`/`applyAll` 写入完整属性集。
+- <strong>重置不会清掉纸色。</strong>阅读设置的重置会清空代码主题、布局、宽度、字体与字号间距，但刻意排除 `folio-theme`，纸墨配色得以保留。
+- <strong>代码主题不播放扫屏。</strong>只有纸色切换运行 420 毫秒过渡；代码主题通过 CSS 变量即时生效。
+- <strong>键盘完全可达。</strong>菜单支持方向键、`Home`/`End` 与 `Escape` 完整操作，`Escape` 关闭菜单并把焦点归还触发按钮。
+
+## 下一步
+
+- 在 [字体与排版](/zh/reading/fonts/) 中为纸面搭配耐读的字面。
+- 在 [阅读设置与页内目录](/zh/reading/reader-settings/) 中调节宽度、间距与目录。
+- 在 [打印与水印](/zh/reading/print-watermark/) 中把配色带进 PDF。
+- 在 [设计令牌参考](/zh/reference/tokens/) 中查阅每个颜色变量。

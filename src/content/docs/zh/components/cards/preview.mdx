@@ -1,0 +1,88 @@
+---
+title: Preview 预览框
+description: 带标签的演示框：实时渲染组件子内容或原样注入 HTML 构建器输出，可选大写标签栏与 prose 插槽正文。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 预览, 行内]
+printable: true
+---
+
+import { Badge, Icon, Preview, PropsTable } from "starlight-theme-folio/kit";
+
+## 概览
+
+`Preview` 把活演示框进带描边的盒子，可选大写标签栏。两种模式：子内容渲染在 prose 插槽中（组件演示），或原样注入 `html` 字符串（Kit HTML 构建器的输出）。用它把“这里是演示”与周围的文档正文区分开。
+
+## 基本用法
+
+<Preview title="状态徽标与行内图标">
+  <Badge text="说明" variant="note" />{" "}
+  <Badge text="提示" variant="tip" />{" "}
+  <Badge text="成功" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+
+```mdx
+import { Badge, Icon, Preview } from "starlight-theme-folio/kit";
+
+<Preview title="Status badges & inline icons">
+  <Badge text="Note" variant="note" />{" "}
+  <Badge text="Tip" variant="tip" />{" "}
+  <Badge text="Success" variant="success" />{" "}
+  <Icon name="star" size="1.15em" color="var(--sl-color-accent)" />{" "}
+  <Icon name="rocket" size="1.15em" />
+</Preview>
+```
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    html: { type: "string", description: "在框内渲染的原始 HTML 字符串（与默认插槽二选一）。面向 Kit 构建器输出与作者可控的静态演示；切勿传入用户输入。" },
+    label: { type: "string", description: "可选框标题，渲染为小号大写标签栏。" },
+    title: { type: "string", description: "label 的别名，便于 MDX 行内书写。两者同时设置时 label 优先。" },
+  }}
+/>
+
+存在 `html` 时它优先于子内容：字符串经 `set:html` 注入同一个 prose 插槽正文，构建器输出因此保留 Folio 正文样式。
+
+## 进阶用法
+
+`html` 模式无需导入组件即可渲染构建器输出或任意静态片段：
+
+<Preview
+  label="HTML 构建器预览"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">通过 <code>html</code> 属性在 <code>Preview</code> 内渲染。</div>'
+/>
+
+```mdx
+<Preview
+  label="Raw HTML builder preview"
+  html='<div style="padding:0.85rem 1rem;border:1px dashed var(--sl-color-gray-5);border-radius:6px">Rendered via the <code>html</code> prop inside <code>Preview</code>.</div>'
+/>
+```
+
+## 无障碍与打印
+
+- 标签栏是样式化 `<div>` 而非 heading，预览框不会进入文档大纲与目录。
+- 正文是 `.folio-prose-slot`：嵌套组件保留各自的无障碍语义；框本身不附加任何交互行为。
+- 打印时预览框呈现为带标签的描边盒子；演示内容请保持打印安全（不要只靠悬停传达信息）。
+- `html` 按设计不做转义。请像对待 `set:html` 一样：只传作者可控的可信标记。
+
+## Markdown 导出降级
+
+框体消失；标签变为加粗文本，正文递归降级。注意导出器只读取 `label`：经 `title` 别名设置的标题会被丢弃，导出中标题重要时请优先用 `label`。`html` 字符串原样透传：
+
+```md
+**Status badges & inline icons**
+
+[Note] [Tip] [Success]
+```
+
+## 相关组件
+
+- [Badge](/zh/components/cards/badge/)：上方演示使用的状态胶囊。
+- [Icon](/zh/components/cards/icon/)：演示行中的行内图标。
+- [PropsTable](/zh/components/code/props-table/)：常与演示并列预览的契约表格。
+- 全部组件见 [Kit 参考](/zh/components/)。

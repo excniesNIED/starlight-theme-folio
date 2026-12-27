@@ -1,0 +1,100 @@
+---
+title: 多语言
+description: Starlight locales 配置（英文根目录 + zh/ 镜像）、仅按显式选择的 langPref 重定向、sidebar 与分类树翻译、主题自带 en/zh-CN 词条，以及按语言隔离的功能路由。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [功能, 多语言, locales]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio 构建在 Starlight 的 locale 体系之上：主题提供界面机制（自带词条、纯图标语言切换器、按语言隔离的功能路由与仅按显式选择的重定向），内容镜像与翻译映射则由站点负责。本页为一个英文根目录 + 简体中文镜像的站点接好这一切。
+
+## 配置 Starlight locales
+
+在 Starlight 配置中声明 locales。`defaultLocale: "root"` 让英文留在站点根目录；`zh` locale 位于 `/zh/` 下。`lang` 标签驱动 Folio 的词条解析、字体选择与搜索实例：
+
+```js
+starlight({
+  defaultLocale: "root",
+  locales: {
+    root: { label: "English", lang: "en" },
+    zh: { label: "简体中文", lang: "zh-CN" },
+  },
+  plugins: [folio({ langPref: true })],
+});
+```
+
+## 按语言镜像内容
+
+内容镜像是站点约定，不是主题功能：英文页面写在文档根目录，每一页在 `zh/` 下以相同相对 slug 镜像。成对页面应保持相同的分节结构，让读者在任一语言读到同一份文档。
+
+```text
+src/content/docs/
+├── getting-started/quickstart.mdx      # English (root locale)
+├── features/search.mdx
+└── zh/
+    ├── getting-started/quickstart.mdx  # zh-CN mirror
+    └── features/search.mdx
+```
+
+分类匹配在解析前剥离语言前缀，因此两种语言共用一棵 `categories.tree` 与同一套索引键。sidebar 标签与分类显示名通过按语言标签键控的 `translations` 映射本地化：
+
+```js
+{
+  label: "Search",
+  translations: { "zh-CN": "搜索" },
+  slug: "features/search",
+}
+```
+
+分类节点接受同样的映射（`translations: { "zh-CN": "搜索" }`）。名称解析依次尝试精确语言键、小写完整标签、基础标签，再回退 `name`，最后回退 `path`。
+
+## 仅按显式选择重定向
+
+`langPref` 默认 `false`。开启后，语言切换器把读者的显式选择持久化到 `localStorage["folio-lang"]`，预绘制引导脚本<strong>仅在站点根路径</strong>且保存的前缀与当前路径不一致时重定向。首次访问绝不依据 IP 或 `Accept-Language` 跳转；选择权永远在读者自己手里。
+
+```js
+folio({ langPref: true });
+```
+
+<Callout type="note" title="活示例">
+  本站顶栏的纯图标语言下拉就是 Folio 覆写的 LanguageSelect。切换到简体中文再切回：你的选择会被记住，回到站点根目录时落在保存的语言上。
+</Callout>
+
+## 主题自带界面词条
+
+主题为其注入的每个界面部件自带完整的 `en` 与 `zh-CN` 词条表：搜索页、分类页、归档、标签、打印壳、页脚与阅读设置。注入路由在 Starlight 常规中间件之外经 `getFolioLabels(lang)` 解析词条，因此 `/zh/search` 页面无需站点提供任何字符串即是完整中文。
+
+切换器本身是自定义纯图标下拉（Folio 全站没有原生 `<select>`）。如果你覆写 `Header` 组件，请保留其中的 `LanguageSelect`；丢掉它就丢掉了多语言站唯一的语言入口。
+
+## 按语言隔离的功能路由
+
+每条注入的功能路由都按 locale 存在，各语言数据彼此独立：
+
+- 搜索按语言重建 Pagefind 实例；归档、标签与分类列表按文档 id 解析出的 locale 过滤文档。
+- 分类 `redirectTo` 映射自动为每个非根 locale 补上 `/zh/...` 变体。
+- 链接 `aliases` 不会：它们只生成字面路径，多语言别名请写进宿主 `redirects`。
+
+```text
+/categories/old        → /categories/docs        (root)
+/zh/categories/old     → /zh/categories/docs     (auto-added)
+/astro                 → https://docs.astro.build (alias, literal only)
+```
+
+开启 `perf.sidebarLazy` 时，外置的 `/sidebar-data.json` 负载只覆盖根语言；非根语言页面在分组标签不匹配时安全回退到服务端渲染的侧栏链接，导航不依赖懒水合也照常可用。
+
+## 注意
+
+- 自定义 `Header` 丢掉 `LanguageSelect` 会悄然移除语言切换器；主题无法替你补回。
+- 主题只自带界面词条；内容镜像、sidebar `translations` 与分类 `translations` 由站点负责。缺失映射会让英文标签漏进中文侧栏。
+- 成对页面保持结构同构（相同标题层级序列与代码围栏数）；本演示站用 `scripts/i18n-check.mjs` 强制检查。
+- `langPref` 重定向只在站点根路径触发。深层链接永远尊重 URL 自身的 locale，这正是分享链接稳定的原因。
+- 中文正文遵循全角标点与中英文空格规则；镜像页请与全站其余内容执行同一排版标准。
+
+## 下一步
+
+- [导航与分类](/zh/features/navigation/) 覆盖分类树与 sidebar 的 `translations`。
+- [搜索](/zh/features/search/) 详解逐语言索引隔离。
+- [归档与标签](/zh/features/archives-tags/) 展示按语言收敛的列表。
+- [Markdown 与语法](/zh/writing/markdown/) 覆盖两种语言共用的写作约定。

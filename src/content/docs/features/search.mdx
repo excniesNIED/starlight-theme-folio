@@ -1,0 +1,88 @@
+---
+title: Search
+description: The standalone Pagefind 1.6 /search page versus Starlight native search, category-tree filtering with OR semantics, request-token stale-result protection, and locale-isolated indexes.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [features, search, pagefind]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio ships a full search page: `search: "page"` injects a standalone `/search` route backed by Pagefind 1.6, with a recursive category filter tree, sub-section hits, and stale-result protection. Readers reach it from the header button or `⌘K` / `Ctrl+K`.
+
+## Choose page or native search
+
+`search` defaults to `"page"`. Set `"native"` to fall back to Starlight's built-in search modal instead; the standalone route and the header entry are published together, so you never get a button without a page.
+
+```js
+folio({
+  search: "page", // or "native" for Starlight's built-in modal
+});
+```
+
+## The standalone /search page
+
+The page talks to the Pagefind 1.6 index directly (`createInstance({ basePath, noWorker: true })`) without the default Pagefind UI bundle. It renders a visible title and lead, a search form, a filter panel, and a result list with up to 3 sub-section hits per page. The URL stays in sync: a non-empty query writes `?q=…` via `history.replaceState`, and the header entry remembers your last search address in `sessionStorage` so you can jump back to it.
+
+<Callout type="tip" title="Live example">
+  Try the [live search page](/search/), or open it with a pre-filled query such as [/search/?q=math](/search/?q=math). Press <strong>Esc</strong> to clear, and use the header button to return to your last search.
+</Callout>
+
+The header entry is an icon-only square button below `72rem` so it never squeezes the title or TOC capsule; at desktop width it expands into a `11.5rem` field showing the platform-correct `⌘K` or `Ctrl+K` hint. The shortcut listener is bound once and re-queries the current DOM on every press, so view transitions never duplicate or strand it.
+
+## Filter by the category tree
+
+The filter panel is a recursive tree built from the same `categories.tree` that drives [navigation](/features/navigation/). Every document carries its <strong>full ancestor chain</strong> as Pagefind `category` filter values, so selecting one parent path matches its entire subtree. Caret buttons only expand or collapse branches; chip buttons toggle selection with three states: `all` (the path itself is selected), `some` (a strict descendant is selected), and `none`. Counts come straight from `inst.filters()` subtree totals and are never summed from children.
+
+Selections within one group combine with OR semantics. The query object passed to Pagefind wraps values in `any`:
+
+```js
+// Multi-select within one group is OR ("any"), never a raw array (AND).
+inst.search(trimmed || null, {
+  filters: { category: { any: ["docs", "docs/user"] } },
+});
+```
+
+With filters active and an empty input, the page runs a filter-only browse (`null` query) and returns the whole selected subtree. Active filters appear as removable chips above the results, with a one-click clear-all.
+
+## Stale-result protection
+
+Every `runSearch` increments a request token; after the async instance fetch and each batch of result data, the token is re-checked and mismatched responses are discarded. Fast typing can never be overwritten by an older, slower response. View transitions bump the token too, invalidating anything in flight.
+
+```text
+type "a"   → token 1 in flight
+type "ab"  → token 2 in flight
+token 1 response arrives → discarded (token ≠ 2)
+token 2 response arrives → rendered
+```
+
+Input is debounced at 220 ms; submitting the form searches immediately. Results paginate at 10 per page with a "load more" button that appends the next slice under the current token.
+
+## Locale isolation and index boundaries
+
+Each non-root locale gets its own route (`/search`, `/zh/search`, …). The Pagefind instance is cached per language and destroyed/rebuilt when the language changes, with `document.documentElement.lang` aligned before `init()`. The root container persists across view transitions keyed by locale (`folio-search-<code>`), so switching languages rebuilds the right index instead of reusing a stale one.
+
+Aggregate pages (the search page itself, category pages, archives, and tags) all set `pagefind: false` and mark their roots `data-pagefind-ignore`, so navigation chrome never pollutes results. Folio merges its default exclude selectors (footer, TOC, related posts, math annotations, and more) with your Starlight `pagefind` config:
+
+```js
+starlight({
+  // Folio merges its default excludes with yours; false opts out entirely.
+  pagefind: { index: { excludeSelectors: [".my-private-widget"] } },
+});
+```
+
+## Pitfalls
+
+- Passing a raw string array as a filter value means AND intersection in Pagefind, so multi-selecting categories then returns almost nothing. Always wrap values in `{ any: [...] }`.
+- Never sum child counts to compute a parent count: every document already carries all ancestor paths, so summing counts each article once per ancestor level. Read `inst.filters()` values directly.
+- The header button and the `/search` route must ship together; moving only the button produces a 404.
+- An empty query with no filters clears results without calling Pagefind at all; that is intentional, not a broken index.
+- In dev mode the page shows a dedicated hint when the index is unavailable; a missing index in production surfaces the localized "unavailable" status instead.
+- On low-memory CI you can disable Starlight's Pagefind (`pagefind: false`) and run the external Pagefind CLI after `astro build`; keep Folio's exclude selectors in the CLI command, or the index re-ingests chrome. See the [options reference](/getting-started/configuration/).
+
+## Next steps
+
+- [Navigation & Categories](/features/navigation/) declares the tree that feeds the filter panel.
+- [Archives & Tags](/features/archives-tags/) covers the other aggregate routes and their indexing boundary.
+- [SEO & GEO](/features/seo-geo/) explains what else stays out of the index.
+- The [options reference](/getting-started/configuration/) lists `search` and `perf.sidebarLazy` defaults.

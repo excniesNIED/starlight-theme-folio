@@ -1,0 +1,119 @@
+---
+title: Card
+description: General-purpose surface container with an optional header bar, semantic or custom tinting, and three padding tiers for grouping prose, code, and nested components.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, cards]
+printable: true
+---
+
+import { Badge, Card, CardGrid, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+`Card` is a plain surface container: a bordered `<section>` with an optional header bar and a body that accepts arbitrary Markdown and nested Kit components. Use it to group related prose, highlight an aside, or frame a demo. It is not clickable; when the whole card should be a link, use [LinkCard](/components/cards/link-card/) instead.
+
+## Basic usage
+
+The card below renders live on this page. `title` and `subtitle` produce the header bar; the default slot becomes the body:
+
+<Card title="Release notes" subtitle="Version 2.4">
+  Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+</Card>
+
+```mdx
+import { Card } from "starlight-theme-folio/kit";
+
+<Card title="Release notes" subtitle="Version 2.4">
+  Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+</Card>
+```
+
+## Props
+
+<PropsTable
+  type={{
+    title: { type: "string", description: "Header bar title. The header renders when title, subtitle, or the header slot is present." },
+    subtitle: { type: "string", description: "Secondary line under the title in the header bar." },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Surface tint. A semantic name (<code>muted</code>, <code>accent</code>, <code>blue</code>, <code>green</code>, <code>orange</code>, <code>purple</code>, <code>red</code>, <code>yellow</code>, <code>cyan</code>), any CSS color, a <code>light:… dark:…</code> pair, or an object with separate light/dark values. Tinting is isolated via <code>--folio-surface-bg</code> and never bleeds into nested components.",
+    },
+    padding: { type: '"compact" | "normal" | "comfortable"', default: '"normal"', description: "Body padding tier." },
+    bordered: { type: "boolean", default: "true", description: "Set false to drop the border and shadow (the tint stays)." },
+    class: { type: "string", description: "Extra class names on the root section." },
+  }}
+/>
+
+Two slots are available: the default slot fills the body, and `<Fragment slot="header">…</Fragment>` injects content into the right side of the header bar (badges, buttons, or icons).
+
+## Variants
+
+Padding tiers and the borderless style:
+
+<CardGrid columns={3}>
+  <Card title="Compact" padding="compact">Tight padding for dense notes.</Card>
+  <Card title="Normal">The default body padding.</Card>
+  <Card title="Comfortable" padding="comfortable" bordered={false}>Roomy padding, no border.</Card>
+</CardGrid>
+
+```mdx
+import { Card, CardGrid } from "starlight-theme-folio/kit";
+
+<CardGrid columns={3}>
+  <Card title="Compact" padding="compact">Tight padding for dense notes.</Card>
+  <Card title="Normal">The default body padding.</Card>
+  <Card title="Comfortable" padding="comfortable" bordered={false}>Roomy padding, no border.</Card>
+</CardGrid>
+```
+
+Semantic tint, per-scheme colors, and a header slot:
+
+<Card color="green" title="Semantic tint">
+  The green surface adapts to all four color schemes.
+</Card>
+
+<Card title="Custom light/dark tint" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="New" variant="ink" /></Fragment>
+  Object colors set the light and dark scheme values independently.
+</Card>
+
+```mdx
+import { Badge, Card } from "starlight-theme-folio/kit";
+
+<Card color="green" title="Semantic tint">
+  The green surface adapts to all four color schemes.
+</Card>
+
+<Card title="Custom light/dark tint" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="New" variant="ink" /></Fragment>
+  Object colors set the light and dark scheme values independently.
+</Card>
+```
+
+## Accessibility & print
+
+- The root is a `<section>` landmark; the title is a styled `<div>`, not a heading, so it never pollutes the document outline or the table of contents.
+- `print-color-adjust: exact` keeps the surface tint on paper; box shadows are stripped in print, and a dark-only tint (`--folio-surface-bg-dark`) falls back to its light value so print stays legible.
+- Keyboard focus inside nested interactive components is unaffected; the card itself is not focusable.
+
+## Markdown export
+
+In plain-Markdown exports (`llms.txt`, copy-as-Markdown), `Card` degrades to a level-4 heading plus an italic subtitle, and the body is degraded recursively:
+
+```md
+#### Release notes
+
+*Version 2.4*
+
+Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+```
+
+The `header` slot content is dropped; keep essential information in the body.
+
+## Related
+
+- [LinkCard](/components/cards/link-card/): the whole card as one stretched link.
+- [LayerCard](/components/cards/layer-card/): tinted outer frame with a bordered inner body.
+- [CardGrid](/components/cards/card-grid/): side-by-side card layouts.
+- [Callout](/components/containers/callout/): semantic admonitions with icons.
+- Browse all components in the [Kit reference](/components/).

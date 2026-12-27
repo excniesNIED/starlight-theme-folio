@@ -1,0 +1,146 @@
+---
+title: Code Blocks
+description: Shiki highlighting with Expressive Code frames, twelve zero-JS code themes, styled/plain split copy, prompt fences, and the multi-tab CodeBlock component.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [writing, code, shiki]
+printable: true
+---
+
+import { CodeBlock, CopyPrompt } from "starlight-theme-folio/kit";
+
+Folio highlights code at build time with Shiki. Markdown fences render as Expressive Code frames with line numbers and collapsible sections; the `CodeBlock` component adds multi-tab and compact variants. Twelve code themes switch with a single CSS attribute and zero client JavaScript: the palette-calibrated `folio` default plus eleven curated Shiki presets.
+
+## Fenced code with Expressive Code
+
+Tag every fence with its language, then add meta attributes: `title="..."` shows a filename header, `showLineNumbers` turns on the gutter, and `collapse={4-9}` folds a line range behind an expand toggle.
+
+```ts title="reader-prefs.ts" showLineNumbers collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+The source of the frame above:
+
+````md
+```ts title="reader-prefs.ts" showLineNumbers collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+````
+
+## Switch among twelve code themes
+
+Open the Theme menu or Reading settings in the header to switch the code theme. The default `folio` theme is calibrated to the active palette across Gray, Green, Cream, and Dark; the eleven presets are `github`, `catppuccin`, `vitesse`, `one` (One Dark / Light), `rose-pine`, `everforest`, `gruvbox`, `solarized`, `nord`, `tokyo-night`, and `dracula`. Switching swaps one `data-folio-code-theme` attribute on `<html>`; no re-highlighting JS runs, and print always falls back to a light-paper palette. Watch the tokens below change as you switch:
+
+```python title="hybrid_score.py"
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Candidate:
+    slug: str
+    url_sim: float
+    idf_tags: float
+    recency: float
+
+def score(c: Candidate) -> float:
+    """Weighted hybrid recommender matching Folio's build-time scorer."""
+    return 0.40 * c.url_sim + 0.30 * c.idf_tags + 0.30 * c.recency
+```
+
+## Copy with styles or as plain text
+
+Every non-compact frame carries a split copy button. Click the main icon to copy immediately using the current format; open the chevron beside it to choose between <strong>Copy with styles</strong> and <strong>Copy plain text</strong>. Styled mode (the default) writes both `text/plain` and `text/html`, so Word, Notion, and Google Docs receive syntax colors while terminals and editors get clean source. Plain mode writes only `text/plain`. The choice persists in `localStorage["folio-code-copy"]`, and styled copy always uses the light-paper palette even when copied from dark mode.
+
+```bash
+bun add starlight-theme-folio
+```
+
+## Prompt fences and CopyPrompt
+
+A fence tagged `prompt` compiles into the same card as the `CopyPrompt` component, with a one-click plain-text copy button. It works in `.md` and `.mdx` alike. The body is literal plain text: Markdown markers inside are not re-parsed, and blank lines split it into paragraphs. Set the header with `label="..."` (or `title="..."`); the default label is `Prompt`.
+
+```prompt label="Translation prompt"
+Translate the following Markdown into concise technical Chinese, preserving all code spans.
+```
+
+The component form accepts `text`, `label`, and `copyable` (set `copyable={false}` to hide the button, which the fence form always shows):
+
+<CopyPrompt
+  text="Summarize the section above in three bullet points, keeping every code span intact."
+  label="Study prompt"
+/>
+
+````mdx
+```prompt label="Translation prompt"
+Translate the following Markdown into concise technical Chinese, preserving all code spans.
+```
+
+<CopyPrompt
+  text="Summarize the section above in three bullet points, keeping every code span intact."
+  label="Study prompt"
+/>
+````
+
+## CodeBlock: tabs, filenames, and compact
+
+`CodeBlock` renders a single snippet, a filename header, or a multi-tab group. `tabs` overrides `code` and `filename`; `lineNumbers` defaults on for multi-line non-shell blocks; `compact` produces an inline-width bar with a single copy button and no line numbers. Append `-root` to a shell language (for example `bash-root`) to mark a root prompt.
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock code="npx astro build" lang="bash" compact />
+
+<CodeBlock code="export const ok = true;" lang="ts" filename="config.ts" />
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock code="npx astro build" lang="bash" compact />
+
+<CodeBlock code="export const ok = true;" lang="ts" filename="config.ts" />
+```
+
+## Pitfalls
+
+- Always declare a fence language so Shiki can highlight it; the repo gate rejects untagged fences.
+- Shell blocks (`bash`, `sh`, and friends) never get automatic line numbers, and `compact` forces line numbers off everywhere.
+- A `prompt` fence body is literal text: do not expect Markdown inside it to render; use blank lines for paragraph breaks.
+- Theme switching is pure CSS; adding client-side re-highlighting JavaScript defeats the zero-JS design.
+- The fence form of a prompt always shows the copy button; only the component form can disable it with `copyable={false}`.
+
+## Next steps
+
+- Review the base [Markdown syntax](/writing/markdown/) and its extensions.
+- See every prop on the [CodeBlock](/components/code/code-block/) and [CopyPrompt](/components/code/copy-prompt/) component pages.
+- Pair code themes with the site [palettes](/reading/themes/).

@@ -1,0 +1,114 @@
+---
+title: CopyPrompt
+description: Prompt cards with a header label and an always-visible plain-text copy button, plus the equivalent prompt-language Markdown fence compiled by remark-prompt.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, code, ai]
+printable: true
+---
+
+import { CopyPrompt, PropsTable } from "starlight-theme-folio/kit";
+
+Use `CopyPrompt` to publish reusable AI prompts (system instructions, review checklists, MCP task templates) as readable cards that visitors copy as clean plain text with one click.
+
+## Overview
+
+`CopyPrompt` renders a `<figure>` with a labelled header (prompt icon plus label text) and a copy button that is visible by default, not hidden behind hover. The body is plain text: internal Markdown is never parsed, blank lines split paragraphs, and single newlines inside a paragraph are preserved. The companion ```` ```prompt ```` fence compiles to the identical DOM in both `.md` and `.mdx` pages.
+
+## Basic usage
+
+<CopyPrompt
+  label="System prompt"
+  text={`You are a documentation reviewer for a static site built with Astro and Starlight.\nCheck terminology, link targets, and code-fence languages.\n\nReturn findings ordered by severity, each with a file path and a suggested fix.`}
+/>
+
+```mdx
+import { CopyPrompt } from "starlight-theme-folio/kit";
+
+<CopyPrompt
+  label="System prompt"
+  text={`You are a documentation reviewer for a static site built with Astro and Starlight.\nCheck terminology, link targets, and code-fence languages.\n\nReturn findings ordered by severity, each with a file path and a suggested fix.`}
+/>
+```
+
+## Props
+
+<PropsTable
+  type={{
+    text: {
+      type: "string",
+      required: true,
+      description:
+        "Prompt plain text. Blank lines split it into paragraphs; internal Markdown is not parsed.",
+    },
+    label: {
+      type: "string",
+      default: '"Prompt"',
+      description: "Header label shown beside the prompt icon.",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "Render the top-right copy button. The button is always visible when enabled.",
+    },
+  }}
+/>
+
+## Variants
+
+In any Markdown or MDX page, a `prompt` fence produces the same card. The `label="…"` (or `title="…"`) meta overrides the default header:
+
+```prompt label="Code review prompt"
+Review the following diff for correctness, edge cases, and missing tests.
+Return findings ordered by severity with file and line references.
+```
+
+````mdx
+```prompt label="Code review prompt"
+Review the following diff for correctness, edge cases, and missing tests.
+Return findings ordered by severity with file and line references.
+```
+````
+
+The fence route always includes the copy button. To publish a read-only prompt without one, use the component with `copyable={false}`:
+
+<CopyPrompt
+  label="Read-only prompt"
+  copyable={false}
+  text="Summarize the article in three bullet points."
+/>
+
+```mdx
+import { CopyPrompt } from "starlight-theme-folio/kit";
+
+<CopyPrompt
+  label="Read-only prompt"
+  copyable={false}
+  text="Summarize the article in three bullet points."
+/>
+```
+
+## Accessibility & print
+
+The copy button carries a localized `aria-label` and `title` ("Copy prompt"), swaps its copy/check icon in place with no size shift, and needs no hover or focus to be discoverable. Card font size and paragraph gap bind to the reader settings variables `--folio-doc-font-size` and `--folio-doc-block-gap`, so prompts scale with the rest of the page. The print shell fixes the body to a white background, the paper font size, and 1.65 line height.
+
+Copying joins the rendered paragraphs with `\n\n` through `extractPromptPlainText`, so the clipboard text mirrors the visible paragraph structure exactly: no HTML, no bullet artifacts.
+
+## Markdown export
+
+The degrader wraps `text` verbatim in a `text` fence, preserving paragraph breaks. The basic-usage card above exports as:
+
+````text
+```text
+You are a documentation reviewer for a static site built with Astro and Starlight.
+Check terminology, link targets, and code-fence languages.
+
+Return findings ordered by severity, each with a file path and a suggested fix.
+```
+````
+
+## Related
+
+- [CodeBlock](/components/code/code-block/): highlighted code frames with split copy.
+- [McpExample](/components/containers/mcp-example/): branded MCP prompt example cards.
+- [Connect an AI assistant](/ai/connect/): visitor-facing MCP setup where prompts are used.
+- [Code blocks](/writing/code-blocks/): fence languages and copy preferences.

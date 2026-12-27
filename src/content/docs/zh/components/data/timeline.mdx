@@ -1,0 +1,144 @@
+---
+title: Timeline
+description: 水平与垂直里程碑时间线：fit 切换、全屏检视、Markdown 复制与打印一致排版。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, 数据, 时间线]
+printable: true
+---
+
+import { PropsTable, Timeline } from "starlight-theme-folio/kit";
+
+## 概览
+
+`Timeline` 沿连续轴线渲染有序里程碑：轴上年份标签、居中节点与编辑式卡片。适合版本路线图、课程进度与项目历史。屏幕、全屏与打印视图共享同一套几何令牌，工具栏允许读者切换方向、把轨道压缩到容器宽度、全屏检视，或把整条时间线复制为 Markdown。
+
+## 基本用法
+
+传入有序的 `items` 数组。每项需要 `year` 标签与 `title`，`description` 可选。默认水平方向，窄屏下轨道平滑滚动：
+
+<Timeline
+  label="Folio 架构里程碑"
+  items={[
+    {
+      year: "第一步",
+      title: "配色与字体",
+      description: "四档纸墨配色，加上码位隔离的中英文字体栈。",
+    },
+    {
+      year: "第二步",
+      title: "界面与目录",
+      description: "零回流 BlockToc、统一 8px 顶栏控件与移动端顶栏胶囊。",
+    },
+    {
+      year: "第三步",
+      title: "SEO 与 GEO",
+      description: "JSON-LD、原始 Markdown 导出、llms.txt 语料与访客 MCP 指南。",
+    },
+    {
+      year: "第四步",
+      title: "打印与构建",
+      description: "专用打印排版层、内容驱动答案与正文性能补丁。",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release milestones"
+  items={[
+    { year: "2026 Q1", title: "Core Theme", description: "Palettes, fonts, and reader settings." },
+    { year: "2026 Q2", title: "Print & Kit", description: "White-paper print shell and 37 Kit components." },
+  ]}
+/>
+```
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    items: {
+      type: "{ year: string; title: string; description?: string }[]",
+      required: true,
+      description: "沿时间线轴线渲染的有序里程碑条目。",
+    },
+    label: {
+      type: "string",
+      default: '"Timeline" / "时间线"',
+      description: "无障碍分组标签（aria-label），默认按语言本地化。请描述时间线的内容。",
+    },
+    orientation: {
+      type: '"horizontal" | "vertical"',
+      default: '"horizontal"',
+      description: "初始方向；读者可随时从工具栏切换。",
+    },
+    class: {
+      type: "string",
+      description: "时间线根节点的附加类名。",
+    },
+  }}
+/>
+
+## 进阶用法
+
+### 垂直方向
+
+里程碑描述较长或时间线放在窄栏内时，设置 `orientation="vertical"`。垂直模式初始为固定高度的可滚动轨道；工具栏第二个按钮在固定高度与完整高度之间切换：
+
+<Timeline
+  label="垂直版本流"
+  orientation="vertical"
+  items={[
+    {
+      year: "0.1.0",
+      title: "主题抽取",
+      description: "把 starlight-theme-folio 拆分为可发布的 workspace 包，与演示站零耦合。",
+    },
+    {
+      year: "0.1.1",
+      title: "无障碍与打印打磨",
+      description: "新增可触摸缩写弹层、全视口灯箱尺寸与共享打印排版令牌。",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release flow"
+  orientation="vertical"
+  items={[
+    { year: "0.1.0", title: "Extraction", description: "Standalone workspace package." },
+    { year: "0.1.1", title: "Polish", description: "Accessibility and print refinements." },
+  ]}
+/>
+```
+
+### 工具栏控件
+
+每条时间线都带四按钮工具栏；所有状态只存在于读者侧，不会改动源码：
+
+- <strong>方向</strong>：在水平与垂直之间切换。切到垂直时启用固定高度轨道；切回水平时恢复横向滚动布局。
+- <strong>Fit / 高度</strong>：水平模式下在自适应宽度（列压缩到容器内，不滚动）与自然滚动宽度之间切换；垂直模式下同一按钮在固定高度与完整高度之间切换。
+- <strong>全屏</strong>：使用原生 Fullscreen API；API 受限（例如 iOS Safari）时回退为固定视口覆盖层。`Escape` 关闭回退层，按钮的 `aria-pressed` 始终同步。
+- <strong>复制</strong>：把里程碑复制为嵌套 Markdown 列表（`- **year**` 加缩进的标题与描述行），并显示约 1.2 秒的对勾反馈。
+
+## 无障碍与打印
+
+- 根节点是 `role="group"` 地标，由 `label` 命名；里程碑渲染为语义化 `<ol>`，辅助技术保留顺序与数量，列表标记在视觉上由轴线替代。
+- 工具栏为 `role="toolbar"`，带本地化 `aria-label` / `title` 文案，方向、fit/高度与全屏切换均维护 `aria-pressed` 状态。
+- 打印时工具栏隐藏、滚动高度限制移除，两种方向都渲染为带年份列的垂直轴线。每个里程碑 `break-inside: avoid`，卡片不会跨页截断。
+
+## Markdown 导出
+
+在 `/raw/*.md`、`llms.txt` 与 MCP 语料中，`Timeline` 降级为加粗的 `label` 行，后接每个里程碑一条列表项：`- **year — title**: description`（描述为空时省略该部分）。
+
+## 相关组件
+
+- [Steps](/zh/components/containers/steps/)：任务演练的编号步骤。
+- [MindMap](/zh/components/data/mind-map/)：内置水平与垂直时间线布局的自由导图。
+- [RichTable](/zh/components/data/rich-table/)：带跨行跨列与代码格的表格化里程碑数据。
+- [打印与水印](/zh/reading/print-watermark/)：渲染纸面时间线视图的打印壳。

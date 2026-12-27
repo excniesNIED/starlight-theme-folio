@@ -1,0 +1,122 @@
+---
+title: Connect an Agent
+description: "Point MCP-compatible agents at this site's read-only /mcp endpoint: the Ask AI split menu, four read-only tools, and client templates for Claude Code, Cursor, VS Code, and more."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [ai, mcp]
+printable: true
+---
+
+import { Callout, CodeBlock, McpExample } from "starlight-theme-folio/kit";
+
+Connect any MCP-compatible agent to this documentation site. The read-only `/mcp` endpoint lets agents search posts, fetch clean Markdown, list categories, and read the site index: no scraping, no API keys. The card below is live: copy its prompt, send the first line to your agent, then replace the article placeholder in the second line with the page you want to ask about.
+
+<McpExample />
+
+The card is the Kit component `<McpExample />`. Embed it on any MDX page; badge, title, caption, and example prompts localize automatically, and on protected pages the copied prompt appends a content-protection guard:
+
+````mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+````
+
+Pass `prompts={[…]}` to rotate your own example questions; see [McpExample](/components/containers/mcp-example/) for every prop.
+
+## The Ask AI split menu
+
+On every document page, the action button beside the title opens a split menu with Copy/Download Markdown plus two sliding tabs: <strong>Read in AI</strong> (ChatGPT, Claude, Grok, DeepSeek) and <strong>Open in Agent</strong> (Codex, Claude Desktop, Claude Code, Cursor, Devin, GitHub Copilot, OpenCode, Qoder). Try it on this page's title above.
+
+When a site enables `geo.rawMarkdown: true` and `geo.mcp`, the Agent tab ends with a <strong>Don't see your Agent? Use MCP</strong> link pointing at `geo.mcp.docHref`. This site sets `docHref: "/ai/connect"`, the page you are reading (Chinese: `/zh/ai/connect`). Because an MCP Streamable HTTP endpoint requires server functions or an HTTP container rather than purely static files, the theme generates the clean build-time corpus (`catalog.js` and `bodies.js`) while leaving runtime hosting to the site's platform.
+
+<Callout type="tip" title="Running your own site?">
+  Deploy `/mcp` across 12 platforms (Cloudflare, Vercel, Netlify, Tencent EdgeOne, DigitalOcean App Platform, Render, Fly.io, Railway, AWS Amplify, Coolify, Dokku, and GitHub Pages pairing) in [Self-Host /mcp](/ai/self-host/).
+</Callout>
+
+## Four read-only tools
+
+The endpoint registers exactly four tools, all annotated read-only and idempotent:
+
+| Tool | Purpose | Parameters |
+| --- | --- | --- |
+| `search_posts` | Full-text keyword search across title, description, tags, and Markdown body; space-separated words must all match | `query` (required), `category`, `limit` (1–30, default 10) |
+| `get_post` | Clean raw Markdown for a single document; restricted pages return only the access policy | `id` (`docId`, pathname, or slug) |
+| `list_categories` | The declared category tree with per-category document counts | `category` (optional subtree filter) |
+| `get_llms_index` | The full `/llms.txt` site index | None |
+
+## Client configuration
+
+Replace `https://docs.example.com/mcp` with your deployed MCP endpoint URL.
+
+### Claude Code
+
+<CodeBlock
+  lang="bash"
+  filename="Terminal"
+  code={`claude mcp add --transport http folio-docs https://docs.example.com/mcp\nclaude mcp list`}
+/>
+
+### Cursor / Trae / Cline
+
+<CodeBlock
+  lang="json"
+  filename="~/.cursor/mcp.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### VS Code
+
+<CodeBlock
+  lang="json"
+  filename=".vscode/mcp.json"
+  code={`{\n  "servers": {\n    "folio-docs": {\n      "type": "http",\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Antigravity (IDE / `agy` CLI)
+
+<CodeBlock
+  lang="json"
+  filename="~/.gemini/config/mcp_config.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "disabled": false,\n      "serverUrl": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Codex / opencode / Copilot CLI
+
+<CodeBlock
+  tabs={[
+    {
+      label: "Codex",
+      lang: "bash",
+      code: "codex mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "opencode",
+      lang: "bash",
+      code: "opencode mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "Copilot CLI",
+      lang: "bash",
+      code: "copilot mcp add --transport http folio-docs https://docs.example.com/mcp",
+    },
+  ]}
+/>
+
+## Static GEO endpoints on this site
+
+- Site index: [`/llms.txt`](/llms.txt)
+- Full-text export: [`/llms-full.txt`](/llms-full.txt)
+- Raw Markdown of this page: [`/raw/ai/connect.md`](/raw/ai/connect.md)
+
+## Pitfalls
+
+- <strong>Restricted pages stay restricted.</strong> When a page sets `copyable: false` and is not `printable: true`, `get_post` returns only the access policy, never the body. Drafts, password-encrypted pages, and future-scheduled posts are excluded from the corpus entirely.
+- <strong>Static hosts cannot serve `/mcp`.</strong> GitHub Pages and other pure-static hosts have no server compute; pair them with an external HTTPS endpoint as described in [Self-Host /mcp](/ai/self-host/).
+- <strong>stdio-only clients need a bridge.</strong> Legacy clients that only speak stdio connect through `mcp-remote`: `command: "npx"`, `args: ["-y", "mcp-remote", "https://docs.example.com/mcp"]`.
+- <strong>The endpoint is public and unauthenticated.</strong> It ships with `Access-Control-Allow-Origin: *` and no built-in auth; keep private corpora behind a gateway or reverse-proxy access rule.
+- <strong>Menu visibility is gated.</strong> The split menu never renders on password-encrypted pages; with `geo.rawMarkdown` off, printable pages show only a standalone Print button.
+
+## Next steps
+
+- Deploy your own endpoint with the [12-platform self-hosting guide](/ai/self-host/).
+- Understand the corpus, `llms.txt`, and raw Markdown pipeline in [SEO & GEO](/features/seo-geo/).
+- Customize the prompt card in the [McpExample reference](/components/containers/mcp-example/).
