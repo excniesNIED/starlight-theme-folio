@@ -1,13 +1,29 @@
 import { en, type FolioTranslationKey } from "./en.js";
 import { zhCN } from "./zh-cn.js";
+import { zhTW } from "./zh-tw.js";
+import { fr } from "./fr.js";
+import { es } from "./es.js";
+import { pt } from "./pt.js";
+import { ru } from "./ru.js";
+import { de } from "./de.js";
+import { ja } from "./ja.js";
+import { ko } from "./ko.js";
 
 export type { FolioTranslationKey };
-export { en, zhCN };
+export { en, zhCN, zhTW, fr, es, pt, ru, de, ja, ko };
 
 export const folioTranslations: Record<string, Record<string, string>> = {
   en,
   "zh-CN": zhCN,
   zh: zhCN,
+  "zh-TW": zhTW,
+  fr,
+  es,
+  pt,
+  ru,
+  de,
+  ja,
+  ko,
 };
 
 /**
@@ -16,8 +32,18 @@ export const folioTranslations: Record<string, Record<string, string>> = {
  */
 export function getFolioLabels(lang?: string): Record<FolioTranslationKey, string> {
   const normalized = (lang ?? "en").toLowerCase();
+  if (normalized === "zh-tw" || normalized === "zh-hant") return zhTW;
   if (normalized === "zh" || normalized.startsWith("zh-")) return zhCN;
-  return en;
+  const table: Record<string, Record<FolioTranslationKey, string>> = {
+    fr,
+    es,
+    pt,
+    ru,
+    de,
+    ja,
+    ko,
+  };
+  return table[normalized] ?? en;
 }
 
 /**
