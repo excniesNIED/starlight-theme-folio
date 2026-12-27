@@ -110,41 +110,30 @@ function renderYaml(zhName, enName, zhSecs, enSecs) {
   return out.join("\n") + "\n";
 }
 
-/** 收集需要配对校验的演示站双语页面（Kit 示例 MDX、组件索引与中英文变更记录）。 */
+/** 收集演示站双语页面：zh/ 下每篇 .md/.mdx 与英文镜像配对，yaml 记录放在 zh 文件旁。 */
 function collectDemoContentPairs() {
   const pairs = [];
-  const kitZhDir = join(ROOT, "src/content/docs/zh/examples/kit");
-  if (existsSync(kitZhDir)) {
-    for (const name of readdirSync(kitZhDir).sort()) {
-      if (!name.endsWith(".mdx")) continue;
+  const zhRoot = join(ROOT, "src/content/docs/zh");
+  const enRoot = join(ROOT, "src/content/docs");
+  const walk = dir => {
+    if (!existsSync(dir)) return;
+    for (const name of readdirSync(dir).sort()) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!name.endsWith(".md") && !name.endsWith(".mdx")) continue;
+      const rel = relative(zhRoot, full);
       pairs.push({
-        zhFile: join(kitZhDir, name),
-        enFile: join(ROOT, "src/content/docs/examples/kit", name),
-        yamlFile: join(kitZhDir, name.replace(/\.mdx$/, ".i18n.yaml")),
+        zhFile: full,
+        enFile: join(enRoot, rel),
+        yamlFile: full.replace(/\.(md|mdx)$/, ".i18n.yaml"),
         requireSwitchLinks: false,
       });
     }
-  }
-  const indexZh = join(ROOT, "src/content/docs/zh/examples/components.mdx");
-  const indexEn = join(ROOT, "src/content/docs/examples/components.mdx");
-  if (existsSync(indexZh) || existsSync(indexEn)) {
-    pairs.push({
-      zhFile: indexZh,
-      enFile: indexEn,
-      yamlFile: indexZh.replace(/\.mdx$/, ".i18n.yaml"),
-      requireSwitchLinks: false,
-    });
-  }
-  const changelogZh = join(ROOT, "src/content/docs/zh/changelog.md");
-  const changelogEn = join(ROOT, "src/content/docs/changelog.md");
-  if (existsSync(changelogZh) || existsSync(changelogEn)) {
-    pairs.push({
-      zhFile: changelogZh,
-      enFile: changelogEn,
-      yamlFile: changelogZh.replace(/\.md$/, ".i18n.yaml"),
-      requireSwitchLinks: false,
-    });
-  }
+  };
+  walk(zhRoot);
   return pairs;
 }
 
