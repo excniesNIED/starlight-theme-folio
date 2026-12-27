@@ -1,0 +1,116 @@
+---
+title: CardGrid
+description: "Явная сетка в две или три колонки для карточек Kit: построчное выравнивание с равными промежутками, многоколоночный водопад и автоматическая группировка соседних полуширинных карточек."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, cards, layout]
+printable: true
+---
+
+import { CardGrid, LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`CardGrid` раскладывает карточки рядом друг с другом в CSS-сетке. Режим по умолчанию `flow="row"` сохраняет порядок DOM слева направо и сверху вниз, выравнивая вертикальные промежутки, поэтому карточки разной высоты не оставляют дыр в кладке и порядок чтения не нарушается. Используйте его для стен навигационных карточек, сравнения возможностей или любой пары дочерних [LinkCard](/ru/components/cards/link-card/) / [Card](/ru/components/cards/card/).
+
+## Базовое использование
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/ru/components/cards/card/"
+    icon="book-open"
+    description="Универсальный контейнер-поверхность для текста и вложенных компонентов."
+  />
+  <LinkCard
+    title="Справочник параметров"
+    href="/ru/getting-started/configuration/"
+    icon="sliders"
+    description="Все параметры Folio с готовыми фрагментами astro.config.mjs."
+  />
+</CardGrid>
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/components/cards/card/"
+    icon="book-open"
+    description="The general-purpose surface container for prose and nested components."
+  />
+  <LinkCard
+    title="Options reference"
+    href="/getting-started/configuration/"
+    icon="sliders"
+    description="Every Folio option with runnable astro.config.mjs snippets."
+  />
+</CardGrid>
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    columns: { type: "2 | 3", default: "2", description: "Число колонок на десктопе. На узких вьюпортах сетка сворачивается в одну колонку." },
+    flow: {
+      type: '"row" | "column"',
+      default: '"row"',
+      description: "row сохраняет порядок DOM и выравнивает промежутки по колонкам через initCardGrids; column переключает на CSS-водопад из нескольких колонок.",
+    },
+    class: { type: "string", description: "Дополнительные имена классов для контейнера сетки." },
+  }}
+/>
+
+`CardGrid` ожидает карточки непосредственно в качестве дочерних элементов. Оборачивание карточек в дополнительные блочные контейнеры или добавление текстовых абзацев ломает выравнивание по высоте.
+
+## Варианты
+
+Три колонки с карточками разной высоты; построчный поток делает все промежутки в колонках одинаковыми:
+
+<CardGrid columns={3}>
+  <LinkCard title="Короткая карточка" href="/ru/components/cards/card/" />
+  <LinkCard title="Высокая карточка" description="Дополнительные строки описания делают высоту неравной." href="/ru/components/cards/link-card/" />
+  <LinkCard title="Третья карточка" href="/ru/components/cards/layer-card/" />
+</CardGrid>
+
+```mdx
+<CardGrid columns={3}>
+  <LinkCard title="Short card" href="/components/cards/card/" />
+  <LinkCard title="Taller card" description="More detail lines here produce an uneven height." href="/components/cards/link-card/" />
+  <LinkCard title="Third card" href="/components/cards/layer-card/" />
+</CardGrid>
+```
+
+Соседние карточки с `layout="half"` также группируются автоматически; явный `CardGrid` не нужен. Плагин `rehype-card-grid` на этапе сборки оборачивает идущие подряд полуширинные карточки (`LinkCard`, `GitHubCard`, `BilibiliCard`) в одну и ту же сетку:
+
+<LinkCard layout="half" title="Автогруппа слева" href="/ru/components/cards/link-card/" />
+<LinkCard layout="half" title="Автогруппа справа" href="/ru/components/cards/card/" />
+
+```mdx
+<LinkCard layout="half" title="Auto-grouped left" href="/components/cards/link-card/" />
+<LinkCard layout="half" title="Auto-grouped right" href="/components/cards/card/" />
+```
+
+## Доступность и печать
+
+- На страницах контента `initFolioKitEnhancements()` автоматически запускает `initCardGrids()`; ручная настройка не требуется. В собственных шаблонах `.astro` импортируйте `initCardGrids` из `starlight-theme-folio/lib/kit/card-grid.ts` и вызовите её сами.
+- Построчный поток задаёт отрицательные смещения `margin-top`, чтобы каждая карточка отстояла от верхней ровно на один промежуток между строками без перестановки DOM; скринридеры и порядок Tab следуют визуальной последовательности слева направо.
+- Раскладка пересчитывается при изменениях `ResizeObserver`, на `folio:container-reveal` (открытие контейнеров), `astro:page-load` и `document.fonts.ready`.
+- В контекстах печати отрицательные поля сбрасываются, а карточки сохраняют `break-inside: avoid`, чтобы карточка никогда не разрывалась между страницами.
+
+## Экспорт в Markdown
+
+Обёртка сетки удаляется, а дочерние элементы деградируют на месте, в порядке DOM. Базовый пример выше экспортируется так:
+
+```md
+- [Card](/components/cards/card/) — The general-purpose surface container for prose and nested components.
+- [Options reference](/getting-started/configuration/) — Every Folio option with runnable astro.config.mjs snippets.
+```
+
+## См. также
+
+- [LinkCard](/ru/components/cards/link-card/): карточка с растянутой ссылкой, созданная для сеток.
+- [Card](/ru/components/cards/card/): контейнер-поверхность без ссылки.
+- [GitHubCard](/ru/components/media/github-card/): карточки репозиториев, участвующие в автоматической группировке полуширинных карточек.
+- Все компоненты в [справочнике Kit](/ru/components/).

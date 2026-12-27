@@ -1,0 +1,140 @@
+---
+title: Таблицы
+description: "Таблицы GFM с умной шириной столбцов и режимами отображения, объединение ячеек и код в RichTable, а также DSL блоков table на чистом Markdown."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [writing, tables]
+printable: true
+---
+
+import { Callout, Cell, RichTable, Row } from "starlight-theme-folio/kit";
+
+Folio предлагает три формы таблиц, использующие один и тот же вычислитель ширины столбцов на этапе сборки: таблицы GFM с вертикальными чертами, компонент `RichTable` и блок `table` на чистом Markdown. Читатель переключает режимы «Вписать в колонку», «Растянуть» и «Прокрутка» в настройках чтения, а при печати любая форма занимает полную ширину листа.
+
+## Таблицы GFM с умной шириной
+
+Пишите обычную таблицу с вертикальными чертами. На этапе сборки Folio оценивает визуальную ширину каждого столбца (ASCII примерно `0.6em`, полширинные символы примерно `1.0em`), оборачивает таблицу в контейнер для измерения и применяет четыре ступени для узких контейнеров через CSS container queries, так что таблицы в колонках, боковых панелях и сворачиваемых блоках реагируют на свою ширину, а не на ширину окна. Откройте <strong>«Настройки чтения → Отображение таблиц»</strong>, чтобы переключить <strong>Вписать в колонку</strong> (по умолчанию), <strong>Растянуть</strong> и <strong>Прокрутка</strong> для таблицы ниже:
+
+| Подсистема | Ключ настройки | По умолчанию | Поведение |
+| --- | --- | --- | --- |
+| Подсветка | `markdown.marker` | `true` | Восемь оттенков и семантические псевдонимы, безопасные для бумаги тона |
+| Умные таблицы | `markdown.tableLayout` | `true` | Ширина столбцов по container queries с мягкими подсказками переноса |
+| Формулы | `perf.katexOutput` | `"mathml"` | Нативный MathML с поставляемым Latin Modern Math |
+| DSL таблиц | `markdown.richTable` | `true` | Компилирует блоки `table` в расширенные сетки |
+
+```md
+| Subsystem | Config Key | Default | Behavior |
+| --- | --- | --- | --- |
+| Highlighter | `markdown.marker` | `true` | Eight hues plus semantic aliases, print-safe tints |
+| Smart tables | `markdown.tableLayout` | `true` | Container-query column widths with soft break hints |
+| Math rendering | `perf.katexOutput` | `"mathml"` | Native MathML plus bundled Latin Modern Math |
+| Table DSL | `markdown.richTable` | `true` | Compiles `table` fences into rich grids |
+```
+
+## RichTable для объединения, тонов и кода
+
+`RichTable` вместе с `Row` и `Cell` добавляет объединение ячеек, семантические фоновые тона и ячейки с подсветкой Shiki. Тон ячейки (`--folio-cell-bg`) изолирован от тона вложенной поверхности (`--folio-surface-bg`), поэтому выноска или карточка внутри тонированной ячейки сохраняет собственные цвета. Ячейки с кодом (`code="ts"`) подсвечиваются на этапе сборки и снабжены кнопкой копирования.
+
+<RichTable border="all" cols="22%, 40%, 38%" caption="Объединение, ячейки с кодом и вложенные поверхности">
+  <Row header>
+    <Cell>Слой</Cell>
+    <Cell>Возможности</Cell>
+    <Cell>Код / Вложенное</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Ядро отрисовки</Cell>
+    <Cell>Нативный MathML выводит $E = mc^2$ поставляемым шрифтом Latin Modern Math.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const perf = {
+  katexOutput: "mathml",
+};`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Callout type="tip" title="Вложенная выноска">
+        Выноски, списки и формулы вложены в любую ячейку без переноса родительского тона.
+      </Callout>
+    </Cell>
+    <Cell>Тон отдельной ячейки не зависит от вложенных контейнеров.</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+import { Callout, Cell, RichTable, Row } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="22%, 40%, 38%" caption="Spans, code cells, and nested surfaces">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering Core</Cell>
+    <Cell>Native MathML renders $E = mc^2$ with the bundled Latin Modern Math font.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const perf = {
+  katexOutput: "mathml",
+};`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Callout type="tip" title="Nested callout">
+        Callouts, lists, and formulas nest inside any cell without leaking the parent tint.
+      </Callout>
+    </Cell>
+    <Cell>Per-cell tints stay independent of nested containers.</Cell>
+  </Row>
+</RichTable>
+```
+
+Все параметры, включая `border`, `density`, `striped`, `stickyHeader` и границы ячеек с каждой стороны, см. на [странице компонента RichTable](/ru/components/data/rich-table/).
+
+## Блок `table` на чистом Markdown
+
+Блок с языком `table` компилируется в ту же расширенную сетку без импорта компонента, поэтому работает в обычном `.md`. Метаатрибуты (`border`, `cols`, `striped`) настраивают рамку; директивы `@row`, `@th` и `@cell` строят сетку, а атрибуты в квадратных скобках вроде `[color="muted" nowrap]` или `[align="center"]` оформляют отдельные ячейки. В ячейках допустимы полный блочный Markdown, формулы и код:
+
+```table border="all" cols="22%, 44%, 17%, 17%" striped
+@row header color="accent"
+@th Distribution
+@th Formula
+@th Mean
+@th Variance
+
+@row
+@cell [color="muted" nowrap] Binomial $X \sim B(n, p)$
+@cell $P(X = k) = \binom{n}{k} p^k (1-p)^{n-k}$
+@cell [align="center"] $np$
+@cell [align="center"] $np(1-p)$
+
+@row
+@cell [color="muted" nowrap] Poisson $X \sim P(\lambda)$
+@cell $P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!}$
+@cell [align="center"] $\lambda$
+@cell [align="center"] $\lambda$
+```
+
+Минимальный каркас:
+
+````md
+```table border="all" cols="30%, 70%"
+@row header
+@th Name
+@th Description
+
+@row
+@cell [color="muted"] Alpha
+@cell The first item, with **bold** and `$x^2$`.
+```
+````
+
+## Частые ошибки
+
+- Записывайте блок `table` настоящим блоком Markdown, а не внутри строки raw HTML, чтобы формулы, подсветка и ячейки с кодом разбирались через unified.
+- Явные `layout`, `cols` или `nowrap` фиксируют таблицу (`data-folio-layout-locked`); глобальные режимы «растянуть» и «прокрутить» не переопределяют фиксированную раскладку.
+- В режиме прокрутки правила ширины для узких контейнеров намеренно отключены; при отладке переноса на узком экране переключайтесь на «вписать» или «растянуть».
+- Число столбцов в `cols`, не совпадающее с фактическим числом столбцов сетки, полностью исключает таблицу из расчёта для узких контейнеров.
+- При печати таблица всегда занимает полную ширину, тени и горизонтальные полосы прокрутки убираются, а все переопределения ширины для узких экранов сбрасываются.
+
+## Дальнейшие шаги
+
+- Размещайте [формулы](/ru/writing/math/) внутри ячеек и подписей.
+- Изучите полный справочник параметров [RichTable](/ru/components/data/rich-table/).
+- Повторите базовый [синтаксис Markdown](/ru/writing/markdown/).
+- Настройте [режим отображения таблиц](/ru/reading/reader-settings/) для читателей.

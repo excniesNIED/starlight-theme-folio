@@ -1,0 +1,161 @@
+---
+title: Tabs
+description: "Переключение между параллельными панелями контента с синхронизированными настройками, навигацией с клавиатуры, скользящим индикатором и глубокими ссылками #hash в скрытые панели."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, tabs]
+printable: true
+---
+
+import { Tabs, TabItem, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`Tabs` организует параллельные варианты одного и того же контента за единым WAI-ARIA tablist: команды пакетных менеджеров, инструкции для конкретных платформ, альтернативные примеры кода. Он компилируется в статический HTML Astro плюс лёгкий пользовательский элемент на чистом JavaScript (`starlight-tabs`) без клиентского фреймворка. Используйте его, когда читателям нужен ровно один вариант за раз; берите [Accordion](/ru/components/containers/accordion/), когда несколько секций должны оставаться независимо раскрываемыми.
+
+Переключатель делают функциональным три поведения:
+
+- <strong>Синхронизированные настройки</strong>: группы с общим `syncKey` следуют друг за другом и восстанавливают последний выбор из `localStorage` на каждой странице.
+- <strong>Глубокие ссылки</strong>: `#hash`, указывающий внутрь скрытой панели, автоматически активирует эту панель, даже во вложенных вкладках.
+- <strong>События раскрытия</strong>: каждое переключение отправляет `folio:container-reveal`, поэтому диаграммы Mermaid и интеллект-карты внутри вновь показанной панели инициализируются с правильными размерами.
+
+## Базовое использование
+
+Оберните по одному `TabItem` на каждый вариант. Первый пункт активен при загрузке; каждая панель заново входит в типографику текста через `.folio-prose-slot`, поэтому Markdown, блоки кода и другие компоненты Kit рендерятся внутри как обычно:
+
+<Tabs syncKey="docs-tabs-pkg">
+  <TabItem label="Bun">Запустите `bun install` и `bun run dev`.</TabItem>
+  <TabItem label="pnpm" icon="approve-check">Запустите `pnpm install` и `pnpm dev`.</TabItem>
+  <TabItem label="npm">Запустите `npm install` и `npm run dev`.</TabItem>
+</Tabs>
+
+```mdx
+import { Tabs, TabItem } from "starlight-theme-folio/kit";
+
+<Tabs syncKey="pkg">
+  <TabItem label="Bun">Run `bun install` and `bun run dev`.</TabItem>
+  <TabItem label="pnpm" icon="approve-check">Run `pnpm install` and `pnpm dev`.</TabItem>
+  <TabItem label="npm">Run `npm install` and `npm run dev`.</TabItem>
+</Tabs>
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    syncKey: {
+      type: "string",
+      description:
+        "Необязательный ключ синхронизации. Все группы Tabs на странице с одним ключом переключаются вместе по совпадению подписи вкладки, а выбор сохраняется под ключом localStorage starlight-synced-tabs__<syncKey>.",
+    },
+  }}
+/>
+
+Встроенный скрипт восстановления выполняется до отрисовки, поэтому синхронизированная группа никогда не мигает неверной активной вкладкой. Переключение также компенсирует позицию прокрутки, когда панели разной высоты, удерживая панель вкладок визуально на месте.
+
+<Callout type="tip" title="Синхронизация сопоставляет подписи, а не позиции">
+  Получатели ищут вкладку, чей обрезанный текст подписи равен подписи отправителя. Держите подписи одинаковыми в синхронизированных группах; группа без подходящей подписи просто остаётся как есть.
+</Callout>
+
+## TabItem
+
+`TabItem` — единственный допустимый дочерний элемент `Tabs`. Его дочерние элементы становятся одной панелью `role="tabpanel"`; процессор этапа сборки назначает id панелей и вкладок, скрывает все панели, кроме первой, и добавляет `tabindex="0"` панели без фокусируемых элементов, чтобы пользователи клавиатуры всё равно могли добраться до её содержимого.
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "Текст кнопки вкладки. Отсутствие label вызывает ошибку сборки. Также используется как идентификатор синхронизации и источник слага #hash.",
+    },
+    icon: {
+      type: "StarlightIcon",
+      description:
+        'Необязательная ведущая иконка из встроенного набора иконок Starlight (например, "approve-check" или "seti:npm"), рендеримая перед подписью.',
+    },
+  }}
+/>
+
+Подпись преобразуется в слаг в `data-tab-slug` (нижний регистр, пробелы и подчёркивания становятся дефисами, символы CJK сохраняются), на который может нацеливаться маршрутизация `#hash`.
+
+## Варианты
+
+### Синхронизация нескольких групп вкладок
+
+Дайте двум или более группам один `syncKey`. Клик по вкладке в одной группе переключает каждую подходящую группу на странице, а сохранённая подпись восстанавливается при следующем визите, в том числе на других страницах с тем же ключом:
+
+<Tabs syncKey="docs-tabs-sync">
+  <TabItem label="npm">`npm run build` собирает статический сайт в `dist/`.</TabItem>
+  <TabItem label="Bun">`bun run build` собирает статический сайт в `dist/`.</TabItem>
+</Tabs>
+
+<Tabs syncKey="docs-tabs-sync">
+  <TabItem label="npm">`npm run preview` локально обслуживает собранный сайт.</TabItem>
+  <TabItem label="Bun">`bun run preview` локально обслуживает собранный сайт.</TabItem>
+</Tabs>
+
+```mdx
+<Tabs syncKey="build">
+  <TabItem label="npm">`npm run build` produces the static site in `dist/`.</TabItem>
+  <TabItem label="Bun">`bun run build` produces the static site in `dist/`.</TabItem>
+</Tabs>
+
+<Tabs syncKey="build">
+  <TabItem label="npm">`npm run preview` serves the built site locally.</TabItem>
+  <TabItem label="Bun">`bun run preview` serves the built site locally.</TabItem>
+</Tabs>
+```
+
+### Глубокая ссылка на скрытую панель
+
+Любой `#hash`, разрешающийся в элемент внутри неактивной панели, активирует всю содержащую цепочку вкладок, начиная с самой внешней, затем прокручивает цель в поле зрения. Попробуйте: [перейти к скрытой панели](#tabs-deeplink-target). Событие раскрытия позволяет диаграмме Mermaid ниже отрендериться в настоящем размере в момент открытия панели:
+
+<Tabs syncKey="docs-tabs-deeplink">
+  <TabItem label="Обзор">
+    Вторая вкладка прячет диаграмму Mermaid, пока по ней не кликнут или не перейдут по `#tabs-deeplink-target`.
+  </TabItem>
+  <TabItem label="Диаграмма">
+    <h4 id="tabs-deeplink-target">Раскрыто по хэш-якорю</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL hash"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+
+````mdx
+<Tabs syncKey="diagram">
+  <TabItem label="Overview">The second tab hides a Mermaid diagram.</TabItem>
+  <TabItem label="Diagram">
+    <h4 id="tabs-deeplink-target">Revealed via hash anchor</h4>
+
+    ```mermaid
+    flowchart LR
+      Hash["URL hash"] --> Tabs["Tabs auto-switch"]
+      Tabs --> Reveal["folio:container-reveal"]
+      Reveal --> Mermaid["Mermaid SVG render"]
+    ```
+  </TabItem>
+</Tabs>
+````
+
+Маршрутизация по хэшу принимает четыре формы цели: id элемента внутри панели, id панели, id вкладки или слаг подписи (`#диаграмма` соответствует вкладке с подписью «Диаграмма»). Она запускается при загрузке, на `hashchange`, `astro:page-load` и при кликах по якорям на странице, а также обходит вложенные цепочки `starlight-tabs`, поэтому глубоко вложенные панели открываются корректно.
+
+## Доступность и печать
+
+- Полный паттерн WAI-ARIA `tablist` / `tab` / `tabpanel` с `aria-selected` и перемещаемым `tabindex`.
+- Клавиатура: `ArrowLeft` / `ArrowRight` перемещаются между вкладками, `Home` / `End` прыгают к первой / последней вкладке.
+- Общий индикатор `.tab-glider` скользит к активной вкладке внутри любого контейнера `[data-sliding-tabs]`; панель вкладок несёт `data-sliding-tabs` с `data-glider-active='[aria-selected="true"]'`.
+- Неактивные панели используют атрибут `hidden`, поэтому печать браузера включает только активную панель. Чтобы вывести на бумагу каждый вариант, используйте экспорт Markdown: он разворачивает все панели.
+
+## Экспорт в Markdown
+
+Деградация `/raw/*.md` превращает каждый `TabItem` в заголовок `#### label` с деградированным телом следом, по порядку. Контент не теряется: все варианты появляются последовательно, что как раз и нужно ИИ-агенту или читателю обычного Markdown. `syncKey`, маршрутизация по хэшу и индикатор не имеют эквивалента в Markdown и отбрасываются.
+
+## См. также
+
+- [Accordion](/ru/components/containers/accordion/): независимо раскрываемые секции вместо взаимоисключающих панелей.
+- [Steps](/ru/components/containers/steps/): нумерованные последовательные рабочие процессы.
+- [CodeBlock](/ru/components/code/code-block/): блоки кода с заголовками, номерами строк и кнопками копирования внутри панелей.

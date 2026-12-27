@@ -1,0 +1,69 @@
+---
+title: Kbd
+description: "Клавиши клавиатуры с учётом платформы: строки сочетаний или массивы клавиш, разрешение Mod для каждой ОС, векторные глифы модификаторов и три размера."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, keyboard, inline]
+printable: true
+---
+
+import { Kbd, PropsTable } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`Kbd` рендерит сочетания клавиш как семантические клавиши: <Kbd keys="Ctrl+K" />. Он понимает строки с разделителем `+` и массивы клавиш, подменяет глифы модификаторов для каждой платформы (`Mod` становится Cmd в macOS, Win в Windows, Super в Linux) и заново разрешает `platform="auto"` по user agent посетителя на клиенте.
+
+## Базовое использование
+
+Нажмите <Kbd keys="Ctrl+K" />, чтобы открыть поиск, <Kbd keys="Cmd+Shift+P" platform="mac" /> для палитры команд в macOS, или передайте явный массив: <Kbd keys={["Ctrl", "Shift", "K"]} />.
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Press <Kbd keys="Ctrl+K" /> to open search, <Kbd keys="Cmd+Shift+P" platform="mac" /> for the command palette on macOS, or pass an explicit array: <Kbd keys={["Ctrl", "Shift", "K"]} />.
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    keys: { type: "string | string[]", default: '""', description: 'Строка сочетания с разделителем + ("Ctrl+F5") или массив подписей клавиш (["Ctrl", "Shift", "T"]).' },
+    keyName: { type: "string", default: '""', description: 'Псевдоним одной клавиши или сочетания, используемый когда keys пуст, например <Kbd keyName="Mod+K" />.' },
+    platform: { type: '"auto" | "win" | "linux" | "mac"', default: '"auto"', description: "auto на сервере предварительно рендерит вариант win, а затем на клиенте переопределяет его по navigator.userAgent; явные значения фиксируют набор глифов." },
+    size: { type: '"sm" | "md" | "lg"', default: '"md"', description: "Уровень размера клавиши." },
+    separator: { type: "string", default: '"+"', description: "Текст между клавишами." },
+  }}
+/>
+
+Если не заданы ни `keys`, ни `keyName`, компонент рендерит видимый резервный тег `<Kbd />` вместо молчаливого сбоя.
+
+## Варианты
+
+`Mod` подстраивается под ОС посетителя; размеры и собственный разделитель покрывают последовательности и плотный строчный текст:
+
+Нажмите <Kbd keyName="Mod+K" /> для поиска. Windows: <Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />. Мелкая подсказка в строке: <Kbd keys="Esc" size="sm" />. Последовательность: <Kbd keys={["Ctrl", "K", "S"]} separator=" then " />.
+
+```mdx
+Press <Kbd keyName="Mod+K" /> to search. Windows: <Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />. Small inline hint: <Kbd keys="Esc" size="sm" />. Sequence: <Kbd keys={["Ctrl", "K", "S"]} separator=" then " />.
+```
+
+## Доступность и печать
+
+- Каждая клавиша — семантический `<kbd>` с `title` и `aria-label`, проговаривающими клавишу («Control», «Shift»); обёртка несёт полное сочетание в своём `aria-label`, поэтому скринридеры слышат всё сочетание целиком.
+- `Ctrl`, `Option`/`Alt`, `Shift`, `Enter`, `Tab`, `Backspace` и модификаторы платформ рендерятся векторными иконками, где они доступны; разделители имеют `aria-hidden`.
+- Клавиши используют моноширинный стек шрифтов; в печати стек переключается на `--folio-print-font-mono` через `--folio-kit-font-mono`, сохраняя отличие сочетаний от основного текста на бумаге.
+- Клиентский перерендер экранирует сгенерированный HTML и обновляет подписи как на обёртке, так и на клавишах; он повторно запускается на `astro:page-load`.
+
+## Экспорт в Markdown
+
+`Kbd` деградирует в обычные элементы `<kbd>`, соединённые разделителем, с нормализацией псевдонимов (`ctrl` → `Ctrl`, `cmd`/`command` → `Cmd`, `win`/`windows` → `Win`, `esc` → `Esc`, стрелки → `↑↓←→`). `keys` откатывается к `keyName`:
+
+```md
+Press <kbd>Ctrl</kbd>+<kbd>K</kbd> to open search.
+```
+
+## См. также
+
+- [Badge](/ru/components/cards/badge/): встроенные семантические капсулы статуса.
+- [Icon](/ru/components/cards/icon/): встроенные векторные иконки.
+- [Поиск](/ru/features/search/): диалог Pagefind, открываемый по Ctrl+K.
+- Все компоненты в [справочнике Kit](/ru/components/).

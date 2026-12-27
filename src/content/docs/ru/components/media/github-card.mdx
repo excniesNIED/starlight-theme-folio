@@ -1,0 +1,106 @@
+---
+title: GitHubCard
+description: "Карточки репозиториев с описанием, цветом языка, звёздами и форками, загружаемыми на этапе сборки; полуширинная автогруппировка в сетку и запасной вариант в виде простой ссылки, когда API недоступен."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, github]
+printable: true
+---
+
+import { CardGrid, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+Используйте `GitHubCard`, чтобы сослаться на репозиторий прямо в строке (тема, на которой построен этот сайт, стартовый шаблон, инструмент, который вы рекомендуете), не отправляя посетителей читать README сначала.
+
+## Обзор
+
+На этапе сборки карточка загружает из API GitHub описание репозитория, основной язык (с его цветом linguist), число звёзд и число форков. Вся карточка — одна кликабельная ссылка. Если загрузка не удалась (лимит запросов, сетевая ошибка, приватный или отсутствующий репозиторий), карточка деградирует в простую карточку-ссылку вместо поломки сборки.
+
+## Базовое использование
+
+<GitHubCard owner="withastro" repo="starlight" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" />
+```
+
+Значение по умолчанию `layout="center"` центрирует одну карточку на читаемой ширине.
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    owner: { type: "string", required: true, description: "Логин пользователя или организации GitHub." },
+    repo: { type: "string", required: true, description: "Имя репозитория." },
+    target: {
+      type: "string",
+      default: '"_blank"',
+      description: "Цель ссылки. <code>_blank</code> добавляет <code>rel=&quot;noopener noreferrer&quot;</code>.",
+    },
+    auth: {
+      type: "string",
+      description:
+        "Необязательный токен GitHub для запроса на этапе сборки; повышает лимит API. Никогда не коммитьте настоящий токен; передавайте его из переменной окружения.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description:
+        "Режим ширины. Идущие подряд карточки <code>half</code> автоматически группируются в двухколоночную сетку.",
+    },
+  }}
+/>
+
+## Варианты
+
+Две соседние карточки `half` объединяются в один ряд. Пустые строки между ними не имеют значения, потому что `rehypeCardGrid` группирует соседей в любом случае:
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+```
+
+`full` растягивает карточку на всю ширину контента. Явный `CardGrid` раскладывает любые карточки по колонкам, включая полноширинные:
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+
+```mdx
+import { CardGrid, GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+```
+
+Нечётное число полуширинных карточек переносится аккуратно (2 + 1), не растягивая последний ряд. Не оборачивайте полуширинные карточки в дополнительные `<div>`: плагин группировки работает по соседям; используйте явный `CardGrid`, когда нужна собственная обёртка.
+
+## Доступность и печать
+
+Вся карточка — одна `<a>` с именем репозитория в качестве доступного текста, поэтому пользователи клавиатуры нажимают Tab один раз на карточку. Внешние ссылки, открываемые с `_blank`, несут `rel="noopener noreferrer"`. Печать сохраняет каждую карточку целой (`break-inside: avoid`), убирает тени карточек и перестраивает сетки карточек в сбалансированные колонки.
+
+## Экспорт в Markdown
+
+Деградатор заменяет карточку простой маркированной ссылкой, отбрасывая загруженную статистику:
+
+```text
+- [GitHub: withastro/starlight](https://github.com/withastro/starlight)
+```
+
+## См. также
+
+- [BilibiliCard](/ru/components/media/bilibili-card/): та же система раскладки для видео Bilibili.
+- [CardGrid](/ru/components/cards/card-grid/): явные колоночные сетки и сетки-водопады.
+- [LinkCard](/ru/components/cards/link-card/): лёгкие навигационные карточки с иконками.

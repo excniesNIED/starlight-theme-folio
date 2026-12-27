@@ -1,0 +1,232 @@
+---
+title: SelectDropdown
+description: "Общесайтовый выпадающий список вместо нативного select: всплывающее окно role=listbox, привязанное к вьюпорту, с переворотом вверх и скользящим индикатором выбора."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, dropdown]
+printable: true
+---
+
+import { SelectDropdown, Columns, Column, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`SelectDropdown` — единый элемент выпадающего списка в Folio. Нативные элементы `<select>` запрещены на всём сайте: их меню, отрисуемые ОС, нельзя согласованно оформить темой, обрезать или анимировать. Этот компонент рендерит кнопку-триггер и меню `role="listbox"` с позиционированием `position: fixed`, поэтому меню привязывается к вьюпорту, переворачивается вверх, когда место снизу заканчивается, и никогда не обрезается предками с `overflow: hidden`. Выбранный пункт отслеживается общим скользящим индикатором `.tab-glider`, тем же, что используют вкладки, вместо галочек.
+
+Используйте его для пресетов отображения, выбора на панели инструментов и любой небольшой перечислимой настройки. Это элемент управления, а не контейнер контента: его значение живёт в `data-value` на корневом элементе, а изменения вызывают всплывающее событие `change`.
+
+## Базовое использование
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="Пресет отображения таблицы"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Вписать и перенести" },
+    { value: "full", label: "Растянуть на всю ширину" },
+    { value: "scroll", label: "Горизонтальная прокрутка" },
+  ]}
+/>
+
+```mdx
+import { SelectDropdown } from "starlight-theme-folio/kit";
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="Table display preset"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Fit & wrap" },
+    { value: "full", label: "Stretch full width" },
+    { value: "scroll", label: "Horizontal scroll" },
+  ]}
+/>
+```
+
+Если `value` опущен, начальным выбором становится первый не скрытый и не отключённый пункт. Подпись триггера всегда повторяет `label` выбранного пункта.
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    options: {
+      type: "DropdownOption[]",
+      default: "[]",
+      description: "Пункты меню: { value, label, disabled?, hidden? }. Отключённые пункты пропускаются навигацией с клавиатуры; скрытые полностью из неё исключаются.",
+    },
+    value: {
+      type: "string",
+      description: "Начальное выбранное значение. По умолчанию первый доступный пункт.",
+    },
+    placeholder: {
+      type: "string",
+      default: '""',
+      description: "Текст триггера, когда ни один пункт не соответствует начальному значению.",
+    },
+    ariaLabel: {
+      type: "string",
+      description: "Доступное имя кнопки-триггера. В режиме только с иконкой также служит префиксом синхронизированной подсказки title.",
+    },
+    ariaLabelledby: {
+      type: "string",
+      description: "Идентификатор внешнего элемента, подписывающего триггер.",
+    },
+    align: {
+      type: '"start" | "end"',
+      default: '"start"',
+      description: "Горизонтальное выравнивание меню с фиксированным позиционированием относительно триггера.",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "Компактная высота для плотных панелей инструментов.",
+    },
+    fullWidth: {
+      type: "boolean",
+      default: "false",
+      description: "Растянуть элемент управления на всю ширину контейнера.",
+    },
+    icon: {
+      type: "FolioIconName",
+      description: 'Рендерить квадратный триггер только с иконкой (имя спрайта Folio вроде "columns"); атрибут title остаётся синхронизированным с активным пунктом.',
+    },
+    disabled: {
+      type: "boolean",
+      default: "false",
+      description: "Отключить триггер и меню.",
+    },
+    id: {
+      type: "string",
+      description: "Идентификатор корневого элемента: дескриптор для скриптов и слушателей change.",
+    },
+    class: {
+      type: "string",
+      description: "Дополнительные имена классов для корневого элемента.",
+    },
+    attrs: {
+      type: "Record<string, string | number | boolean | undefined>",
+      default: "{}",
+      description: "Дополнительные атрибуты, переносимые на корневой элемент (хуки data и т. п.).",
+    },
+  }}
+/>
+
+<Callout type="danger" title="Никакого нативного select">
+  Никогда не пишите `<select>` / `<option>` в контенте Folio. Собственный выпадающий список — единственная санкционированная форма перечислимого выбора на каждой странице и в каждой панели инструментов.
+</Callout>
+
+## Варианты
+
+### Компактный и на полную ширину
+
+<Columns ratio="1:1" gap="md">
+  <Column>
+    <SelectDropdown
+      compact
+      ariaLabel="Плотность"
+      value="cozy"
+      options={[
+        { value: "cozy", label: "Уютно" },
+        { value: "compact", label: "Компактно" },
+      ]}
+    />
+  </Column>
+  <Column>
+    <SelectDropdown
+      fullWidth
+      ariaLabel="Ширина чтения"
+      value="normal"
+      options={[
+        { value: "normal", label: "Обычная ширина" },
+        { value: "wide", label: "Широкая" },
+      ]}
+    />
+  </Column>
+</Columns>
+
+```mdx
+<SelectDropdown
+  compact
+  ariaLabel="Density"
+  value="cozy"
+  options={[
+    { value: "cozy", label: "Cozy" },
+    { value: "compact", label: "Compact" },
+  ]}
+/>
+
+<SelectDropdown
+  fullWidth
+  ariaLabel="Reading width"
+  value="normal"
+  options={[
+    { value: "normal", label: "Normal measure" },
+    { value: "wide", label: "Wide measure" },
+  ]}
+/>
+```
+
+### Триггер только с иконкой
+
+Передайте `icon` из спрайта Folio, чтобы отрендерить квадратную кнопку, чья подсказка объединяет `ariaLabel` с подписью активного пункта:
+
+<SelectDropdown
+  icon="columns"
+  ariaLabel="Раскладка"
+  value="single"
+  options={[
+    { value: "single", label: "Одна колонка" },
+    { value: "double", label: "Две колонки" },
+  ]}
+/>
+
+```mdx
+<SelectDropdown
+  icon="columns"
+  ariaLabel="Layout"
+  value="single"
+  options={[
+    { value: "single", label: "Single column" },
+    { value: "double", label: "Two columns" },
+  ]}
+/>
+```
+
+### Программное управление
+
+Корневой элемент — это поверхность API: читайте `data-value`, слушайте всплывающее событие `change` или управляйте элементом с помощью помощников, экспортируемых из `starlight-theme-folio/lib/select-dropdown`:
+
+```ts
+import {
+  getSelectValue,
+  setSelectValue,
+  setSelectOptions,
+} from "starlight-theme-folio/lib/select-dropdown";
+
+const preset = document.querySelector("#docs-select-demo");
+
+preset.addEventListener("change", () => {
+  console.log(getSelectValue(preset)); // "wrap" | "full" | "scroll"
+});
+
+setSelectValue(preset, "scroll", true); // update + emit change
+setSelectOptions(preset, [{ value: "auto", label: "Auto" }], "auto");
+```
+
+`setSelectValue(el, value, emitChange)` обновляет триггер и состояние выбора; `setSelectOptions` заменяет меню; `setSelectDisabled` и `setSelectOptionHidden` переключают доступность. Все они держат индикатор, подсказку и `aria-selected` синхронизированными.
+
+## Доступность и печать
+
+- Триггер: настоящая `<button>` с `aria-haspopup="listbox"` и живым состоянием `aria-expanded`. Меню: `role="listbox"` с кнопками `role="option"`, несущими `aria-selected`.
+- Клавиатура на триггере: `ArrowDown` / `Enter` / `Space` открывают на выбранном пункте, `ArrowUp` / `End` — на последнем, `Home` — на первом. Внутри меню: `ArrowUp` / `ArrowDown` циклически проходят видимые пункты, `Home` / `End` прыгают к краям, `Enter` / `Space` выбирают, `Escape` закрывает и возвращает фокус на триггер, `Tab` закрывает, не забирая фокус.
+- Меню координируется с общим PopoverManager: открытие одного выпадающего списка закрывает другие, клики снаружи и прокрутка перепозиционируют или закрывают его, а фиксированное позиционирование выживает при преобразованных предках.
+- Печать: элемент управления — интерактивный интерфейс, а не текст. Экспорт Markdown отбрасывает его целиком; на бумаге настройки, которыми он управляет, должны отражаться в самом контенте.
+
+## Экспорт в Markdown
+
+Деградация `/raw/*.md` полностью удаляет `SelectDropdown`: это элемент управления без текстовой полезной нагрузки, а его пункты — конфигурация, а не контент. На его месте ничего не выводится. Если выбор важен для читателей, напишите о нём и в тексте.
+
+## См. также
+
+- [Tabs](/ru/components/containers/tabs/): разделяет контракт скользящего индикатора `.tab-glider`.
+- [ButtonGroup](/ru/components/containers/button-group/): обрамляет связанные элементы управления панели инструментов, включая выпадающие списки, в одну тонкую группу.
+- [Настройки чтения](/ru/reading/reader-settings/): собственные настройки чтения сайта на основе выпадающих списков.

@@ -1,0 +1,229 @@
+---
+title: AudioPlayer
+description: "Полноценный аудиопроигрыватель с плейлистами, перемоткой и прокруткой, всплывающей панелью скорости 0.1–3.0x, сохранением громкости и беззвучия, синхронизацией текста LRC и кэшированием перед воспроизведением с откатом к потоковой передаче."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, audio]
+printable: true
+---
+
+import { AudioPlayer, PropsTable } from "starlight-theme-folio/kit";
+
+Используйте `AudioPlayer` для выпусков подкастов, учебного аудио, музыкальных фрагментов или любой страницы, где звук — часть контента. Один компонент покрывает отдельные треки и плейлисты, с компактной однострочной формой для встраивания в строку.
+
+## Обзор
+
+Перед первым воспроизведением трека среда выполнения загружает аудио в кэш Blob URL в памяти (общий для экземпляров с одним `src`) с индикатором прогресса; если CORS или сеть блокируют загрузку, воспроизведение откатывается к прямой потоковой передаче. Обложки и одноимённые тексты `.lrc` обнаруживаются на этапе сборки для локальных путей сайта и проверяются во время выполнения в остальных случаях. Демонстрации на этой странице передают потоком публичные тестовые треки с SoundHelix.
+
+## Базовое использование
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="SoundHelix Song 1"
+  artist="SoundHelix"
+  album="Тестовые песни"
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="SoundHelix Song 1"
+  artist="SoundHelix"
+  album="Test songs"
+/>
+```
+
+Требуется либо `src`, либо непустой массив `tracks`. Отсутствие обоих вызывает ошибку на этапе сборки. Без `title` имя файла (без расширения) становится названием трека.
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    src: {
+      type: "string",
+      description: "URL отдельного трека; используется, когда <code>tracks</code> отсутствует или пуст.",
+    },
+    title: { type: "string", description: "Название трека; откатывается к имени файла, затем к локализованному значению по умолчанию." },
+    artist: { type: "string", description: "Подзаголовок исполнителя." },
+    album: { type: "string", description: "Подзаголовок альбома, объединяемый с исполнителем." },
+    duration: {
+      type: "string",
+      description: "Начальный текст длительности; заменяется реальной длительностью после загрузки метаданных.",
+    },
+    cover: {
+      type: "string | false",
+      default: '"auto"',
+      description:
+        "URL обложки, <code>&quot;auto&quot;</code> (поиск одноимённого файла) или <code>&quot;none&quot;</code>/<code>false</code> (иконка ноты).",
+    },
+    lyrics: {
+      type: "string | false",
+      description:
+        "Встроенный текст LRC (содержащий <code>[mm:ss</code>), URL <code>.lrc</code>, <code>&quot;auto&quot;</code> или <code>false</code>.",
+    },
+    lrc: { type: "string | false", description: "Псевдоним, используемый, когда <code>lyrics</code> не передан." },
+    tracks: {
+      type: "AudioTrackInput[]",
+      description:
+        "Плейлист; каждый элемент принимает <code>src</code> и необязательные <code>title</code>, <code>artist</code>, <code>album</code>, <code>duration</code>, <code>cover</code>, <code>lyrics</code>/<code>lrc</code>. Больше одного трека включает «предыдущий/следующий» и панель плейлиста (вариант full).",
+    },
+    variant: {
+      type: '"full" | "compact"',
+      default: '"full"',
+      description: "compact — однострочная форма без панели плейлиста.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"full"',
+      description: "Режим внешней ширины, совместимый с группировкой полуширинных карточек в сетку.",
+    },
+    seekStep: {
+      type: "number",
+      default: "10",
+      description: "Шаг перемотки назад/вперёд в секундах; в компактном варианте по умолчанию 5.",
+    },
+    defaultLyricsOpen: {
+      type: "boolean",
+      default: "false",
+      description: "Открыть панель текста изначально; переключатель скрывает себя, когда текста нет.",
+    },
+    defaultPlaylistOpen: {
+      type: "boolean",
+      default: "false",
+      description: "Открыть панель плейлиста изначально.",
+    },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      description: "Начальный режим повтора; кнопка повтора продолжает переключаться во время выполнения.",
+    },
+    class: { type: "string", description: "Дополнительный класс для корневого <code>&lt;figure&gt;</code>." },
+  }}
+/>
+
+## Варианты
+
+Компактная однострочная форма с повтором одного трека и без обложки:
+
+<AudioPlayer
+  variant="compact"
+  loop="one"
+  cover={false}
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  title="Демо компактного повтора"
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  variant="compact"
+  loop="one"
+  cover={false}
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  title="Compact loop demo"
+/>
+```
+
+Плейлист из трёх треков, открытый по умолчанию:
+
+<AudioPlayer
+  defaultPlaylistOpen
+  tracks={[
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      title: "Песня 1",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      title: "Песня 2",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      title: "Песня 3",
+      artist: "SoundHelix",
+    },
+  ]}
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  defaultPlaylistOpen
+  tracks={[
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      title: "Song 1",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      title: "Song 2",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      title: "Song 3",
+      artist: "SoundHelix",
+    },
+  ]}
+/>
+```
+
+Встроенный текст LRC с размеченными демонстрационными строками (трек инструментальный, а строки демонстрируют синхронизацию, переход по клику и защиту прокрутки):
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="Демо синхронизации текста"
+  cover={false}
+  defaultLyricsOpen
+  lyrics={`[00:00.00]Инструментальный тестовый трек\n[00:08.00]Строки подсвечиваются в такт воспроизведению\n[00:16.00]Клик по строке перематывает к её времени\n[00:24.00]Прокрутка приостанавливает автопрокрутку\n[00:32.00]Кнопка синхронизации возвращает вас назад`}
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="Lyrics sync demo"
+  cover={false}
+  defaultLyricsOpen
+  lyrics={`[00:00.00]Instrumental test track\n[00:08.00]Lines highlight in sync with playback\n[00:16.00]Click any line to seek to its time\n[00:24.00]Scrolling pauses the auto-follow\n[00:32.00]The sync pill brings you back`}
+/>
+```
+
+Для локального аудио сайта положите файлы в `public/` и ссылайтесь на них как `/audio/episode.mp3`: одноимённая обложка (`.webp`, `.avif`, `.jpg`, `.jpeg`, `.png`, `.svg`) и одноимённый `.lrc`/`.txt` подхватываются на этапе сборки, а текст до 64 КиБ встраивается в HTML. Строки с одинаковой временной меткой объединяются в оригинал плюс перевод для двуязычного отображения.
+
+## Повтор, скорость и громкость
+
+Кнопка повтора циклически переключает <strong>list → one → none</strong> и отражает состояние через `aria-pressed` и иконку варианта одного трека; `loop` задаёт только начальный режим. Повтор списка зацикливает плейлист, повтор одного повторяет текущий трек, а none останавливается после последнего трека.
+
+Кнопка скорости открывает привязанную к вьюпорту всплывающую панель с непрерывным ползунком 0.1x–3.0x (шаг 0.01) и пресетами 0.5 / 1.0 / 1.5 / 2.0 / 2.5 / 3.0. Скорость, громкость и беззвучие сохраняются между страницами и сеансами в `localStorage`: `folio-audio-rate` (по умолчанию 1), `folio-audio-vol` (0–1, по умолчанию 0.8) и `folio-audio-muted`. Ползунок громкости шагает на 0.02; кнопка беззвучия переключает иконки высокой/низкой/выключенной громкости.
+
+Внешние скрипты могут управлять проигрывателем, отправляя `CustomEvent` на его элементе `<figure data-folio-audio>` (не на `window`): `folio:audio-select` с `{ index, autoPlay? }` и `folio:audio-seek` с `{ time, autoPlay? }`. Смена трека всплывает как `folio:audio-track` с `{ index, track }`.
+
+## Доступность и печать
+
+Ползунок перемотки — фокусируемый `role="slider"` с отслеживанием `aria-valuenow` и предпросмотром времени при наведении; кнопки транспорта, повтора, скорости, беззвучия и текста подписаны, а ползунок громкости несёт `aria-label`. Элементы управления текстом исчезают целиком, когда у трека нет текста. `prefers-reduced-motion` отключает анимацию бейджа обложки и плавность автопрокрутки текста.
+
+В печати интерфейс проигрывателя (элементы управления, строка прогресса, панель скорости) скрыт; полный вариант сохраняет обложку, название и подзаголовок, компактный показывает текстовую строку метаданных, а панели текста и плейлиста раскрываются на полную высоту на белом фоне.
+
+## Экспорт в Markdown
+
+Деградатор перечисляет каждый трек маркированной ссылкой — название (или имя файла) плюс URL, — дедуплицируя по `src` и пропуская источники `data:` и `blob:`. Пример плейлиста выше экспортируется так:
+
+```text
+- [Song 1](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3)
+- [Song 2](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3)
+- [Song 3](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3)
+```
+
+## См. также
+
+- [BilibiliVideo](/ru/components/media/bilibili-video/): встраивание видео с той же ленивой дисциплиной.
+- [YouTubeVideo](/ru/components/media/youtube-video/): фасады видео nocookie.
+- [Tabs](/ru/components/containers/tabs/): организация нескольких проигрывателей или эпизодов.

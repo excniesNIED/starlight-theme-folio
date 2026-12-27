@@ -1,0 +1,46 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ru
+en: src/content/docs/components/data/rich-table.mdx
+sections:
+  s0:
+    ru: "90697b29935ea41a"
+    en: "90697b29935ea41a"
+  s1:
+    ru: "1c3dc6407c570e95"
+    en: "8e219c298f653541"
+  s2:
+    ru: "d09d7c82efce011a"
+    en: "196d7a14dad9c00e"
+  s3:
+    ru: "76459f3f11318f5b"
+    en: "25b7f71dd9bd5066"
+  s4:
+    ru: "bc3d1735854afd52"
+    en: "ec884d59794698f5"
+  s5:
+    ru: "7c681b2fe1a8f64a"
+    en: "a799e84854eb0a73"
+  s6:
+    ru: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s7:
+    ru: "b89b38e1df5d447e"
+    en: "6bd9def33ec2bddb"
+  s8:
+    ru: "779c0fc4945b991b"
+    en: "317e13aa6895b396"
+  s9:
+    ru: "0925e6a52316d7de"
+    en: "6eaa4b15af7f2c60"
+  s10:
+    ru: "61b9e5a5f45f9bc0"
+    en: "dd074ac12ae3ea5f"
+  s11:
+    ru: "d08c00b5cc3fa1b6"
+    en: "fd5c1e1f868ac454"
+  s12:
+    ru: "f67b0e8b73b602d0"
+    en: "0ae21d0c1796d47a"
+  s13:
+    ru: "e4a7dfe84dc87012"
+    en: "641002b4f022837c"

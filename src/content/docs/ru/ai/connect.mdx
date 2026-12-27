@@ -1,0 +1,122 @@
+---
+title: Подключение агента
+description: "Направьте агентов с поддержкой MCP на точку только для чтения /mcp этого сайта: разделённое меню Ask AI, четыре инструмента только для чтения и шаблоны конфигурации для Claude Code, Cursor, VS Code и других клиентов."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [ai, mcp]
+printable: true
+---
+
+import { Callout, CodeBlock, McpExample } from "starlight-theme-folio/kit";
+
+Подключите любой агент с поддержкой MCP к этому сайту документации. Точка `/mcp` только для чтения позволяет агентам искать статьи, получать чистый Markdown, перечислять категории и читать индекс сайта: без парсинга страниц и без ключей API. Карточка ниже живая: скопируйте её подсказку, отправьте агенту первую строку, а затем замените заполнитель статьи во второй строке на страницу, о которой хотите спросить.
+
+<McpExample />
+
+Карточка — это компонент Kit `<McpExample />`. Вставьте его на любую страницу MDX: бейдж, заголовок, подпись и примеры подсказок локализуются автоматически, а на защищённых страницах копируемая подсказка дополняется правилом защиты контента:
+
+````mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+````
+
+Передайте `prompts={[…]}`, чтобы показывать собственные вопросы по очереди; все параметры описаны на странице [McpExample](/ru/components/containers/mcp-example/).
+
+## Разделённое меню Ask AI
+
+На каждой странице документа кнопка рядом с заголовком открывает разделённое меню с копированием и скачиванием Markdown и двумя переключаемыми вкладками: <strong>Открыть в AI</strong> (ChatGPT, Claude, Grok, DeepSeek) и <strong>Открыть в агенте</strong> (Codex, Claude Desktop, Claude Code, Cursor, Devin, GitHub Copilot, OpenCode, Qoder). Попробуйте на заголовке этой страницы выше.
+
+Когда сайт включает `geo.rawMarkdown: true` и `geo.mcp`, вкладка агента заканчивается ссылкой <strong>Не нашли своего агента? Используйте MCP</strong>, которая ведёт на `geo.mcp.docHref`. Этот сайт задаёт `docHref: "/ai/connect"`, страницу, которую вы сейчас читаете (китайская версия: `/zh/ai/connect`). Поскольку точке MCP Streamable HTTP нужны серверные функции или HTTP-контейнер, а не только статические файлы, тема генерирует чистый корпус на этапе сборки (`catalog.js` и `bodies.js`), а размещение во время выполнения оставляет платформе сайта.
+
+<Callout type="tip" title="У вас свой сайт?">
+  Разместите `/mcp` на 12 платформах (Cloudflare, Vercel, Netlify, Tencent EdgeOne, DigitalOcean App Platform, Render, Fly.io, Railway, AWS Amplify, Coolify, Dokku и связка с GitHub Pages) по руководству [Самостоятельное развёртывание /mcp](/ru/ai/self-host/).
+</Callout>
+
+## Четыре инструмента только для чтения
+
+Точка регистрирует ровно четыре инструмента, и все они помечены как только для чтения и идемпотентные:
+
+| Инструмент | Назначение | Параметры |
+| --- | --- | --- |
+| `search_posts` | Полнотекстовый поиск по ключевым словам в заголовке, описании, тегах и теле Markdown; слова через пробел должны присутствовать все | `query` (обязателен), `category`, `limit` (1–30, по умолчанию 10) |
+| `get_post` | Чистый исходный Markdown одного документа; ограниченные страницы возвращают только политику доступа | `id` (`docId`, путь URL или slug) |
+| `list_categories` | Объявленное дерево категорий с числом документов в каждой | `category` (необязательный фильтр поддерева) |
+| `get_llms_index` | Полный индекс сайта `/llms.txt` | Нет |
+
+## Конфигурация клиентов
+
+Замените `https://docs.example.com/mcp` на URL вашей размещённой точки MCP.
+
+### Claude Code
+
+<CodeBlock
+  lang="bash"
+  filename="Терминал"
+  code={`claude mcp add --transport http folio-docs https://docs.example.com/mcp\nclaude mcp list`}
+/>
+
+### Cursor / Trae / Cline
+
+<CodeBlock
+  lang="json"
+  filename="~/.cursor/mcp.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### VS Code
+
+<CodeBlock
+  lang="json"
+  filename=".vscode/mcp.json"
+  code={`{\n  "servers": {\n    "folio-docs": {\n      "type": "http",\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Antigravity (IDE / `agy` CLI)
+
+<CodeBlock
+  lang="json"
+  filename="~/.gemini/config/mcp_config.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "disabled": false,\n      "serverUrl": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Codex / opencode / Copilot CLI
+
+<CodeBlock
+  tabs={[
+    {
+      label: "Codex",
+      lang: "bash",
+      code: "codex mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "opencode",
+      lang: "bash",
+      code: "opencode mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "Copilot CLI",
+      lang: "bash",
+      code: "copilot mcp add --transport http folio-docs https://docs.example.com/mcp",
+    },
+  ]}
+/>
+
+## Статические точки GEO на этом сайте
+
+- Индекс сайта: [`/llms.txt`](/llms.txt)
+- Экспорт полного текста: [`/llms-full.txt`](/llms-full.txt)
+- Исходный Markdown этой страницы: [`/raw/ru/ai/connect.md`](/raw/ru/ai/connect.md)
+
+## Подводные камни
+
+- <strong>Ограниченные страницы остаются ограниченными.</strong> Если на странице задан `copyable: false` и она не `printable: true`, `get_post` возвращает только политику доступа, но никогда тело. Черновики, страницы с паролем и публикации с датой в будущем полностью исключаются из корпуса.
+- <strong>Статические хостинги не могут обслуживать `/mcp`.</strong> GitHub Pages и другие исключительно статические площадки не имеют серверных вычислений; используйте их вместе с внешней точкой HTTPS, как описано в [Самостоятельное развёртывание /mcp](/ru/ai/self-host/).
+- <strong>Клиентам только с stdio нужен мост.</strong> Старые клиенты, поддерживающие только stdio, подключаются через `mcp-remote`: `command: "npx"`, `args: ["-y", "mcp-remote", "https://docs.example.com/mcp"]`.
+- <strong>Точка публична и работает без аутентификации.</strong> Она отдаёт `Access-Control-Allow-Origin: *` и не имеет встроенной проверки доступа; держите закрытые корпуса за шлюзом или правилом доступа обратного прокси.
+- <strong>Видимость меню ограничена.</strong> Разделённое меню никогда не отрисовывается на страницах с паролем; при выключенном `geo.rawMarkdown` страницы с печатью показывают только отдельную кнопку печати.
+
+## Дальнейшие шаги
+
+- Разверните собственную точку по [руководству для 12 платформ](/ru/ai/self-host/).
+- Разберитесь в корпусе, `llms.txt` и конвейере исходного Markdown в разделе [SEO и GEO](/ru/features/seo-geo/).
+- Настройте карточку подсказок в [справочнике McpExample](/ru/components/containers/mcp-example/).

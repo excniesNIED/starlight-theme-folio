@@ -1,0 +1,62 @@
+---
+title: Ответы, печать и водяной знак
+description: "Стили сворачиваемых ответов, маршруты печати на белой бумаге, единые параметры водяного знака и отдельная рабочая область MindMap."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, print]
+printable: true
+---
+
+## Сворачивание ответов и печать
+- `answers: true` оформляет блоки `<details data-answer>`, добавляет трёхпозиционный переключатель в шапке (свёрнуто / раскрыто / скрыто), а в ReaderPrefs открывает настройку значения по умолчанию с четырьмя состояниями и управление приложением в конце страницы.
+- `print: true` внедряет отдельную оболочку `/print/[...slug]`. Раздел «Ответы при печати» появляется только если в документе действительно есть сворачиваемые ответы; экранный предпросмотр следует активной палитре и шрифтам, а экспорт PDF всегда выводит чёрные чернила на белой бумаге.
+- Если сайт уже владеет маршрутом `/print`, запуск немедленно прерывается ошибкой конфликта.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "Course Notes",
+      plugins: [
+        folio({
+          answers: true,
+          print: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+Добавьте `printable: true` во front matter любого документа, который должен показывать кнопку печати (требуется `folioSchema`).
+
+[К таблице параметров верхнего уровня](/ru/getting-started/configuration/index/#параметры-верхнего-уровня)
+
+## Водяной знак и MindMap
+- `watermark` управляет предпросмотром и PDF в `/print/`, живыми областями MindMap, экспортом SVG, PNG / прозрачного PNG / JPG / PDF и автономным интерактивным HTML (включая кнопку Export SVG внутри просмотрщика) из одного ядра отрисовки. Поддерживаются `title`, `description`, `layout` (`'auto' | 'center' | 'tile'`), `angle` (по умолчанию `-28`), `color` / `darkColor`, `opacity` / `darkOpacity`, `titleFont` / `descriptionFont`, `titleSize` / `descriptionSize`, `gapX` / `gapY` и `targets` для отдельных поверхностей; отдельные страницы могут отказаться от знака через `watermark: false` во front matter.
+- `mindmap: true` (или `{ basePath: '/mindmap' }`) внедряет отдельную полноэкранную рабочую область MindMap на `FullscreenShell`, использующую тот же движок с 14 раскладками и набор экспорта, что и блоки ```` ```mindmap ```` и компонент `<MindMap />`.
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://folio.hxcn.dev",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+[К таблице параметров верхнего уровня](/ru/getting-started/configuration/index/#параметры-верхнего-уровня)
+
+## Дальнейшие шаги
+
+- Вернитесь к [Обзору конфигурации и профилям](/ru/getting-started/configuration/) за готовыми настройками и значениями по умолчанию.
+- Перейдите к [Печати и водяному знаку](/ru/reading/print-watermark/) за подробностями вёрстки для печати и отрисовки знака.

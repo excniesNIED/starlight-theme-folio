@@ -1,0 +1,105 @@
+---
+title: BilibiliCard
+description: "Карточки видео, аниме-сериалов и курсов Bilibili, принимающие идентификаторы BV, av, ep, ss и cheese, с метаданными этапа сборки, выбором части и полуширинной сеточной парой."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, bilibili]
+printable: true
+---
+
+import { BilibiliCard, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+Используйте `BilibiliCard`, чтобы сослаться на видео Bilibili как на богатую карточку: название, описание, загрузивший и обложка загружаются на этапе сборки, без сторонних запросов на первой отрисовке.
+
+## Обзор
+
+Карточка принимает идентификаторы BV, идентификаторы av, идентификаторы `ep`/`ss` аниме-сериалов и идентификаторы курсов `cheese`. Для идентификаторов BV и av она загружает название, описание, загрузившего, обложку и длительность из API Bilibili во время сборки; конечные точки аниме-сериалов и курсов ограничены, поэтому для них рендерится аккуратная запасная карточка. Неудачная загрузка деградирует в простую карточку-ссылку. Система раскладки общая с `GitHubCard` и `LinkCard`.
+
+## Базовое использование
+
+<BilibiliCard bvid="BV1GJ411x7h7" />
+
+```mdx
+import { BilibiliCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard bvid="BV1GJ411x7h7" />
+```
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    bvid: {
+      type: "string",
+      description: "Идентификатор видео BV (устаревшее написание). Требуется либо <code>bvid</code>, либо <code>id</code>; сборка падает, когда отсутствуют оба.",
+    },
+    id: {
+      type: "string",
+      description:
+        "Идентификатор видео, аниме-сериала или курса: <code>BV…</code>, <code>av170001</code>, <code>ep…</code>/<code>ss…</code>, <code>cheese…</code>. Суффикс <code>?p=N</code> задаёт часть. Имеет приоритет над <code>bvid</code>.",
+    },
+    p: {
+      type: "number",
+      description: "Номер части (с 1) для многочастных видео; переопределяет суффикс <code>?p=</code> в id.",
+    },
+    target: {
+      type: "string",
+      description: "Цель ссылки для карточки.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description: "Режим ширины; идущие подряд карточки <code>half</code> автоматически группируются в двухколоночную сетку.",
+    },
+  }}
+/>
+
+## Варианты
+
+Полуширинные карточки объединяются в пары между семействами: карточка Bilibili рядом с карточкой GitHub в одном ряду:
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="half" />
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+
+```mdx
+import { BilibiliCard, GitHubCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="half" />
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+```
+
+`full` растягивает карточку на всю ширину контента:
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
+
+Все принимаемые формы идентификаторов, включая выбор части:
+
+```mdx
+import { BilibiliCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard id="av170001" />
+<BilibiliCard id="BV1GJ411x7h7?p=2" />
+<BilibiliCard bvid="BV1GJ411x7h7" p={2} />
+<BilibiliCard id="ep123456" />
+<BilibiliCard id="ss12345" />
+<BilibiliCard id="cheese1234" />
+```
+
+Карточки аниме-сериалов и курсов используют id как заголовок, потому что их конечные точки метаданных ограничены; они всё равно ведут на правильную страницу просмотра.
+
+## Доступность и печать
+
+Карточка — одна ссылка с названием видео в качестве доступного текста; обложки декоративны. Печать сохраняет карточки целыми с `break-inside: avoid` и убирает тени, а полуширинные сетки перестраиваются в сбалансированные печатные колонки.
+
+## Экспорт в Markdown
+
+Деградатор выводит одну маркированную ссылку на страницу просмотра, добавляя `?p=`, когда задана часть больше 1. Карточка из базового примера экспортируется так:
+
+```text
+- [Bilibili: BV1GJ411x7h7](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## См. также
+
+- [BilibiliVideo](/ru/components/media/bilibili-video/): встраиваемый проигрыватель с загрузкой по клику для тех же идентификаторов.
+- [GitHubCard](/ru/components/media/github-card/): карточки репозиториев, разделяющие систему раскладки.
+- [CardGrid](/ru/components/cards/card-grid/): явные сетки для смешанных семейств карточек.

@@ -1,0 +1,109 @@
+---
+title: Внешний вид и шрифты
+description: "Цветовые палитры, панель настроек чтения, реестры шрифтов для CJK и латиницы, а также перенаправление по явно выбранному языку."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, appearance]
+printable: true
+---
+
+## Внешний вид и настройки чтения
+- `accents` задаёт, какие бумажные схемы появляются в `ThemeSelect` (`system` всегда стоит первым); меню также открывает 12 тем подсветки кода Shiki без JavaScript (по умолчанию согласованная с палитрой тема `folio` плюс 11 отобранных пресетов Shiki), синхронизированных с ReaderPrefs. Все всплывающие панели сайта используют плавные переходы положения и размера. Цветовые токены описаны в [Дизайн-токенах](/ru/reference/tokens/).
+- `prefs` включает всплывающую панель настроек чтения в шапке (ширина, число колонок, область шапки, трёхпозиционное отображение таблиц, шрифты CJK и латиницы, тема подсветки кода, размер шрифта и отступ между абзацами); выбор сохраняется в `localStorage`.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          accents: ["gray", "cream", "dark"],
+          prefs: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[К таблице параметров верхнего уровня](/ru/getting-started/configuration/index/#параметры-верхнего-уровня)
+
+## Шрифты
+Выбор CJK и латиницы изолирован строгими дескрипторами `unicode-range`: смена латинского шрифта не затрагивает иероглифы и китайскую пунктуацию, а смена CJK не меняет латинские буквы (`FontChoice`: `{ id, label, translations?, stack, family?, woff2?, stylesheet?, fallbackStack?, weight?, unicodeRange? }`; `FontsUserConfig`: `{ default?: { cjk?: string; latin?: string }; cjk?: FontChoice[]; latin?: FontChoice[] }`). Встроенные значения по умолчанию включают **12 шрифтов CJK** и **8 латинских шрифтов**; выбранный по умолчанию набор остаётся `{ cjk: "hei", latin: "mono" }` (определяется по явным полям `default`, без опоры на индекс в массиве) и при первом открытии не делает внешних запросов шрифтов. Встроенные CJK WebFonts (`smiley`, `wen-kai`, `sarasa`, `siyuanhei`, `siyuansong`, `zhi-song`, `xi-hei`, `maple-cn`) подключают фрагментированные таблицы `cn-font-split` (`font-display: swap`) по требованию, только когда их выбрали, а при сбое используют `fallbackStack`. Удалённые латинские шрифты (`inter`, `geist`, `jetbrains`, `firamono`, `sourceserif`) загружают фрагментированные `stylesheet` или отдельные `.woff2` по требованию.
+
+| Группа | `id` | Источник по умолчанию (порядок в панели) |
+| --- | --- | --- |
+| Китайские | `hei` | Системный Hei (`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`), по умолчанию, без запросов |
+| Китайские | `song` | Системный Song (`Songti SC` / `SimSun` / `Noto Serif CJK SC`), без запросов |
+| Китайские | `kai` | Системный Kai (`Kaiti SC` / `KaiTi` / `STKaiti`), без запросов |
+| Китайские | `fangsong` | Системный FangSong (`FangSong` / `STFangsong` / `FangSong_GB2312`), без запросов |
+| Китайские | `smiley` | Smiley Sans, фрагментированный CDN, резерв системный Hei |
+| Китайские | `wen-kai` | LXGW WenKai, фрагментированный CDN, резерв Kai |
+| Китайские | `sarasa` | Sarasa Gothic SC, фрагментированный CDN, резерв системный Hei |
+| Китайские | `siyuanhei` | Noto Sans CJK (переменный вес `250 900`), фрагментированный CDN, резерв Hei |
+| Китайские | `siyuansong` | Noto Serif CJK, фрагментированный CDN, резерв Song |
+| Китайские | `zhi-song` | LXGW Neo ZhiSong, фрагментированный CDN, резерв Song |
+| Китайские | `xi-hei` | LXGW Neo XiHei, фрагментированный CDN, резерв Hei |
+| Китайские | `maple-cn` | Maple CN (`Maple Mono NF CN`), фрагментированный CDN, резерв моноширинный / Hei |
+| Западные | `mono` | `Folio Maple Mono` (встроенный woff2, строгий латинский `unicode-range`), по умолчанию |
+| Западные | `sans` | `Folio Latin Sans` (строгий латинский `unicode-range`) |
+| Западные | `serif` | `Folio Latin Serif` (строгий латинский `unicode-range`) |
+| Западные | `inter` | Inter (фрагментированный `stylesheet`, переменный вес `100 900`) с резервом `Folio Latin Sans` |
+| Западные | `geist` | Geist (`.woff2` по требованию, переменный вес `100 900`) с резервом `Folio Latin Sans` |
+| Западные | `jetbrains` | JetBrains Mono (`.woff2` по требованию, вес `100 800`) с резервом `Folio Maple Mono` |
+| Западные | `firamono` | Fira Mono (`.woff2` по требованию, вес `400`) с резервом `Folio Maple Mono` |
+| Западные | `sourceserif` | Source Serif (`.woff2` по требованию, переменный вес `200 900`) с резервом `Folio Latin Serif` |
+
+Зарегистрируйте локальные `.woff2` или удалённые фрагментированные `stylesheet`:
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          fonts: {
+            default: { cjk: "hei", latin: "mono" },
+            cjk: [
+              { id: "hei", label: "Heiti", stack: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" },
+              {
+                id: "xi-hei",
+                label: "LXGW Neo XiHei",
+                family: "LXGW Neo XiHei",
+                stylesheet: "https://fontsapi.zeoseven.com/19/main/result.css",
+                stack: "'LXGW Neo XiHei', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+- Для каждого пользовательского WebFont в `family` нужно указать либо корректные `.woff2`, либо URL `stylesheet`, иначе запуск сразу завершится ошибкой.
+- Блоки кода и `<kbd>` всегда используют `--folio-font-mono`, независимо от выбранного латинского шрифта основного текста.
+
+[К таблице параметров верхнего уровня](/ru/getting-started/configuration/index/#параметры-верхнего-уровня)
+
+## Предпочтение языка
+При `langPref: true` перенаправление происходит только в том случае, если посетитель ранее выбрал язык через переключатель (`localStorage["folio-lang"]`) и открыл страницу с несовпадающим префиксом локали. При первом визите перенаправление по IP или `Accept-Language` не выполняется.
+
+[К таблице параметров верхнего уровня](/ru/getting-started/configuration/index/#параметры-верхнего-уровня)
+
+## Дальнейшие шаги
+
+- Вернитесь к [Обзору конфигурации и профилям](/ru/getting-started/configuration/) за готовыми настройками и значениями по умолчанию.
+- Перейдите к [Шрифтам и типографике](/ru/reading/fonts/) за описанием стеков, изоляции unicode-range и правил набора.

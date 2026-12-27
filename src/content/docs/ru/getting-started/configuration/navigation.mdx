@@ -1,0 +1,234 @@
+---
+title: Навигация и поиск
+description: "Режимы поиска, деревья категорий, внешние ссылки и быстрые переходы, навигация в верхней панели и параметры подвала."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, navigation]
+printable: true
+---
+
+## Поиск
+- `search: "page"` (по умолчанию) внедряет отдельную страницу `/search` на Pagefind 1.6 с отдельными индексами для каждой локали, иерархическими фильтрами категорий с множественным выбором по OR и `sub_results` на уровне разделов.
+- `search: "native"` возвращает встроенное модальное окно поиска Starlight.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          search: "page",
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[К таблице параметров верхнего уровня](/ru/getting-started/configuration/index/#параметры-верхнего-уровня)
+
+## Категории
+`categories` управляет индексом и дочерними страницами `/categories`, хлебными крошками JSON-LD и деревом фильтров поиска. При сопоставлении путей префиксы локалей (например, `zh/`) отбрасываются до поиска совпадения по наибольшему префиксу, поэтому ключи индекса Pagefind остаются независимыми от языка, а подписи локализуются без конфликтов.
+
+| Ключ | Тип | По умолчанию | Назначение |
+| --- | --- | --- | --- |
+| `tree` | `FolioCategoryNode[]` | обязательный | Многоуровневое дерево `{ path, name, translations?, children?, redirectTo? }` |
+| `basePath` | `string` | `'/categories'` | Префикс маршрута для внедряемых страниц категорий |
+| `contentPrefix` | `string` | `''` | Необязательный ведущий сегмент doc-ID, который отбрасывается (например, `'posts'`) |
+| `skipTopLevel` | `string[]` | `[]` | Сегменты верхнего уровня, исключаемые из проверки на отсутствие категории |
+| `groups` | `FolioCategoryGroup[]` | `[]` | Необязательная группировка по нескольким доскам для индекса категорий; при отсутствии (по умолчанию `[]`) верхняя кладка остаётся прежней |
+| `onUncategorized` | `'off' \| 'warn' \| 'error'` | `'warn'` | Поведение при сборке, если подходящий документ не попал ни в один узел дерева (без изменений) |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          categories: {
+            basePath: "/categories",
+            onUncategorized: "error",
+            tree: [
+              {
+                name: "Documentation",
+                translations: { "zh-CN": "文档" },
+                path: "docs",
+                children: [
+                  { name: "Guides", translations: { "zh-CN": "指南" }, path: "user" },
+                  { name: "Reference", translations: { "zh-CN": "参考" }, path: "reference" },
+                ],
+              },
+              {
+                name: "Examples",
+                translations: { "zh-CN": "示例" },
+                path: "examples",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+### Перенаправления и группы
+
+- **Перенаправления категорий (`FolioCategoryNode.redirectTo?: string`)**: если узел дерева указывает путь другой категории (цепочки поддерживаются, при сборке путь разрешается до конечного с защитой от циклов), для узла больше не создаётся отдельная страница категории:
+  - `getStaticPaths` пропускает узлы с `redirectTo` и не создаёт страницу в `dist`;
+  - `index.ts` вызывает `collectCategoryRedirects(tree, basePath)`, собирает пары `fromPath` → `toPath` и передаёт их в Astro `redirects`, **автоматически добавляя префиксы некорневых локалей** для каждой такой локали (например, `/zh/<basePath>/<from>` → `/zh/<basePath>/<to>`);
+  - боковая панель (`buildCategorySidebar` и `Sidebar.astro`) и `CategorySubTree.astro` отображают узлы с `redirectTo` как прямые ссылки на конечный URL категории, а не как раскрывающиеся поддеревья `<details>`.
+- **Настройка групп (`FolioCategoriesOptions.groups?: FolioCategoryGroup[]`)**: при непустом `groups` страница `/categories` показывает группы на нескольких досках. У каждого объекта группы есть:
+  - `id: string`: идентификатор группы;
+  - `title: string`: заголовок группы;
+  - `translations?: Record<string, string>`: локализованные заголовки;
+  - `categories: string[]`: полные пути категорий (совпадающие с путями `categories.tree`), показанные плитками в этой группе;
+  - `upcoming?: string[]`: необязательные названия запланированных разделов в конце группы.
+- **Резервная группа**: при непустом `groups` любая непустая категория верхнего уровня, не отнесённая ни к одной группе, автоматически попадает в дополнительную группу с подписью из ключа `folio.categories.ungrouped` («More categories» по-английски, «更多分类» по-китайски), так что категории не исчезают. Если `groups` не задан (по умолчанию `[]`), страница сохраняет прежнюю кладку верхнего уровня. Проверки `onUncategorized` при сборке работают как раньше.
+
+[К таблице параметров верхнего уровня](/ru/getting-started/configuration/index/#параметры-верхнего-уровня)
+
+## Внешние ссылки и быстрые переходы
+`links` (`FolioLinkEntry[]`, по умолчанию `[]`) прикрепляет внешние URL или внутренние короткие пути к существующим категориям без создания заглушечных статей Markdown. Записи проверяются и разрешаются функцией `resolveLinkEntries(user.links ?? [], categories.tree)` внутри `resolveFolioOptions` в `ResolvedFolioLinkEntry[]` (доступно как `options.links` в виртуальной конфигурации); некорректная конфигурация сразу вызывает ошибку запуска или сборки с указанием `id` проблемной записи.
+
+| Поле `FolioLinkEntry` | Тип | По умолчанию | Назначение |
+| --- | --- | --- | --- |
+| `id` | `string` | обязательный | Уникальный идентификатор; пустой или повторяющийся вызывает ошибку |
+| `title` | `string` | обязательный | Отображаемый заголовок; пустая строка вызывает ошибку |
+| `href` | `string` | обязательный | URL `http://` или `https://`, либо путь от корня с `/`; другие форматы вызывают ошибку |
+| `category` | `string` | обязательный | Полный путь в `categories.tree` (например, `'docs/guides'`), проверяется через `findCategoryByPath` при разрешении; ошибка, если `categories` отключены |
+| `aliases` | `string[]` | `[]` | Исходные пути перенаправлений внутри сайта (должны начинаться с `/` и не быть корнем `/`) на `href`; повторяющиеся алиасы вызывают ошибку |
+| `target` | `'_blank' \| '_self'` | `'_blank'` для внешних, `'_self'` для внутренних | Атрибут target; внешние `http(s)`-ссылки принудительно получают `'_blank'` (даже при явном `'_self'`) |
+| `description` | `string` | нет | Необязательное описание (на карточках ссылок категорий) |
+| `translations` | `Record<string, string>` | нет | Карта локализации заголовка (например, `{ "zh-CN": "指南" }`) |
+| `pubDatetime` | `string` | нет | Строка ISO-даты, проверяемая при разрешении; неверные даты вызывают ошибку |
+| `tags` | `string[]` | `[]` | Теги; участвуют в агрегации тегов при включённом размещении в `feed` |
+| `badge` | `string` | нет | Текст бейджа (в боковой панели отображается как бейдж Starlight с `variant: 'note'`) |
+| `placement` | `FolioLinkPlacement` | все `true` | Переключатели размещения `{ sidebar?: boolean; category?: boolean; feed?: boolean }`, каждый по умолчанию `true` |
+| `draft` | `boolean` | `false` | При `true` запись полностью исключается до проверки и никогда не попадает в результат |
+
+Разрешённый `ResolvedFolioLinkEntry` сохраняет корректные поля и добавляет нормализованные: `aliases: string[]`, `isExternal: boolean` (проверка по `/^https?:\/\//i`), `target: '_blank' | '_self'` (`'_blank'` принудительно для внешних), `rel?: string` (`'noopener noreferrer'` при `target === '_blank'`, иначе `undefined`), `pubDatetime?: string` (нормализованная ISO-строка для сохранения типа при сериализации виртуального модуля в JSON), `tags: string[]` и `placement: Required<FolioLinkPlacement>`; самого поля `draft` в объекте нет. Чистые функции `resolveLinkTarget(href, target)` и `isExternalHref(href)` также экспортируются из корня пакета.
+
+### Размещение и перенаправления
+
+- **`placement.sidebar`**: ссылки боковой панели строятся через `buildCategorySidebar(options, links, extras)`. Второй аргумент `links` принимает `readonly ResolvedFolioLinkEntry[]` (передайте разрешённый массив `options.links` из конфигурации или результат собственного вызова `resolveLinkEntries`), третий `extras` принимает `{ basePath, redirectBadgeLabel }`. Пункты добавляются в конец группы категорий, чётко совпадающей с `category` (`getSidebarLinks`), с атрибутами `attrs`:
+  - внешние: `data-folio-external="true"` плюс `data-folio-link-id`, `target="_blank"` и `rel="noopener noreferrer"`, со стрелкой внешней ссылки;
+  - внутренний быстрый переход: `data-folio-mirror="1"` плюс `data-folio-link-id`, без стрелки и без перехвата `aria-current` у активной страницы (`fixMirrorCurrent`).
+- **`placement.category`**: записи ссылок объединяются с подходящими страницами категорий и счётчиками. `getCategoryLinks(links, categoryPath)` возвращает ссылки точно для этого пути; `getSubtreeCategoryLinks` включает ссылки самого пути и его потомков. `routes/categories-branch.astro` добавляет карточки ссылок и их количество в ветви категорий, а плитки индекса категорий учитывают ссылки поддерева.
+- **`placement.feed`**: `getFeedLinks(links)` отбирает все записи для лент, объединяя их с `/archives` (заглушки `ArchiveTagDoc` на шкале времени по `pubDatetime`) и с `/tags` и `/tags/[tag]` (теги ссылок участвуют в агрегации).
+- **Алиасы и границы локалей**: `getLinkAliasRedirects(links)` собирает `aliases` всех не пропущенных записей в `{ [alias]: href }`, а `index.ts` добавляет эту карту как `linkRedirects` в Astro `redirects` (при совпадении ключей побеждают ключи хоста `config.redirects`). **Важно**: `aliases` **не** создают автоматически перенаправления с префиксом некорневой локали: например, `/old-guide` добавляет только `/old-guide`, но не `/zh/old-guide`. При необходимости пропишите алиасы с префиксом в `config.redirects` хоста вручную (в отличие от `redirectTo` категорий, где префиксы добавляются автоматически).
+
+```js
+// Фрагмент внутри folio({ ... }) в astro.config.mjs
+folio({
+  categories: {
+    tree: [
+      { name: "Documentation", path: "docs", children: [{ name: "Guides", path: "guides" }] },
+      { name: "External Reference", path: "external", redirectTo: "docs/guides" },
+    ],
+  },
+  links: [
+    {
+      id: "astro-docs",
+      title: "Astro Documentation",
+      href: "https://docs.astro.build",
+      category: "docs/guides",
+      aliases: ["/astro"],
+      tags: ["astro"],
+      badge: "External",
+      placement: { sidebar: true, category: true, feed: true },
+    },
+    {
+      id: "github-repo",
+      title: "Source Repository",
+      href: "https://github.com/example/docs",
+      category: "docs/guides",
+      target: "_blank",
+      placement: { sidebar: true, category: false, feed: false },
+    },
+  ],
+});
+```
+
+[К таблице параметров верхнего уровня](/ru/getting-started/configuration/index/#параметры-верхнего-уровня)
+
+## Верхняя панель и подвал
+- При пустом `nav` в шапке видны только название сайта и служебные элементы; непустые пункты отображаются по порядку с автоматическим префиксом локали и поддержкой `translations`.
+- `footer` использует сетку 2×2 на широких экранах (ссылки и копирайт слева, соцсети и счётчики аналитики справа), аккуратно перестраивается на узких экранах и автоматически скрывается при печати.
+- `footer.analytics` обеспечивает нативную интеграцию Umami через конфигурацию: `scheduleFolioAnalytics` распределяет отложенную вставку скрипта между `Footer.astro` и `FullscreenShell.astro` (учитывая `localStorage["umami.disabled"] === "1"`), интерактивные рабочие области могут отправлять виртуальные просмотры с параметрами запроса через `trackFolioPageview` (с автоматической дедупликацией и сбросом очереди при загрузке), а счётчики `/api/share/:slug` выполняют **однократный запрос при входе на страницу** (`cacheTtlMs` по умолчанию `0`, фонового опроса нет). В подвале по умолчанию показываются `Views` и `Online` (посетители за последний час).
+
+| Ключ `footer` | Тип | По умолчанию | Назначение |
+| --- | --- | --- | --- |
+| `copyright` | `string` | нет | Явная строка уведомления об авторских правах (с автоматическим обновлением года) |
+| `brand` | `{ label: string; href?: string }` | нет | Показывает значок копирайта, текущий год и название, если `copyright` не задан |
+| `poweredBy` | `boolean \| { label: string; href?: string }` | `false` | Добавляет после копирайта ссылку «Powered by …» |
+| `links` | `FolioFooterLink[]` | `[]` | Ссылки в верхнем левом углу с необязательными `icon` и `translations` |
+| `socials` | `FolioFooterLink[]` | `[]` | Социальные ссылки в верхнем правом углу (90 встроенных значков, включая `github`, `x`, `qq`, `bilibili`, `mail`, `copyright`) |
+| `relatedPosts` | `boolean \| { limit?: number; pathAliases?: Record<string, string> }` | `{ limit: 6, pathAliases: {} }` | Похожие материалы в два столбца по смешанной оценке (по умолчанию 6) и необязательные псевдонимы путей для предсказания URL при 404 |
+| `rss` / `sitemap` | `boolean` | `false` | Добавляет в подвал ссылки на RSS и карту сайта |
+| `analytics` | `false \| FolioFooterAnalyticsOptions` | `false` | Вставка скрипта Umami и однократные счётчики просмотров и посетителей за час (`shareUrl`, `websiteId`, `scripts`, `showViews`, `showOnline`, `cacheTtlMs`) |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          footer: {
+            copyright: "Copyright © 2026 My Docs. All rights reserved.",
+            links: [
+              { href: "/", label: "Home", translations: { "zh-CN": "首页" }, icon: "home" },
+              {
+                href: "/categories/",
+                label: "Categories",
+                translations: { "zh-CN": "分类" },
+                icon: "categories",
+              },
+            ],
+            socials: [
+              { href: "https://github.com/example/docs", label: "GitHub", icon: "github" },
+              { href: "mailto:hello@example.com", label: "Email", icon: "mail", external: false },
+            ],
+            relatedPosts: { limit: 6 },
+            rss: true,
+            sitemap: true,
+            analytics: {
+              websiteId: "00000000-0000-0000-0000-000000000000",
+              shareUrl: "https://analytics.example.com/share/your-share-slug",
+              scripts: ["https://analytics.example.com/script.js"],
+              showViews: true,
+              showOnline: true,
+              cacheTtlMs: 0,
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[К таблице параметров верхнего уровня](/ru/getting-started/configuration/index/#параметры-верхнего-уровня)
+
+## Дальнейшие шаги
+
+- Вернитесь к [Обзору конфигурации и профилям](/ru/getting-started/configuration/) за готовыми настройками и значениями по умолчанию.
+- Перейдите к [Навигации и категориям](/ru/features/navigation/) за деревьями категорий, пунктами навигации и поведением маршрутов.

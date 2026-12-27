@@ -1,0 +1,114 @@
+---
+title: ButtonGroup
+description: "Одна внешняя рамка с фиксированными тонкими разделителями для связанных действий: каждая группа и каждая отдельная кнопка имеют постоянную общую высоту 2rem."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, button, toolbar]
+printable: true
+---
+
+import { ButtonGroup, FuseButton, PropsTable } from "starlight-theme-folio/kit";
+
+## Обзор
+
+`ButtonGroup` обрамляет связанные действия, такие как переключатели видов, пары «назад/вперёд» и сброс рядом со ссылкой, в одну внешнюю рамку с фиксированными тонкими разделителями 1px между дочерними элементами. Он соблюдает контракт высоты кнопок Folio: общая внешняя высота группы ровно `2rem`, как у отдельной `.folio-q-btn`, поэтому панели инструментов не дёргаются при смешивании элементов управления. Дочерние элементы отказываются от своих рамок, радиусов, теней и полей; состояния наведения, активности, взведения и опасности никогда не меняют внешние размеры.
+
+Кнопки — это элементы управления, а не текст: группа не применяет `.folio-prose-slot`, а её дочерними элементами должны быть кнопки, ссылки или другие элементы управления Kit, но никогда абзацы.
+
+## Базовое использование
+
+Дочерним может быть любой элемент `.folio-q-btn`: кнопка или ссылка. Здесь три документационных ярлыка делят одну рамку:
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/ru/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/ru/components/">Компоненты</a>
+  <a class="folio-q-btn" href="/ru/getting-started/configuration/">Параметры</a>
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/components/">Components</a>
+  <a class="folio-q-btn" href="/getting-started/configuration/">Options</a>
+</ButtonGroup>
+```
+
+Обёртка рендерит `role="group"`; каждый дочерний элемент сохраняет свою нативную семантику (ссылка переходит, кнопка срабатывает). Первый и последний дочерние элементы наследуют скруглённые углы рамки (`--folio-radius-md` минус рамка 1px); средние элементы прямоугольные.
+
+## Параметры
+
+<PropsTable labels={{ prop: "Свойство", type: "Тип", default: "По умолчанию" }}
+  type={{
+    class: {
+      type: "string",
+      description: "Дополнительные имена классов для обёртки группы. Сама группа не принимает других параметров; её контракт структурный и визуальный.",
+    },
+  }}
+/>
+
+Контракт высоты, общий с отдельными кнопками:
+
+- Общая внешняя высота `2rem`; дочерние элементы внутри группы имеют `calc(2rem - 2px)` с учётом верхней и нижней рамок группы.
+- Шрифт `0.8125rem`, межстрочный интервал `1.3`, насыщенность `400`, одинаковые внутри и вне текста.
+- Внешняя рамка: рамка 1px `--sl-color-gray-5`, радиус `--folio-radius-md` (8px). Разделители: левые рамки 1px `--sl-color-hairline` у всех дочерних элементов, кроме первого.
+- Изменения состояния (наведение, `is-active`, `is-fused`, опасность) меняют только цвет; ширины рамок и внешние размеры никогда не сдвигаются.
+
+## Варианты
+
+### Состояния кнопок
+
+Общий примитив `.folio-q-btn` несёт классы состояний; внутри группы они сохраняют рамку целой:
+
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Основная</button>
+  <button type="button" class="folio-q-btn is-active">Активная</button>
+  <button type="button" class="folio-q-btn has-dot">Обновления</button>
+  <button type="button" class="folio-q-btn" disabled>Недоступна</button>
+</ButtonGroup>
+
+```mdx
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Primary</button>
+  <button type="button" class="folio-q-btn is-active">Active</button>
+  <button type="button" class="folio-q-btn has-dot">Updates</button>
+  <button type="button" class="folio-q-btn" disabled>Disabled</button>
+</ButtonGroup>
+```
+
+`is-primary` заливает акцентным цветом, `is-active` отмечает текущий выбор тонированным фоном, `has-dot` добавляет акцентную точку 6px, а `disabled` снижает непрозрачность вдвое. Это визуальные образцы контракта состояний.
+
+### Группа с FuseButton и ссылками
+
+`FuseButton` уже несёт `.folio-q-btn`, поэтому встаёт в ту же рамку с той же высотой; его взведённый обратный отсчёт никогда не растягивает группу:
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/ru/components/containers/fuse-button/">Документация Fuse</a>
+  <FuseButton label="Сбросить" seconds={3} doneLabel="Готово" id="docs-fuse-group" />
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup, FuseButton } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/components/containers/fuse-button/">Fuse docs</a>
+  <FuseButton label="Reset" seconds={3} doneLabel="Done" id="docs-fuse-group" />
+</ButtonGroup>
+```
+
+## Доступность и печать
+
+- `role="group"` объявляет элементы управления как один связанный набор; отдельные кнопки и ссылки сохраняют нативные роли, имена и поведение клавиатуры.
+- Разделители и рамка — декоративные границы; лишних точек фокуса и ARIA-шума нет. Недоступные дочерние элементы действительно `disabled`, поэтому и клавиатура, и указатель их пропускают.
+- Группа не переносится (`flex-wrap: nowrap`), но ограничена `max-width: 100%`; держите подписи короткими, чтобы ряд выживал на узких вьюпортах.
+- Печать: рамка — экранный декор. Экспорт Markdown разворачивает группу в деградированное содержимое её дочерних элементов, а у контракта высоты нет бумажного эквивалента.
+
+## Экспорт в Markdown
+
+Деградация `/raw/*.md` разворачивает `ButtonGroup` в деградированное внутреннее содержимое: текст ссылок, подписи кнопок и любые вложенные компоненты сохраняются по порядку; рамка, разделители и классы состояний исчезают. `FuseButton` внутри деградирует в свою подпись, как и везде.
+
+## См. также
+
+- [FuseButton](/ru/components/containers/fuse-button/): кнопка с отложенным подтверждением, разделяющая контракт высоты.
+- [SelectDropdown](/ru/components/containers/select-dropdown/): перечислимый выбор рядом со сгруппированными действиями.
+- [Kbd](/ru/components/cards/kbd/): клавиши клавиатуры для подсказок сочетаний рядом с панелями инструментов.
