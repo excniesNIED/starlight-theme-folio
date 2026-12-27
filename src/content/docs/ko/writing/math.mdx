@@ -1,0 +1,77 @@
+---
+title: 수식과 도표
+description: "번들 Latin Modern Math를 쓰는 JS 없는 네이티브 MathML 수식, 구성 가능한 KaTeX 출력과 이전 브라우저 대체, 지연 로드되는 대화형 Mermaid 도표."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [작성, 수식, mermaid]
+printable: true
+---
+
+인라인 수식은 `$...$`, 독립 블록은 `$$...$$` 사이에 LaTeX를 적습니다. Folio는 빌드 시 수식을 컴파일하고 기본적으로 번들 수식 글꼴이 적용된 브라우저 네이티브 MathML을 출력하므로 클라이언트 KaTeX 런타임을 로드하지 않습니다. Mermaid 도표는 지연 로드되며 현재 팔레트에 맞춥니다.
+
+## 인라인 및 블록 수식
+
+오일러 항등식 $e^{i\pi} + 1 = 0$은 인라인으로 렌더링되고, 가우스 적분은 독립 블록으로 렌더링됩니다.
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+
+기본 `perf.katexOutput: "mathml"`에서는 `remark-math`와 `rehype-katex`가 빌드 시 네이티브 `<math>` MathML을 생성합니다. 번들 `Latin Modern Math` WOFF2는 수식이 있는 페이지에서만 로드되며 `katex.min.css` 오버헤드는 없습니다.
+
+```md
+Euler's identity $e^{i\pi} + 1 = 0$ renders inline.
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+```
+
+## 수식 출력과 이전 브라우저 대체
+
+`perf.katexOutput`는 `"mathml"`(기본값), `"html"`, `"htmlAndMathml"`을 받습니다. JS 없는 경로를 유지하려면 `"mathml"`을 그대로 두십시오. MathML Core를 지원하지 않는 브라우저를 위해 `compat.mathmlFallback`(`compat.legacyBrowsers` 값이 기본값)이 자체 판단 대체를 켭니다. 출력이 MathML이고 브라우저에 `MathMLElement`가 없으며 페이지에 TeX 주석이 붙은 `<math>`가 실제로 있을 때만 Folio가 KaTeX를 동적 import해 HTML 출력으로 바꿉니다. 최신 브라우저는 KaTeX 클라이언트 JS를 0바이트 다운로드합니다.
+
+```js
+folio({
+  perf: { katexOutput: "mathml" },
+  compat: { mathmlFallback: true },
+});
+```
+
+## Mermaid 도표 그리기
+
+`mermaid` 펜스는 대화형 도표로 렌더링됩니다. Mermaid는 도표가 있을 때만 지연 로드되며 Folio의 네 가지 테마에 맞춰 색을 조정하고, 확대, 축소, 화면 맞춤, 초기화, 전체 화면, 복사 제어를 제공합니다. 숨겨진 탭 패널 안의 도표는 패널이 열릴 때 자동으로 다시 렌더링됩니다.
+
+```mermaid
+flowchart LR
+  A["Markdown / MDX"] --> B["Folio Plugins"]
+  B --> C["KaTeX + Mermaid"]
+  B --> D["Starlight Static HTML"]
+  D --> E["Screen Reading"]
+  D --> F["White-Paper Print PDF"]
+```
+
+````md
+```mermaid
+flowchart LR
+  A["Markdown / MDX"] --> B["Folio Plugins"]
+  B --> C["KaTeX + Mermaid"]
+  B --> D["Starlight Static HTML"]
+  D --> E["Screen Reading"]
+  D --> F["White-Paper Print PDF"]
+```
+````
+
+## 주의할 점
+
+- 문자 그대로의 달러 기호는 `\$`로 이스케이프해 수식 구분자로 해석되지 않게 해야 합니다.
+- 블록 `$$`는 독립된 줄에 두고 앞뒤를 빈 줄로 본문과 분리해야 합니다.
+- MathML에는 최신 브라우저가 필요합니다. 이전 엔진에는 `katexOutput`를 사이트 전체에서 `"html"`로 바꾸는 대신 `compat.mathmlFallback`을 켜야 합니다.
+- 비활성 탭의 Mermaid는 `folio:container-reveal`로 패널이 드러날 때 렌더링됩니다. 패널이 숨겨진 상태에서 초기화를 강제해서는 안 됩니다.
+- KaTeX는 LaTeX의 일부만 지원하므로 지원되지 않는 매크로는 컴파일되지 않습니다.
+
+## 다음 단계
+
+- [표 셀](/ko/writing/tables/)과 그림 캡션 안에 수식을 넣습니다.
+- 수식 인식 `<figcaption>`을 비롯한 [Markdown 확장](/ko/writing/markdown/)을 살펴봅니다.
+- 수식이 [인쇄 및 워터마크](/ko/reading/print-watermark/) 내보내기에서 어떻게 유지되는지 확인합니다.
+- 수식 노드를 포함한 구조화 [마인드맵](/ko/components/data/mind-map/)을 만듭니다.

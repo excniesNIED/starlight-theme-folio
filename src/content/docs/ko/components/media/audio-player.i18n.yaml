@@ -1,0 +1,31 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ko
+en: src/content/docs/components/media/audio-player.mdx
+sections:
+  s0:
+    ko: "d53839a659ede7dc"
+    en: "fbbcac2a32390b4b"
+  s1:
+    ko: "7cea190f512e6a65"
+    en: "b9e91163849b8032"
+  s2:
+    ko: "06a8bdc8e597a4a0"
+    en: "bf300b0354459fe8"
+  s3:
+    ko: "d4f23e5b0df43f68"
+    en: "36cd8015d639b7eb"
+  s4:
+    ko: "5c645f51099fad67"
+    en: "f1f21f991653f1ee"
+  s5:
+    ko: "f9e0ce06fe8f8fea"
+    en: "7616719635e01843"
+  s6:
+    ko: "608f6b2508a43472"
+    en: "6c5d05179feaf56a"
+  s7:
+    ko: "73ab93d90df51394"
+    en: "c1d3dd541494a153"
+  s8:
+    ko: "ef4eacfa0c3dc53e"
+    en: "867b1c08da450162"

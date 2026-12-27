@@ -1,0 +1,155 @@
+---
+title: 콜아웃과 정답
+description: "Starlight 주의 상자와 여섯 종류의 Kit Callout, 접이식 data-answer 정답 블록, 머리글 3상태 제어, 문서 끝 정답 부록."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [작성, 콜아웃, 정답]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+주의 상자와 콜아웃으로 맥락을 강조하고, 접이식 정답 블록으로 연습 문제의 해설을 감추십시오. Folio는 두 가지를 네 가지 팔레트 전반에 걸쳐 일관되게 스타일링하며, 선택적인 머리글 제어로 페이지의 모든 정답을 한 번에 접거나 펼치거나 숨길 수 있습니다.
+
+## Starlight 주의 상자
+
+Starlight의 기본 컨테이너 지시문은 네 가지 유형(`note`, `tip`, `caution`, `danger`)을 제공하며 각각 선택적 `[제목]`을 붙일 수 있습니다. import가 필요 없고 `.md`와 `.mdx` 모두에서 렌더링됩니다.
+
+:::note
+표준 note 콜아웃은 아키텍처에 대한 맥락 설명과 기본 동작을 짚어 줍니다.
+:::
+
+:::tip[읽기 편의]
+머리글 팔레트 메뉴에서 Gray, Green, Cream, Dark를 오가십시오. 콜아웃 색조는 모든 구성에서 균형을 유지합니다.
+:::
+
+:::caution[스키마 필요]
+`cover`, `printable`, `tocCompact`, `contentPassword`를 쓴다면 `src/content.config.ts`에서 `docsSchema({ extend: folioSchema })`로 `folioSchema`를 연결하십시오.
+:::
+
+:::danger[라우트 충돌]
+`print: true` 또는 `search: "page"`를 켜면 시작 시 `src/pages/`를 검사해 충돌하는 라우트가 있으면 오류를 던집니다.
+:::
+
+```md
+:::note
+Standard note callouts highlight contextual architecture notes and default behavior.
+:::
+
+:::tip[Reading comfort]
+Switch between Gray, Green, Cream, and Dark in the header palette menu.
+:::
+
+:::caution[Schema required]
+Attach `folioSchema` via `docsSchema({ extend: folioSchema })` in `src/content.config.ts`.
+:::
+
+:::danger[Route conflicts]
+Enabling `print: true` or `search: "page"` throws if a colliding route already exists.
+:::
+```
+
+## Kit Callout 변형
+
+Kit `Callout`은 여섯 가지 의미 유형(`note`, `tip`, `caution`, `danger`, `memory`, `accent`)을 더하며 `info`는 `note`의, `warning`은 `caution`의 별칭입니다. 각 유형은 기본 아이콘과 현지화된 기본 제목을 가지며 필요에 따라 `title`, `color`, `icon`을 덮어쓸 수 있습니다. `collapsible`(선택적 `open`)을 설정하면 키보드 접근이 유지되고 인쇄 시 내용을 숨기지 않는 네이티브 `<details>`로 렌더링됩니다. 중첩, 접기, 사용자 정의 색상이 필요하면 Kit 콜아웃을 쓰고, 단순 한 단락 안내에는 기본 주의 상자를 쓰십시오.
+
+<Callout type="tip" title="실제 컴포넌트">
+  이 페이지의 모든 요소는 빌드 시 렌더링되는 Kit 컴포넌트 또는 Markdown 확장입니다.
+</Callout>
+
+<Callout type="caution" title="좁은 화면">
+  별도로 해제하지 않는 한 48rem 아래에서는 컬럼이 쌓이므로 그 안의 콜아웃도 자연스럽게 재배치됩니다.
+</Callout>
+
+<Callout type="memory" title="접이식 memory" collapsible open>
+  접이식 콜아웃은 네이티브 details와 summary를 기반으로 하며 인쇄 시 내용을 숨기지 않습니다.
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this page is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+
+<Callout type="caution" title="Narrow viewports">
+  Columns stack below 48rem unless you opt out, so callouts inside them reflow cleanly.
+</Callout>
+
+<Callout type="memory" title="Collapsible memory" collapsible open>
+  Collapsible callouts build on native details and summary, and print cleanly without hiding content.
+</Callout>
+```
+
+## 접이식 정답
+
+`answers: true`로 설정하면 각 해설을 `<details data-answer>`로 감쌉니다. `data-answer` 속성은 필수이며, 속성 없는 `<details>`는 예약되어 콘텐츠 검사에서 거부됩니다. 보이는 문항 지문에 정답이 새어 나가면 안 됩니다. 아래 두 문제를 풀어 보고 다음 절에서 설명하는 머리글 제어를 사용해 보십시오.
+
+### Q1. Folio는 어떤 `scopedStyleStrategy`를 권장하나요?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>정답 보기</summary>
+
+<strong>C</strong>. `scopedStyleStrategy: "where"`를 설정하면 Astro의 범위 지정 규칙 명시도가 0이 되고, 대용량 문서 전체에 노드별 속성을 주입하지 않아도 됩니다.
+
+</details>
+
+### Q2. 라이트·다크 코드 강조는 어떤 속성이 제어하나요?
+
+- A. `data-scheme`
+- B. `data-mode`
+- C. `data-color`
+- D. `data-contrast`
+
+<details data-answer>
+<summary>정답 보기</summary>
+
+<strong>B</strong>. Folio는 `data-theme`(`gray | green | cream | dark`)과 `data-mode`(`light | dark`)를 함께 기록하므로 세 가지 라이트 구성이 모두 라이트 파생 토큰과 라이트 코드 팔레트를 물려받습니다.
+
+</details>
+
+```mdx
+### Q1. Which `scopedStyleStrategy` does Folio recommend?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>Show answer</summary>
+
+<strong>C</strong>. Setting `scopedStyleStrategy: "where"` keeps Astro's scoped rules at zero specificity.
+
+</details>
+```
+
+## 정답 제어와 기본값
+
+정답 블록이 있는 페이지에는 머리글에 <strong>접힘</strong>, <strong>펼침</strong>, <strong>숨김</strong>을 순환하는 3상태 분할 버튼이 나타납니다. 현재 페이지만 바꾸며 저장된 기본값은 건드리지 않습니다. 읽기 설정의 네 상태 <strong>기본 정답</strong> 환경 설정(`expanded`, `collapsed`, `end`, `hidden`)은 `localStorage["folio-answers-default"]`에 저장됩니다. `end` 모드는 인라인 블록을 숨기고 `#folio-answers-appendix` 참고 절을 만들어 객관식 문제를 자동 인식해 나란한 열로 배치합니다. front matter에 `foldQuestionHeadings: true`를 지정하면 각 문항의 지문도 제목 아래에서 접을 수 있습니다.
+
+```js
+folio({
+  answers: true,
+});
+```
+
+## 주의할 점
+
+- `data-answer`가 빠진 해설은 `check:answers` 검사를 통과하지 못하며 머리글 버튼으로 제어할 수 없습니다.
+- 속성 없는 `<details>`는 정답 전용입니다. 그 밖의 접이 요소에는 `Callout collapsible`이나 `Accordion`을 써야 합니다.
+- 정답 내용이 보이는 문항 지문에 나타나면 안 됩니다.
+- 머리글 버튼은 현재 페이지만 바꾸며 저장된 기본값을 덮어쓰지 않습니다.
+- `end` 모드에서는 인라인 블록이 숨겨지고 부록이 렌더링되며, `expanded`로 되돌리면 부록이 사라집니다.
+- 정답은 인쇄에서도 유지됩니다. `content-visibility`는 화면에만 적용되므로 PDF 내보내기에서 화면 밖 블록이 잘리지 않습니다.
+
+## 다음 단계
+
+- [Callout 컴포넌트 페이지](/ko/components/containers/callout/)에서 모든 prop을 확인합니다.
+- 기본 [Markdown 구문](/ko/writing/markdown/)을 살펴봅니다.
+- 독자에게 노출되는 [기본값](/ko/reading/reader-settings/)을 조절합니다.
+- `foldQuestionHeadings` 필드는 [front matter 레퍼런스](/ko/reference/frontmatter/)에서 확인합니다.

@@ -1,0 +1,70 @@
+---
+title: Kbd 키캡
+description: 플랫폼을 감지하는 키보드 키캡입니다. 단축키 문자열이나 키 배열, OS별 Mod 해석, 벡터 보조 키 글리프, 세 가지 크기를 지원합니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 키보드, 인라인]
+printable: true
+---
+
+import { Kbd, PropsTable } from "starlight-theme-folio/kit";
+
+## 개요
+
+`Kbd`는 키보드 단축키를 시맨틱 키캡으로 렌더링합니다: <Kbd keys="Ctrl+K" />. `+`로 구분된 문자열과 키 배열을 이해하며, 플랫폼에 따라 보조 키 글리프를 바꿉니다(`Mod`는 macOS에서 Cmd, Windows에서 Win, Linux에서 Super가 됩니다). `platform="auto"`는 클라이언트에서 방문자의 user agent를 보고 다시 해석합니다.
+
+## 기본 사용법
+
+검색을 열려면 <Kbd keys="Ctrl+K" />를 누르고, macOS에서 명령 팔레트를 열려면 <Kbd keys="Cmd+Shift+P" platform="mac" />를 누르십시오. 배열을 직접 전달할 수도 있습니다: <Kbd keys={["Ctrl", "Shift", "K"]} />.
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Press <Kbd keys="Ctrl+K" /> to open search, <Kbd keys="Cmd+Shift+P" platform="mac" /> for the command palette on macOS, or pass an explicit array: <Kbd keys={["Ctrl", "Shift", "K"]} />.
+```
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    keys: { type: "string | string[]", default: '""', description: '+로 구분된 단축키 문자열("Ctrl+F5") 또는 키 레이블 배열(["Ctrl", "Shift", "T"]).' },
+    keyName: { type: "string", default: '""', description: 'keys가 비어 있을 때 쓰는 단일 키 또는 단축키 별칭입니다. 예: <Kbd keyName="Mod+K" />.' },
+    platform: { type: '"auto" | "win" | "linux" | "mac"', default: '"auto"', description: "auto는 서버에서 win 형태를 미리 렌더링한 뒤 클라이언트에서 navigator.userAgent로 다시 해석합니다. 명시적 값을 주면 글리프 세트가 고정됩니다." },
+    size: { type: '"sm" | "md" | "lg"', default: '"md"', description: "키캡 크기 단계." },
+    separator: { type: "string", default: '"+"', description: "키캡 사이에 렌더링되는 텍스트." },
+  }}
+/>
+
+`keys`와 `keyName`이 모두 없으면 컴포넌트는 조용히 실패하지 않고 눈에 보이는 `<Kbd />` 폴백 코드 태그를 렌더링합니다.
+
+## 변형
+
+`Mod`는 방문자의 OS에 맞춰 바뀝니다. 크기와 사용자 지정 구분자는 키 조합과 빽빽한 인라인 텍스트를 다룹니다.
+
+검색하려면 <Kbd keyName="Mod+K" />를 누르십시오. Windows: <Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />. 작은 인라인 힌트: <Kbd keys="Esc" size="sm" />. 키 조합: <Kbd keys={["Ctrl", "K", "S"]} separator=" then " />.
+
+```mdx
+Press <Kbd keyName="Mod+K" /> to search. Windows: <Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />. Small inline hint: <Kbd keys="Esc" size="sm" />. Sequence: <Kbd keys={["Ctrl", "K", "S"]} separator=" then " />.
+```
+
+## 접근성 및 인쇄
+
+- 각 키캡은 `title`과 키 이름을 풀어 쓴 `aria-label`(“Control”, “Shift”)을 가진 시맨틱 `<kbd>`입니다. 래퍼는 전체 키 조합을 `aria-label`로 가지므로 스크린 리더가 단축키 전체를 읽어 줍니다.
+- `Ctrl`, `Option`/`Alt`, `Shift`, `Enter`, `Tab`, `Backspace`와 플랫폼 보조 키는 가능한 곳에서 벡터 아이콘 키캡으로 렌더링됩니다. 구분자는 `aria-hidden`입니다.
+- 키캡은 모노스페이스 글꼴 스택을 사용합니다. 인쇄에서는 `--folio-kit-font-mono`를 통해 `--folio-print-font-mono`로 바뀌어 종이 위에서도 단축키가 본문과 구분됩니다.
+- 클라이언트 재렌더링은 생성된 HTML을 이스케이프하고 래퍼와 키 양쪽의 레이블을 갱신합니다. `astro:page-load`에서 다시 실행됩니다.
+
+## Markdown 내보내기
+
+`Kbd`는 구분자로 이어 붙인 일반 `<kbd>` 요소로 폴백되며, 토큰 별칭은 정규화됩니다(`ctrl` → `Ctrl`, `cmd`/`command` → `Cmd`, `win`/`windows` → `Win`, `esc` → `Esc`, 화살표 → `↑↓←→`). `keys`가 없으면 `keyName`을 사용합니다.
+
+```md
+Press <kbd>Ctrl</kbd>+<kbd>K</kbd> to open search.
+```
+
+## 관련 컴포넌트
+
+- [Badge](/ko/components/cards/badge/): 인라인 시맨틱 상태 배지.
+- [Icon](/ko/components/cards/icon/): 인라인 벡터 아이콘.
+- [Search](/ko/features/search/): Ctrl+K로 여는 Pagefind 대화상자.
+- 전체 컴포넌트는 [Kit 레퍼런스](/ko/components/)에서 확인하십시오.

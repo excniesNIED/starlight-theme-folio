@@ -1,0 +1,140 @@
+---
+title: 표
+description: "빌드 시 스마트 열 너비와 독자 조절 wrap/full/scroll 모드를 갖춘 GFM 표, RichTable의 셀 병합·색조·코드 셀, 순수 Markdown table 펜스 DSL."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [작성, 표]
+printable: true
+---
+
+import { Callout, Cell, RichTable, Row } from "starlight-theme-folio/kit";
+
+Folio는 같은 빌드 시 열 너비 계산기를 공유하는 세 가지 표 형식을 제공합니다. GFM 파이프 표, `RichTable` 컴포넌트, 순수 Markdown `table` 펜스입니다. 독자는 읽기 설정에서 맞춤 및 줄바꿈, 전체 너비, 가로 스크롤 사이를 전환할 수 있으며, 세 형식 모두 인쇄 시 종이 전체 너비로 출력됩니다.
+
+## 스마트 너비의 GFM 표
+
+일반 파이프 표를 작성하십시오. 빌드 시 Folio가 각 열의 시각 너비(ASCII 약 `0.6em`, 전각 문자 약 `1.0em`)를 추정하고 표를 측정 컨테이너로 감싼 뒤 CSS 컨테이너 쿼리로 좁은 컨테이너 네 단계를 적용합니다. 따라서 컬럼 안, 사이드바, 접이 패널에 들어간 표는 뷰포트가 아니라 자기 너비에 반응합니다. 아래 표에서 <strong>읽기 설정 → 표 표시</strong>를 열어 <strong>맞춤 및 줄바꿈</strong>(기본값), <strong>전체 너비</strong>, <strong>가로 스크롤</strong>을 전환해 보십시오.
+
+| 하위 시스템 | 구성 키 | 기본값 | 동작 |
+| --- | --- | --- | --- |
+| 형광 표시 | `markdown.marker` | `true` | 여덟 색과 의미 별칭, 인쇄 안전 색조 |
+| 스마트 표 | `markdown.tableLayout` | `true` | 컨테이너 쿼리 열 너비 및 부드러운 줄바꿈 힌트 |
+| 수식 렌더링 | `perf.katexOutput` | `"mathml"` | 네이티브 MathML 및 번들 Latin Modern Math |
+| 표 DSL | `markdown.richTable` | `true` | `table` 펜스를 풍부한 격자로 컴파일 |
+
+```md
+| Subsystem | Config Key | Default | Behavior |
+| --- | --- | --- | --- |
+| Highlighter | `markdown.marker` | `true` | Eight hues plus semantic aliases, print-safe tints |
+| Smart tables | `markdown.tableLayout` | `true` | Container-query column widths with soft break hints |
+| Math rendering | `perf.katexOutput` | `"mathml"` | Native MathML plus bundled Latin Modern Math |
+| Table DSL | `markdown.richTable` | `true` | Compiles `table` fences into rich grids |
+```
+
+## 병합, 색조, 코드 셀을 위한 RichTable
+
+`RichTable`에 `Row`와 `Cell`을 조합하면 셀 병합, 의미 있는 배경 색조, Shiki로 강조된 코드 셀을 쓸 수 있습니다. 셀 색조(`--folio-cell-bg`)는 중첩된 표면 색조(`--folio-surface-bg`)와 격리되므로 색이 입혀진 셀 안의 콜아웃이나 카드는 자기 색을 유지합니다. 코드 셀(`code="ts"`)은 빌드 시 강조되며 복사 버튼이 붙습니다.
+
+<RichTable border="all" cols="22%, 40%, 38%" caption="셀 병합, 코드 셀, 중첩 표면">
+  <Row header>
+    <Cell>계층</Cell>
+    <Cell>기능</Cell>
+    <Cell>코드 / 중첩</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">렌더링 핵심</Cell>
+    <Cell>네이티브 MathML이 번들 Latin Modern Math 글꼴로 $E = mc^2$를 렌더링합니다.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const perf = {
+  katexOutput: "mathml",
+};`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Callout type="tip" title="중첩 콜아웃">
+        콜아웃, 목록, 수식은 상위 셀의 색조를 흘리지 않고 어느 셀에든 중첩됩니다.
+      </Callout>
+    </Cell>
+    <Cell>셀별 색조는 중첩 컨테이너와 독립적으로 유지됩니다.</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+import { Callout, Cell, RichTable, Row } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="22%, 40%, 38%" caption="Spans, code cells, and nested surfaces">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering Core</Cell>
+    <Cell>Native MathML renders $E = mc^2$ with the bundled Latin Modern Math font.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const perf = {
+  katexOutput: "mathml",
+};`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Callout type="tip" title="Nested callout">
+        Callouts, lists, and formulas nest inside any cell without leaking the parent tint.
+      </Callout>
+    </Cell>
+    <Cell>Per-cell tints stay independent of nested containers.</Cell>
+  </Row>
+</RichTable>
+```
+
+`border`, `density`, `striped`, `stickyHeader` 및 방향별 셀 테두리를 비롯한 모든 prop은 [RichTable 컴포넌트 페이지](/ko/components/data/rich-table/)에서 확인합니다.
+
+## 순수 Markdown을 위한 table 펜스
+
+`table` 펜스는 컴포넌트를 import하지 않고 같은 풍부한 격자로 컴파일되므로 일반 `.md`에서 동작합니다. 메타 속성(`border`, `cols`, `striped`)으로 틀을 정하고 `@row`, `@th`, `@cell` 지시문으로 격자를 구성하며, `[color="muted" nowrap]`이나 `[align="center"]` 같은 대괄호 속성으로 개별 셀에 스타일을 입힙니다. 셀에는 완전한 블록 Markdown, 수식, 코드를 넣을 수 있습니다.
+
+```table border="all" cols="22%, 44%, 17%, 17%" striped
+@row header color="accent"
+@th Distribution
+@th Formula
+@th Mean
+@th Variance
+
+@row
+@cell [color="muted" nowrap] Binomial $X \sim B(n, p)$
+@cell $P(X = k) = \binom{n}{k} p^k (1-p)^{n-k}$
+@cell [align="center"] $np$
+@cell [align="center"] $np(1-p)$
+
+@row
+@cell [color="muted" nowrap] Poisson $X \sim P(\lambda)$
+@cell $P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!}$
+@cell [align="center"] $\lambda$
+@cell [align="center"] $\lambda$
+```
+
+최소 뼈대입니다.
+
+````md
+```table border="all" cols="30%, 70%"
+@row header
+@th Name
+@th Description
+
+@row
+@cell [color="muted"] Alpha
+@cell The first item, with **bold** and `$x^2$`.
+```
+````
+
+## 주의할 점
+
+- `table` 펜스는 원시 HTML 문자열이 아니라 실제 Markdown 펜스로 작성해야 수식, 형광 표시, 코드 셀이 unified를 거쳐 파싱됩니다.
+- `layout`, `cols`, `nowrap`을 명시하면 표가 잠깁니다(`data-folio-layout-locked`). 전역 전체 너비·가로 스크롤 모드가 잠긴 레이아웃을 덮어쓰지 않습니다.
+- 스크롤 모드에서는 좁은 컨테이너 너비 규칙이 설계상 비활성화됩니다. 좁은 화면 줄바꿈을 디버깅할 때는 줄바꿈이나 전체 너비로 되돌려야 합니다.
+- `cols` 개수가 실제 격자 열 수와 다르면 해당 표는 좁은 컨테이너 계획에서 아예 제외됩니다.
+- 인쇄 시에는 전체 너비로 강제하고 그림자와 가로 스크롤 상자를 제거하며 좁은 화면용 열 재정의를 모두 초기화합니다.
+
+## 다음 단계
+
+- [수식](/ko/writing/math/)을 셀과 캡션 안에 렌더링합니다.
+- [RichTable](/ko/components/data/rich-table/)의 전체 prop 레퍼런스를 읽습니다.
+- 기본 [Markdown 구문](/ko/writing/markdown/)을 살펴봅니다.
+- 독자에게 노출되는 [표 표시 모드](/ko/reading/reader-settings/)를 조절합니다.

@@ -1,0 +1,127 @@
+---
+title: SEO, GEO 및 AdSense
+description: "메타데이터, JSON-LD, robots.txt·RSS 피드, AI가 읽는 원본 Markdown과 MCP 엔드포인트, Google AdSense 로딩."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [시작하기, 구성, seo]
+printable: true
+---
+
+## SEO
+| 키 | 타입 | 기본값 | 용도 |
+| --- | --- | --- | --- |
+| `dedupTitle` | `boolean` | `true` | 페이지 제목이 사이트 제목과 같을 때 중복되는 `| SiteTitle` 접미사 제거 |
+| `homeTitle` | `string` | 없음 | 홈페이지용 사용자 정의 `<title>` |
+| `titleTemplate` | `string` | `undefined` | 문서 `<title>` 템플릿 문자열(공백 제거, 비어 있을 때만 사용), `{title}`, `{category}`, `{rootCategory}`, `{site}` 자리 표시자 지원 |
+| `aggregateDescriptions` | `boolean` | `true` | 카테고리, 태그, 아카이브 라우트에 더 풍부한 SEO `<title>` 및 `description` 출력, 보이는 `<h1>`은 그대로 유지 |
+| `ogMeta` | `boolean` | `true` | `og:image:type`, `alt`, `secure_url`, `twitter:image:alt` 출력 |
+| `defaultOgImage` | `string` | 없음 | `ogImage`나 생성된 카드가 없을 때 쓰는 사이트 기본 OG 이미지 |
+| `jsonLd` | `boolean \| FolioJsonLdOptions` | `true` | 홈에는 `Organization + WebSite + Blog`, 문서에는 `BlogPosting + BreadcrumbList` 출력 |
+| `chinaSocialMeta` | `boolean` | `true` | `itemprop`, `qq:*`, `weibo:*`, `bdapp:*` 공유 태그 출력 |
+| `robots` | `boolean \| { extraRules?: string[] }` | `true` | `/robots.txt` 주입(사이트에 이미 정의된 경우 자동 건너뜀) |
+| `rss` | `boolean \| FolioRssOptions` | `true` | 의존성 없는 `/rss.xml` 및 RSS 자동 탐색 주입(이미 정의된 경우 건너뜀) |
+| `noindexUnlisted` | `boolean` | `true` | `unlisted: true` 페이지에 `noindex, nofollow` 출력 |
+| `keywords` | `string \| string[]` | 없음 | 선택적 `<meta name="keywords">` |
+| `verification` | `{ google?, baidu?, bing?, yandex? }` | `{}` | 검색 엔진 사이트 소유 확인 태그 |
+
+- **`titleTemplate` 동작**: `Head.astro`에서 `{title}`(페이지 제목), `{category}`(가장 가까운 카테고리 이름), `{rootCategory}`(최상위 카테고리 이름), `{site}`(현재 로케일의 사이트 제목)를 치환합니다. 템플릿에 `{category}`가 포함됐지만 페이지에 카테고리 체인이 없거나(카테고리 비활성화, 문서 페이지가 아닌 라우트) 기본 제목으로 폴백합니다. 비어 있지 않은 결과는 `dedupTitle` 경로로 기존 `<title>`을 깔끔히 제거하고 대체 `<title>` 하나만 출력하며, **`og:title`이나 보이는 `<h1>`에는 영향을 주지 않습니다**.
+- **`aggregateDescriptions` 동작**: 기본으로 켜져 있으며, `lib/seo-meta.ts`의 빌더가 카테고리·태그·아카이브 라우트에 항목 개수와 대표 이름을 담은 `<title>` 및 `description` 문자열을 만듭니다. 보이는 `<h1>` 제목에는 이 SEO 문자열을 덧붙이지 않습니다. 전체 템플릿과 규칙은 [`seo-geo.en.md`](https://github.com/excniesNIED/starlight-theme-folio/blob/main/docs/subsystems/seo-geo.en.md)에 있습니다.
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## GEO
+| 키 | 타입 | 기본값 | 용도 |
+| --- | --- | --- | --- |
+| `rawMarkdown` | `boolean` | `false` | `/raw/[...id].md`, `rel="alternate" type="text/markdown"`, PageTitle의 Copy Markdown / Ask AI 분할 버튼 선택 활성화. `geo.mcp.serve`가 SSR 라우트를 성공적으로 주입하면 자동으로 `true`가 됨 |
+| `llms` | `boolean \| FolioLlmsOptions` | `false` | 빌드 시 `dist/llms.txt`, 선택적 `dist/llms-full.txt`, `dist/llms/{category}.txt` 조각 생성 |
+| `mcp` | `boolean \| FolioMcpOptions` | `false` | Agent 탭의 MCP 링크(`docHref` 기본 `/use-mcp`), `outDir` 지정 시 정적 `catalog.js` / `bodies.js` 출력, `serve: true`로 SSR `/mcp` 제공([MCP 배포](/ko/ai/self-host/) 참조) |
+| `author` | `{ name?, email?, url?, github? }` | `{}` | 제한 안내 및 `llms.txt`에 쓰이는 작성자 연락처 메타데이터 |
+| `restrictedPolicy` | `string` | 없음 | `copyable: false && printable: false` 페이지용 사용자 정의 정책 안내 |
+| `restrictedPolicySummary` | `string[]` | 없음 | `llms.txt` 내보내기에 넣을 최상위 정책 목록 |
+
+### `geo.llms` 하위 옵션
+
+`siteName`, `tagline`, `summary`, `whenToUse`, `notFor`, `navLinks`, `recentLimit`(기본값 `15`), `contentPrefix`(기본값 `''`), `extraSources`(기본값 `[]`)와 함께 다음을 추가합니다.
+
+| 키 | 타입 | 기본값 | 용도 |
+| --- | --- | --- | --- |
+| `maxSliceBytes` | `number` | `0` | 카테고리별 `.txt` 조각의 바이트 예산. 기본값 `0`은 제한이 없으며 비재귀 최상위 조각을 그대로 유지. `> 0`이면 예산을 초과하고 하위 항목이 있는 조각을 겹치지 않는 하위 트리 조각으로 재귀 분할(상위 직속 글은 별도 조각, 예산 초과 리프 조각은 경고)하고 오래된 `.txt` 조각을 정리 |
+| `full` | `boolean` | `true` | `false`면 `llms-full.txt`를 만들지 않고 출력 디렉터리의 기존 `llms-full.txt`를 삭제하며 `llms.txt`의 전체 내보내기 링크 목록에서 제거 |
+
+**MCP URL 광고 규칙 수정**: `llms.txt`는 `geo.mcp.endpoint`가 명시적으로 설정됐거나, SSR 지원 사이트에서 `geo.mcp.serve`가 활성화되어 6번째 매개변수 `mcpServedUrl`로 `generateLlmsFiles`에 전달된 경우에만 `/mcp` 연결 URL을 광고합니다. MCP 데이터 파일이 생성되었다는 이유만으로 `/mcp`를 잘못 광고하지 않습니다.
+
+### `geo.mcp` 하위 옵션
+
+| 키 | 타입 | 기본값 | 용도 |
+| --- | --- | --- | --- |
+| `endpoint` | `string` | 없음 | 명시적 외부 MCP 엔드포인트 URL(`llms.txt` 연결 안내에서 우선) |
+| `docHref` | `string` | `'/use-mcp'` | Agent 메뉴의 "Use MCP" 안내 링크 경로 |
+| `outDir` | `string` | 없음 | 설정하면 빌드 시 `catalog.js` 및 `bodies` 모듈을 이 디렉터리에 출력 |
+| `siteName` / `alias` / `description` | `string` | 없음 | MCP 말뭉치 및 SSR 서버용 사이트 이름, 서버 별칭, 설명 |
+| `contentPrefix` / `extraSources` | `string` / `FolioGeoContentSource[]` | `''` / `[]` | 문서 ID 접두사 필터 및 추가 정적 말뭉치 디렉터리(`contentPrefix`는 SSR 카탈로그도 필터링) |
+| `maxBodyChunkBytes` | `number` | `0` | 기본값 `0`은 단일 `bodies.js`(`export const bodies = {...}`)를 기록. `> 0`이면 각각 `export const bodies = {...}`를 내보내는 `bodies-N.js` ES 모듈로 분할하고 정적 import 집계기 `bodies.js`(`export const bodies = Object.assign({}, ...)`)를 더해 `import { bodies }` 계약을 유지. 두 모드 모두 기록 전에 오래된 `bodies-*.js`를 정리하며, 단일 항목이 한도를 넘으면 경고와 함께 별도 청크에 담음 |
+| `serve` | `boolean` | `false` | `output: "server"` 또는 `config.adapter`가 있을 때 SSR `/mcp` 라우트(`prerender = false`) 주입. 순수 정적 사이트에서는 `logger.warn`을 남기고 주입을 건너뜀 |
+
+### `geo.mcp.serve` (SSR MCP 엔드포인트)
+
+`geo.mcp.serve: true`는 `routes/mcp.ts`(`export const prerender = false`)를 Streamable HTTP 엔드포인트로 주입합니다. `get_post`가 요청 시점에 `/raw/{docId}.md` 본문을 읽으므로 SSR 라우트 주입 시 `geo.rawMarkdown`을 자동으로 켜고(`logger.info` 포함), `/mcp` 라우트 자체도 `serve`를 다시 확인해 꺼져 있으면 404를 반환합니다.
+
+- **말뭉치와 보안**: 카탈로그는 `getCollection("docs")`에서 오며 `draft`, `unlisted`, `splash`(`template: "splash"`), `contentPassword` 문서, 예약 발행 시각이 아직 남은 글(15분 여유 포함), `contentPrefix` 밖의 문서를 제외하고 `/raw` ID와 일치합니다. 가져온 본문은 YAML front matter를 제거하고 `<details data-answer>`를 접은 상태로 유지합니다. 제한된 문서(`copyable: false` 및 `printable !== true`)는 `getBody` 실행 **전에** `restricted`로 표시되어 정책 안내만 반환하며 본문은 가져오지 않습니다. `getBody`는 HTTP 루프백 없이 공유 헬퍼 `loadRawMarkdownText`로 먼저 프로세스 내부에서 문서 원본을 읽습니다(`.mdx`는 `degradeMdxDocument`로 낮추고 `<details data-answer>`는 접힌 상태 유지). 없으면 `/raw`로 폴백하며(`routes/raw-md.ts`는 `export const prerender = true`이므로 정적·SSR 빌드 모두 정적 `/raw` 파일을 사전 렌더링), 가능한 경우 Cloudflare `context.locals.runtime.env.ASSETS.fetch`를 우선하고 아니면 `import.meta.env.BASE_URL` 접두사를 붙인 동일 출처 `fetch`를 사용합니다(다를 경우 non-2xx에서 `site.origin` 재시도).
+- **읽기 전용 도구 4개**: `search_posts`(`title` / `description` / `tags`만 점수화하는 메타데이터 전용. `query: string` 필수, 공백으로 나뉜 모든 항목이 일치해야 함. 하위 트리 한정을 위한 선택 `category?: string`, 정수 `1`–`30` 범위의 선택 `limit?: number`, 기본 `10`), `get_post`(`id: string`: `docId`, URL 경로 또는 슬러그), `list_categories`(선택 `category?: string`), `get_llms_index`(매개변수 없음, `/llms.txt` 읽기). 모두 읽기 전용이며 멱등합니다.
+- **전송 및 CORS**: `createMcpHandler(..., { legacy: "stateless" })` 기반 Streamable HTTP, 느슨한 CORS 헤더, `OPTIONS` 사전 요청에 `204` 반환(내장 인증이 없는 공개 읽기 전용 말뭉치를 겨냥. 비공개 배포 시 게이트웨이에서 `/mcp`를 보호해야 합니다).
+- **선택적 peer 의존성**: `@modelcontextprotocol/server`(`^2.4.0`, Apache-2.0, 선택적 peer로 선언)는 첫 `/mcp` 요청 시에만 동적 import합니다. 없으면 설치 안내가 담긴 `503` JSON을 반환하며 빌드나 다른 페이지에는 영향이 없습니다. `zod`(`zod/v4`로 import)는 필수이며 Astro 의존성 트리에 이미 포함되어 있습니다.
+
+호스트 최소 설정 예시(어댑터 패키지는 직접 설치하십시오).
+
+```js
+import { defineConfig } from "astro/config";
+import node from "@astrojs/node";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  output: "server",
+  adapter: node({ mode: "standalone" }),
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          categories: {
+            tree: [{ name: "Guides", path: "guides" }],
+          },
+          geo: {
+            rawMarkdown: true,
+            llms: true,
+            mcp: { serve: true },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## AdSense
+`adsense`(`false | FolioAdsenseOptions`, 기본값 `false`)는 광고 슬롯 컨테이너를 자동 생성하지 않고 Google AdSense 기본 연결만 켭니다.
+
+| 키 | 타입 | 기본값 | 용도 |
+| --- | --- | --- | --- |
+| `client` | `string` | 필수(비어 있지 않음) | AdSense 게시자 ID(예: `'ca-pub-1234567890123456'`). 빈 문자열이면 시작 시 오류 |
+| `scriptSrc` | `string` | `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<client>` | 사용자 정의 로더 스크립트 URL(기본값은 위 URL에 인코딩된 `client`를 덧붙인 형태) |
+
+켜면 다음과 같이 동작합니다.
+
+- `Head.astro`가 `<meta name="google-adsense-account" content={client}>`를 출력합니다.
+- `Footer.astro`가 `scheduleFolioAdSense(adsense)`를 호출합니다. 스크립트는 `window.load` 이후 브라우저 유휴 시점에만 주입됩니다(`requestIdleCallback`, 2초 시간 제한, 폴백 `1.2s` `setTimeout`).
+- 주입되는 `<script>`는 `async`이며 `crossorigin="anonymous"`입니다. DOM 스크립트 확인과 `window` 싱글턴 플래그로 ClientRouter 이동 시 중복 마운트를 막고, 로드 실패 시 태그를 제거하고 플래그를 초기화합니다(**자동 재시도 루프 없음**). `/print/`가 포함된 경로는 완전히 건너뜁니다.
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## 다음 단계
+
+- 준비된 구성 프로필과 최상위 기본값은 [구성 개요 및 레시피](/ko/getting-started/configuration/)로 돌아가 확인합니다.
+- SEO 메타데이터와 AI 탐색 동작은 [SEO와 GEO](/ko/features/seo-geo/)에서 이어 봅니다.

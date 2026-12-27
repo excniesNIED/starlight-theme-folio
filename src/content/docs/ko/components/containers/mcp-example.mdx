@@ -1,0 +1,165 @@
+---
+title: McpExample MCP 예제 카드
+description: 상호작용형 AI 에이전트 프롬프트 미리보기 카드입니다. 높이가 고정된 회전형 예시 질문, 애니메이션과 분리된 복사 페이로드, 보호 페이지 가드 절을 제공합니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, mcp, ai]
+printable: true
+---
+
+import { McpExample, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 개요
+
+`McpExample`은 방문자의 AI 에이전트가 MCP를 통해 문서에 연결되는 방식을 보여 줍니다. 두 줄이 있는 컴포저 스타일 카드를 렌더링합니다. 첫 줄은 모노스페이스 프로젝트/MCP 엔드포인트 맥락이고, 둘째 줄은 회전하는 예시 질문입니다. 복사 버튼은 사이트의 절대 MCP 안내 URL을 가리키는 고정된 두 줄 프롬프트를 에이전트에 건넵니다. 회전은 순전히 시연용이며 클립보드에 들어가지 않습니다. 홈페이지나 AI 안내 페이지에 두면 연결 흐름이 눈에 잡히고, 방문자용 전체 안내는 [AI 에이전트 연결](/ko/ai/connect/)에 있습니다.
+
+레이아웃 보장이 내장되어 있습니다. 모든 프롬프트 슬라이드가 같은 CSS Grid 셀(`grid-area: 1 / 1`)을 차지하므로 프롬프트 뷰포트가 가장 긴 프롬프트에 맞춰 고정되고 툴바가 튀지 않습니다. 긴 질문은 `minmax(0, 1fr)` 트랙 안에서 `overflow-wrap: anywhere`로 줄바꿈되어 320px 뷰포트에서도 버팁니다.
+
+## 기본 사용법
+
+<McpExample />
+
+```mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+```
+
+속성을 전달하지 않으면 카드가 스스로 지역화됩니다. 배지, 제목, 기본 프롬프트, 캡션, 복사 레이블이 페이지 로케일을 따르고, `brand`는 `geo.mcp.siteName` 또는 사이트 제목에서 해석됩니다. 첫 줄은 Astro의 `site` 설정에서 파생한 MCP 안내 URL(`<site>/raw/<docHref>.md`)로 만들어지므로, 복사된 프롬프트는 항상 절대적인 접근 가능 주소를 가리킵니다.
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    badge: {
+      type: "string",
+      default: '"Example" / "示例"',
+      description: "카드 왼쪽 위 레이블.",
+    },
+    title: {
+      type: "string",
+      default: '"What should we explore in" / "在 Agent 中直接查询"',
+      description: "브랜드 이름 앞에 오는 도입 제목입니다. title + brand가 이미 문장 부호로 끝나지 않으면 끝에 물음표가 붙습니다.",
+    },
+    brand: {
+      type: "string",
+      default: "geo.mcp.siteName or site title",
+      description: "제목에서 강조되는 브랜드 이름.",
+    },
+    docUrl: {
+      type: "string",
+      description: "명시적 MCP 안내 URL 덮어쓰기입니다. 기본값은 사이트 설정과 geo.mcp에서 파생한 절대 <site>/raw/<docHref>.md입니다.",
+    },
+    intro: {
+      type: "string",
+      description: "첫 줄 모노스페이스 프로젝트 또는 MCP 문서 맥락입니다. 기본값은 생성된 안내 URL 줄입니다.",
+    },
+    prompts: {
+      type: "string[]",
+      description: "둘째 줄의 회전형 예시 질문입니다. 시연용일 뿐 클립보드에 복사되지 않습니다. 빈 항목은 걸러집니다.",
+    },
+    caption: {
+      type: "string",
+      description: "컴포저 아래에서 두 단계 전송 흐름을 설명하는 그림 캡션.",
+    },
+    copyText: {
+      type: "string",
+      description: "명시적 클립보드 덮어쓰기입니다. 생략하면 사이트 MCP 안내 URL과 교체 가능한 글 자리 표시자로 된 고정 두 줄 템플릿을 복사합니다.",
+    },
+    protectedContent: {
+      type: "boolean",
+      description: "보호 콘텐츠 AI/MCP 가드 절을 강제로 켜거나 끕니다. 생략하면 front matter의 copyable: false 또는 명시적 printable: false에서 자동 감지합니다.",
+    },
+    copyLabel: {
+      type: "string",
+      default: '"Copy prompt" / "复制提示词"',
+      description: "복사 전 복사 버튼 레이블.",
+    },
+    copiedLabel: {
+      type: "string",
+      default: '"Copied" / "已复制"',
+      description: "복사 후 복사 버튼 레이블.",
+    },
+    modelLabel: {
+      type: "string",
+      default: '"DeepSeek-V4.1-Flash"',
+      description: "컴포저 툴바에 표시되는 모델 식별자.",
+    },
+    modelTier: {
+      type: "string",
+      default: '"Max"',
+      description: "모델 레이블 옆의 티어 배지.",
+    },
+    modelIcon: {
+      type: "FolioIconName",
+      default: '"ai-deepseek"',
+      description: "Folio 스프라이트의 툴바 모델 아이콘(ai-claude, ai-openai, ai-mcp, …).",
+    },
+    intervalMs: {
+      type: "number",
+      default: "3200",
+      description: "회전 간격(밀리초)입니다. 최소 1200으로 제한되며, 유한하지 않은 값은 3200으로 대체됩니다.",
+    },
+  }}
+/>
+
+## 변형
+
+### 사용자 지정 브랜드와 프롬프트
+
+카드를 자신의 프로젝트로 향하게 하고 문서가 실제로 답하는 질문으로 회전을 채우십시오.
+
+<McpExample
+  brand="Folio Docs"
+  prompts={[
+    "다단계 카테고리는 어떻게 구성하나요?",
+    "최소한의 astro.config.mjs 설정을 보여 주십시오.",
+  ]}
+/>
+
+```mdx
+<McpExample
+  brand="Folio Docs"
+  prompts={[
+    "How do I configure multi-level categories?",
+    "Show the minimal astro.config.mjs setup.",
+  ]}
+/>
+```
+
+### 보호 콘텐츠 가드
+
+`copyable: false`(또는 명시적으로 `printable: false`)로 표시된 페이지에서는 복사된 프롬프트에 보호를 존중해 달라는 AI/MCP 가드 절이 자동으로 덧붙습니다. `protectedContent`로 감지 결과를 어느 방향으로든 덮어쓸 수 있습니다.
+
+```mdx
+---
+title: Protected chapter
+copyable: false
+---
+
+<McpExample />
+```
+
+가드는 시연이 아니라 복사 페이로드의 일부입니다. 회전하는 질문은 공개해도 무방한 내용을 유지하고, 클립보드 텍스트가 제한을 담습니다.
+
+<Callout type="tip" title="회전은 시연, 복사는 계약">
+  방문자는 화면에 어떤 질문이 떠 있든 고정된 두 줄 템플릿을 복사합니다. 첫 줄은 안내 URL, 둘째 줄은 교체 가능한 글 자리 표시자입니다. 완전히 다른 페이로드가 필요할 때만 `copyText`를 설정하십시오.
+</Callout>
+
+## 접근성 및 인쇄
+
+- 복사 버튼은 `aria-live="polite"`로 상태를 알립니다. 피드백은 고정된 CSS Grid 셀 안에서 아이콘(`copy-alt` → `check-alt`)과 레이블을 함께 바꾸므로 버튼의 너비와 높이가 변하지 않습니다.
+- `prefers-reduced-motion: reduce`는 타이머 없이 회전을 첫 프롬프트에 정지시킵니다. 카드는 여전히 온전히 읽고 복사할 수 있습니다.
+- 프롬프트 뷰포트의 고유 높이 고정 덕분에 화면 확대와 글꼴 크기 조정이 전환 중 툴바 떨림을 일으키지 않습니다.
+- 인쇄: 카드는 상호작용 장치입니다. Markdown 내보내기가 이를 정적 프롬프트 목록(아래)으로 대체합니다. 컴포저 툴바와 회전은 종이에서 대응하는 것이 없습니다.
+
+## Markdown 내보내기
+
+`/raw/*.md` 폴백은 카드를 굵은 제목(브랜드 + “MCP Prompt Examples”, 또는 `label` 속성이 있으면 그 값)과 `prompts`의 글머리 목록으로 바꿉니다. 프롬프트는 없고 `text` 속성만 있으면 대신 인용 블록을 내보냅니다. 복사 페이로드, 가드 절, 회전은 상호작용 전용이라 내보내지지 않습니다. 원본 Markdown을 읽는 에이전트는 예시 질문을 순수 텍스트로 받습니다.
+
+## 관련 컴포넌트
+
+- [AI 에이전트 연결](/ko/ai/connect/): 방문자용 전체 MCP 연결 안내.
+- [MCP 자체 호스팅](/ko/ai/self-host/): 12개 플랫폼에 MCP 엔드포인트 배포.
+- [CopyPrompt](/ko/components/code/copy-prompt/): 임의 텍스트용 단순 복사-클립보드 블록.
+- [EncryptedContent](/ko/components/containers/encrypted-content/): 보호 페이지의 비밀번호 게이트 구간.

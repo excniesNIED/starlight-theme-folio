@@ -1,0 +1,115 @@
+---
+title: CopyPrompt
+description: 헤더 레이블과 항상 보이는 순수 텍스트 복사 버튼을 갖춘 프롬프트 카드입니다. remark-prompt가 컴파일하는 동등한 prompt 언어 Markdown 펜스도 함께 제공합니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 코드, ai]
+printable: true
+---
+
+import { CopyPrompt, PropsTable } from "starlight-theme-folio/kit";
+
+재사용 가능한 AI 프롬프트(시스템 지침, 검토 체크리스트, MCP 작업 템플릿)를 읽기 쉬운 카드로 게시하고, 방문자가 한 번의 클릭으로 깔끔한 순수 텍스트로 복사할 수 있게 하려면 `CopyPrompt`를 사용하십시오.
+
+## 개요
+
+`CopyPrompt`는 레이블 헤더(프롬프트 아이콘과 레이블 텍스트)와 호버 뒤에 숨지 않고 기본으로 보이는 복사 버튼을 갖춘 `<figure>`를 렌더링합니다. 본문은 순수 텍스트입니다. 내부 Markdown은 해석되지 않고, 빈 줄이 단락을 나누며, 단락 안의 단일 줄바꿈은 유지됩니다. 짝을 이루는 ```` ```prompt ```` 펜스는 `.md`와 `.mdx` 페이지 모두에서 같은 DOM으로 컴파일됩니다.
+
+## 기본 사용법
+
+<CopyPrompt
+  label="시스템 프롬프트"
+  text={`당신은 Astro와 Starlight로 만든 정적 사이트의 문서 검토자입니다.\n용어, 링크 대상, 코드 펜스 언어를 확인하십시오.\n\n발견 사항은 심각도 순으로 정렬하고, 각 항목에 파일 경로와 수정 제안을 함께 적으십시오.`}
+/>
+
+```mdx
+import { CopyPrompt } from "starlight-theme-folio/kit";
+
+<CopyPrompt
+  label="System prompt"
+  text={`You are a documentation reviewer for a static site built with Astro and Starlight.\nCheck terminology, link targets, and code-fence languages.\n\nReturn findings ordered by severity, each with a file path and a suggested fix.`}
+/>
+```
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    text: {
+      type: "string",
+      required: true,
+      description:
+        "프롬프트 순수 텍스트입니다. 빈 줄이 단락을 나누며, 내부 Markdown은 해석되지 않습니다.",
+    },
+    label: {
+      type: "string",
+      default: '"Prompt"',
+      description: "프롬프트 아이콘 옆에 표시되는 헤더 레이블.",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "오른쪽 위 복사 버튼을 렌더링합니다. 활성화하면 버튼이 항상 보입니다.",
+    },
+  }}
+/>
+
+## 변형
+
+Markdown 또는 MDX 페이지라면 어디서든 `prompt` 펜스가 같은 카드를 만듭니다. `label="…"`(또는 `title="…"`) 메타가 기본 헤더를 덮어씁니다.
+
+```prompt label="Code review prompt"
+Review the following diff for correctness, edge cases, and missing tests.
+Return findings ordered by severity with file and line references.
+```
+
+````mdx
+```prompt label="Code review prompt"
+Review the following diff for correctness, edge cases, and missing tests.
+Return findings ordered by severity with file and line references.
+```
+````
+
+펜스 방식에는 항상 복사 버튼이 포함됩니다. 복사 버튼 없는 읽기 전용 프롬프트를 게시하려면 `copyable={false}`와 함께 컴포넌트를 사용하십시오.
+
+<CopyPrompt
+  label="읽기 전용 프롬프트"
+  copyable={false}
+  text="글을 핵심 세 가지로 요약하십시오."
+/>
+
+```mdx
+import { CopyPrompt } from "starlight-theme-folio/kit";
+
+<CopyPrompt
+  label="Read-only prompt"
+  copyable={false}
+  text="Summarize the article in three bullet points."
+/>
+```
+
+## 접근성 및 인쇄
+
+복사 버튼에는 지역화된 `aria-label`과 `title`(“프롬프트 복사”)이 붙고, 크기 변화 없이 복사/체크 아이콘을 제자리에서 바꾸며, 호버나 포커스 없이도 눈에 띕니다. 카드 글꼴 크기와 단락 간격은 읽기 설정 변수 `--folio-doc-font-size`와 `--folio-doc-block-gap`에 연동되므로 프롬프트가 페이지의 나머지 부분과 함께 확대·축소됩니다. 인쇄 셸은 본문을 흰 배경, 종이 글꼴 크기, 1.65 줄 높이로 고정합니다.
+
+복사할 때 `extractPromptPlainText`가 렌더링된 단락을 `\n\n`으로 이어 붙이므로 클립보드 텍스트가 보이는 단락 구조를 그대로 반영합니다. HTML도, 목록 기호 잔여물도 없습니다.
+
+## Markdown 내보내기
+
+폴백 처리기는 `text`를 그대로 `text` 펜스로 감싸 단락 나눔을 보존합니다. 위의 기본 사용법 카드는 다음과 같이 내보내집니다.
+
+````text
+```text
+You are a documentation reviewer for a static site built with Astro and Starlight.
+Check terminology, link targets, and code-fence languages.
+
+Return findings ordered by severity, each with a file path and a suggested fix.
+```
+````
+
+## 관련 컴포넌트
+
+- [CodeBlock](/ko/components/code/code-block/): 분할 복사를 지원하는 하이라이트 코드 프레임.
+- [McpExample](/ko/components/containers/mcp-example/): 브랜드 MCP 프롬프트 예제 카드.
+- [AI 어시스턴트 연결](/ko/ai/connect/): 프롬프트를 실제로 쓰는 방문자용 MCP 설정.
+- [코드 블록](/ko/writing/code-blocks/): 펜스 언어와 복사 설정.

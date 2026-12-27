@@ -1,0 +1,109 @@
+---
+title: 외형과 글꼴
+description: "색상 팔레트, 읽기 설정 패널, 중문·라틴 글꼴 레지스트리, 명시적 언어 선택에 따른 리다이렉트."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [시작하기, 구성, 외형]
+printable: true
+---
+
+## 외형 및 읽기 설정
+- `accents`는 `ThemeSelect`에 표시할 종이와 잉크 색상 구성을 고릅니다(`system`은 항상 첫 항목). 메뉴에서는 ReaderPrefs와 연동되는 JS 없는 Shiki 코드 테마 12종(팔레트에 맞춘 기본 `folio` 테마와 엄선한 Shiki 프리셋 11종)도 함께 제공하며, 사이트 전체 팝오버는 위치와 크기가 부드럽게 전환됩니다. 색상 토큰은 [디자인 토큰](/ko/reference/tokens/)에 있습니다.
+- `prefs`는 머리글의 읽기 설정 팝오버를 켭니다(폭, 표시 단 수, 머리글 영역, 표 3상태 표시, 한글/라틴 글꼴, 코드 강조 테마, 글자 크기, 단락 간격). 설정은 `localStorage`에 저장됩니다.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          accents: ["gray", "cream", "dark"],
+          prefs: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## 글꼴
+한글과 라틴 선택은 엄격한 `unicode-range` 지정자로 서로 격리됩니다. 라틴 글꼴을 바꿔도 한글 글자나 한글 문장부호는 변하지 않고, 한글 글꼴을 바꿔도 라틴 문자는 그대로입니다(`FontChoice` 필드: `{ id, label, translations?, stack, family?, woff2?, stylesheet?, fallbackStack?, weight?, unicodeRange? }`; `FontsUserConfig` 형태: `{ default?: { cjk?: string; latin?: string }; cjk?: FontChoice[]; latin?: FontChoice[] }`). 기본 제공 글꼴은 **중문 12종**과 **라틴 8종**이며, 선택된 기본값은 여전히 `{ cjk: "hei", latin: "mono" }`입니다(배열 인덱스가 아닌 명시적 `default` 필드로 해석). 첫 로드 시 외부 글꼴 요청은 없습니다. 내장 중문 WebFont(`smiley`, `wen-kai`, `sarasa`, `siyuanhei`, `siyuansong`, `zhi-song`, `xi-hei`, `maple-cn`)는 선택했을 때만 `cn-font-split`으로 조각낸 스타일시트를 `font-display: swap`으로 지연 주입하며, 실패 시 각 `fallbackStack`으로 대체됩니다. 원격 라틴 글꼴(`inter`, `geist`, `jetbrains`, `firamono`, `sourceserif`)은 조각난 `stylesheet` URL 또는 단일 `.woff2` 파일을 필요 시 로드합니다.
+
+| 그룹 | `id` | 기본 소스(패널 순서) |
+| --- | --- | --- |
+| Chinese | `hei` | 시스템 Hei(`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`), 기본값, 요청 없음 |
+| Chinese | `song` | 시스템 Song(`Songti SC` / `SimSun` / `Noto Serif CJK SC`), 요청 없음 |
+| Chinese | `kai` | 시스템 Kai(`Kaiti SC` / `KaiTi` / `STKaiti`), 요청 없음 |
+| Chinese | `fangsong` | 시스템 FangSong(`FangSong` / `STFangsong` / `FangSong_GB2312`), 요청 없음 |
+| Chinese | `smiley` | Smiley Sans 조각 CDN + 시스템 Hei 대체 |
+| Chinese | `wen-kai` | LXGW WenKai 조각 CDN + Kai 대체 |
+| Chinese | `sarasa` | Sarasa Gothic SC 조각 CDN + 시스템 Hei 대체 |
+| Chinese | `siyuanhei` | Noto Sans CJK(가변 굵기 `250 900`) 조각 CDN + Hei 대체 |
+| Chinese | `siyuansong` | Noto Serif CJK 조각 CDN + Song 대체 |
+| Chinese | `zhi-song` | LXGW Neo ZhiSong 조각 CDN + Song 대체 |
+| Chinese | `xi-hei` | LXGW Neo XiHei 조각 CDN + Hei 대체 |
+| Chinese | `maple-cn` | Maple CN(`Maple Mono NF CN`) 조각 CDN + mono/Hei 대체 |
+| Western | `mono` | `Folio Maple Mono`(번들 woff2, 엄격한 라틴 `unicode-range`), 기본값 |
+| Western | `sans` | `Folio Latin Sans`(엄격한 라틴 `unicode-range`) |
+| Western | `serif` | `Folio Latin Serif`(엄격한 라틴 `unicode-range`) |
+| Western | `inter` | Inter(조각 `stylesheet`, 가변 굵기 `100 900`) + `Folio Latin Sans` 대체 |
+| Western | `geist` | Geist(주문형 `.woff2`, 가변 굵기 `100 900`) + `Folio Latin Sans` 대체 |
+| Western | `jetbrains` | JetBrains Mono(주문형 `.woff2`, 굵기 `100 800`) + `Folio Maple Mono` 대체 |
+| Western | `firamono` | Fira Mono(주문형 `.woff2`, 굵기 `400`) + `Folio Maple Mono` 대체 |
+| Western | `sourceserif` | Source Serif(주문형 `.woff2`, 가변 굵기 `200 900`) + `Folio Latin Serif` 대체 |
+
+로컬 `.woff2` 파일이나 원격 조각 `stylesheet` URL을 등록할 수 있습니다.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          fonts: {
+            default: { cjk: "hei", latin: "mono" },
+            cjk: [
+              { id: "hei", label: "Heiti", stack: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" },
+              {
+                id: "xi-hei",
+                label: "LXGW Neo XiHei",
+                family: "LXGW Neo XiHei",
+                stylesheet: "https://fontsapi.zeoseven.com/19/main/result.css",
+                stack: "'LXGW Neo XiHei', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+- 사용자 정의 WebFont의 `family`마다 유효한 `.woff2` 파일이나 `stylesheet` URL이 있어야 하며, 없으면 시작 즉시 실패합니다.
+- 코드 블록과 `<kbd>`는 라틴 본문 글꼴과 무관하게 항상 `--folio-font-mono`를 사용합니다.
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## 언어 기본 설정
+`langPref: true`로 설정하면 방문자가 언어 전환 버튼으로 언어를 선택한 적이 있고(`localStorage["folio-lang"]`) 현재 로케일 접두사와 다른 경로에 들어왔을 때만 리다이렉트합니다. 첫 방문에는 IP나 `Accept-Language`를 근거로 리다이렉트하지 않습니다.
+
+[최상위 옵션 표로 돌아가기](/ko/getting-started/configuration/index/#최상위-옵션)
+
+## 다음 단계
+
+- 준비된 구성 프로필과 최상위 기본값은 [구성 개요 및 레시피](/ko/getting-started/configuration/)로 돌아가 확인합니다.
+- 글꼴 스택, unicode-range 격리, 타이포그래피 활용은 [글꼴과 타이포그래피](/ko/reading/fonts/)에서 이어 봅니다.

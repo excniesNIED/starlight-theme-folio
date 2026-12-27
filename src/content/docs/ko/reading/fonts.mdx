@@ -1,0 +1,116 @@
+---
+title: 글꼴과 타이포그래피
+description: "unicode-range 격리로 CJK(한글·중문·일문)와 라틴 글꼴을 독립 전환하며, 12종 CJK 글꼴과 8종 라틴 글꼴을 필요 시 로드하고 코드 블록은 번들 고정폭 글꼴로 고정합니다."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [읽기, 글꼴, 타이포그래피]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+머리글의 읽기 설정(슬라이더 아이콘)에 있는 글꼴 그룹에서 중문과 라틴 읽기 글꼴을 각각 바꿀 수 있습니다. 두 선택은 페이지 이동과 인쇄 셸에도 유지되며, 코드 블록은 어떤 선택을 해도 번들 고정폭 글꼴을 그대로 씁니다.
+
+## 중문과 라틴 독립 전환
+
+읽기 설정에는 중문용과 라틴용 드롭다운이 하나씩 있으며, 모두 Kit의 `SelectDropdown`을 기반으로 하므로 사이트에서 네이티브 `<select>`는 렌더링되지 않습니다. 선택은 `localStorage`의 `folio-font-cjk`와 `folio-font-latin` 키에 저장되며 독립 인쇄 셸도 같은 키를 읽습니다. 첫 방문에는 저장소에 쓰지 않고 기본값만 적용하며, 명시적으로 바꿀 때만 선택이 저장됩니다.
+
+두 드롭다운을 바꿔 가며 아래 혼용 샘플을 살펴보십시오. 라틴 글자와 중문의 리듬이 서로를 건드리지 않고 따로 바뀝니다.
+
+Paper-and-ink typography pairs crisp Latin letterforms with balanced Chinese cadence: 纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+
+샘플 원본입니다.
+
+```mdx
+Paper-and-ink typography pairs crisp Latin letterforms with balanced Chinese cadence:
+纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+```
+
+## unicode-range가 문자 체계를 분리하는 방식
+
+본문 글꼴 스택은 라틴 글꼴을 중문 앞에 두고 이모지 스택을 마지막에 둡니다. `var(--folio-font-latin), var(--folio-font-cjk), "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`. 라틴 글꼴은 `unicode-range`를 `U+0000-00FF, U+0100-024F, U+02B0-02FF, U+1E00-1EFF, U+20AC, U+2122, U+2190-21FF`로 선언해 일반 문장부호 블록 `U+2000-206F`를 의도적으로 제외하므로 중문 곡따옴표는 중문 글꼴로 남습니다. 한자는 라틴 범위를 통과해 중문 스택으로 떨어집니다.
+
+```ts
+const stack = "var(--folio-font-latin), var(--folio-font-cjk), sans-serif";
+const code = "var(--folio-font-mono)";
+```
+
+코드는 절대 따라가지 않는 예외입니다. `code`, `pre`, `kbd`, `samp`는 `--folio-font-mono`에 고정되며 번들 Folio Maple Mono가 맨 앞에 있습니다. 라틴 본문에 Inter나 Source Serif를 골라도 코드 블록은 조금도 바뀌지 않으며, 인쇄 셸도 같은 방식으로 코드 글꼴을 고정합니다.
+
+## 기본 레지스트리
+
+기본으로 12종의 중국어 후보가 포함됩니다. 순수 시스템 스택 4종이 앞에 있고(네트워크 요청 0), 그 뒤에 zeoseven FontsAPI가 제공하는 조각 원격 웹폰트 8종이 옵니다.
+
+| id | 글꼴 | 출처 |
+| --- | --- | --- |
+| `hei` | Heiti(기본값) | 시스템 스택 |
+| `song` | Songti | 시스템 스택 |
+| `kai` | Kaiti | 시스템 스택 |
+| `fangsong` | FangSong | 시스템 스택 |
+| `smiley` | Smiley Sans | zeoseven 스타일시트 |
+| `wen-kai` | LXGW WenKai | zeoseven 스타일시트 |
+| `sarasa` | Sarasa Gothic SC | zeoseven 스타일시트 |
+| `siyuanhei` | Noto Sans CJK | zeoseven 스타일시트 |
+| `siyuansong` | Noto Serif CJK | zeoseven 스타일시트 |
+| `zhi-song` | LXGW Neo ZhiSong | zeoseven 스타일시트 |
+| `xi-hei` | LXGW Neo XiHei | zeoseven 스타일시트 |
+| `maple-cn` | Maple CN | zeoseven 스타일시트 |
+
+라틴 후보는 8종입니다. 내장 3종과 원격 5종입니다.
+
+| id | 글꼴 | 출처 |
+| --- | --- | --- |
+| `mono` | 고정폭(기본값) | 번들 Maple Mono WOFF2 |
+| `sans` | 산세리프 | `local()` 시스템 매핑 |
+| `serif` | 세리프 | `local()` 시스템 매핑 |
+| `inter` | Inter | zeoseven 조각 스타일시트 |
+| `geist` | Geist | 원격 WOFF2 |
+| `jetbrains` | JetBrains Mono | 원격 WOFF2 |
+| `firamono` | Fira Mono | 원격 WOFF2(정적 400) |
+| `sourceserif` | Source Serif | 원격 WOFF2 |
+
+<Callout type="note" title="계약에 따른 주문형 로드">
+  기본 `hei` + `mono` 선택에서는 첫 방문이 `fontsapi.zeoseven.com`에 요청을 보내지 않으며 동일 출처의 Maple Mono WOFF2만 로드합니다. 원격 글꼴은 독자가 실제로 선택할 때만 내려받으며, npm 패키지에는 글꼴 바이너리가 포함되지 않습니다.
+</Callout>
+
+## 번들 및 사용자 정의 글꼴
+
+`fonts.default`는 첫 방문 시 적용할 id 쌍(`{ cjk, latin }`)을 고르며, 배열에 없는 id는 `hei`/`mono`로 폴백합니다. `fonts.cjk`와 `fonts.latin`은 <strong>기본 목록 전체를 교체합니다</strong>. 유지하고 싶은 내장 항목은 직접 배열에 넣으십시오. 각 항목에는 `id`, `label`, 전체 CSS `stack`이 필요하며, 선택 필드로 `family`, `woff2`, `stylesheet`, `translations`(`{ "zh-CN": "霞鹜新致宋" }` 같은 현지화 레이블), `fallbackStack`, `weight`, `unicodeRange`가 있습니다.
+
+```js
+folio({
+  fonts: {
+    default: { cjk: "song", latin: "serif" },
+    cjk: [
+      { id: "song", label: "Songti (System)", stack: "'Songti SC', SimSun, 'Noto Serif CJK SC', serif" },
+      {
+        id: "zhi-song",
+        label: "LXGW Neo ZhiSong",
+        family: "Folio ZhiSong",
+        stack: "'Folio ZhiSong', 'Songti SC', serif",
+        woff2: "/fonts/zhi-song.woff2",
+      },
+    ],
+    latin: [
+      { id: "serif", label: "Serif", stack: "'Folio Latin Serif', Georgia, serif" },
+      { id: "mono", label: "Monospace", stack: "'Folio Maple Mono', ui-monospace, monospace" },
+    ],
+  },
+});
+```
+
+시작 시 검증이 자원 계약을 강제합니다. 모든 `woff2` 경로 또는 URL은 쿼리와 해시를 제외하고 `.woff2`로 끝나야 하고, `stylesheet`는 `http(s)://` URL 또는 루트 상대 경로여야 하며, 내장 라틴 이름 세 가지 밖의 `family`는 `woff2`나 `stylesheet`를 제공해야 합니다. 순수 시스템 스택은 세 자원 필드를 모두 생략합니다. 번들 대신 `stylesheet`를 조각 웹폰트 CSS(예: `cn-font-split`의 `result.css`)로 가리키거나 `woff2`를 원격 URL로 설정할 수 있으며, `fallbackStack`은 원격 로드 실패 시 본문을 읽을 수 있게 유지합니다.
+
+## 주의할 점
+
+- <strong>배열은 병합이 아니라 교체입니다.</strong> 항목 하나뿐인 `fonts.cjk`는 나머지 내장 글꼴 11종을 숨깁니다. 유지할 항목을 배열에 복사해야 합니다.
+- <strong>Inter는 조각 스타일시트를 써야 합니다.</strong> `inter` 항목은 `https://fontsapi.zeoseven.com/gh/main/result.css`를 로드하며 단일 파일 `/gh/main.woff2`는 404를 반환합니다.
+- <strong>잘못된 자원은 시작 시 실패합니다.</strong> `.woff2`가 아닌 확장자, 허용되지 않은 스타일시트 프로토콜, 자원 없는 사용자 정의 `family`는 런타임이 아닌 구성 단계에서 오류를 던집니다.
+- <strong>실패는 눈에 보이게 대체됩니다.</strong> 원격 글꼴이 실패하거나 8초 안에 응답하지 않으면 `<html>`에 `data-folio-font-failed-*`를 표시하고 진단 경고 하나를 남긴 뒤 `fallbackStack`으로 전환합니다. 네트워크가 회복된 뒤 다시 선택하면 기본 글꼴로 돌아옵니다.
+- <strong>코드는 본문을 따라가지 않습니다.</strong> 라틴 읽기 글꼴을 바꿔도 `pre`, 인라인 `code`, `kbd`는 Folio Maple Mono에 머뭅니다.
+
+## 다음 단계
+
+- [테마와 코드 강조](/ko/reading/themes/)에서 글꼴과 어울리는 종이를 고릅니다.
+- [읽기 설정과 BlockTOC](/ko/reading/reader-settings/)에서 글자 크기와 간격을 조절합니다.
+- [인쇄와 워터마크](/ko/reading/print-watermark/)에서 인쇄 셸이 글꼴 역할을 물려받는 방식을 확인합니다.
+- [옵션 레퍼런스](/ko/getting-started/configuration/)에서 모든 필드를 확인합니다.

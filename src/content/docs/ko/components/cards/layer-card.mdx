@@ -1,0 +1,81 @@
+---
+title: LayerCard 레이어 카드
+description: Card를 기반으로 만든 레이어 표면 카드입니다. 색조가 있는 외곽 프레임이 테두리 있는 안쪽 본문을 감싸며, 세로 또는 가로 헤더 방향을 지원합니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 카드]
+printable: true
+---
+
+import { Badge, LayerCard, PropsTable } from "starlight-theme-folio/kit";
+
+## 개요
+
+`LayerCard`는 두 겹의 표면입니다. 작은 여백이 있는 색조 외곽 프레임이 테두리와 페이지 배경을 가진 안쪽 본문을 감쌉니다. [Card](/ko/components/cards/card/)를 직접 기반으로 만들었고 헤더 방향 전환을 더했습니다. 일반 카드에 시각적 무게감이 더 필요할 때, 예를 들어 강조 절차, 추천 발췌, 프롬프트 스타일 블록에 사용하십시오.
+
+## 기본 사용법
+
+<LayerCard title="빠른 시작">
+  안쪽 본문은 페이지 배경과 또렷한 테두리를 유지하고, 외곽 프레임이 색조를 담당합니다. 본문 콘텐츠는 본문 슬롯이므로 Markdown과 중첩 컴포넌트가 평소처럼 동작합니다.
+</LayerCard>
+
+```mdx
+import { LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Quick start">
+  The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+</LayerCard>
+```
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    title: { type: "string", description: "헤더 제목입니다. 내부의 Card로 전달됩니다." },
+    orientation: { type: '"vertical" | "horizontal"', default: '"vertical"', description: "헤더 위치입니다. vertical은 헤더를 본문 위에 쌓고, horizontal은 카드 너비가 28rem 이상일 때 헤더를 본문 옆에 배치합니다(헤더 너비는 35%로 제한)." },
+    class: { type: "string", description: "레이어 카드 루트에 추가할 클래스 이름." },
+  }}
+/>
+
+슬롯은 `Card`와 같습니다. 기본 슬롯이 안쪽 본문을 채우고, `<Fragment slot="header">…</Fragment>`는 헤더 바 오른쪽의 Card 헤더 슬롯으로 전달됩니다.
+
+## 변형
+
+헤더 슬롯 배지와 함께 쓰는 가로 방향입니다. 넓은 카드에서는 제목이 본문 왼쪽에 놓이고, 좁은 컨테이너에서는 세로 쌓기로 되돌아갑니다.
+
+<LayerCard title="배포 체크리스트" orientation="horizontal">
+  <Fragment slot="header"><Badge text="필수" variant="caution" /></Fragment>
+  빌드를 실행하고 인쇄 스타일시트를 확인한 다음 게시하십시오. 컨테이너 너비가 28rem 미만이면 가로 헤더가 세로로 재배치됩니다.
+</LayerCard>
+
+```mdx
+import { Badge, LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Deploy checklist" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Required" variant="caution" /></Fragment>
+  Run the build, verify the print stylesheet, then publish. The horizontal header reflows to vertical below the 28rem container breakpoint.
+</LayerCard>
+```
+
+## 접근성 및 인쇄
+
+- 구조와 의미는 `Card`에서 물려받습니다. 헤딩이 아닌 제목을 가진 `<section>` 루트이므로 문서 개요가 깔끔하게 유지됩니다.
+- 가로 레이아웃은 뷰포트가 아니라 컨테이너 쿼리(`container: folio-layer / inline-size`)로 동작합니다. 미디어 쿼리 없이도 좁은 컬럼 안에서 카드가 맞춰집니다.
+- `break-inside: avoid`가 레이어 카드 전체를 인쇄 시 한 페이지에 유지합니다. 프레임 색조는 `Card`와 같은 색상 조정 규칙으로 인쇄됩니다.
+
+## Markdown 내보내기
+
+`LayerCard`는 `Card`와 똑같은 방식으로 폴백됩니다. 제목은 4단계 헤딩이 되고 본문은 재귀적으로 폴백됩니다. 레이어 스타일과 헤더 슬롯은 흔적을 남기지 않습니다.
+
+```md
+#### Quick start
+
+The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+```
+
+## 관련 컴포넌트
+
+- [Card](/ko/components/cards/card/): 단일 레이어 기본 컨테이너.
+- [CopyPrompt](/ko/components/code/copy-prompt/): 순수 텍스트 복사 버튼이 있는 프롬프트 카드.
+- [Callout](/ko/components/containers/callout/): 더 가벼운 시맨틱 안내.
+- 전체 컴포넌트는 [Kit 레퍼런스](/ko/components/)에서 확인하십시오.

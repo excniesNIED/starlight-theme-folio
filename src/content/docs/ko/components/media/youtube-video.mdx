@@ -1,0 +1,99 @@
+---
+title: YouTubeVideo
+description: youtube-nocookie.com에서 제공하는 클릭 로드 YouTube 임베드입니다. 키보드로 접근 가능한 재생 플레이스홀더와 선택적 뷰포트 사전 로드를 제공하며 첫 화면 iframe은 0개입니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 미디어, youtube, 비디오]
+printable: true
+---
+
+import { CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+`BilibiliVideo`와 같은 플레이스홀더 규칙으로 YouTube 플레이어를 임베드하려면 `YouTubeVideo`를 사용하십시오. 방문자가 재생을 누르기 전까지 제3자 리소스가 전혀 로드되지 않고, 플레이어 자체는 개인정보 친화적인 nocookie 호스트에서 제공됩니다.
+
+## 개요
+
+서버는 재생 버튼과 시청 페이지로 연결되는 캡션이 있는 무대를 렌더링합니다. 첫 화면에 iframe도, 스크립트도, 쿠키도 없습니다. 클릭하면 런타임이 `rel=0`과 절제된 브랜딩을 쓴 `youtube-nocookie.com/embed/…` iframe을 마운트합니다. `preload="auto"`이면 IntersectionObserver가 플레이스홀더가 뷰포트 200px 안에 들어올 때 조용히 플레이어를 마운트하며, 소리는 여전히 플레이어 안에서 명시적으로 재생해야 납니다.
+
+## 기본 사용법
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube nocookie 플레이스홀더 플레이어 데모" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube nocookie facade player demo" />
+```
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    id: {
+      type: "string",
+      required: true,
+      description: "11자 YouTube 동영상 id로, <code>^[A-Za-z0-9_-]{11}$</code>로 검증합니다. 잘못된 속성은 빌드 시점에 예외를 발생시킵니다.",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "캡션 텍스트이자 재생 버튼과 주입된 iframe 양쪽의 접근성 이름입니다.",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code>은 클릭을 기다리고, <code>auto</code>는 플레이스홀더가 뷰포트에 가까워지면 자동 재생 없이 플레이어를 마운트합니다.",
+    },
+  }}
+/>
+
+## 변형
+
+뷰포트 사전 로드입니다.
+
+<YouTubeVideo id="dsTXcSeAZq8" title="사전 로드 YouTube 플레이어" preload="auto" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Preloaded YouTube player" preload="auto" />
+```
+
+명시적 `CardGrid`는 플레이스홀더 두 개를 나란히 배치합니다.
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="첫 번째 플레이스홀더 데모" />
+  <YouTubeVideo id="ladprn_jpHY" title="두 번째 플레이스홀더 데모" />
+</CardGrid>
+
+```mdx
+import { CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="First facade demo" />
+  <YouTubeVideo id="ladprn_jpHY" title="Second facade demo" />
+</CardGrid>
+```
+
+같은 그리드가 `BilibiliVideo` 플레이스홀더도 받으므로 이중 언어 튜토리얼에서 두 플랫폼을 한 행에 나란히 둘 수 있습니다. [BilibiliVideo](/ko/components/media/bilibili-video/)를 참고하십시오.
+
+## 접근성 및 인쇄
+
+재생 컨트롤은 `title`로 이름이 붙은 실제 `<button>`이며 키보드로 닿고 활성화할 수 있습니다. 주입된 iframe은 같은 `title`을 가지며 전체 화면과 화면 속 화면을 허용하고 `referrerPolicy="strict-origin-when-cross-origin"`을 설정합니다. `youtube-nocookie.com`을 통해 임베드하므로 방문자가 시청하기로 선택하기 전까지 제3자 쿠키가 최소화됩니다.
+
+인쇄는 정적 플레이스홀더를 유지합니다. 상호작용 플레이어는 브라우저 전용 향상 기능입니다.
+
+## Markdown 내보내기
+
+폴백 처리기는 플레이스홀더를 `title`로 레이블이 붙은 시청 페이지 글머리 링크로 대체합니다.
+
+```text
+- [YouTube: YouTube nocookie facade player demo](https://www.youtube.com/watch?v=dsTXcSeAZq8)
+```
+
+## 관련 컴포넌트
+
+- [BilibiliVideo](/ko/components/media/bilibili-video/): 커버 플레이스홀더가 있는 Bilibili 대응 컴포넌트.
+- [BilibiliCard](/ko/components/media/bilibili-card/): Bilibili id용 메타데이터 카드.
+- [CardGrid](/ko/components/cards/card-grid/): 임베드를 짝 지어 놓는 명시적 그리드.

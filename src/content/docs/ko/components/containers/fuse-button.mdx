@@ -1,0 +1,140 @@
+---
+title: FuseButton 퓨즈 버튼
+description: CSS 카운트다운 링과 진정한 실행 취소 의미를 갖춘 지연 확인 액션 버튼입니다. 두 번째 클릭, Escape, 페이지 이동이 실행 전에 취소합니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 버튼]
+printable: true
+---
+
+import { FuseButton, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 개요
+
+`FuseButton`은 파괴적인 동작을 기본적으로 되돌릴 수 있게 합니다. 처음 클릭하면 퓨즈가 점화되어 순수 CSS 카운트다운 링과 정수 초 표시가 나타나고 레이블이 “실행 취소”로 바뀝니다. 카운트다운 중에 다시 클릭하거나 `Escape`를 누르면 취소되고 버튼이 원래 모습 그대로 복원됩니다. 카운트다운이 자연히 끝났을 때만 버튼이 `folio:fuse-confirm`을 보내며, 다른 페이지로 이동하면(`astro:before-swap`) 대기 중인 퓨즈가 취소됩니다. 직접 눌러 보십시오. 이 페이지에서는 아무것도 실제로 삭제되지 않습니다.
+
+<FuseButton label="초안 삭제" seconds={5} doneLabel="삭제됨" id="docs-fuse-demo" />
+
+컴포넌트는 카운트다운과 실행 취소 껍데기이고, 실제 동작은 이벤트 핸들러에 있습니다. 이 분리는 의도적입니다. 같은 버튼이 데이터에 대해 아무것도 모른 채 삭제, 게시, 초기화를 모두 지킬 수 있습니다.
+
+## 기본 사용법
+
+```mdx
+import { FuseButton } from "starlight-theme-folio/kit";
+
+<FuseButton label="Delete draft" seconds={5} doneLabel="Deleted" id="docs-fuse-demo" />
+```
+
+상호작용 하나의 수명 주기입니다.
+
+1. <strong>대기 → 무장</strong>: 첫 클릭이 버튼 치수를 고정하고 링과 실행 취소 레이블로 바꾸며 `aria-label`을 “실행 취소: 초안 삭제”로 설정합니다. 링은 CSS `stroke-dashoffset` 애니메이션이고, 250ms 간격은 정수 초 텍스트만 갱신합니다.
+2. <strong>무장 → 취소</strong>: 두 번째 클릭이나 `Escape`가 타이머를 해체하고 원래 콘텐츠와 치수를 복원합니다. 비활성화되거나 DOM에서 분리된 버튼도 다음 틱에 자동으로 취소됩니다.
+3. <strong>무장 → 확인</strong>: 타이머가 끝나면 `folio:fuse-confirm`이 `detail: { id }`와 함께 버튼에서 버블링됩니다. `doneLabel`이 설정되어 있으면 1600ms 동안 깜빡인 뒤 대기 레이블로 돌아가고, 없으면 즉시 복원됩니다.
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "대기 상태의 버튼 텍스트.",
+    },
+    seconds: {
+      type: "number",
+      default: "5",
+      description: "퓨즈 지속 시간(초)입니다. 최소 1로 제한되며, 숫자가 아닌 값은 5로 대체됩니다.",
+    },
+    variant: {
+      type: '"default" | "danger"',
+      default: '"danger"',
+      description: "시각 변형입니다. danger는 파괴적인 동작용 스타일이고, default는 중립적인 강조 스타일입니다.",
+    },
+    doneLabel: {
+      type: "string",
+      description: "확인 후 1600ms 동안 잠깐 표시되는 레이블입니다. 생략하면 대기 레이블로 즉시 복원됩니다.",
+    },
+    undoLabel: {
+      type: "string",
+      description: '무장 중 표시되는 레이블입니다. 기본값은 지역화된 "실행 취소"입니다.',
+    },
+    id: {
+      type: "string",
+      description: "버튼 id입니다. folio:fuse-confirm의 detail에 그대로 실려 리스너 하나가 여러 버튼을 라우팅할 수 있습니다.",
+    },
+    class: {
+      type: "string",
+      description: "버튼에 추가할 클래스 이름.",
+    },
+    type: {
+      type: '"button" | "submit"',
+      default: '"button"',
+      description: "네이티브 button type 속성.",
+    },
+  }}
+/>
+
+<Callout type="note" title="내장 동작 없음">
+  선언형 FuseButton은 스스로 삭제, 제출, 이동을 하지 않습니다. 확인은 이벤트이며, 실제 작업은 직접 핸들러를 연결해 처리하십시오.
+</Callout>
+
+## 변형
+
+### 확인 이벤트 듣기
+
+`folio:fuse-confirm`은 버블링되므로 document 수준 리스너 하나가 `detail.id`로 모든 퓨즈 버튼을 라우팅할 수 있습니다.
+
+```ts
+const status = document.querySelector("#fuse-status");
+
+document.addEventListener("folio:fuse-confirm", event => {
+  const { id } = (event as CustomEvent<{ id: string }>).detail;
+  if (id === "docs-fuse-demo" && status) {
+    status.textContent = "Draft deleted.";
+  }
+});
+```
+
+MDX 밖의 프로그래밍 방식 버튼을 위해서는 런타임이 `starlight-theme-folio/lib/kit/fuse-button`에서 `bindFuseButton(button, onConfirm, options)`와 `cancelFuse(button)`을 내보내며, `isFuseArmed(button)` 조회 함수도 제공합니다.
+
+### 비위험 변형과 사용자 지정 타이밍
+
+더 짧은 퓨즈와 함께 `variant="default"`를 쓰면 게시처럼 되돌릴 수 있지만 결과가 중요한 동작에 적합합니다. 사용자 지정 `undoLabel`은 다시 클릭했을 때 무슨 일이 일어나는지 무장 상태에서 정직하게 알려 줍니다.
+
+<FuseButton
+  variant="default"
+  label="페이지 게시"
+  seconds={3}
+  undoLabel="취소"
+  doneLabel="게시됨"
+  id="docs-fuse-publish"
+/>
+
+```mdx
+<FuseButton
+  variant="default"
+  label="Publish page"
+  seconds={3}
+  undoLabel="Cancel"
+  doneLabel="Published"
+  id="docs-fuse-publish"
+/>
+```
+
+## 접근성 및 인쇄
+
+- 무장 상태에서는 `aria-label`이 `실행 취소: <label>`로 갱신되므로 스크린 리더가 시각적 링만이 아니라 바뀐 의미를 알려 줍니다.
+- 무장과 완료 상태에서는 치수가 고정됩니다. 원래 콘텐츠의 숨은 사본이 너비와 높이를 잡아 주므로 카운트다운 중에 주변 레이아웃이 밀리지 않습니다.
+- `prefers-reduced-motion: reduce`는 링 애니메이션을 끄지만, 카운트다운과 실행 취소 의미는 같은 타이머에서 계속 동작합니다.
+- 페이지 이동 안전성: `astro:before-swap`이 무장된 퓨즈를 취소하고 완료 상태를 지우므로, 대기 중인 확인이 이미 떠난 페이지로 발생하지 않습니다.
+- 인쇄: 버튼은 순수 레이블 텍스트로 폴백되고, 카운트다운 장식은 화면 전용입니다.
+
+## Markdown 내보내기
+
+`/raw/*.md` 폴백은 `FuseButton`을 `label` 텍스트만 남깁니다. 카운트다운은 콘텐츠가 아니라 상호작용이므로 Markdown 독자는 오해를 부를 만한 장치 없이 동작의 이름만 봅니다.
+
+## 관련 컴포넌트
+
+- [ButtonGroup](/ko/components/containers/button-group/): 퓨즈 버튼을 관련 동작과 함께 2rem 고정 높이로 묶습니다.
+- [SelectDropdown](/ko/components/containers/select-dropdown/): Folio 툴바 컨트롤 어휘의 나머지 절반.
+- [Callout](/ko/components/containers/callout/): 위험 버튼을 누르기 전에 본문으로 독자에게 미리 알립니다.

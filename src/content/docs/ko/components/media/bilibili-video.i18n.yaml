@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ko
+en: src/content/docs/components/media/bilibili-video.mdx
+sections:
+  s0:
+    ko: "c3e4819518842db0"
+    en: "4e6769f53cf3e344"
+  s1:
+    ko: "79f40bda0d037493"
+    en: "0df81b6018211445"
+  s2:
+    ko: "632e5eb1ca3a78a6"
+    en: "1d55dab686088b0e"
+  s3:
+    ko: "19c3ff7f40dc6ed5"
+    en: "0db785bca9804cc1"
+  s4:
+    ko: "bcc84c1e0bf8828f"
+    en: "a5ab472f03c9d447"
+  s5:
+    ko: "11950c7ad697951e"
+    en: "f9e73f6cea21ff6f"
+  s6:
+    ko: "8f69e6634096a2e7"
+    en: "89fcdf9ace371fb2"
+  s7:
+    ko: "098c3d27f8263716"
+    en: "1cc504a04a03b8c9"

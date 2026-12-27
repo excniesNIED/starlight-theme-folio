@@ -1,0 +1,37 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ko
+en: src/content/docs/components/containers/callout.mdx
+sections:
+  s0:
+    ko: "e92865f1e1bdba93"
+    en: "e92865f1e1bdba93"
+  s1:
+    ko: "f090f5418ae7b570"
+    en: "684207c7e775bd84"
+  s2:
+    ko: "1799c9ce1fb02132"
+    en: "1c1be865554803ff"
+  s3:
+    ko: "cec0592524b6f772"
+    en: "be5f5535f9698f7b"
+  s4:
+    ko: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s5:
+    ko: "e23aa7bc31de5121"
+    en: "e527895c4da8a0d6"
+  s6:
+    ko: "0daa33cf5f2fa74c"
+    en: "91495feeb1f9ff91"
+  s7:
+    ko: "9028feb997e2b3d4"
+    en: "315e184a2f6e1fce"
+  s8:
+    ko: "9b1cb28a03686a3f"
+    en: "5f21e003135c5ee9"
+  s9:
+    ko: "3bfa428d39ed4e4e"
+    en: "f07b31a8707caf61"
+  s10:
+    ko: "afd976c2928b5857"
+    en: "142b7fe1e9793d23"

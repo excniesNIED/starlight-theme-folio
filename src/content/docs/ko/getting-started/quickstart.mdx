@@ -1,0 +1,94 @@
+---
+title: 빠른 시작
+description: "첫 Folio 페이지 배포에 필요한 front matter, 사이드바 항목, 실제로 동작하는 Kit 컴포넌트, 카테고리 분류, 개발 및 빌드 루프."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [시작하기, 빠른 시작]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+이 가이드는 Folio가 이미 [설치](/ko/getting-started/installation/)되어 있다고 가정합니다. 다섯 단계를 거치면 배포된 페이지, 사이드바 항목, 실제로 동작하는 컴포넌트, 카테고리 트리를 갖게 됩니다.
+
+## 첫 페이지 만들기
+
+`src/content/docs/guides/hello.mdx`를 추가합니다. `description`은 부제, Open Graph 카드, RSS, `llms.txt` 요약에 쓰이므로 문서 내용 자체를 설명하도록 적습니다.
+
+```mdx
+---
+title: Hello Folio
+description: "First page of the handbook, covering setup notes and reading conventions."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [handbook]
+---
+
+Welcome to the handbook. Switch palettes and fonts from the header toolbar.
+```
+
+## 사이드바 항목 추가
+
+`astro.config.mjs`에서 슬러그(확장자를 뺀 파일 경로)로 페이지를 참조합니다.
+
+```js
+starlight({
+  sidebar: [
+    {
+      label: "Handbook",
+      items: [{ label: "Hello Folio", slug: "guides/hello" }],
+    },
+  ],
+});
+```
+
+## Kit 컴포넌트 사용
+
+MDX 페이지는 `starlight-theme-folio/kit`에서 컴포넌트를 가져옵니다. 아래 콜아웃은 이 페이지에서 실제로 렌더링됩니다.
+
+<Callout type="tip" title="실제 컴포넌트">
+  이 사이트의 모든 요소는 이 콜아웃과 마찬가지로 빌드 시 렌더링되는 Kit 컴포넌트 또는 Markdown 확장입니다.
+</Callout>
+
+위 콜아웃의 원본입니다.
+
+````mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this site, including this callout, is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+````
+
+전체 37개 컴포넌트는 [Kit 레퍼런스](/ko/components/)에서 확인할 수 있습니다.
+
+## 카테고리로 정리하기
+
+카테고리 트리를 한 번만 선언하면 카테고리 페이지와 사이드바가 같은 원본을 사용합니다. `onUncategorized: "error"`를 켜 두면 모든 페이지가 선언된 경로 아래에 있어야 합니다.
+
+```ts
+import type { FolioCategoryNode } from "starlight-theme-folio";
+
+export const categories: FolioCategoryNode[] = [
+  { path: "guides", name: "Handbook" },
+];
+```
+
+```js
+folio({
+  categories: { tree: categories, onUncategorized: "error" },
+});
+```
+
+다단계 트리, 그룹, 리다이렉트는 [탐색과 카테고리](/ko/features/navigation/)에서 다룹니다.
+
+## 개발 및 빌드
+
+```bash
+npx astro dev      # live preview at localhost:4321
+npx astro build    # static output in dist/
+```
+
+## 다음 단계
+
+- [구성 레시피](/ko/getting-started/configuration/)를 골라 사이트에 맞게 확장합니다.
+- 모든 페이지에서 사용할 수 있는 [Markdown 확장](/ko/writing/markdown/)을 익힙니다.
+- 독자를 위해 [검색](/ko/features/search/)과 [인쇄 내보내기](/ko/reading/print-watermark/)를 설정합니다.

@@ -1,0 +1,36 @@
+---
+title: 소개
+description: "Starlight Folio는 종이와 잉크의 장문 읽기 경험과 고성능 Starlight 문서 프레임워크를 결합합니다. 네 가지 팔레트, JS 없이 동작하는 MathML, 37개 MDX Kit 컴포넌트, 에이전트가 읽기 좋은 콘텐츠 구성을 제공합니다."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [시작하기, 개요]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+Starlight Folio는 Astro 7 및 Starlight 0.43+를 위한 읽기 중심 테마이자 문서 프레임워크입니다. 수백 페이지 분량의 핸드북, 강의 저장소, 기술 명세를 겨냥해 만들었습니다. 겉으로는 차분한 종이와 잉크의 타이포그래피를 유지하고, 아래쪽에서는 클라이언트 JavaScript를 거의 사용하지 않으며, Markdown 콘텐츠 파이프라인 하나로 인간 독자와 코딩 에이전트를 모두 지원합니다.
+
+## 문서 둘러보기
+
+<CardGrid>
+  <LinkCard title="시작하기" description="패키지를 설치하고 콘텐츠 스키마를 연결해 몇 분 안에 첫 페이지를 배포합니다." href="/ko/getting-started/installation/" icon="book-open" />
+  <LinkCard title="콘텐츠 작성" description="Markdown 확장, JS 없는 MathML, 코드 테마, 표, 콜아웃, 정답, 마인드맵." href="/ko/writing/markdown/" icon="keyboard" />
+  <LinkCard title="읽기 경험" description="네 가지 종이 팔레트, CJK(한글·중문·일문)와 라틴 글꼴 분리, 읽기 설정, 목차, 인쇄, 워터마크." href="/ko/reading/themes/" icon="sparkle" />
+  <LinkCard title="사이트 기능" description="카테고리, Pagefind 검색, 아카이브, 태그, 다국어, 분석, SEO/GEO 지원." href="/ko/features/navigation/" icon="categories" />
+  <LinkCard title="Kit 컴포넌트" description="프레임워크 없이 동작하는 MDX 컴포넌트 37개와 prop 참고 및 실제 예제." href="/ko/components/" icon="list" />
+  <LinkCard title="AI 및 MCP" description="llms.txt, 원본 Markdown 미러, Ask AI 메뉴, 자체 호스팅 가능한 MCP 엔드포인트." href="/ko/ai/connect/" icon="ai-mcp" />
+  <LinkCard title="레퍼런스" description="모든 구성 옵션, front matter 필드, 디자인 토큰." href="/ko/getting-started/configuration/" icon="bookmark" />
+</CardGrid>
+
+## 설계 원칙
+
+- <strong>클라이언트 JavaScript는 거의 없습니다.</strong> 수식은 빌드 시 네이티브 MathML로 렌더링되고, 코드 테마는 CSS 변수로 전환되며, 글꼴은 unicode-range로 분리된 WOFF2 조각에서 로드됩니다. 상호작용이 필요한 화면만 사용 시점에 활성화됩니다.
+- <strong>종이와 잉크의 읽기 감각.</strong> 눈부심이 낮은 네 가지 팔레트(Gray, Green, Cream, Dark)와 시스템 연동, 기본 줄 높이 2.05를 제공하며 독자가 폭, 단 수, 글자 크기를 조절할 수 있습니다.
+- <strong>Markdown이 단일 원본입니다.</strong> 모든 페이지는 독자에게는 HTML로, 에이전트에게는 `/raw/*.md`, `llms.txt`, 선택적인 MCP 말뭉치를 통해 깔끔한 Markdown으로 제공됩니다.
+- <strong>하나의 테마로 사이트 전체를 아우릅니다.</strong> 검색, 카테고리, 아카이브, 태그, 인쇄 내보내기, 워터마크, 마인드맵 작업대가 같은 팔레트, 글꼴, 구성을 공유합니다.
+
+## 다음 단계
+
+- 기존 Astro Starlight 프로젝트에 [Folio를 설치](/ko/getting-started/installation/)합니다.
+- [빠른 시작](/ko/getting-started/quickstart/)을 따라 첫 페이지를 배포합니다.
+- 사이트에 맞는 [구성 레시피](/ko/getting-started/configuration/)를 골라 옵션을 하나씩 더해 갑니다.

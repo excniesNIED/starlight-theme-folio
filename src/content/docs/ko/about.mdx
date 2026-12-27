@@ -1,0 +1,126 @@
+---
+title: 소개 및 FAQ
+description: "Starlight Folio의 정체성과 읽기 경험을 뒷받침하는 엔지니어링 설계, 팔레트, 글꼴, 수식, 인쇄, MCP, 기여에 관한 답변을 정리합니다."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [소개, FAQ]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+## Folio란 무엇인가
+
+<strong>Starlight Folio</strong>는 Astro 7과 Starlight 0.43+를 위한 종이와 잉크의 읽기 테마이자 고성능 문서 프레임워크입니다. 차분한 장문 타이포그래피와 높은 문서 처리량을 함께 갖추었습니다. 눈부심이 적은 네 가지 종이 팔레트, 유니코드로 분리된 글꼴, 프레임워크 없는 Kit 컴포넌트 37개, 순수 SVG 마인드맵, 흰 종이 인쇄 익스포트를 클라이언트 JavaScript가 거의 없는 하나의 패키지로 제공합니다.
+
+수백 페이지 분량의 핸드북, 강의 저장소, 기술 명세를 위해 만들었으며, 모든 화면은 몇 시간을 읽어도 가독성을 유지하도록 설계했습니다. [소개](/ko/getting-started/introduction/)에서 시작하거나 [설치](/ko/getting-started/installation/)로 바로 넘어가십시오.
+
+## 엔지니어링 하이라이트
+
+| 축 | 엔지니어링 전략 | 실제 효과 |
+| --- | --- | --- |
+| JS 없는 MathML 수식 | `perf.katexOutput`의 기본값은 `"mathml"`이며 Latin Modern Math WOFF2를 번들 | `katex.min.css`도 클라이언트 수식 JS도 없으며 Pagefind는 주석 잡음을 수집하지 않음 |
+| JS 없는 코드 테마 12종 | 빌드 시 의미론적 Shiki 토큰을 `styles/code-themes.css`로 매핑 | 클라이언트 재하이라이트 없이 즉시 테마 전환 |
+| 대용량 문서 CSS와 TOC | `perf.prosePatch: "apply"`, 화면 전용 `content-visibility: auto`, 리플로 없는 BlockToc, `tocCompact` | 헤딩이 1,000개 이상인 문서도 스타일 재계산 급등 없이 부드럽게 스크롤 |
+| 유니코드 격리 글꼴 | CJK 12종 + 라틴 8종; 기본 시스템 Heiti + 번들 Maple Mono; `cn-font-split`로 분할한 WebFont | 첫 페인트에 외부 글꼴 요청 없음; CJK와 라틴 글리프가 서로 덮어쓰지 않음 |
+| 순수 SVG MindMap 엔진 | 비동기 `/mindmap-data/*.json` 하이드레이션, 익스포트 함수 동적 import, 메모리 내 개발 미들웨어 | `public/` 오염 없음; 통합 워터마크가 적용된 벡터, 래스터, 오프라인 HTML 익스포트가 미리보기와 동일 |
+| 계층형 CDN 캐시 헤더 | `public/_headers`가 변경 불가능한 `/_astro/*`, `/fonts/*`, `/mindmap-data/*`와 짧은 TTL의 HTML을 분리 | 배포 후 문서 페이지가 오래되지 않으면서 CDN 적중률이 높음 |
+| 단발성 분석 | 페이지 진입 시 Umami 카운터를 한 번만 가져옴(`cacheTtlMs: 0`), 백그라운드 주기 요청 없음; 전체 화면 작업대에는 가상 페이지뷰 | 반복 타이머 없이 조회수와 온라인 수 표시 |
+
+이 핵심 위에 네 가지 종이와 잉크 배색(Gray, Green, Cream, 따뜻한 숯색 Dark)과 OS 설정을 따르는 `system`(대각선 View Transition 스윕으로 전환), `/print/`, 실시간 마인드맵 캔버스, 모든 익스포트가 공유하는 하나의 설정 가능한 워터마크, 그리고 AI 네이티브 GEO(의존성 없는 MDX 저하 처리를 거치는 `/raw/*.md`, "AI에게 질문" 메뉴, `llms.txt` 코퍼스, MCP 코퍼스 생성)가 더해집니다.
+
+## FAQ
+
+### 색상 팔레트는 어떻게 바꾸나요?
+
+헤더의 팔레트 메뉴를 사용합니다. Gray, Green, Cream, 따뜻한 숯색 Dark에 OS를 따르는 `system` 항목이 있습니다. 전환은 대각선 View Transition 스윕으로 실행되며 독자별로 유지됩니다. [테마와 코드 강조](/ko/reading/themes/)를 참고하십시오.
+
+### 글꼴은 어떻게 바꾸나요?
+
+독자 설정을 열고 CJK와 라틴 글꼴 스택을 각각 고릅니다. CJK 12종과 라틴 8종이 있으며, `unicode-range`로 분리되어 두 문자 체계가 서로 간섭하지 않습니다. 기본값은 시스템 Heiti와 번들 Maple Mono이며 외부 요청이 없습니다. [글꼴과 타이포그래피](/ko/reading/fonts/)를 참고하십시오.
+
+### 수식은 어떻게 렌더링되나요?
+
+KaTeX가 빌드 시 실행되어 네이티브 MathML을 출력하고, 번들된 Latin Modern Math 글꼴로 표시합니다. 최신 브라우저에는 클라이언트 수식 JS가 필요 없습니다. MathML을 지원하지 않는 브라우저에서만 KaTeX를 불러오는 선택적 대체 모드가 있습니다. [수식](/ko/writing/math/)을 참고하십시오.
+
+### 독자는 인쇄하거나 PDF로 익스포트하려면 어떻게 하나요?
+
+페이지 front matter에 `printable: true`를 설정하면 해당 페이지의 `/print/` 라우트가 생성됩니다. 전용 인쇄 타이포그래피, 정답 처리, 통합 워터마크를 갖춘 흰 종이 셸입니다. 독자는 이곳에서 인쇄하거나 PDF로 저장합니다. [인쇄와 워터마크](/ko/reading/print-watermark/) 및 [Front matter 레퍼런스](/ko/reference/frontmatter/)를 참고하십시오.
+
+### AI 어시스턴트나 MCP는 어떻게 연결하나요?
+
+방문자는 별도 설정 없이 "AI에게 질문" 메뉴, 원본 Markdown 익스포트, `llms.txt` 코퍼스를 사용할 수 있습니다. [방문자 가이드](/ko/ai/connect/)에서 자세히 설명합니다. 코퍼스를 MCP로 직접 서비스하려면 [자체 호스팅 가이드](/ko/ai/self-host/)가 12개 플랫폼을 다룹니다.
+
+### 기여하려면 어떻게 하나요?
+
+Folio는 MIT 라이선스이며 [GitHub](https://github.com/excniesNIED/starlight-theme-folio)에서 이슈와 풀 리퀘스트를 환영합니다. 기여자 문서는 저장소의 `docs/` 디렉터리에 있습니다. [하위 시스템 계약](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/subsystems)은 각 아키텍처 경계를 설명하고, [개발](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/develop)은 저장소 지도와 테스트를 다루며, [i18n](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/i18n)에는 번역 규칙과 용어가 있습니다.
+
+## 문서 탐색
+
+<CardGrid>
+  <LinkCard
+    href="/ko/getting-started/introduction/"
+    title="소개"
+    description="Folio가 하는 일, 설계 원칙, 다음에 볼 곳."
+    icon="book-open"
+  />
+  <LinkCard
+    href="/ko/components/"
+    title="Kit 레퍼런스"
+    description="실제 예제, prop, 익스포트 동작과 함께 37개 컴포넌트 전체."
+    icon="sparkle"
+  />
+  <LinkCard
+    href="/ko/mindmap/"
+    title="마인드맵 작업대"
+    description="14가지 레이아웃과 다중 형식 익스포트를 갖춘 전체 화면 순수 SVG 편집기."
+    icon="columns"
+  />
+  <LinkCard
+    href="/ko/features/archives-tags/"
+    title="아카이브와 태그"
+    description="콘텐츠 메타데이터로 생성되는 연대순 타임라인과 주제 색인."
+    icon="categories"
+  />
+</CardGrid>
+
+## 프로젝트와 커뮤니티
+
+<CardGrid>
+  <LinkCard
+    href="https://github.com/excniesNIED/starlight-theme-folio"
+    title="GitHub 저장소"
+    description="소스 코드, 이슈 트래커, MIT 라이선스 테마 패키지."
+    icon="github"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="https://x.com/excniesHXCN"
+    title="X"
+    description="릴리스 소식, 디자인 노트, Starlight 엔지니어링 팁."
+    icon="x"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="https://space.bilibili.com/3494377156511978"
+    title="Bilibili"
+    description="둘러보기와 기술 데모."
+    icon="bilibili"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="mailto:hxcn@cnies.org"
+    title="이메일"
+    description="버그 신고, 라이선스 문의, 협업."
+    icon="mail"
+  />
+</CardGrid>
+
+릴리스 기록은 [변경 기록](/ko/changelog/)에 있으며, 사이트 수준 설정은 [옵션 레퍼런스](/ko/getting-started/configuration/)에 문서화되어 있습니다.
+
+## 개인정보와 라이선스
+
+- <strong>라이선스</strong>: `starlight-theme-folio`는 MIT 라이선스 오픈 소스입니다. 번들 글꼴(Maple Mono NL, Latin Modern Math), 아이콘(Lucide, LobeHub), 서드파티 의존성은 `THIRD-PARTY-LICENSES.md`에 문서화되어 있습니다.
+- <strong>분석</strong>: 이 데모는 자체 호스팅 Umami로 집계 조회수와 온라인 수(지난 1시간 방문자)를 표시하며, 페이지 진입 시 요청 한 번만 볼냅니다. 광고 트래커도 개인 데이터 수집도 없습니다. `localStorage["umami.disabled"] = "1"`을 설정하면 추적 스크립트와 가상 페이지뷰 보고를 즉시 끕니다. [분석](/ko/features/analytics/)을 참고하면 됩니다.

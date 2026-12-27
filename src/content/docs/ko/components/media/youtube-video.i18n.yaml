@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ko
+en: src/content/docs/components/media/youtube-video.mdx
+sections:
+  s0:
+    ko: "16012bb0da731ae0"
+    en: "75ad4e8f42894c97"
+  s1:
+    ko: "ca76c8ba7f717923"
+    en: "a5456b1edf12e122"
+  s2:
+    ko: "c6a346e33c176e64"
+    en: "2f8ecc058b1f45ab"
+  s3:
+    ko: "fb5c83f9df85e2a9"
+    en: "4d5fdd5e67c80935"
+  s4:
+    ko: "4eccab06cfd577a5"
+    en: "9085e4b77b839bfd"
+  s5:
+    ko: "fdbe8627af02b47c"
+    en: "8b9fe73961fc0c3a"
+  s6:
+    ko: "8f69e6634096a2e7"
+    en: "89fcdf9ace371fb2"
+  s7:
+    ko: "d52a58e03f761c44"
+    en: "6fd7b811cf1a72d3"

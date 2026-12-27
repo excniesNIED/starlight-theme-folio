@@ -1,0 +1,146 @@
+---
+title: 코드 블록
+description: "Expressive Code 틀의 Shiki 강조, JS 없는 12가지 코드 테마, 스타일 포함·일반 텍스트 분할 복사, prompt 펜스, 다중 탭 CodeBlock 컴포넌트."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [작성, 코드, shiki]
+printable: true
+---
+
+import { CodeBlock, CopyPrompt } from "starlight-theme-folio/kit";
+
+Folio는 빌드 시 Shiki로 코드를 강조합니다. Markdown 펜스는 줄 번호와 접이 구간이 붙은 Expressive Code 틀로 렌더링되며, `CodeBlock` 컴포넌트는 다중 탭과 간결 변형을 더합니다. 코드 테마 12종은 CSS 속성 하나로 전환되며 클라이언트 JavaScript는 없습니다. 네 가지 종이에 맞춰 보정한 기본 `folio` 테마와 엄선한 Shiki 프리셋 11종입니다.
+
+## Expressive Code로 감싼 코드 펜스
+
+모든 펜스에 언어를 표시한 뒤 메타 속성을 덧붙입니다. `title="..."`는 파일 이름 머리글을, `showLineNumbers`는 줄 번호 열을, `collapse={4-9}`는 지정한 줄 범위를 펼침 스위치 뒤에 접습니다.
+
+```ts title="reader-prefs.ts" showLineNumbers collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+위 틀의 원본입니다.
+
+````md
+```ts title="reader-prefs.ts" showLineNumbers collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+````
+
+## 12가지 코드 테마 전환
+
+머리글의 테마 메뉴나 읽기 설정에서 코드 테마를 바꿀 수 있습니다. 기본 `folio` 테마는 `palette.css`를 기준으로 Gray, Green, Cream, Dark 네 가지 종이에 맞춰 보정되며, 11가지 프리셋은 `github`, `catppuccin`, `vitesse`, `one`(One Dark / Light), `rose-pine`, `everforest`, `gruvbox`, `solarized`, `nord`, `tokyo-night`, `dracula`입니다. 전환은 `<html>`의 `data-folio-code-theme` 속성 하나를 바꾸는 것뿐이라 다시 강조하는 JS가 실행되지 않으며, 인쇄 시에는 항상 밝은 종이 팔레트로 돌아갑니다. 전환하면서 아래 토큰 색이 바뀌는 것을 살펴보십시오.
+
+```python title="hybrid_score.py"
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Candidate:
+    slug: str
+    url_sim: float
+    idf_tags: float
+    recency: float
+
+def score(c: Candidate) -> float:
+    """Weighted hybrid recommender matching Folio's build-time scorer."""
+    return 0.40 * c.url_sim + 0.30 * c.idf_tags + 0.30 * c.recency
+```
+
+## 스타일 포함 또는 일반 텍스트로 복사
+
+간결 모드가 아닌 모든 틀에는 분할 복사 버튼이 붙습니다. 메인 아이콘을 누르면 현재 형식으로 바로 복사되고, 옆의 화살표를 열어 <strong>스타일 포함 복사</strong>와 <strong>일반 텍스트 복사</strong> 중 고를 수 있습니다. 기본값인 스타일 포함 모드는 `text/plain`과 `text/html`을 함께 기록하므로 Word, Notion, Google Docs에는 구문 색이 살아 있고 터미널과 편집기에는 깔끔한 원본이 붙습니다. 일반 모드는 `text/plain`만 기록합니다. 선택은 `localStorage["folio-code-copy"]`에 저장되며, 다크 모드에서 복사해도 스타일 포함 복사는 항상 밝은 종이 팔레트를 씁니다.
+
+```bash
+bun add starlight-theme-folio
+```
+
+## prompt 펜스와 CopyPrompt
+
+`prompt`로 표시한 펜스는 `CopyPrompt` 컴포넌트와 같은 카드로 컴파일되며 한 번의 클릭으로 일반 텍스트를 복사할 수 있습니다. `.md`와 `.mdx` 모두에서 동작합니다. 본문은 그대로 일반 텍스트이므로 내부 Markdown 표기는 다시 파싱되지 않고, 빈 줄로 단락을 나눕니다. 머리글은 `label="..."`(또는 `title="..."`)로 정하며 기본 레이블은 `Prompt`입니다.
+
+```prompt label="Translation prompt"
+Translate the following Markdown into concise technical Chinese, preserving all code spans.
+```
+
+컴포넌트 형식은 `text`, `label`, `copyable`을 받습니다(`copyable={false}`로 버튼을 숨길 수 있으며 펜스 형식에서는 항상 버튼이 표시됩니다).
+
+<CopyPrompt
+  text="Summarize the section above in three bullet points, keeping every code span intact."
+  label="Study prompt"
+/>
+
+````mdx
+```prompt label="Translation prompt"
+Translate the following Markdown into concise technical Chinese, preserving all code spans.
+```
+
+<CopyPrompt
+  text="Summarize the section above in three bullet points, keeping every code span intact."
+  label="Study prompt"
+/>
+````
+
+## CodeBlock: 탭, 파일 이름, 간결 모드
+
+`CodeBlock`은 단일 스니펫, 파일 이름 머리글, 다중 탭 그룹을 렌더링합니다. `tabs`가 있으면 `code`와 `filename`보다 우선하며, `lineNumbers`는 여러 줄로 이루어진 셸이 아닌 블록에서 기본으로 켜집니다. `compact`는 복사 버튼 하나만 있는 인라인 폭 막대를 만들고 줄 번호는 끕니다. 셸 언어 뒤에 `-root`(예: `bash-root`)를 붙이면 루트 프롬프트로 표시됩니다.
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock code="npx astro build" lang="bash" compact />
+
+<CodeBlock code="export const ok = true;" lang="ts" filename="config.ts" />
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock code="npx astro build" lang="bash" compact />
+
+<CodeBlock code="export const ok = true;" lang="ts" filename="config.ts" />
+```
+
+## 주의할 점
+
+- Shiki가 강조할 수 있도록 펜스에 언어를 항상 표시해야 합니다. 저장소 검사가 언어 없는 펜스를 거부합니다.
+- 셸 블록(`bash`, `sh` 등)에는 줄 번호가 자동으로 붙지 않으며, `compact`는 어디서든 줄 번호를 끕니다.
+- `prompt` 펜스 본문은 문자 그대로의 텍스트입니다. 내부 Markdown이 렌더링되길 기대해서는 안 되며, 빈 줄로 단락을 나눠야 합니다.
+- 테마 전환은 순수 CSS입니다. 다시 강조하는 클라이언트 JS를 추가하면 JS 없는 설계가 무력화됩니다.
+- prompt의 펜스 형식은 항상 복사 버튼을 표시하며, 컴포넌트 형식에서만 `copyable={false}`로 끌 수 있습니다.
+
+## 다음 단계
+
+- 기본 [Markdown 구문](/ko/writing/markdown/)과 확장을 살펴봅니다.
+- [CodeBlock](/ko/components/code/code-block/) 및 [CopyPrompt](/ko/components/code/copy-prompt/) 컴포넌트 페이지에서 모든 prop을 확인합니다.
+- 코드 테마를 사이트 [팔레트](/ko/reading/themes/)와 조합합니다.

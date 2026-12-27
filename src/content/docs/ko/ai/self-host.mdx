@@ -1,0 +1,475 @@
+---
+title: /mcp 자체 호스팅
+description: "정적 Folio 사이트와 함께 읽기 전용 MCP Streamable HTTP 엔드포인트를 배포하는 방법, 빌드 시 코퍼스, 플랫폼 독립 코어 핸들러, 12개 호스팅 플랫폼 레시피를 다룹니다."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [ai, mcp, 배포]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+정적 Starlight Folio 사이트와 함께 원격 `/mcp` 엔드포인트를 제공합니다. 테마는 빌드 시 깨끗한 코퍼스를 생성하고, 원하는 호스팅 플랫폼에 얇은 HTTP 핸들러를 배쓰고 다음, [에이전트 연결](/ko/ai/connect/)의 템플릿을 방문자에게 제공합니다.
+
+## 테마가 런타임 MCP 서버를 번들하지 않는 이유
+
+`starlight-theme-folio`는 정적 생성 Starlight 문서 사이트를 대상으로 하는 반면, MCP(Model Context Protocol) Streamable HTTP 엔드포인트는 서버리스 함수나 상주 HTTP 컨테이너가 필요합니다. 함수 디렉터리, 진입점 시그니처, URL 리라이트, 리버스 프록시 버퍼링은 호스팅 제공자마다 크게 다릅니다.
+
+따라서 Folio는 정적 생성과 런타임 컴퓨트를 분리합니다.
+
+1. <strong>빌드 시 코퍼스 생성</strong>: `geo.mcp`를 `outDir`과 함께 활성화하면 명명 익스포트 ESM 모듈 `catalog.js`(카테고리 트리, 메타데이터, `llms.txt`)와 `bodies.js`(초안, 비밀번호 보호 페이지, 제한 본문을 제외한 깨끗한 Markdown 본문)를 출력합니다.
+2. <strong>사이트 내 발견 훅</strong>: `geo.rawMarkdown: true`와 `geo.mcp`를 활성화하면 PageTitle의 "AI에게 질문 → 에이전트에서 열기" 메뉴에 "에이전트가 없나요? MCP 사용" 링크가 표시되며, 직접 선택한 방문자 가이드 라우트인 `geo.mcp.docHref`(이 사이트: `/ai/connect`)를 가리킵니다.
+3. <strong>플랫폼에 맞춘 런타임</strong>: 아래 템플릿을 사용해 원하는 호스팅 플랫폼에 얇은 HTTP 핸들러를 배포합니다.
+
+<Callout type="tip" title="이미 SSR 어댑터를 사용 중인가요?">
+  사이트가 `output: "server"` 또는 Astro 어댑터(Node, Cloudflare, …)로 실행된다면 `geo.mcp.serve: true`가 내장 읽기 전용 `/mcp` 라우트를 주입하므로 접착 코드가 필요 없습니다. 선택적 피어 `@modelcontextprotocol/server`가 필요하며 `geo.rawMarkdown`을 자동으로 활성화합니다. [SEO와 GEO](/ko/features/seo-geo/)를 참고하십시오.
+</Callout>
+
+## 1단계: MCP 코퍼스와 발견 활성화
+
+`astro.config.mjs`에서 코퍼스와 사이트 내 발견 링크를 활성화합니다.
+
+```js
+// astro.config.mjs
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default {
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          geo: {
+            rawMarkdown: true,
+            llms: true,
+            mcp: {
+              endpoint: "https://docs.example.com/mcp",
+              docHref: "/ai/connect",
+              // Emit ESM data modules for static import by your platform function
+              outDir: "functions/_data",
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+};
+```
+
+함수를 배포하는 프로젝트 또는 하위 패키지에 MCP 서버 의존성을 설치합니다.
+
+```bash
+bun add @modelcontextprotocol/server zod
+```
+
+## 2단계: 플랫폼 독립 MCP 코어 핸들러 만들기
+
+이 공유 모듈은 웹 표준 `Request`와 `Response`에만 의존하며, 읽기 전용 도구 네 개(`search_posts`, `get_post`, `list_categories`, `get_llms_index`)를 등록하고, 2026 리비전과 2025년대 무상태 클라이언트(Claude Code / Cursor / VS Code)를 모두 지원하며, 브라우저 기반 클라이언트를 위한 관대한 CORS 헤더를 설정합니다.
+
+```js
+// mcp-core.js
+import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
+import * as z from "zod/v4";
+
+export const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, GET, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers":
+    "Content-Type, Accept, Authorization, Last-Event-ID, Mcp-Session-Id, MCP-Protocol-Version",
+  "Access-Control-Expose-Headers": "Mcp-Session-Id",
+  "Access-Control-Max-Age": "86400",
+};
+
+export function createFolioMcpFetch({ catalog, bodies, serverName = "folio-docs", version = "1.0.0" }) {
+  const byDocId = new Map(catalog.posts.map(p => [p.docId, p]));
+  let lowerCache;
+  const lowered = id => {
+    if (!lowerCache) {
+      lowerCache = new Map(Object.entries(bodies).map(([k, v]) => [k, v.toLowerCase()]));
+    }
+    return lowerCache.get(id) ?? "";
+  };
+
+  const textResult = (text, structuredContent) => ({
+    content: [{ type: "text", text }],
+    ...(structuredContent ? { structuredContent } : {}),
+  });
+  const toolError = text => ({ content: [{ type: "text", text }], isError: true });
+
+  const createServer = () => {
+    const server = new McpServer(
+      { name: serverName, version },
+      {
+        instructions: [
+          `${catalog.site.name} read-only documentation MCP endpoint.`,
+          catalog.restrictedNotice,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      }
+    );
+
+    server.registerTool(
+      "search_posts",
+      {
+        title: "Search documents",
+        description: "Search title, description, tags, and body (space-separated AND keywords).",
+        inputSchema: z.object({
+          query: z.string().min(1),
+          category: z.string().optional(),
+          limit: z.number().int().min(1).max(30).optional(),
+        }),
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      async ({ query, category, limit }) => {
+        const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+        const scoped = category
+          ? catalog.posts.filter(p => p.cata === category || p.cata.startsWith(`${category}/`))
+          : catalog.posts;
+        const hits = [];
+        for (const post of scoped) {
+          const t = post.title.toLowerCase();
+          const d = post.description.toLowerCase();
+          const tags = post.tags.join(" ").toLowerCase();
+          const body = lowered(post.docId);
+          let score = 0;
+          let ok = true;
+          for (const term of terms) {
+            const mT = t.includes(term);
+            const mD = d.includes(term);
+            const mG = tags.includes(term);
+            const mB = body.includes(term);
+            if (!(mT || mD || mG || mB)) {
+              ok = false;
+              break;
+            }
+            score += (mT ? 8 : 0) + (mD ? 3 : 0) + (mG ? 2 : 0) + (mB ? 1 : 0);
+          }
+          if (ok) hits.push({ post, score });
+        }
+        hits.sort((a, b) => b.score - a.score || b.post.date.localeCompare(a.post.date));
+        const results = hits.slice(0, limit ?? 10).map(({ post }) => ({
+          docId: post.docId,
+          title: post.title,
+          url: post.url,
+          category: post.cata,
+          date: post.date,
+          restricted: Boolean(post.restricted),
+        }));
+        if (!results.length) return toolError(`No documents matched "${query}".`);
+        const summary = results.map((r, i) => `${i + 1}. ${r.title} (${r.url})`).join("\n");
+        return textResult(summary, { total: hits.length, results });
+      }
+    );
+
+    server.registerTool(
+      "get_post",
+      {
+        title: "Read document Markdown",
+        description: "Fetch raw Markdown by docId, pathname, or slug.",
+        inputSchema: z.object({ id: z.string().min(1) }),
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      async ({ id }) => {
+        const key = id.trim().replace(/^https?:\/\/[^/]+/, "").replace(/^\/+|\/+$/g, "");
+        const post =
+          byDocId.get(key) ??
+          catalog.posts.find(p => p.slug === key || p.url.endsWith(`/${key}/`));
+        if (!post) return toolError(`Document "${id}" not found.`);
+        if (post.restricted) {
+          return textResult(`# ${post.title}\n\n${catalog.restrictedNotice}`);
+        }
+        const raw = bodies[post.docId];
+        return raw
+          ? textResult(`# ${post.title}\n\n- URL: ${post.url}\n\n---\n\n${raw}`)
+          : toolError(`Body unavailable for "${post.docId}".`);
+      }
+    );
+
+    server.registerTool(
+      "list_categories",
+      {
+        title: "List categories",
+        description: "List declared categories and document counts.",
+        inputSchema: z.object({ category: z.string().optional() }),
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      async ({ category }) => {
+        const nodes = category
+          ? catalog.categories.filter(
+              c => c.fullPath === category || c.fullPath.startsWith(`${category}/`)
+            )
+          : catalog.categories;
+        const lines = nodes.map(n => `- ${n.name} (${n.fullPath}, ${n.count})`);
+        return textResult(lines.join("\n") || "No categories configured.", { categories: nodes });
+      }
+    );
+
+    server.registerTool(
+      "get_llms_index",
+      {
+        title: "Get llms.txt index",
+        description: "Return the full site llms.txt index.",
+        annotations: { readOnlyHint: true, idempotentHint: true },
+      },
+      async () => textResult(catalog.llmsIndex || `${catalog.site.url}/llms.txt`)
+    );
+
+    return server;
+  };
+
+  const mcpHandler = createMcpHandler(createServer, { legacy: "stateless" });
+
+  return async function handleMcpRequest(request) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+    const res = await mcpHandler.fetch(request);
+    const headers = new Headers(res.headers);
+    for (const [k, v] of Object.entries(CORS_HEADERS)) headers.set(k, v);
+    headers.set("X-Accel-Buffering", "no");
+    return new Response(res.body, {
+      status: res.status,
+      statusText: res.statusText,
+      headers,
+    });
+  };
+}
+```
+
+## 3단계: 플랫폼 비교와 배포 레시피
+
+### 플랫폼 매트릭스
+
+| 플랫폼 | 런타임 모델 | 동일 출처 `/mcp` | 무료/스타터 제약 | 주요 주의 사항 |
+| --- | --- | --- | --- | --- |
+| <strong>Cloudflare</strong>(Workers / Pages Functions) | V8 Edge Isolate | 기본 지원(`functions/mcp.js` 또는 Worker Assets) | 무료 플랜: 압축 번들 3 MB, CPU 10 ms | 대용량 코퍼스에서는 번들 크기 주의; `nodejs_compat` 활성화 |
+| <strong>Vercel</strong> | Serverless Functions(Node.js) | 기본 지원(`api/mcp.js` + `vercel.json` rewrite) | 실행 시간 제한과 메모리는 플랜에 따라 다름 | `rewrites`로 `/mcp`를 `/api/mcp`에 연결하고 정적 `dist/`와 함께 제공 |
+| <strong>Netlify</strong> | Netlify Functions(Node.js) | 기본 지원(`export const config = { path: "/mcp" }`) | 플랜에 따라 10초–26초 타임아웃 | 명명 익스포트로 `_data` 모듈이 라우트가 되지 않게 함 |
+| <strong>Tencent Cloud EdgeOne</strong> | Pages Cloud Functions(Node.js 20) | 기본 지원(`cloud-functions/mcp.js`) | 무료 플랜: 월 100만 요청, 번들 128 MB, 타임아웃 120초 | 코퍼스 모듈을 정적 `import`; 데이터 파일에 `export default` 금지 |
+| <strong>DigitalOcean App Platform</strong> | 상주 Node.js Web Service | 멀티 컴포넌트 인그레스(Static + Service `/mcp`) | 유료 스타터 인스턴스(무료 티어 없음) | Worker 작업이 아니라 `PORT`를 수신하는 Web Service로 배포 |
+| <strong>Render</strong> | 상주 Node.js Web Service | 정적 사이트 Rewrite 규칙 또는 서브도메인 | 무료 Web Service는 유휴 시 중지 | 유휴 시 기동 지연으로 첫 에이전트 핸드셰이크가 늦어짐; 프로덕션에서는 항상 켜 둘 것 |
+| <strong>Fly.io</strong> | Fly Machines 마이크로 VM | 같은 머신 또는 전용 서브도메인 | 초 단위 과금, 선택적 `auto_stop_machines` | HTTP/SSE 스트리밍 완전 지원과 지역 배치 |
+| <strong>Railway</strong> | 상주 Node.js 컨테이너 | 단일 컨테이너 또는 전용 도메인 | 사용량 기반 과금, 콜드 스타트 없음 | `process.env.PORT`의 `0.0.0.0`에 바인딩 |
+| <strong>AWS Amplify</strong> | Amplify Gen 2 + Lambda Function URL / App Runner | Amplify Rewrite 규칙 또는 서브도메인 | Lambda 무료 티어: 월 100만 요청 | Lambda Function URL과 핸들러 헤더 양쪽에 CORS 구성 |
+| <strong>Coolify</strong>(오픈 소스 자체 호스팅) | 자체 호스팅 Docker / Nixpacks(Traefik / Nginx) | 단일 컨테이너 또는 라우팅된 `/mcp` | 호스트 VPS 한도 내에서만 제한 | `X-Accel-Buffering: no` 설정 및 Nginx `proxy_buffering` 비활성화 |
+| <strong>Dokku</strong>(오픈 소스 자체 호스팅) | 자체 호스팅 Git Push PaaS(Nginx) | 정적 + `/mcp`를 제공하는 단일 앱 | 호스트 VPS 한도 내에서만 제한 | `proxy_buffering` 비활성화 및 `nginx.conf.sigil`로 타임아웃 연장 |
+| <strong>GitHub Pages</strong> | <strong>정적 호스팅 전용</strong> | <strong>기본 지원 안 됨</strong>(외부 호스트 조합) | 서버 측 컴퓨트 없음 | `/mcp`를 Cloudflare Workers / Vercel / EdgeOne에 HTTPS와 CORS로 배포 |
+
+### 1. Cloudflare (Pages Functions / Workers)
+
+중소 규모 문서 코퍼스에 이상적입니다(Worker 압축 크기 제한 이내). `geo.mcp.outDir: "functions/_data"`를 설정하고 `functions/mcp.js`를 만듭니다.
+
+```js
+// functions/mcp.js
+import { catalog } from "./_data/catalog.js";
+import { bodies } from "./_data/bodies.js";
+import { createFolioMcpFetch } from "../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+
+export async function onRequest({ request }) {
+  return handleMcp(request);
+}
+```
+
+독립 Cloudflare Workers(GitHub Pages나 `mcp.example.com` 같은 사용자 지정 서브도메인과 조합하기에 이상적)의 경우 `wrangler.toml`에서 `compatibility_flags = ["nodejs_compat"]`를 활성화하고 다음 `npx wrangler deploy`를 실행합니다.
+
+### 2. Vercel (Vercel Functions)
+
+`geo.mcp.outDir: "api/_data"`를 설정하고 웹 표준 메서드 익스포트를 사용해 `api/mcp.js`를 만듭니다.
+
+```js
+// api/mcp.js
+import { catalog } from "./_data/catalog.js";
+import { bodies } from "./_data/bodies.js";
+import { createFolioMcpFetch } from "../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+
+export const GET = handleMcp;
+export const POST = handleMcp;
+export const DELETE = handleMcp;
+export const OPTIONS = handleMcp;
+```
+
+저장소 루트에 `vercel.json`을 추가해 `/mcp`를 `/api/mcp`로 리라이트합니다.
+
+```json
+{
+  "rewrites": [{ "source": "/mcp", "destination": "/api/mcp" }]
+}
+```
+
+### 3. Netlify (Netlify Functions)
+
+`geo.mcp.outDir: "netlify/functions/_data"`를 설정하고 `netlify/functions/mcp.mjs`를 추가합니다.
+
+```js
+// netlify/functions/mcp.mjs
+import { catalog } from "./_data/catalog.js";
+import { bodies } from "./_data/bodies.js";
+import { createFolioMcpFetch } from "../../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+
+export default async function handler(request) {
+  return handleMcp(request);
+}
+
+export const config = {
+  path: "/mcp",
+};
+```
+
+`netlify.toml`에 `publish = "dist"`와 `functions = "netlify/functions"`를 유지해 정적 자산과 `/mcp`가 같은 출처를 공유하게 합니다.
+
+### 4. Tencent Cloud EdgeOne (Pages Cloud Functions)
+
+수 MB 규모 코퍼스에 프로덕션에서 검증된 선택지입니다. 무료 플랜은 함수 패키지 128 MB와 실행 타임아웃 120초를 제공합니다. `geo.mcp.outDir: "cloud-functions/data"`를 설정하고 `cloud-functions/mcp.js`를 만듭니다.
+
+```js
+// cloud-functions/mcp.js
+import { catalog } from "./data/catalog.js";
+import { bodies } from "./data/bodies.js";
+import { createFolioMcpFetch } from "../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+
+export async function onRequest({ request }) {
+  return handleMcp(request);
+}
+```
+
+<Callout type="warning" title="EdgeOne 요구 사항">
+  `catalog.js`와 `bodies.js`를 정적으로 `import`하고 명명 익스포트로 유지하십시오(`export default` 금지, Folio 생성기가 이미 강제함). 그래야 EdgeOne이 이들을 HTTP 라우트가 아닌 헬퍼 모듈로 번들합니다.
+</Callout>
+
+### 5. 상주 Node.js 컨테이너 (DigitalOcean App Platform / Render / Fly.io / Railway)
+
+네 플랫폼 모두 서버리스 번들 제한이나 콜드 스타트 없이 표준 Node.js HTTP 서버를 실행합니다. `geo.mcp.outDir: "server/data"`를 설정하고 `server/mcp-server.mjs`를 만듭니다.
+
+```js
+// server/mcp-server.mjs
+import http from "node:http";
+import { catalog } from "./data/catalog.js";
+import { bodies } from "./data/bodies.js";
+import { createFolioMcpFetch } from "../mcp-core.js";
+
+const handleMcp = createFolioMcpFetch({ catalog, bodies });
+const port = Number(process.env.PORT || 3000);
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  if (url.pathname !== "/mcp") {
+    res.writeHead(404).end("Not Found");
+    return;
+  }
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const hasBody = req.method !== "GET" && req.method !== "HEAD";
+  const webReq = new Request(url, {
+    method: req.method,
+    headers: req.headers,
+    body: hasBody && chunks.length ? Buffer.concat(chunks) : undefined,
+  });
+  const webRes = await handleMcp(webReq);
+  res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
+  if (webRes.body) {
+    for await (const part of webRes.body) res.write(part);
+  }
+  res.end();
+});
+
+server.listen(port, "0.0.0.0", () => {
+  console.log(`[folio-mcp] listening on :${port}/mcp`);
+});
+```
+
+플랫폼 연결 참고 사항:
+
+- <strong>DigitalOcean App Platform</strong>: 하나의 App Spec에 두 컴포넌트를 정의합니다. Static Site(`output_dir: dist`, 라우트 `/`)와 Web Service(`run_command: node server/mcp-server.mjs`, `routes: [{ path: /mcp }]`).
+- <strong>Render</strong>: 문서를 Static Site로, `server/mcp-server.mjs`를 Node Web Service로 배쓰고 다음, `/mcp`를 Web Service URL로 전달하는 Static Site Rewrite 규칙을 추가하거나 서브도메인을 직접 노출합니다.
+- <strong>Fly.io</strong>: `server/mcp-server.mjs`를 `fly.toml`(`internal_port = 3000`)과 함께 최소 Node 22+ `Dockerfile`로 패키징하고 `fly launch` / `fly deploy`를 실행합니다. 전역 지역 배치와 스트리밍 응답을 깔끔하게 지원합니다.
+- <strong>Railway</strong>: 저장소를 연결하고 빌드 시 `bun run build`를 실행해 `server/data`를 채운 뒤 `node server/mcp-server.mjs`로 시작합니다. Railway가 `PORT`를 주입하고 HTTPS를 자동으로 프로비저닝합니다.
+
+### 6. AWS Amplify
+
+AWS Amplify Hosting은 정적 사이트와 SSR 프런트엔드에 중점을 둡니다. Amplify에서 정적 Starlight Folio 사이트를 운영하쓰고 다음 중 하나와 조합하십시오.
+
+1. <strong>AWS Lambda + Function URL(또는 Amplify Gen 2 `defineFunction`)</strong>: `createFolioMcpFetch`를 Lambda HTTP 핸들러로 감싸고, AWS Lambda 콘솔과 응답 헤더 양쪽에서 CORS를 허용한 Function URL을 활성쓰고 다음, `/mcp`를 Function URL로 프록시하는 Amplify `200 (Rewrite)` 규칙을 추가합니다.
+2. <strong>AWS App Runner / ECS Fargate</strong>: 5절의 `server/mcp-server.mjs` 컨테이너를 실행하고 Amplify Rewrites 또는 Route 53 서브도메인으로 `/mcp`를 프록시합니다.
+
+### 7. 오픈 소스 자체 호스팅 PaaS (Coolify / Dokku)
+
+Coolify나 Dokku로 자체 VPS에서 `server/mcp-server.mjs`를 호스팅할 때 주요 함정은 <strong>리버스 프록시 응답 버퍼링</strong>입니다. 버퍼링된 응답은 2025년대 MCP 클라이언트가 기대하는 단일 이벤트 SSE 응답을 지연시킵니다.
+
+- <strong>Coolify(Traefik / Nginx)</strong>:
+  - `mcp-core.js`는 `X-Accel-Buffering: no`를 자동으로 설정합니다.
+  - 사용자 지정 Nginx 서버 블록을 통해 라우팅한다면 `/mcp`에서 버퍼링을 끄고 타임아웃을 늘립니다:
+    ```nginx
+    location /mcp {
+      proxy_pass http://127.0.0.1:3000;
+      proxy_http_version 1.1;
+      proxy_buffering off;
+      proxy_cache off;
+      proxy_read_timeout 300s;
+      proxy_set_header Connection "";
+    }
+    ```
+- <strong>Dokku(Nginx)</strong>: 버퍼링을 끄고 `proxy_read_timeout`을 연장한 사용자 지정 `nginx.conf.sigil`을 추가(또는 `dokku nginx:set <app> proxy-buffering off` 실행쓰고 다음 `git push dokku main`으로 푸시합니다.
+
+### 8. GitHub Pages (정적 전용 조합)
+
+GitHub Pages는 <strong>서버리스 함수나 동적 리버스 프록시를 실행하지 않으므로</strong> `*.github.io`에서 `/mcp`를 직접 제공할 수 없습니다. 권장 아키텍쓰고 다음과 같습니다.
+
+1. 정적 사이트는 GitHub Pages에 계속 호스팅합니다(`llms.txt`, `llms-full.txt`, `/raw/*.md`, `/robots.txt`, `/rss.xml` 모두 정적 파일로 기본 동작함).
+2. MCP 엔드포인트를 외부 HTTPS 호스트(<strong>Cloudflare Workers</strong>, <strong>Vercel</strong>, <strong>Netlify</strong>, <strong>EdgeOne</strong>, 또는 자체 호스팅 <strong>Coolify / Dokku</strong>)의 `https://mcp.example.com/mcp` 같은 사용자 지정 서브도메인에 배포합니다.
+3. `astro.config.mjs`의 `geo.mcp.endpoint`를 그 외부 HTTPS URL로 설정하고 CORS를 켜 둡니다(`mcp-core.js`에 이미 내장).
+
+## 4단계: 확인 및 MCP 클라이언트 연결
+
+### curl로 스모크 테스트
+
+```bash
+curl -s -X POST https://docs.example.com/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+`result.tools`에 `search_posts`, `get_post`, `list_categories`, `get_llms_index`가 나오면 엔드포인트가 준비된 것입니다.
+
+### 에이전트 클라이언트 빠른 참고
+
+| 클라이언트 | 설정 파일 / 명령 | 주요 스키마 차이 |
+| --- | --- | --- |
+| <strong>Claude Code</strong> | `claude mcp add --transport http docs https://docs.example.com/mcp` | `--transport http` |
+| <strong>Cursor / Trae / Cline / Roo Code</strong> | `~/.cursor/mcp.json`: `{ "mcpServers": { "docs": { "url": "..." } } }` | 루트 키 `mcpServers`, 필드 `url` |
+| <strong>VS Code</strong> | `.vscode/mcp.json`: `{ "servers": { "docs": { "type": "http", "url": "..." } } }` | 루트 키 `servers`(`mcpServers` 아님) |
+| <strong>Antigravity(IDE / `agy`)</strong> | `agy mcp add docs https://docs.example.com/mcp` 또는 `mcp_config.json` | JSON 필드는 `serverUrl` |
+| <strong>Codex</strong> | `codex mcp add docs --url https://docs.example.com/mcp` | `~/.codex/config.toml` 루트 키 `mcp_servers` |
+| <strong>opencode</strong> | `opencode mcp add docs --url https://docs.example.com/mcp` | `type: "remote"`, `oauth: false` |
+| <strong>Devin(Desktop / CLI)</strong> | `devin mcp add docs https://docs.example.com/mcp` | `transport: "http"` + `url` |
+| <strong>GitHub Copilot CLI</strong> | `copilot mcp add --transport http docs https://docs.example.com/mcp` | 루트 키 `mcpServers`, `type: "http"` |
+| <strong>WorkBuddy / ZCode</strong> | 각각 `mcpServers`(`type: "http"`)와 `mcp.servers`(`type: "http"`) | `"streamableHttp"`가 아닌 `"http"` 사용 |
+| <strong>stdio 전용 레거시 클라이언트</strong> | `command: "npx"`, `args: ["-y", "mcp-remote", "https://docs.example.com/mcp"]` | `mcp-remote`로 브리지 |
+
+`geo.mcp.docHref`와 일치하는 방문자용 연결 페이지를 유지하십시오. 이 사이트는 `src/content/docs/ai/connect.mdx`를 [/ko/ai/connect](/ko/ai/connect/)에서 사용합니다. Kit 컴포넌트 `<McpExample />`와 함께 두면 대화형 프롬프트 쇼케이스가 됩니다.
+
+## 주의 사항
+
+- <strong>프록시 버퍼링이 SSE를 막습니다.</strong> Coolify/Dokku Nginx 기본값은 응답을 버퍼링합니다. `X-Accel-Buffering: no`(`mcp-core.js`가 설정)를 유지하고 `proxy_buffering`을 끈 상태에서 `proxy_read_timeout`을 늘려야 합니다.
+- <strong>EdgeOne 데이터 파일은 헬퍼 모듈로 유지해야 합니다.</strong> 정적 `import`와 명명 익스포트만 사용해야 합니다. `catalog.js` / `bodies.js`에 `export default`를 두면 HTTP 라우트가 되거나 번들에서 빠집니다.
+- <strong>Render 무료 서비스는 잠듭니다.</strong> 유휴 중지가 첫 에이전트 핸드셰이크를 지연시키므로 프로덕션에서는 항상 켜진 인스턴스를 사용해야 합니다.
+- <strong>Cloudflare 무료 티어 크기 제한.</strong> 무료 플랜은 압축 번들 3 MB와 CPU 10 ms입니다. 코퍼스 크기를 살피고 `nodejs_compat`를 활성화해야 합니다.
+- <strong>Amplify는 CORS를 두 번 설정해야 합니다.</strong> Lambda Function URL 구성과 핸들러 응답 헤더 양쪽에서 CORS를 허용해야 합니다.
+- <strong>내장 인증이 없습니다.</strong> 엔드포인트는 `Access-Control-Allow-Origin: *`를 쓰는 공개 읽기 전용입니다. 비공개 코퍼스는 CDN이나 리버스 프록시 계층에서 보호해야 합니다.
+
+## 다음 단계
+
+- 방문자에게 [클라이언트 연결 템플릿](/ko/ai/connect/)을 제공합니다.
+- [SEO와 GEO](/ko/features/seo-geo/)에서 코퍼스와 `llms.txt` 파이프라인을 검토합니다.
+- [구성 옵션](/ko/getting-started/configuration/)에서 모든 `geo.*` 옵션을 찾아봅니다.

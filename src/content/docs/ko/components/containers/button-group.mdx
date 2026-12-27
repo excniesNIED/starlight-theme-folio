@@ -1,0 +1,115 @@
+---
+title: ButtonGroup 버튼 그룹
+description: 관련된 동작을 하나의 외곽 프레임과 고정된 1px 구분선으로 묶습니다. 모든 그룹과 단독 버튼의 전체 높이는 항상 2rem으로 같습니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 버튼, 툴바]
+printable: true
+---
+
+import { ButtonGroup, FuseButton, PropsTable } from "starlight-theme-folio/kit";
+
+## 개요
+
+`ButtonGroup`은 보기 전환기, 이전/다음 쌍, 링크 옆의 초기화 버튼처럼 관련된 동작을 하나의 외곽 테두리 안에 묶고, 자식 사이에 고정 1px 헤어라인 구분선을 둡니다. Folio의 버튼 높이 계약을 강제하므로 그룹의 전체 외곽 높이는 단독 `.folio-q-btn`과 똑같이 정확히 `2rem`이고, 컨트롤이 섞여도 툴바가 들쭉날쭉하지 않습니다. 자식은 자기 테두리, 모서리 반경, 그림자, 마진을 내려놓습니다. 호버, 활성, 무장, 위험 상태가 외곽 치수를 바꾸지 않습니다.
+
+버튼은 본문이 아니라 컨트롤입니다. 그룹은 `.folio-prose-slot`을 적용하지 않으며, 자식에는 단락이 아닌 버튼, 링크, 다른 Kit 컨트롤이 들어가야 합니다.
+
+## 기본 사용법
+
+`.folio-q-btn` 버튼이나 링크라면 어떤 것이든 자식이 될 수 있습니다. 아래에서는 문서 바로가기 세 개가 하나의 프레임을 공유합니다.
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/ko/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/ko/components/">컴포넌트</a>
+  <a class="folio-q-btn" href="/ko/getting-started/configuration/">옵션</a>
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/components/">Components</a>
+  <a class="folio-q-btn" href="/getting-started/configuration/">Options</a>
+</ButtonGroup>
+```
+
+래퍼는 `role="group"`을 렌더링하고, 각 자식은 고유한 네이티브 의미를 유지합니다(링크는 이동하고, 버튼은 동작을 실행합니다). 첫 자식과 마지막 자식은 프레임의 둥근 모서리(`--folio-radius-md`에서 1px 테두리를 뺀 값)를 물려받고, 가운데 자식은 각지게 표시됩니다.
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    class: {
+      type: "string",
+      description: "그룹 래퍼에 추가할 클래스 이름입니다. 그룹 자체는 다른 속성을 받지 않으며, 계약은 구조와 시각에 관한 것입니다.",
+    },
+  }}
+/>
+
+단독 버튼과 공유하는 높이 계약입니다.
+
+- 전체 외곽 높이는 `2rem`입니다. 그룹 안의 자식은 프레임의 위아래 테두리를 고려해 `calc(2rem - 2px)`가 됩니다.
+- 글꼴 크기 `0.8125rem`, 줄 높이 `1.3`, 굵기 `400`으로 본문 안팎에서 같습니다.
+- 외곽 프레임은 1px `--sl-color-gray-5` 테두리와 `--folio-radius-md`(8px) 모서리 반경을 가집니다. 구분선은 첫 자식을 제외한 모든 자식의 왼쪽에 붙는 1px `--sl-color-hairline` 테두리입니다.
+- 상태 변화(호버, `is-active`, `is-fused`, 위험)는 색만 바꿉니다. 테두리 두께와 외곽 치수는 움직이지 않습니다.
+
+## 변형
+
+### 버튼 상태
+
+공유 `.folio-q-btn` 기본 요소가 상태 클래스를 담습니다. 그룹 안에서도 프레임이 그대로 유지됩니다.
+
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">기본</button>
+  <button type="button" class="folio-q-btn is-active">활성</button>
+  <button type="button" class="folio-q-btn has-dot">업데이트</button>
+  <button type="button" class="folio-q-btn" disabled>비활성</button>
+</ButtonGroup>
+
+```mdx
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Primary</button>
+  <button type="button" class="folio-q-btn is-active">Active</button>
+  <button type="button" class="folio-q-btn has-dot">Updates</button>
+  <button type="button" class="folio-q-btn" disabled>Disabled</button>
+</ButtonGroup>
+```
+
+`is-primary`는 강조색으로 채우고, `is-active`는 현재 선택을 색조 배경으로 표시하며, `has-dot`은 6px 강조색 점을 덧붙이고, `disabled`는 불투명도를 절반으로 줄입니다. 상태 계약을 보여 주는 시각적 견본입니다.
+
+### FuseButton을 링크와 함께 묶기
+
+`FuseButton`은 이미 `.folio-q-btn`을 갖고 있으므로 같은 프레임에 같은 높이로 들어갑니다. 무장된 카운트다운이 그룹을 늘리지 않습니다.
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/ko/components/containers/fuse-button/">Fuse 문서</a>
+  <FuseButton label="초기화" seconds={3} doneLabel="완료" id="docs-fuse-group" />
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup, FuseButton } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/components/containers/fuse-button/">Fuse docs</a>
+  <FuseButton label="Reset" seconds={3} doneLabel="Done" id="docs-fuse-group" />
+</ButtonGroup>
+```
+
+## 접근성 및 인쇄
+
+- `role="group"`이 컨트롤을 하나의 관련 묶음으로 알려 줍니다. 개별 버튼과 링크는 고유한 역할, 이름, 키보드 동작을 유지합니다.
+- 구분선과 프레임은 장식용 테두리입니다. 추가 탭 정지점도, ARIA 잡음도 없습니다. 비활성 자식은 실제로 `disabled`이므로 키보드와 포인터 모두 건너뜁니다.
+- 그룹은 줄바꿈하지 않으며(`flex-wrap: nowrap`) `max-width: 100%`로 제한됩니다. 좁은 뷰포트에서도 행이 유지되도록 레이블을 짧게 유지하십시오.
+- 인쇄: 프레임은 화면용 장식입니다. Markdown 내보내기에서는 그룹이 풀려 자식의 폴백 콘텐츠가 되고, 높이 계약은 종이에서 대응하는 것이 없습니다.
+
+## Markdown 내보내기
+
+`/raw/*.md` 폴백은 `ButtonGroup`을 풀어 폴백된 내부 콘텐츠로 만듭니다. 링크 텍스트, 버튼 레이블, 중첩 컴포넌트가 순서대로 남고, 프레임, 구분선, 상태 클래스는 사라집니다. 안에 있던 `FuseButton`은 다른 곳과 마찬가지로 레이블로 폴백됩니다.
+
+## 관련 컴포넌트
+
+- [FuseButton](/ko/components/containers/fuse-button/): 같은 높이 계약을 공유하는 지연 확인 버튼.
+- [SelectDropdown](/ko/components/containers/select-dropdown/): 묶음 동작 옆에 두는 열거형 선택지.
+- [Kbd](/ko/components/cards/kbd/): 툴바 옆 단축키 힌트용 키보드 키캡.

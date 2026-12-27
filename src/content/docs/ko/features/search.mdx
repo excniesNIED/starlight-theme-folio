@@ -1,0 +1,88 @@
+---
+title: 검색
+description: "독립 실행형 Pagefind 1.6 /search 페이지와 Starlight 기본 검색의 차이, OR 의미론을 쓰는 카테고리 트리 필터, 요청 토큰 기반 오래된 결과 보호, 로케일 격리 색인을 다룹니다."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [기능, 검색, pagefind]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio는 완전한 검색 페이지를 제공합니다. `search: "page"`는 Pagefind 1.6을 기반으로 하는 독립 실행형 `/search` 라우트를 주입하며, 재귀적 카테고리 필터 트리, 하위 섹션 적중, 오래된 결과 보호를 갖춥니다. 독자는 헤더 버튼이나 `⌘K` / `Ctrl+K`로 접근합니다.
+
+## 페이지 검색과 기본 검색 선택하기
+
+`search`의 기본값은 `"page"`입니다. `"native"`로 설정하면 Starlight 기본 검색 모달로 폴백합니다. 독립 라우트와 헤더 항목은 함께 게시되므로 페이지 없는 버튼이 생기는 일은 없습니다.
+
+```js
+folio({
+  search: "page", // or "native" for Starlight's built-in modal
+});
+```
+
+## 독립 실행형 /search 페이지
+
+이 페이지는 기본 Pagefind UI 번들 없이 Pagefind 1.6 색인과 직접 통신합니다(`createInstance({ basePath, noWorker: true })`). 화면에 보이는 제목과 리드 문단, 검색 폼, 필터 패널, 페이지당 최대 3개의 하위 섹션 적중을 포함한 결과 목록을 렌더링합니다. URL은 동기화 상태를 유지합니다. 비어 있지 않은 쿼리는 `history.replaceState`로 `?q=…`를 기록하고, 헤더 항목은 마지막 검색 주소를 `sessionStorage`에 기억해 다시 바로 이동할 수 있게 합니다.
+
+<Callout type="tip" title="실제 예시">
+  실제 [검색 페이지](/ko/search/)를 사용해 보거나 [/ko/search/?q=math](/ko/search/?q=math)처럼 쿼리를 미리 채워 열어 보십시오. <strong>Esc</strong>를 눌러 지우고, 헤더 버튼으로 마지막 검색으로 돌아갑니다.
+</Callout>
+
+헤더 항목은 `72rem` 미만에서 아이콘만 있는 정사각형 버튼이라 제목이나 TOC 캡슐을 밀어내지 않습니다. 데스크톱 너비에서는 플랫폼에 맞는 `⌘K` 또는 `Ctrl+K` 힌트를 보여 주는 `11.5rem` 필드로 확장됩니다. 단축키 리스너는 한 번만 바인딩되고 누를 때마다 현재 DOM을 다시 조회하므로, 뷰 전환이 리스너를 중복하거나 떠돌게 하지 않습니다.
+
+## 카테고리 트리로 필터링하기
+
+필터 패널은 [탐색](/ko/features/navigation/)을 이끄는 같은 `categories.tree`로 만든 재귀 트리입니다. 모든 문서는 <strong>전체 조상 체인</strong>을 Pagefind `category` 필터 값으로 가지므로, 부모 경로 하나를 선택하면 하위 트리 전체와 일치합니다. 캐럿 버튼은 분기만 펼치거나 접고, 칩 버튼은 세 가지 상태로 선택을 전환합니다. `all`(경로 자체가 선택됨), `some`(엄격한 하위 항목이 선택됨), `none`입니다. 개수는 `inst.filters()`의 하위 트리 합계에서 바로 가져오며 자식에서 합산하지 않습니다.
+
+한 그룹 안의 선택은 OR 의미론으로 결합됩니다. Pagefind에 전달되는 쿼리 객체는 값을 `any`로 감쌉니다.
+
+```js
+// Multi-select within one group is OR ("any"), never a raw array (AND).
+inst.search(trimmed || null, {
+  filters: { category: { any: ["docs", "docs/user"] } },
+});
+```
+
+필터가 활성화되어 있고 입력이 비어 있으면 페이지는 필터 전용 탐색(`null` 쿼리)을 실행하고 선택된 하위 트리 전체를 반환합니다. 활성 필터는 결과 위에 제거 가능한 칩으로 표시되며 한 번에 모두 지울 수 있습니다.
+
+## 오래된 결과 보호
+
+`runSearch`는 호출될 때마다 요청 토큰을 증가시킵니다. 비동기 인스턴스 가져오기와 결과 데이터 각 배치 뒤에 토큰을 다시 확인하고 일치하지 않는 응답은 버립니다. 빠른 입력이 이전의 느린 응답으로 덮어쓰이는 일은 없습니다. 뷰 전환도 토큰을 올려 진행 중인 요청을 무효화합니다.
+
+```text
+type "a"   → token 1 in flight
+type "ab"  → token 2 in flight
+token 1 response arrives → discarded (token ≠ 2)
+token 2 response arrives → rendered
+```
+
+입력은 220ms 디바운스되며, 폼을 제출하면 즉시 검색합니다. 결과는 페이지당 10개로 나뉘고 "결과 더 보기" 버튼이 현재 토큰 아래에 다음 묶음을 덧붙입니다.
+
+## 로케일 격리와 색인 경계
+
+루트가 아닌 각 로케일은 자체 라우트를 가집니다(`/search`, `/zh/search`, …). Pagefind 인스턴스는 언어별로 캐시되고 언어가 바뀌면 파괴 후 재생성되며, `init()` 전에 `document.documentElement.lang`을 맞춥니다. 루트 컨테이너는 로케일을 키(`folio-search-<code>`)로 하여 뷰 전환을 넘어 유지되므로, 언어를 바꾸면 오래된 색인을 재사용하지 않고 올바른 색인을 다시 만듭니다.
+
+집계 페이지(검색 페이지 자체, 카테고리 페이지, 아카이브, 태그)는 모두 `pagefind: false`로 설정하고 루트에 `data-pagefind-ignore`를 표시하므로 탐색 UI가 결과를 오염시키지 않습니다. Folio는 기본 제외 선택자(푸터, TOC, 관련 글, 수식 주석 등)를 Starlight `pagefind` 설정과 병합합니다.
+
+```js
+starlight({
+  // Folio merges its default excludes with yours; false opts out entirely.
+  pagefind: { index: { excludeSelectors: [".my-private-widget"] } },
+});
+```
+
+## 주의 사항
+
+- 필터 값으로 원시 문자열 배열을 전달하면 Pagefind에서 AND 교집합을 뜻하므로, 카테고리를 여러 개 선택하면 거의 아무것도 반환되지 않습니다. 항상 값을 `{ any: [...] }`로 감싸야 합니다.
+- 부모 개수를 계산하려고 자식 개수를 합산해서는 안 됩니다. 모든 문서가 이미 조상 경로를 모두 가지므로 합산하면 조상 단계마다 글을 한 번씩 세게 됩니다. `inst.filters()` 값을 직접 읽어야 합니다.
+- 헤더 버튼과 `/search` 라우트는 함께 배포되어야 합니다. 버튼만 옮기면 404가 발생합니다.
+- 쿼리가 비어 있고 필터도 없으면 Pagefind를 전혀 호출하지 않고 결과를 비웁니다. 의도된 동작이며 색인이 깨진 것이 아닙니다.
+- 개발 모드에서는 색인을 사용할 수 없을 때 전용 힌트를 보여 주고, 프로덕션에서 색인이 없으면 현지화된 "사용 불가" 상태가 표시됩니다.
+- 메모리가 적은 CI에서는 Starlight의 Pagefind를 비활성화(`pagefind: false`)하고 `astro build` 후 외부 Pagefind CLI를 실행할 수 있습니다. CLI 명령에 Folio의 제외 선택자를 유지하지 않으면 색인이 UI 요소를 다시 수집합니다. [옵션 레퍼런스](/ko/getting-started/configuration/)를 참고하면 됩니다.
+
+## 다음 단계
+
+- [탐색과 카테고리](/ko/features/navigation/)에서 필터 패널에 공급되는 트리를 선언합니다.
+- [아카이브와 태그](/ko/features/archives-tags/)에서 나머지 집계 라우트와 색인 경계를 다룹니다.
+- [SEO와 GEO](/ko/features/seo-geo/)에서 색인에 들어가지 않는 다른 항목을 설명합니다.
+- [옵션 레퍼런스](/ko/getting-started/configuration/)에 `search`와 `perf.sidebarLazy` 기본값이 있습니다.

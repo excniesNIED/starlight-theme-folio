@@ -1,0 +1,120 @@
+---
+title: Card 카드
+description: 선택적 헤더 바와 시맨틱 또는 사용자 지정 색조, 세 가지 패딩 단계를 갖춘 범용 표면 컨테이너입니다. 본문과 코드, 중첩 컴포넌트를 묶는 데 씁니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 카드]
+printable: true
+---
+
+import { Badge, Card, CardGrid, PropsTable } from "starlight-theme-folio/kit";
+
+## 개요
+
+`Card`는 일반 표면 컨테이너입니다. 선택적 헤더 바가 있는 테두리 `<section>`과 임의의 Markdown 및 중첩 Kit 컴포넌트를 받는 본문으로 구성됩니다. 관련 본문을 묶거나 곁들인 설명을 강조하거나 데모를 감쌀 때 사용하십시오. 카드 자체는 클릭할 수 없습니다. 카드 전체가 링크여야 한다면 [LinkCard](/ko/components/cards/link-card/)를 사용하십시오.
+
+## 기본 사용법
+
+아래 카드는 이 페이지에서 바로 렌더링됩니다. `title`과 `subtitle`이 헤더 바를 만들고, 기본 슬롯이 본문이 됩니다.
+
+<Card title="릴리스 노트" subtitle="버전 2.4">
+  카드 본문은 본문 슬롯입니다. Markdown, 코드 펜스, 다른 Kit 컴포넌트 모두 카드 색조를 물려받지 않고 이 안에 중첩됩니다.
+</Card>
+
+```mdx
+import { Card } from "starlight-theme-folio/kit";
+
+<Card title="Release notes" subtitle="Version 2.4">
+  Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+</Card>
+```
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    title: { type: "string", description: "헤더 바 제목. title, subtitle 또는 header 슬롯이 있으면 헤더가 렌더링됩니다." },
+    subtitle: { type: "string", description: "헤더 바에서 제목 아래에 표시되는 보조 줄." },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "표면 색조. 시맨틱 이름(<code>muted</code>, <code>accent</code>, <code>blue</code>, <code>green</code>, <code>orange</code>, <code>purple</code>, <code>red</code>, <code>yellow</code>, <code>cyan</code>), 임의의 CSS 색상, <code>light:… dark:…</code> 쌍, 또는 light/dark 값을 따로 가진 객체를 받습니다. 색조는 <code>--folio-surface-bg</code>로 격리되어 중첩 컴포넌트로 번지지 않습니다.",
+    },
+    padding: { type: '"compact" | "normal" | "comfortable"', default: '"normal"', description: "본문 패딩 단계." },
+    bordered: { type: "boolean", default: "true", description: "false로 설정하면 테두리와 그림자를 없앱니다(색조는 유지)." },
+    class: { type: "string", description: "루트 section에 추가할 클래스 이름." },
+  }}
+/>
+
+슬롯이 두 개 있습니다. 기본 슬롯은 본문을 채우고, `<Fragment slot="header">…</Fragment>`는 헤더 바 오른쪽에 내용(배지, 버튼, 아이콘)을 넣습니다.
+
+## 변형
+
+패딩 단계와 테두리 없는 스타일입니다.
+
+<CardGrid columns={3}>
+  <Card title="컴팩트" padding="compact">빽빽한 노트를 위한 좁은 패딩.</Card>
+  <Card title="기본">기본 본문 패딩.</Card>
+  <Card title="여유" padding="comfortable" bordered={false}>넉넉한 패딩, 테두리 없음.</Card>
+</CardGrid>
+
+```mdx
+import { Card, CardGrid } from "starlight-theme-folio/kit";
+
+<CardGrid columns={3}>
+  <Card title="Compact" padding="compact">Tight padding for dense notes.</Card>
+  <Card title="Normal">The default body padding.</Card>
+  <Card title="Comfortable" padding="comfortable" bordered={false}>Roomy padding, no border.</Card>
+</CardGrid>
+```
+
+시맨틱 색조, 색상 구성표별 색, 헤더 슬롯입니다.
+
+<Card color="green" title="시맨틱 색조">
+  초록색 표면은 네 가지 색상 구성표 모두에 맞춰 바뀝니다.
+</Card>
+
+<Card title="사용자 지정 light/dark 색조" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="새 소식" variant="ink" /></Fragment>
+  객체 색상은 라이트와 다크 구성표 값을 각각 지정합니다.
+</Card>
+
+```mdx
+import { Badge, Card } from "starlight-theme-folio/kit";
+
+<Card color="green" title="Semantic tint">
+  The green surface adapts to all four color schemes.
+</Card>
+
+<Card title="Custom light/dark tint" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="New" variant="ink" /></Fragment>
+  Object colors set the light and dark scheme values independently.
+</Card>
+```
+
+## 접근성 및 인쇄
+
+- 루트는 `<section>` 랜드마크입니다. 제목은 스타일을 입힌 `<div>`이지 헤딩이 아니므로 문서 개요나 목차를 어지럽히지 않습니다.
+- `print-color-adjust: exact`가 종이에서도 표면 색조를 유지합니다. 인쇄 시 박스 그림자는 제거되고, 다크 전용 색조(`--folio-surface-bg-dark`)는 라이트 값으로 대체되어 인쇄물의 가독성이 유지됩니다.
+- 중첩된 상호작용 컴포넌트 안의 키보드 포커스는 영향을 받지 않으며, 카드 자체는 포커스 대상이 아닙니다.
+
+## Markdown 내보내기
+
+순수 Markdown 내보내기(`llms.txt`, Markdown으로 복사)에서 `Card`는 4단계 헤딩과 기울임체 부제목으로 바뀌고, 본문은 재귀적으로 폴백됩니다.
+
+```md
+#### Release notes
+
+*Version 2.4*
+
+Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+```
+
+`header` 슬롯 내용은 버려집니다. 꼭 필요한 정보는 본문에 두십시오.
+
+## 관련 컴포넌트
+
+- [LinkCard](/ko/components/cards/link-card/): 카드 전체를 하나의 링크로 펼친 형태.
+- [LayerCard](/ko/components/cards/layer-card/): 색조가 있는 외곽 프레임과 테두리 있는 안쪽 본문.
+- [CardGrid](/ko/components/cards/card-grid/): 나란히 놓는 카드 레이아웃.
+- [Callout](/ko/components/containers/callout/): 아이콘이 있는 시맨틱 안내.
+- 전체 컴포넌트는 [Kit 레퍼런스](/ko/components/)에서 확인하십시오.

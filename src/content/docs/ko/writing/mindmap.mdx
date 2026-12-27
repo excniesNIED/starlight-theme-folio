@@ -1,0 +1,108 @@
+---
+title: 마인드맵
+description: "Markdown 펜스나 MindMap 컴포넌트로 만드는 순수 SVG 마인드맵, 14종 레이아웃의 전체 화면 작업대, 통합 워터마크가 적용되는 미리보기 충실 내보내기."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [작성, mindmap, 내보내기]
+printable: true
+---
+
+import { Callout, LinkCard, MindMap } from "starlight-theme-folio/kit";
+
+Folio는 제삼자 런타임 없는 순수 SVG 마인드맵 엔진을 제공합니다. Markdown 펜스나 `MindMap` 컴포넌트로 페이지에 삽입하고, 전체 화면 작업대에서 편집한 뒤 이미지·문서·구조화 형식으로 내보낼 수 있습니다. 모든 경로가 같은 레이아웃 엔진과 사이트의 통합 워터마크를 공유합니다.
+
+## 펜스로 마인드맵 삽입
+
+`mindmap` 펜스는 Markdown 개요(`#`, `##`, `###`가 계층을 정함)를 대화형 지도로 컴파일합니다. import 없이 `.md`와 `.mdx` 모두에서 동작합니다. 메타 속성으로 `structure`, `theme`, `expand`(초기 펼침 단계), `height`, `readonly`, 인라인 개요 대신 저장된 문서를 불러오는 `src`를 설정합니다.
+
+```mindmap structure="logic-right" height="320px"
+# Writing Workflow
+## Authoring
+### Markdown & MDX
+### RichTable & table DSL
+### MathML Formulas
+## Verification
+### i18n & CJK checks
+### answers & icons checks
+### select & description checks
+## Delivery
+### Tiered CDN headers
+### White-paper print + watermark
+### Offline HTML export
+```
+
+지도 데이터는 `/mindmap-data/*.json`으로 제공됩니다. `astro dev` 중에는 개발 미들웨어가 메모리에 보관하고, 빌드 시에는 `dist/mindmap-data/`에 바로 기록하므로 `public/`을 오염시키지 않습니다.
+
+## MindMap 컴포넌트로 삽입
+
+`<MindMap src="..." />`는 `src/content/mindmaps/`의 저장된 문서를 불러옵니다. 아래 지도는 빌드 시 MathML, Shiki로 강조된 코드, 인라인 이미지 노드, 중첩 하위 지도를 렌더링합니다. 인라인 확대는 Ctrl + 휠로, 전체 화면과 내보내기는 도구 모음에서 열 수 있습니다. `data` 또는 `markdown` prop으로 인라인 문서도 받으며, `structure`, `theme`, `expandLevel`, `height`, `readonly`, `placeholder`는 펜스 메타와 대응합니다.
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+전체 prop 레퍼런스와 문서 스키마는 [MindMap 컴포넌트 페이지](/ko/components/data/mind-map/)에서 확인합니다.
+
+## 전체 화면 작업대에서 편집
+
+<LinkCard
+  title="전체 화면 마인드맵 작업대 열기"
+  description="노드를 인라인으로 편집하고 14가지 레이아웃을 전환하며 기존 지도를 가져와 통합 워터마크로 내보냅니다."
+  href="/ko/mindmap/"
+  icon="columns"
+/>
+
+작업대는 노드를 인라인으로 편집하며 JSON(`folio-mindmap-v1`), Markdown 개요, XMind(`.xmind`), FreeMind / Freeplane(`.mm`), MindManager(`.mmap`), OPML, draw.io(`.drawio`)를 가져옵니다. ZIP 보관 파일에는 폭탄 검사를 적용하고, 가져온 하이퍼링크·이미지 출처·수식은 정제합니다.
+
+## 레이아웃, 내보내기, 워터마크
+
+펜스, 컴포넌트, 작업대가 14가지 레이아웃을 함께 씁니다.
+
+| Structure | 레이아웃 |
+| --- | --- |
+| `mindmap` | 양방향 마인드맵 |
+| `logic-right` / `logic-left` | 논리도 |
+| `org-down` / `org-up` | 조직도 |
+| `tree-right` / `tree-left` | 트리도 |
+| `timeline-h` / `timeline-v` | 타임라인 |
+| `fishbone-left` / `fishbone-right` | 어골도 |
+| `brace-right` / `brace-left` | 중괄호 도식 |
+| `radial` | 방사형 도식 |
+
+시각 내보내기는 SVG, PNG(2× DPR), 투명 PNG, JPG, 래스터 PDF, 벡터 인쇄 PDF, 독립 실행형 오프라인 대화형 HTML을 포함하며, 구조화 내보내기는 JSON, Markdown, XMind, FreeMind, Freeplane, MindManager, OPML, draw.io를 포함합니다.
+
+<Callout type="tip" title="미리보기가 곧 내보내기">
+  내보내기에는 Latin Modern Math와 Folio Maple Mono 글꼴, MathML CSS 규칙, 코드 블록 클립 틀, 인라인 데이터 이미지, 화면에 보이는 것과 정확히 같은 워터마크 기하가 포함됩니다. 오프라인 HTML의 Export SVG 버튼도 이를 유지합니다.
+</Callout>
+
+워터마크는 한 번만 구성하며 `/print/`와 공유합니다.
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+## 주의할 점
+
+- `src`는 `src/content/mindmaps/` 아래의 파일로 해석되어야 하며, 파일이 없거나 `structure` / `theme`이 지원되지 않으면 빌드 시 오류가 납니다.
+- ZIP 가져오기에는 보호 장치(32 MB / 2,000개 항목)가 적용되고, 중첩 하위 지도 깊이에 상한이 있어 재귀 남용을 막습니다.
+- 워터마크 구성은 인쇄와 공유됩니다. 특정 페이지를 제외하려면 해당 페이지 front matter에 `watermark: false`를 지정해야 합니다.
+- `readonly`(컴포넌트 prop 또는 펜스 메타)는 배포된 페이지에 편집 불가능한 삽입 지도를 렌더링합니다.
+
+## 다음 단계
+
+- [MindMap 컴포넌트](/ko/components/data/mind-map/)의 prop과 문서 스키마를 읽습니다.
+- 공유 워터마크가 [인쇄 및 워터마크](/ko/reading/print-watermark/) 내보내기에서 어떻게 동작하는지 확인합니다.
+- 지도와 [표](/ko/writing/tables/), [수식](/ko/writing/math/)을 조합해 봅니다.

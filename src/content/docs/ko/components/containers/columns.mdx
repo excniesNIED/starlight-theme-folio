@@ -1,0 +1,190 @@
+---
+title: Columns 컬럼
+description: 본문, 코드, 수식을 나란히 배치하는 반응형 레이아웃입니다. 비율 트랙, 간격 약어, 뷰포트 스태킹, 격리된 표면 색조를 제공합니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 컬럼, 레이아웃]
+printable: true
+---
+
+import { Columns, Column, Card, Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## 개요
+
+`Columns`는 좁은 뷰포트에서 자동으로 세로로 쌓이는 CSS 그리드 위에 콘텐츠를 나란히 배치합니다. 설명 옆의 수식, 비교 카드 두 개, 노트 옆의 코드 예제 같은 경우입니다. 각 `Column`은 `.folio-prose-slot`을 통해 본문 타이포그래피로 다시 들어가고 격리된 `--folio-surface-bg`를 가지므로, 색조를 준 컬럼이 안에 중첩된 카드나 콜아웃으로 번지지 않습니다. 공간적 비교에 사용하고, 콘텐츠가 실제로 표 형식이라면 [RichTable](/ko/components/data/rich-table/)을 사용하십시오.
+
+## 기본 사용법
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="종이와 잉크 표면" subtitle="조정된 네 가지 색상 구성표" padding="compact">
+      중첩된 대비 비율을 깨지 않고 Gray, Green, Cream, Dark 사이를 전환하십시오.
+    </Card>
+    <Callout type="note" title="참고 콜아웃">
+      콜아웃은 온전한 본문 타이포그래피와 함께 컬럼 안에 중첩됩니다.
+    </Callout>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="팁 콜아웃">
+      수식 옆에 설명 본문을 나란히 두려면 `ratio="1:2"`를 사용하십시오.
+    </Callout>
+    <Callout type="caution" title="주의 콜아웃">
+      `stack="never"`를 설정하지 않으면 좁은 뷰포트에서 컬럼이 `48rem` 미만일 때 세로로 쌓입니다.
+    </Callout>
+  </Column>
+</Columns>
+
+```mdx
+import { Columns, Column, Card, Callout } from "starlight-theme-folio/kit";
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Paper-and-ink surfaces" padding="compact">
+      Four calibrated schemes keep nested contrast intact.
+    </Card>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Tip callout">
+      Use ratio="1:2" to pair a formula beside prose.
+    </Callout>
+  </Column>
+</Columns>
+```
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    cols: {
+      type: "number",
+      default: "2",
+      description: "너비가 같은 트랙의 수입니다. ratio를 전달하면 무시됩니다.",
+    },
+    ratio: {
+      type: "string | string[]",
+      description:
+        '명시적 트랙 크기입니다. "1:2"(fr 비율), "2fr 3fr"(맨몸의 fr 토큰은 minmax(0, …)로 감쌉니다), "40% 60%" 같은 임의의 CSS 그리드 템플릿, 또는 ["40%", "60%"] 같은 배열을 받습니다.',
+    },
+    gap: {
+      type: "string",
+      default: '"1rem"',
+      description: '컬럼 간격입니다. 약어: sm = 0.65rem, md = 1rem, lg = 1.5rem. 그 밖의 유효한 CSS 길이는 그대로 전달됩니다.',
+    },
+    valign: {
+      type: '"start" | "center" | "end" | "stretch"',
+      default: '"stretch"',
+      description: "트랙의 세로 정렬입니다(그리드 align-items).",
+    },
+    stack: {
+      type: '"md" | "sm" | "never"',
+      default: '"md"',
+      description: "좁은 화면에서 세로로 쌓이는 중단점입니다. md는 48rem 미만, sm은 36rem 미만에서 쌓고, never는 모든 너비에서 트랙을 나란히 유지합니다.",
+    },
+    class: {
+      type: "string",
+      description: "그리드 래퍼에 추가할 클래스 이름.",
+    },
+  }}
+/>
+
+모든 트랙은 `minmax(0, …)` 기반이고 자식에는 `min-width: 0`이 붙으므로 긴 코드 줄과 넓은 표가 그리드를 밀어내지 않고 트랙 안에서 줄어듭니다.
+
+## Column
+
+`Columns` 안의 트랙 하나입니다. 본문은 `.folio-prose-slot` 안에 놓입니다. `color`나 `bordered`를 설정하면 트랙이 패딩, 헤어라인 프레임, 둥근 모서리를 갖춘 상자 표면이 됩니다.
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    span: {
+      type: "number",
+      description: "그리드 컬럼 span입니다. 1보다 큰 값은 grid-column: span N을 내보내며, 기본값은 트랙 하나를 차지합니다.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        '표면 색조입니다. 시맨틱 이름(muted, accent, blue, green, orange, purple, red, yellow, cyan)은 네 가지 테마와 인쇄에 모두 맞춰 바뀝니다. 사용자 지정 값은 "#hex", "light:#… dark:#…", 또는 { light, dark } 객체를 받습니다. color를 설정하면 상자 프레임이 자동으로 켜집니다.',
+    },
+    bordered: {
+      type: "boolean",
+      default: "false",
+      description: "색조 없이 상자 프레임(패딩, 테두리, 모서리 반경, 표면 배경)을 표시합니다.",
+    },
+    class: {
+      type: "string",
+      description: "트랙 요소에 추가할 클래스 이름.",
+    },
+    style: {
+      type: "string",
+      description: "트랙에 생성된 스타일 뒤에 덧붙는 인라인 CSS.",
+    },
+  }}
+/>
+
+색조는 `--folio-surface-bg`에 들어가며, 표 셀이 쓰는 `--folio-cell-bg`와 의도적으로 분리되어 있습니다. 색조를 준 컬럼 안의 카드는 자기 표면을 유지하고, 그 반대도 마찬가지입니다.
+
+## 변형
+
+### 비율이 다른 트랙
+
+`ratio="1:2"`는 설명에 수식의 두 배 너비를 줍니다. 수식은 어떤 컬럼 안에서도 MathML로 네이티브 렌더링됩니다.
+
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    1734년 오일러가 해결한 바젤 문제입니다. 이 급수는 수렴이 느려 수렴 가속의 고전적인 테스트 사례로 쓰이며, 비율이 다른 트랙에서 본문 옆에 수식을 배치하는 편리한 예제이기도 합니다.
+  </Column>
+</Columns>
+
+```mdx
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    The Basel problem, solved by Euler in 1734.
+  </Column>
+</Columns>
+```
+
+### 세 컬럼과 span
+
+`cols={3}`은 너비가 같은 트랙 세 개를 만듭니다. `span={2}`인 `Column`은 그중 두 개를 차지합니다. 시맨틱 색조는 테마에 맞춰 바뀝니다.
+
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    주요 논지를 위한 span 트랙입니다. 세 그리드 컬럼 중 두 개를 차지합니다.
+  </Column>
+  <Column bordered>
+    곁들임 설명과 상호 참조를 위한 단일 트랙 사이드바입니다.
+  </Column>
+</Columns>
+
+```mdx
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    A spanning, tinted track for the main argument.
+  </Column>
+  <Column bordered>
+    A single-track sidebar for asides.
+  </Column>
+</Columns>
+```
+
+## 접근성 및 인쇄
+
+- 읽기 순서는 DOM 순서입니다. 스크린 리더와 키보드 내비게이션이 컬럼을 소스 순서대로 순회하고, 좁은 화면에서 세로로 쌓여도 그 순서가 유지됩니다.
+- 트랙은 일반 `<div>`입니다. 랜드마크나 목록 의미를 새로 만들지 않으므로 중첩된 제목과 목록이 고유한 의미를 유지합니다.
+- `/print/` 셸에서 시맨틱 표면 색조는 종이용 안전 색(다크 색조 전용 대체 포함)으로 매핑되고, 상자 프레임은 헤어라인을 유지합니다. 아주 넓은 레이아웃은 세로로 쌓는 편이 읽기 쉬울 수 있습니다. `stack`은 뷰포트 너비에만 반응하므로 좁은 인쇄 컬럼에서도 버틸 비율을 고르십시오.
+
+## Markdown 내보내기
+
+`/raw/*.md` 폴백은 그리드를 평탄화합니다. 각 `Column`의 본문이 순서대로 폴백되어 빈 줄로 이어지고, `Column` 자식이 없는 `Columns`는 원본 본문을 폴백합니다. 색조, span, 간격은 시각 전용이라 사라지며, 모든 콘텐츠가 순차적인 본문으로 남습니다.
+
+## 관련 컴포넌트
+
+- [Card](/ko/components/cards/card/): 컬럼 안에 가장 자주 놓이는 상자 표면.
+- [Callout](/ko/components/containers/callout/): 트랙 안에 깔끔하게 중첩되는 시맨틱 강조.
+- [RichTable](/ko/components/data/rich-table/): 나란한 콘텐츠가 사실은 span과 코드 셀이 있는 표일 때.

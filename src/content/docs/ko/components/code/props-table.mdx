@@ -1,0 +1,212 @@
+---
+title: PropsTable
+description: 필수 표시 별, 사용 중단 배지, 펼침형 타입 시그니처와 기본값을 갖춘 Fumadocs 스타일 API 계약 테이블입니다. 클라이언트 JS 없이 네이티브 details 행으로 렌더링합니다.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [컴포넌트, kit, 코드, api]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+컴포넌트 속성, REST 매개변수, 구성 키를 느슨한 Markdown 표 대신 구조화된 계약 테이블로 문서화하려면 `PropsTable`을 사용하십시오. 모든 행이 펼쳐지며 설명, 전체 타입 시그니처, 기본값을 보여 줍니다.
+
+## 개요
+
+`PropsTable`은 Fumadocs의 `TypeTable`을 프레임워크 없이 옮긴 순수 TS `typeTable` 빌더를 감싼 얇은 Astro 래퍼입니다. 속성 이름은 굵은 모노스페이스로 렌더링되고 필수일 때 `*` 별이, 사용 중단일 때 취소선과 배지가 붙습니다. 타입은 인라인 모노스페이스 태그로 렌더링됩니다. 펼침은 네이티브 `<details>`를 쓰므로 클라이언트 JavaScript 없이도 동작합니다.
+
+## 기본 사용법
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    title: { type: "string", required: true, description: "헤더에 표시되는 페이지 제목." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "프로덕션 빌드에서 페이지를 제외합니다.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    title: { type: "string", required: true, description: "Page title shown in the header." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclude the page from production builds.",
+    },
+  }}
+/>
+```
+
+## 속성
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    type: {
+      type: "Record<string, TypeNode>",
+      required: true,
+      description: "속성 이름을 <code>TypeNode</code> 스펙에 매핑한 객체입니다(아래 형태).",
+    },
+    labels: {
+      type: "{ prop?: string; type?: string; default?: string }",
+      description:
+        "헤더와 키 행 레이블 덮어쓰기입니다. 기본값은 <code>Prop</code>, <code>Type</code>, <code>Default</code>입니다. 한국어 페이지는 <code>{ prop: '속성', type: '타입', default: '기본값' }</code>을 전달합니다.",
+    },
+  }}
+/>
+
+## TypeNode 형태
+
+`type`의 각 항목은 다음 필드를 받습니다. 아래 표는 컴포넌트 자체를 써서 이 필드들을 문서화합니다.
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    type: {
+      type: "string",
+      required: true,
+      description: "요약 행에 인라인 모노스페이스 태그로 표시되는 짧은 타입 시그니처.",
+    },
+    description: {
+      type: "string",
+      description: "펼칠 때 드러나는 필드 설명입니다. <code>&lt;code&gt;</code> 같은 인라인 HTML을 허용합니다.",
+    },
+    typeDescription: {
+      type: "string",
+      description: "여러 줄이거나 복잡한 타입을 위한 전체 타입 시그니처입니다. 펼칠 때 표시됩니다.",
+    },
+    typeDescriptionLink: {
+      type: "string",
+      description: "전체 시그니처에 붙는 링크로, 정식 정의를 가리킵니다.",
+    },
+    default: {
+      type: "string",
+      description: "펼칠 때 키-값 행으로 렌더링되는 기본값.",
+    },
+    required: {
+      type: "boolean",
+      description: "속성 이름 뒤에 <code>*</code> 별을 붙입니다.",
+    },
+    deprecated: {
+      type: "boolean",
+      description: "이름에 취소선을 긋고 사용 중단 배지를 추가합니다.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode.",
+    },
+  }}
+/>
+```
+
+## 변형
+
+필수 별, 펼침형 기본값, 링크된 전체 시그니처, 사용 중단 행을 한 표에 모았습니다.
+
+<PropsTable
+  labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    src: { type: "string", required: true, description: "오디오 소스 URL." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/ko/components/media/audio-player/",
+      description: "초기 반복 모드입니다. 전체 시그니처는 AudioPlayer 페이지에 있습니다.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "제거되었습니다. 대신 <code>loop</code>를 사용하십시오.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "속성", type: "타입", default: "기본값" }}
+  type={{
+    src: { type: "string", required: true, description: "Audio source URL." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode; the full signature lives on the AudioPlayer page.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Removed; use <code>loop</code> instead.",
+    },
+  }}
+/>
+```
+
+`labels`는 헤더와 펼친 키 행의 레이블을 지역화합니다. 한국어 페이지는 모든 표에 이 속성을 사용합니다.
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "현재 활성화된 종이와 잉크 색 구성.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Active paper-and-ink scheme.",
+    },
+  }}
+/>
+```
+
+## 접근성 및 인쇄
+
+모든 행은 `<summary>`가 있는 네이티브 `<details>`입니다. Enter나 Space로 펼치며 클라이언트 JS가 필요 없습니다. 장식용 헤더 행은 `aria-hidden`이고, 필수 별에는 `title="required"`가 붙으며, 사용 중단 이름은 취소선을 통해서도 텍스트를 읽을 수 있습니다. 행은 독자가 남긴 상태 그대로 인쇄됩니다. 독립 인쇄 셸은 정답 블록만 자동으로 펼치므로, 완전히 펼쳐진 종이 사본이 필요하면 Markdown 내보내기로 표를 평탄화하십시오.
+
+## Markdown 내보내기
+
+폴백 처리기는 계약을 Prop, Type, Required, Default, Description 열이 있는 일반 Markdown 표로 평탄화합니다(열 이름은 `labels`와 페이지 언어에 따라 지역화됩니다). 타입 시그니처 안의 파이프는 이스케이프되고 설명의 줄바꿈은 `<br>`이 됩니다. 기본 사용법 표는 다음과 같이 내보내집니다.
+
+```text
+| Prop | Type | Required | Default | Description |
+| :--- | :--- | :---: | :--- | :--- |
+| `title` | `string` | Yes | — | Page title shown in the header. |
+| `draft` | `boolean` | No | `false` | Exclude the page from production builds. |
+```
+
+## 관련 컴포넌트
+
+- [RichTable](/ko/components/data/rich-table/): 코드 셀이 있는 일반 데이터 테이블.
+- [옵션 레퍼런스](/ko/getting-started/configuration/): 모든 Folio 옵션을 계약 형식으로 정리.
+- [Frontmatter 레퍼런스](/ko/reference/frontmatter/): 페이지 수준 필드.
+- [CodeBlock](/ko/components/code/code-block/): 시그니처 예제를 위한 코드 프레임.
