@@ -1,0 +1,80 @@
+---
+title: LayerCard
+description: "Layered surface card built on Card: a tinted outer frame around a bordered inner body, with vertical or horizontal header orientation."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, cards]
+printable: true
+---
+
+import { Badge, LayerCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+`LayerCard` is a two-layer surface: a tinted outer frame (with a small inset) wrapping a bordered, page-background inner body. It is built directly on [Card](/components/cards/card/) and adds a header orientation switch. Use it when a plain card needs more visual weight: highlighted procedures, featured excerpts, or prompt-style blocks.
+
+## Basic usage
+
+<LayerCard title="Quick start">
+  The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+</LayerCard>
+
+```mdx
+import { LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Quick start">
+  The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+</LayerCard>
+```
+
+## Props
+
+<PropsTable
+  type={{
+    title: { type: "string", description: "Header title, forwarded to the underlying Card." },
+    orientation: { type: '"vertical" | "horizontal"', default: '"vertical"', description: "Header placement. vertical stacks the header above the body; horizontal places the header beside the body when the card is at least 28rem wide (header capped at 35% width)." },
+    class: { type: "string", description: "Extra class names appended to the layer-card root." },
+  }}
+/>
+
+Slots mirror `Card`: the default slot fills the inner body, and `<Fragment slot="header">…</Fragment>` is forwarded to Card's header slot on the right side of the header bar.
+
+## Variants
+
+Horizontal orientation with a header-slot badge. On wide cards the title sits to the left of the body; on narrow containers it falls back to stacking:
+
+<LayerCard title="Deploy checklist" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Required" variant="caution" /></Fragment>
+  Run the build, verify the print stylesheet, then publish. The horizontal header reflows to vertical below the 28rem container breakpoint.
+</LayerCard>
+
+```mdx
+import { Badge, LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Deploy checklist" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Required" variant="caution" /></Fragment>
+  Run the build, verify the print stylesheet, then publish. The horizontal header reflows to vertical below the 28rem container breakpoint.
+</LayerCard>
+```
+
+## Accessibility & print
+
+- Structure and semantics are inherited from `Card`: a `<section>` root with a non-heading title, so the document outline stays clean.
+- The horizontal layout is container-query driven (`container: folio-layer / inline-size`), not viewport driven; the card adapts inside narrow columns without media queries.
+- `break-inside: avoid` keeps the whole layered card on one printed page; the frame tint prints via the same color-adjust rules as `Card`.
+
+## Markdown export
+
+`LayerCard` uses the exact same degradation as `Card`: a level-4 heading for the title and the recursively degraded body. The layer styling and header slot leave no trace:
+
+```md
+#### Quick start
+
+The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+```
+
+## Related
+
+- [Card](/components/cards/card/): the single-layer base container.
+- [CopyPrompt](/components/code/copy-prompt/): prompt card with a plain-text copy button.
+- [Callout](/components/containers/callout/): lighter-weight semantic admonitions.
+- Browse all components in the [Kit reference](/components/).

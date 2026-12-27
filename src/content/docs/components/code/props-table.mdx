@@ -1,0 +1,208 @@
+---
+title: PropsTable
+description: Fumadocs-style API contract tables with required stars, deprecated badges, expandable type signatures and defaults, rendered as native details rows with zero client JS.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, code, api]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+Use `PropsTable` to document component props, REST parameters, or configuration keys as a structured contract table instead of a loose Markdown table. Every row expands to reveal the description, full type signature, and default value.
+
+## Overview
+
+`PropsTable` is a thin Astro wrapper over the pure-TS `typeTable` builder, a framework-free port of Fumadocs' `TypeTable`. Property names render as bold monospace with a `*` star when required and a strikethrough plus badge when deprecated; types render as inline monospace tags. Details use native `<details>`, so the table works with zero client JavaScript.
+
+## Basic usage
+
+<PropsTable
+  type={{
+    title: { type: "string", required: true, description: "Page title shown in the header." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclude the page from production builds.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  type={{
+    title: { type: "string", required: true, description: "Page title shown in the header." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclude the page from production builds.",
+    },
+  }}
+/>
+```
+
+## Props
+
+<PropsTable
+  type={{
+    type: {
+      type: "Record<string, TypeNode>",
+      required: true,
+      description: "Map of property names to <code>TypeNode</code> specs (shape below).",
+    },
+    labels: {
+      type: "{ prop?: string; type?: string; default?: string }",
+      description:
+        "Header and key-row label overrides. Defaults: <code>Prop</code>, <code>Type</code>, <code>Default</code>. Chinese pages pass <code>{ prop: '参数', type: '类型', default: '默认值' }</code>.",
+    },
+  }}
+/>
+
+## The TypeNode shape
+
+Each entry in `type` accepts these fields. The table below documents them using the component itself:
+
+<PropsTable
+  type={{
+    type: {
+      type: "string",
+      required: true,
+      description: "Short type signature shown as the inline monospace tag in the summary row.",
+    },
+    description: {
+      type: "string",
+      description: "Field explanation revealed on expand. Inline HTML such as <code>&lt;code&gt;</code> is allowed.",
+    },
+    typeDescription: {
+      type: "string",
+      description: "Full type signature for multi-line or complex types, shown on expand.",
+    },
+    typeDescriptionLink: {
+      type: "string",
+      description: "Link attached to the full signature, pointing at its canonical definition.",
+    },
+    default: {
+      type: "string",
+      description: "Default value rendered as a key-value row on expand.",
+    },
+    required: {
+      type: "boolean",
+      description: "Append a <code>*</code> star after the property name.",
+    },
+    deprecated: {
+      type: "boolean",
+      description: "Strike through the name and add a deprecated badge.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  type={{
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode.",
+    },
+  }}
+/>
+```
+
+## Variants
+
+Required stars, expandable defaults, linked full signatures, and deprecated rows in one table:
+
+<PropsTable
+  type={{
+    src: { type: "string", required: true, description: "Audio source URL." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode; the full signature lives on the AudioPlayer page.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Removed; use <code>loop</code> instead.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  type={{
+    src: { type: "string", required: true, description: "Audio source URL." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode; the full signature lives on the AudioPlayer page.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Removed; use <code>loop</code> instead.",
+    },
+  }}
+/>
+```
+
+`labels` localizes the header and the expanded key rows. Chinese pages use it on every table:
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Active paper-and-ink scheme.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Active paper-and-ink scheme.",
+    },
+  }}
+/>
+```
+
+## Accessibility & print
+
+Every row is a native `<details>` with a `<summary>`: expand with Enter or Space, no client JS required. The decorative header row is `aria-hidden`, the required star carries `title="required"`, and deprecated names keep their text readable through the strikethrough. Rows print in the state the reader left them; the standalone print shell only auto-expands answer blocks, so flatten the table via Markdown export when a fully expanded paper copy is needed.
+
+## Markdown export
+
+The degrader flattens the contract into a plain Markdown table with Prop, Type, Required, Default, and Description columns (localized by `labels` and the page locale). Pipes inside type signatures are escaped and description newlines become `<br>`. The basic-usage table exports as:
+
+```text
+| Prop | Type | Required | Default | Description |
+| :--- | :--- | :---: | :--- | :--- |
+| `title` | `string` | Yes | — | Page title shown in the header. |
+| `draft` | `boolean` | No | `false` | Exclude the page from production builds. |
+```
+
+## Related
+
+- [RichTable](/components/data/rich-table/): general data tables with code cells.
+- [Options reference](/getting-started/configuration/): every Folio option in contract form.
+- [Frontmatter reference](/reference/frontmatter/): page-level fields.
+- [CodeBlock](/components/code/code-block/): framed snippets for signature examples.

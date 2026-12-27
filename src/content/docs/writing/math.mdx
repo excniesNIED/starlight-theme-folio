@@ -1,0 +1,77 @@
+---
+title: Math & Diagrams
+description: Zero-JS native MathML formulas with bundled Latin Modern Math, configurable KaTeX output and legacy fallback, plus lazy-loaded interactive Mermaid diagrams.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [writing, math, mermaid]
+printable: true
+---
+
+Write LaTeX between `$...$` for inline math or `$$...$$` for a display block. Folio compiles formulas at build time and, by default, emits native browser MathML styled with a bundled math font, so no client KaTeX runtime is loaded. Mermaid diagrams load lazily and adapt to the active palette.
+
+## Inline and display formulas
+
+Euler's identity $e^{i\pi} + 1 = 0$ renders inline, and the Gaussian integral renders as a display block:
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+
+With the default `perf.katexOutput: "mathml"`, `remark-math` and `rehype-katex` produce native `<math>` MathML at build time. The bundled `Latin Modern Math` WOFF2 loads only on pages that contain formulas, and there is zero `katex.min.css` overhead.
+
+```md
+Euler's identity $e^{i\pi} + 1 = 0$ renders inline.
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+```
+
+## Formula output and legacy fallback
+
+`perf.katexOutput` accepts `"mathml"` (default), `"html"`, or `"htmlAndMathml"`. Keep `"mathml"` for the zero-JS path. For browsers without MathML Core, `compat.mathmlFallback` (which defaults to the value of `compat.legacyBrowsers`) enables a self-gated fallback: only when the output is MathML, the browser lacks `MathMLElement`, and the page actually contains `<math>` with a TeX annotation does Folio dynamically import KaTeX and swap in HTML output. Modern browsers download zero bytes of KaTeX client JS.
+
+```js
+folio({
+  perf: { katexOutput: "mathml" },
+  compat: { mathmlFallback: true },
+});
+```
+
+## Draw Mermaid diagrams
+
+A fence tagged `mermaid` renders an interactive diagram. Mermaid loads lazily only when a diagram is present, adapts its palette to all four Folio themes, and ships zoom in / zoom out, fit, reset, fullscreen, and copy controls. Diagrams inside hidden tab panels re-render automatically when the panel is revealed.
+
+```mermaid
+flowchart LR
+  A["Markdown / MDX"] --> B["Folio Plugins"]
+  B --> C["KaTeX + Mermaid"]
+  B --> D["Starlight Static HTML"]
+  D --> E["Screen Reading"]
+  D --> F["White-Paper Print PDF"]
+```
+
+````md
+```mermaid
+flowchart LR
+  A["Markdown / MDX"] --> B["Folio Plugins"]
+  B --> C["KaTeX + Mermaid"]
+  B --> D["Starlight Static HTML"]
+  D --> E["Screen Reading"]
+  D --> F["White-Paper Print PDF"]
+```
+````
+
+## Pitfalls
+
+- Escape a literal dollar sign as `\$` so it is not parsed as a math delimiter.
+- Keep display `$$` blocks on their own lines, separated from prose by blank lines.
+- MathML needs a modern browser; enable `compat.mathmlFallback` for legacy engines instead of switching `katexOutput` to `"html"` site-wide.
+- Mermaid in an inactive tab renders on reveal via `folio:container-reveal`; do not force initialization while the panel is hidden.
+- KaTeX supports a subset of LaTeX; unsupported macros will not compile.
+
+## Next steps
+
+- Put formulas inside [table cells](/writing/tables/) and figure captions.
+- Review [Markdown extensions](/writing/markdown/) including math-aware `<figcaption>`.
+- Check how formulas survive [print and watermark](/reading/print-watermark/) export.
+- Build structured [mind maps](/components/data/mind-map/) with formula nodes.

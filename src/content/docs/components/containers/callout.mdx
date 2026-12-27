@@ -1,0 +1,168 @@
+---
+title: Callout
+description: Semantic highlight boxes in six visual kinds with localized default headings, collapsible disclosure mode, custom icons and tints, and arbitrary nested content.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, callout]
+printable: true
+---
+
+import { Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+`Callout` renders a semantic highlight box aligned with Folio's aside visual grammar: note, tip, caution, danger, memory aid, or accent highlight. Eight `type` values map to six visual kinds (`info` shares the note kind, `warning` shares the caution kind), each with a bundled SVG icon and a localized default heading. The body re-enters prose typography via `.folio-prose-slot`, so lists, code fences, tables, math, and other Kit components nest inside arbitrarily. For simple single-paragraph hints, Starlight's native `:::note[Title]` directive also works; reach for `Callout` when you need collapsible mode, custom icons, tints, or rich nesting.
+
+## Basic usage
+
+<Callout type="tip" title="Live component">
+  Everything on this site, including this callout, is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this site is a Kit component or a Markdown extension.
+</Callout>
+```
+
+Omit `title` to get the localized default heading for the type (for example “Tip” / “技巧”); the heading is resolved through Folio's i18n layer at build time.
+
+## Props
+
+<PropsTable
+  type={{
+    type: {
+      type: '"note" | "info" | "tip" | "caution" | "warning" | "danger" | "memory" | "accent"',
+      default: '"note"',
+      description:
+        "Semantic kind. note/info render the note style, tip the tip style, caution/warning the caution style, plus danger, memory, and accent. Unknown values fall back to note.",
+    },
+    title: {
+      type: "string",
+      description: "Heading text. Defaults to the localized type heading; a named title slot can add rich content.",
+    },
+    collapsible: {
+      type: "boolean",
+      default: "false",
+      description: "Render as a native details/summary disclosure instead of a static aside.",
+    },
+    open: {
+      type: "boolean",
+      default: "false",
+      description: "Initial expanded state when collapsible is true.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        'Override the surface tint: semantic names (muted, accent, blue, green, orange, purple, red, yellow, cyan), "#hex", "light:#… dark:#…", or a { light, dark } object. Sets --folio-surface-bg without touching the kind accent.',
+    },
+    icon: {
+      type: "FolioIconName | string | boolean",
+      default: "true",
+      description:
+        'true uses the kind default icon (info, sparkle, alert-triangle, book-open, bookmark); a Folio sprite name such as "bookmark" or an external SVG "#i" URL overrides it; false hides the icon.',
+    },
+    class: {
+      type: "string",
+      description: "Extra class names on the aside or details element.",
+    },
+  }}
+/>
+
+## Variants
+
+### The six kinds
+
+<Callout type="note">
+  A neutral note: context, conventions, and things worth knowing.
+</Callout>
+
+<Callout type="tip">
+  A tip: a faster path or a nicer trick.
+</Callout>
+
+<Callout type="caution">
+  A caution: proceed carefully; `warning` is an alias of this kind.
+</Callout>
+
+<Callout type="danger">
+  A danger: destructive or irreversible territory.
+</Callout>
+
+<Callout type="memory">
+  A memory aid: mnemonics and recall hooks for study content.
+</Callout>
+
+<Callout type="accent">
+  An accent highlight: the one sentence readers must not miss.
+</Callout>
+
+```mdx
+<Callout type="note">A neutral note.</Callout>
+<Callout type="tip">A tip.</Callout>
+<Callout type="caution">A caution; warning is an alias.</Callout>
+<Callout type="danger">A danger.</Callout>
+<Callout type="memory">A memory aid.</Callout>
+<Callout type="accent">An accent highlight.</Callout>
+```
+
+`info` renders like `note` with an “Info” heading; `warning` renders like `caution` with a “Warning” heading. Default icons per kind: `info` (note/info), `sparkle` (tip), `alert-triangle` (caution/warning/danger), `book-open` (memory), `bookmark` (accent).
+
+### Collapsible callouts
+
+`collapsible` turns the box into a native `<details>` disclosure with the same smooth 280ms open/close animation as accordion items. Opening one dispatches `folio:container-reveal`, so size-sensitive content inside initializes correctly:
+
+<Callout type="memory" title="Collapsible memory callout" collapsible open>
+  Collapsible callouts build on native `details` / `summary`: keyboard-accessible, functional before JavaScript, and printed in their current state.
+</Callout>
+
+```mdx
+<Callout type="memory" title="Collapsible memory callout" collapsible open>
+  Native details/summary under the hood.
+</Callout>
+```
+
+### Nesting arbitrary content
+
+The `.folio-prose-slot` body accepts anything prose accepts; here a list and a code fence inside one callout, with a custom icon:
+
+<Callout type="note" title="Release checklist" icon="bookmark">
+  Before tagging a release:
+
+  - Run the description and i18n gates.
+  - Verify the raw Markdown export of every changed page:
+
+    ```bash
+    curl -s https://docs.example.com/raw/components/containers/callout.md
+    ```
+</Callout>
+
+````mdx
+<Callout type="note" title="Release checklist" icon="bookmark">
+  Before tagging a release:
+
+  - Run the description and i18n gates.
+  - Verify the raw Markdown export:
+
+    ```bash
+    curl -s https://docs.example.com/raw/components/containers/callout.md
+    ```
+</Callout>
+````
+
+## Accessibility & print
+
+- Static callouts render as `<aside>`; collapsible ones as `<details>` / `<summary>`, so `Enter` / `Space` toggle them and screen readers announce the expanded state natively.
+- Icons are `aria-hidden` decoration; the heading text carries the meaning. Color is never the only signal; each kind has its own icon and heading.
+- Print styles strip box shadows, keep the accent border and tint (mapped to paper-safe colors in the `/print/` shell), and group callouts with the blocks that avoid splitting across pages. Collapsible callouts print in their current open/closed state.
+
+## Markdown export
+
+The `/raw/*.md` degradation converts callouts to Starlight directives: `:::note`, `:::tip`, `:::caution`, `:::danger`, with the title in brackets. Aliases normalize: `info` becomes `:::note[Info]`, `warning` becomes `:::caution[Warning]`, `memory` becomes `:::note[Memory aid]`, and `accent` becomes `:::note[Highlight]` (localized equivalents on zh pages). Nested content degrades recursively; collapsible state is dropped and the body always exports in full.
+
+## Related
+
+- [Accordion](/components/containers/accordion/): grouped disclosures for longer FAQ-style content.
+- [Columns](/components/containers/columns/): place callouts side by side with cards and formulas.
+- [Callouts & answers](/writing/callouts-answers/): native directives and the separate quiz-answer system.

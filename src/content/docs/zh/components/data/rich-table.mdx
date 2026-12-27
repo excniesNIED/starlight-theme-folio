@@ -1,0 +1,409 @@
+---
+title: RichTable
+description: 支持合并单元格、逐边边框、语义着色与 Shiki 代码格的布局表格：RichTable、Row、Cell 的参数与用法。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, 数据, 表格]
+printable: true
+---
+
+import { Badge, Callout, Card, Cell, PropsTable, RichTable, Row } from "starlight-theme-folio/kit";
+
+## 概览
+
+`RichTable` 是块级布局表格，用于 GFM 管道表格无法表达的内容：合并单元格、代码片段、公式、卡片与提示框都可以放进单元格。它与 GFM 表格、```` ```table ```` DSL 共享构建期列宽求解器，并跟随读者的三态表格偏好（`wrap` / `full` / `scroll`），除非显式锁定布局。日常 Markdown 表格与纯 Markdown DSL 见 [表格](/zh/writing/tables/)。
+
+## 基本用法
+
+用 `Row` 组织行、`Cell` 组织单元格。单元格支持跨行跨列、任意 MDX 子内容与构建期 Shiki 代码高亮：
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="Subsystem comparison with spans, code cells, and nested surfaces">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested container</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">
+      <strong>Rendering core</strong> <Badge text="0 JS" variant="ink" size="small" />
+    </Cell>
+    <Cell>
+      Native MathML renders $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$ with the bundled Latin Modern Math font.
+    </Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>
+{`export const perf = {
+  katexOutput: "mathml",
+  prosePatch: "apply",
+};`}
+    </Cell>
+  </Row>
+  <Row>
+    <Cell color="blue">
+      <Card title="Isolated card inside a tinted cell" color="green" padding="compact">
+        The nested surface tint stays independent of the parent cell tint.
+      </Card>
+    </Cell>
+    <Cell>
+      <Callout type="tip" title="Nested callout">
+        Callouts, lists, badges, and formulas nest inside any cell.
+      </Callout>
+    </Cell>
+  </Row>
+</RichTable>
+
+````mdx
+import { RichTable, Row, Cell, Card, Callout } from "starlight-theme-folio/kit";
+
+<RichTable border="all" cols="20%, 42%, 38%" caption="Subsystem comparison">
+  <Row header>
+    <Cell>Layer</Cell>
+    <Cell>Capabilities</Cell>
+    <Cell>Code / Nested container</Cell>
+  </Row>
+  <Row>
+    <Cell rowspan={2} color="muted" valign="middle">Rendering core</Cell>
+    <Cell>Supports math $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$ and lists.</Cell>
+    <Cell code="ts" codeTitle="perf.ts" lineNumbers>{`export const ok = true;`}</Cell>
+  </Row>
+  <Row>
+    <Cell color="blue"><Card title="Isolated" color="green" padding="compact">Independent surface tint</Card></Cell>
+    <Cell><Callout type="tip" title="Nested callout">Any MDX children work here.</Callout></Cell>
+  </Row>
+</RichTable>
+````
+
+## 参数
+
+`RichTable` 接受以下参数。省略 `layout` 时由读者的表格偏好驱动显示模式；设置 `layout`、`cols` 或 `nowrap` 任一项都会锁定表格，全局 `full` / `scroll` 模式不再强行改写。
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    border: {
+      type: '"all" | "horizontal" | "outer" | "none"',
+      default: '"all"',
+      description: "表框与网格边框模式。",
+    },
+    layout: {
+      type: '"auto" | "fit" | "fixed" | "full" | "scroll"',
+      description: "显式布局锁。省略则跟随读者的 wrap / full / scroll 偏好。",
+    },
+    cols: {
+      type: "string | Array<string | number>",
+      description: '列宽表达式："1:3"、"auto 1fr"、"18% 82%" 或 ["22%", "78%"]。',
+    },
+    density: {
+      type: '"compact" | "normal" | "comfortable"',
+      default: '"normal"',
+      description: "单元格内边距密度。",
+    },
+    striped: {
+      type: "boolean",
+      default: "false",
+      description: "为未着色的正文行添加交替斑马纹。",
+    },
+    nowrap: {
+      type: "boolean",
+      default: "false",
+      description: "全表禁止换行；同时退出窄容器档位计划。",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "单元格默认水平对齐。",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "单元格默认垂直对齐。",
+    },
+    caption: {
+      type: "string",
+      description: "可选标题，渲染在表格上方。",
+    },
+    stickyHeader: {
+      type: "boolean",
+      default: "false",
+      description: "在可滚动容器内固定 <thead> 表头行。",
+    },
+    rounded: {
+      type: "boolean",
+      default: 'border !== "none"',
+      description: "外框圆角。",
+    },
+    rows: {
+      type: "RichTableRowData[]",
+      description: "结构化数据行，可替代 Row / Cell 插槽。每行：{ header?, color?, textColor?, align?, valign?, 边框覆写, cells: Array<string | RichTableCellData> }。",
+    },
+    class: {
+      type: "string",
+      description: "表格外层容器的附加类名。",
+    },
+  }}
+/>
+
+## Row
+
+`Row` 渲染 `<tr>`，提供表头样式、随主题自适应的颜色与边框覆写；单元格未自行设置时继承行级默认值。`header` 把整行渲染为表头带；若需要真正的 `<th>` 语义，请在 `Cell` 上设置 `header`。
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    header: {
+      type: "boolean",
+      default: "false",
+      description: "将整行渲染为表头样式。",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "行背景：语义色名或自定义亮暗色对。",
+    },
+    textColor: {
+      type: "string | { light?: string; dark?: string }",
+      description: "行默认文字颜色。",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "行默认水平对齐。",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "行默认垂直对齐。",
+    },
+    border: {
+      type: 'boolean | string | { top?, right?, bottom?, left? }',
+      description: '逐边边框覆写：true / false、"none"、"top bottom"、"-left +bottom" 或边对象。',
+    },
+    borderTop: { type: "boolean", description: "绘制上边框。" },
+    borderRight: { type: "boolean", description: "绘制右边框。" },
+    borderBottom: { type: "boolean", description: "绘制下边框。" },
+    borderLeft: { type: "boolean", description: "绘制左边框。" },
+    borderColor: {
+      type: "string",
+      description: "边框颜色：语义色名或任意 CSS 颜色。",
+    },
+    borderStyle: {
+      type: '"solid" | "dashed" | "dotted"',
+      description: "边框线型。",
+    },
+    class: { type: "string", description: "<tr> 的附加类名。" },
+    style: { type: "string", description: "<tr> 的附加内联样式。" },
+  }}
+/>
+
+## Cell
+
+`Cell` 渲染 `<td>`（设置 `header` 时为 `<th>`），承载完整样式能力：跨行跨列、语义或自定义着色、逐边边框、尺寸控制与代码模式。代码模式下默认插槽会被解码回源码文本并在构建期用 Shiki 高亮；也可以传 `codeText` 显式提供源码。
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    header: {
+      type: "boolean",
+      default: "false",
+      description: "渲染为 <th> 而非 <td>。",
+    },
+    colspan: { type: "number", description: "跨列数（大于 1 时输出 colspan）。" },
+    rowspan: { type: "number", description: "跨行数（大于 1 时输出 rowspan）。" },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "背景色：muted / accent / blue / green / orange / purple / red / yellow / cyan，或自定义亮暗色对。",
+    },
+    textColor: {
+      type: "string | { light?: string; dark?: string }",
+      description: "文字颜色：语义色名或自定义亮暗色对。",
+    },
+    highlight: {
+      type: "boolean",
+      default: "false",
+      description: "左侧强调色竖条高亮。",
+    },
+    align: {
+      type: '"left" | "center" | "right" | "start" | "end"',
+      description: "单元格内容水平对齐。",
+    },
+    valign: {
+      type: '"top" | "middle" | "bottom"',
+      description: "单元格内容垂直对齐。",
+    },
+    nowrap: { type: "boolean", default: "false", description: "本格内禁止换行。" },
+    width: { type: "string", description: "本格 CSS 宽度。" },
+    minWidth: { type: "string", description: "本格 CSS 最小宽度。" },
+    maxWidth: { type: "string", description: "本格 CSS 最大宽度。" },
+    padding: {
+      type: '"none" | "compact" | "normal"',
+      description: '单元格内边距；代码格默认 "none"。',
+    },
+    code: {
+      type: "boolean | string",
+      description: "渲染为高亮代码片段：语言名，或 true 表示纯文本。",
+    },
+    codeText: {
+      type: "string",
+      description: "显式代码源码；缺省时从默认插槽解码。",
+    },
+    codeTitle: { type: "string", description: "代码格标题栏文字。" },
+    lineNumbers: { type: "boolean", default: "false", description: "代码模式显示行号。" },
+    copyable: { type: "boolean", default: "true", description: "代码模式显示复制按钮。" },
+    border: {
+      type: 'boolean | string | { top?, right?, bottom?, left? }',
+      description: '逐边边框覆写：true / false、"none"、"top bottom"、"-left +bottom" 或边对象。',
+    },
+    borderTop: { type: "boolean", description: "绘制上边框。" },
+    borderRight: { type: "boolean", description: "绘制右边框。" },
+    borderBottom: { type: "boolean", description: "绘制下边框。" },
+    borderLeft: { type: "boolean", description: "绘制左边框。" },
+    borderColor: { type: "string", description: "边框颜色：语义色名或任意 CSS 颜色。" },
+    borderStyle: { type: '"solid" | "dashed" | "dotted"', description: "边框线型。" },
+    class: { type: "string", description: "单元格附加类名。" },
+    style: { type: "string", description: "单元格附加内联样式。" },
+  }}
+/>
+
+## 进阶用法
+
+### 着色与高亮
+
+语义色随所有配色与暗色模式自适应；`highlight` 添加强调色左竖条。语义色不够用时可传自定义 `{ light, dark }` 色对：
+
+<RichTable cols="1:2:1" caption="Semantic tints and highlight bars">
+  <Row header>
+    <Cell>State</Cell>
+    <Cell>Meaning</Cell>
+    <Cell align="center">Owner</Cell>
+  </Row>
+  <Row>
+    <Cell color="green" highlight>Shipped</Cell>
+    <Cell>Released in the current version</Cell>
+    <Cell align="center">Core</Cell>
+  </Row>
+  <Row>
+    <Cell color="orange">In review</Cell>
+    <Cell textColor={{ light: "#7c2d12", dark: "#fdba74" }}>Waiting for sign-off</Cell>
+    <Cell align="center">Docs</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable cols="1:2:1" caption="Semantic tints and highlight bars">
+  <Row header>
+    <Cell>State</Cell>
+    <Cell>Meaning</Cell>
+    <Cell align="center">Owner</Cell>
+  </Row>
+  <Row>
+    <Cell color="green" highlight>Shipped</Cell>
+    <Cell>Released in the current version</Cell>
+    <Cell align="center">Core</Cell>
+  </Row>
+  <Row>
+    <Cell color="orange">In review</Cell>
+    <Cell textColor={{ light: "#7c2d12", dark: "#fdba74" }}>Waiting for sign-off</Cell>
+    <Cell align="center">Docs</Cell>
+  </Row>
+</RichTable>
+```
+
+### 代码单元格
+
+把 `code` 设为语言 id，单元格即获得标题栏、可选行号与复制按钮；高亮在构建期完成，零客户端 JS：
+
+<RichTable cols="1:1" caption="Side-by-side code cells">
+  <Row header>
+    <Cell>Before</Cell>
+    <Cell>After</Cell>
+  </Row>
+  <Row>
+    <Cell code="js" codeTitle="old.js">{`const total = items.reduce((a, b) => a + b, 0);`}</Cell>
+    <Cell code="ts" codeTitle="new.ts" lineNumbers>{`const total: number = items.reduce((a, b) => a + b, 0);`}</Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable cols="1:1" caption="Side-by-side code cells">
+  <Row header>
+    <Cell>Before</Cell>
+    <Cell>After</Cell>
+  </Row>
+  <Row>
+    <Cell code="js" codeTitle="old.js">{`const total = items.reduce((a, b) => a + b, 0);`}</Cell>
+    <Cell code="ts" codeTitle="new.ts" lineNumbers>{`const total: number = items.reduce((a, b) => a + b, 0);`}</Cell>
+  </Row>
+</RichTable>
+```
+
+### 逐边边框
+
+表格设 `border="none"`，再按单元格覆写边，只绘制需要的分隔线。`borderColor` 接受语义色名（`accent`、`muted` 等）或任意 CSS 颜色：
+
+<RichTable border="none" cols="1:2" caption="Per-side border overrides">
+  <Row>
+    <Cell border={{ right: true }} borderColor="accent" padding="compact">
+      <strong>Aside</strong>
+    </Cell>
+    <Cell border={{ bottom: true }} borderStyle="dashed">
+      Only the right edge of the left cell and the bottom edge of this cell draw a border.
+    </Cell>
+  </Row>
+</RichTable>
+
+```mdx
+<RichTable border="none" cols="1:2" caption="Per-side border overrides">
+  <Row>
+    <Cell border={{ right: true }} borderColor="accent" padding="compact">
+      <strong>Aside</strong>
+    </Cell>
+    <Cell border={{ bottom: true }} borderStyle="dashed">
+      Only the right edge of the left cell and the bottom edge of this cell draw a border.
+    </Cell>
+  </Row>
+</RichTable>
+```
+
+### 数据驱动行
+
+表格来自数据时直接传 `rows` 替代插槽。字符串单元格是 `{ content }` 的简写；对象单元格接受与 `Cell` 相同的跨列、着色与对齐字段：
+
+<RichTable
+  striped
+  cols="2:3:1"
+  caption="Release checklist from structured data"
+  rows={[
+    { header: true, cells: ["Task", "Detail", "Done"] },
+    { cells: ["Schema", "Verify every field against schema.ts", "Yes"] },
+    { cells: ["Examples", "Render each variant on the page", "Yes"] },
+    { cells: [{ content: "Total", colspan: 2, color: "muted" }, "2 / 2"] },
+  ]}
+/>
+
+```mdx
+<RichTable
+  striped
+  cols="2:3:1"
+  caption="Release checklist from structured data"
+  rows={[
+    { header: true, cells: ["Task", "Detail", "Done"] },
+    { cells: ["Schema", "Verify every field against schema.ts", "Yes"] },
+    { cells: ["Examples", "Render each variant on the page", "Yes"] },
+    { cells: [{ content: "Total", colspan: 2, color: "muted" }, "2 / 2"] },
+  ]}
+/>
+```
+
+## 无障碍与打印
+
+- 保留原生 `<table>` / `<th>` / `<td>` 语义，包括 `colspan`、`rowspan` 与可选 `<caption>`。真正的表头单元格请用 `<Cell header>`；`<Row header>` 提供整行表头带样式。
+- `stickyHeader` 在横向滚动容器内固定 `<thead>` 表头行。
+- 单元格内容经 `.folio-prose-slot` 重新进入正文排版上下文，嵌套列表、提示框与卡片保持正常间距与键盘行为。
+- 打印时共享列宽求解器把表格约束在纸面宽度内；打印样式表把暗色模式自定义着色映射为纸面浅色等价色，语义着色保持清晰可读。
+
+## Markdown 导出
+
+在 `/raw/*.md`、`llms.txt` 与 MCP 语料中，`RichTable` 降级时不丢失信息：
+
+- 无跨行跨列、无块级单元格内容的表格降级为 GFM 管道表格；标题变为表格上方的加粗行，列对齐取自首行 `align`。
+- 含跨行跨列、代码格、列表或嵌套块的表格降级为 HTML `<table>`，保留 `colspan` / `rowspan`；代码格导出为 `<pre><code class="language-…">`，代码标题作为加粗行。
+
+## 相关组件
+
+- [表格指南](/zh/writing/tables/)：GFM 三态显示、```` ```table ```` DSL 与共享列宽求解器。
+- [Columns](/zh/components/containers/columns/)：无表格语义的响应式并排布局。
+- [Card](/zh/components/cards/card/)：上文嵌套在单元格内的纸面卡片基元。
+- [PropsTable](/zh/components/code/props-table/)：本页使用的参数契约表格。

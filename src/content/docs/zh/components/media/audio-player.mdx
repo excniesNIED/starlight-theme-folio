@@ -1,0 +1,230 @@
+---
+title: AudioPlayer
+description: 完整音频播放器：播放列表、快进快退与进度拖拽、0.1–3.0x 倍速弹层、持久化音量与静音、LRC 歌词同步，先缓存后播放并支持流式回退。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 媒体, 音频]
+printable: true
+---
+
+import { AudioPlayer, PropsTable } from "starlight-theme-folio/kit";
+
+用 `AudioPlayer` 承载播客单集、课程音频、音乐样例，或任何声音即内容的页面。一个组件覆盖单曲与播放列表，另有紧凑单行形态供行内使用。
+
+## 概览
+
+首次播放某音轨前，运行时把音频拉取进内存 Blob URL 缓存（同一 `src` 跨实例复用）并显示进度；CORS 或网络受阻时自动回退为直接流式播放。站点内路径的封面与同名 `.lrc` 歌词在构建期发现，其余在运行时探测。本页演示流式播放 SoundHelix 的公开测试曲目。
+
+## 基本用法
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="SoundHelix Song 1"
+  artist="SoundHelix"
+  album="Test songs"
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="SoundHelix Song 1"
+  artist="SoundHelix"
+  album="Test songs"
+/>
+```
+
+`src` 与非空 `tracks` 至少提供一个，两者皆缺构建期抛错。未传 `title` 时，文件名（去扩展名）成为曲目标题。
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    src: {
+      type: "string",
+      description: "单曲地址；<code>tracks</code> 缺省或为空时使用。",
+    },
+    title: { type: "string", description: "曲目标题；回退到文件名，再回退到本地化默认标题。" },
+    artist: { type: "string", description: "艺术家副标题。" },
+    album: { type: "string", description: "专辑副标题，与艺术家拼接显示。" },
+    duration: {
+      type: "string",
+      description: "初始时长文本；元数据加载后由真实时长刷新。",
+    },
+    cover: {
+      type: "string | false",
+      default: '"auto"',
+      description:
+        "封面 URL、<code>&quot;auto&quot;</code>（同名探测）或 <code>&quot;none&quot;</code>/<code>false</code>（音符图标）。",
+    },
+    lyrics: {
+      type: "string | false",
+      description:
+        "内联 LRC 文本（含 <code>[mm:ss</code>）、<code>.lrc</code> 地址、<code>&quot;auto&quot;</code> 或 <code>false</code>。",
+    },
+    lrc: { type: "string | false", description: "<code>lyrics</code> 未传时的别名。" },
+    tracks: {
+      type: "AudioTrackInput[]",
+      description:
+        "播放列表；每项含 <code>src</code> 及可选 <code>title</code>、<code>artist</code>、<code>album</code>、<code>duration</code>、<code>cover</code>、<code>lyrics</code>/<code>lrc</code>。多于 1 首启用上一首/下一首与播放列表面板（full 形态）。",
+    },
+    variant: {
+      type: '"full" | "compact"',
+      default: '"full"',
+      description: "compact 为单行形态，不渲染播放列表面板。",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"full"',
+      description: "外层宽度档位，与半宽卡片网格编组兼容。",
+    },
+    seekStep: {
+      type: "number",
+      default: "10",
+      description: "快退/快进步长（秒）；compact 形态缺省 5。",
+    },
+    defaultLyricsOpen: {
+      type: "boolean",
+      default: "false",
+      description: "初始展开歌词面板；无歌词时歌词开关自动隐藏。",
+    },
+    defaultPlaylistOpen: {
+      type: "boolean",
+      default: "false",
+      description: "初始展开播放列表面板。",
+    },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      description: "初始循环模式；运行时循环钮可继续切换。",
+    },
+    class: { type: "string", description: "附加到根 <code>&lt;figure&gt;</code> 的类名。" },
+  }}
+/>
+
+## 进阶用法
+
+紧凑单行形态，单曲循环、无封面：
+
+<AudioPlayer
+  variant="compact"
+  loop="one"
+  cover={false}
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  title="Compact loop demo"
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  variant="compact"
+  loop="one"
+  cover={false}
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  title="Compact loop demo"
+/>
+```
+
+三首曲目的播放列表，默认展开：
+
+<AudioPlayer
+  defaultPlaylistOpen
+  tracks={[
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      title: "Song 1",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      title: "Song 2",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      title: "Song 3",
+      artist: "SoundHelix",
+    },
+  ]}
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  defaultPlaylistOpen
+  tracks={[
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      title: "Song 1",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      title: "Song 2",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      title: "Song 3",
+      artist: "SoundHelix",
+    },
+  ]}
+/>
+```
+
+内联 LRC 歌词，带定时的演示行（曲目为纯音乐，歌词行演示同步高亮、点词跳转与滚动保护）：
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="Lyrics sync demo"
+  cover={false}
+  defaultLyricsOpen
+  lyrics={`[00:00.00]Instrumental test track\n[00:08.00]Lines highlight in sync with playback\n[00:16.00]Click any line to seek to its time\n[00:24.00]Scrolling pauses the auto-follow\n[00:32.00]The sync pill brings you back`}
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="Lyrics sync demo"
+  cover={false}
+  defaultLyricsOpen
+  lyrics={`[00:00.00]Instrumental test track\n[00:08.00]Lines highlight in sync with playback\n[00:16.00]Click any line to seek to its time\n[00:24.00]Scrolling pauses the auto-follow\n[00:32.00]The sync pill brings you back`}
+/>
+```
+
+站点内音频放在 `public/` 下，以 `/audio/episode.mp3` 引用：同名封面（`.webp`、`.avif`、`.jpg`、`.jpeg`、`.png`、`.svg`）与同名 `.lrc`/`.txt` 歌词在构建期自动拾取，不超过 64 KiB 的歌词直接内联进 HTML。相同时间戳的多行合并为原文加译文，双语显示。
+
+## 循环、倍速与音量
+
+循环钮按<strong>列表 → 单曲 → 不循环</strong>切换，以 `aria-pressed` 与单曲循环图标变体反映状态；`loop` 只设定初始模式。列表循环在播放列表首尾相接，单曲循环重复当前曲目，不循环在末曲结束后停止。
+
+倍速钮打开视口限位的弹层：0.1x–3.0x 连续滑杆（步长 0.01）加 0.5 / 1.0 / 1.5 / 2.0 / 2.5 / 3.0 预设档位。倍速、音量、静音跨页面与会话持久化在 `localStorage`：`folio-audio-rate`（默认 1）、`folio-audio-vol`（0–1，默认 0.8）、`folio-audio-muted`。音量滑杆步长 0.02；静音钮在高/低/静音图标间切换。
+
+外部脚本可向播放器所在的 `<figure data-folio-audio>` 元素（而非 `window`）派发 `CustomEvent` 驱动播放：`folio:audio-select` 带 `{ index, autoPlay? }`，`folio:audio-seek` 带 `{ time, autoPlay? }`。曲目切换以 `folio:audio-track` 冒泡传出，`detail` 为 `{ index, track }`。
+
+## 无障碍与打印
+
+进度条是可聚焦的 `role="slider"`，`aria-valuenow` 随播放更新，悬停显示时间预览；播放、循环、倍速、静音与歌词控件均为带标签按钮，音量滑杆带 `aria-label`。曲目无歌词时歌词控件完全消失。`prefers-reduced-motion` 关闭封面徽标动画与歌词平滑滚动。
+
+打印时播放器控件（控制行、进度行、倍速弹层）隐藏；full 形态保留封面、标题与副标题，compact 形态显示一行文字元信息，歌词与播放列表面板在白底上展开到完整高度。
+
+## Markdown 导出
+
+降级器把每首曲目输出为列表链接，标题（或文件名）加 URL，按 `src` 去重，跳过 `data:` 与 `blob:` 内联源。上面的播放列表示例导出为：
+
+```text
+- [Song 1](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3)
+- [Song 2](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3)
+- [Song 3](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3)
+```
+
+## 相关组件
+
+- [BilibiliVideo](/zh/components/media/bilibili-video/)：同样懒加载纪律的视频嵌入。
+- [YouTubeVideo](/zh/components/media/youtube-video/)：无 Cookie 视频占位。
+- [Tabs](/zh/components/containers/tabs/)：组织多个播放器或单集。

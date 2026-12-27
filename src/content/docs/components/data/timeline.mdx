@@ -1,0 +1,143 @@
+---
+title: Timeline
+description: Horizontal and vertical milestone timelines with fit/scroll toggling, fullscreen inspection, Markdown copy, and print-aligned layout.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, data, timeline]
+printable: true
+---
+
+import { PropsTable, Timeline } from "starlight-theme-folio/kit";
+
+## Overview
+
+`Timeline` renders ordered milestones along a continuous spine: year labels on the axis, centered nodes, and editorial cards. Use it for release roadmaps, course schedules, and project history. Screen, fullscreen, and print views share one set of geometric tokens, and the toolbar lets readers switch orientation, fit the track to the container, inspect in fullscreen, or copy the whole timeline as Markdown.
+
+## Basic usage
+
+Pass an ordered `items` array. Each item needs a `year` label and a `title`; `description` is optional. The default orientation is horizontal with a smooth-scrolling track on narrow screens:
+
+<Timeline
+  label="Folio architecture milestones"
+  items={[
+    {
+      year: "Step 1",
+      title: "Palette & Fonts",
+      description: "Four paper-and-ink schemes plus unicode-range isolated CJK and Latin stacks.",
+    },
+    {
+      year: "Step 2",
+      title: "Chrome & TOC",
+      description: "Zero-reflow BlockToc, unified 8px header controls, and mobile header pill.",
+    },
+    {
+      year: "Step 3",
+      title: "SEO & GEO",
+      description: "JSON-LD, raw Markdown exports, llms.txt corpora, and visitor MCP guide.",
+    },
+    {
+      year: "Step 4",
+      title: "Print & Build",
+      description: "Dedicated print typography layer, content-driven answers, and prose perf patch.",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release milestones"
+  items={[
+    { year: "2026 Q1", title: "Core Theme", description: "Palettes, fonts, and reader settings." },
+    { year: "2026 Q2", title: "Print & Kit", description: "White-paper print shell and 37 Kit components." },
+  ]}
+/>
+```
+
+## Props
+
+<PropsTable
+  type={{
+    items: {
+      type: "{ year: string; title: string; description?: string }[]",
+      required: true,
+      description: "Ordered milestone items rendered along the timeline spine.",
+    },
+    label: {
+      type: "string",
+      default: '"Timeline" / "时间线"',
+      description: "Accessible group label (aria-label), localized by default. Describe what the timeline represents.",
+    },
+    orientation: {
+      type: '"horizontal" | "vertical"',
+      default: '"horizontal"',
+      description: "Initial orientation; readers can toggle it from the toolbar at any time.",
+    },
+    class: {
+      type: "string",
+      description: "Extra class on the timeline root.",
+    },
+  }}
+/>
+
+## Variants
+
+### Vertical orientation
+
+Set `orientation="vertical"` when milestones carry longer descriptions or the timeline sits in a narrow column. Vertical mode starts with a fixed-height scrollable track; the toolbar's second button toggles between fixed and full height:
+
+<Timeline
+  label="Vertical release flow"
+  orientation="vertical"
+  items={[
+    {
+      year: "0.1.0",
+      title: "Theme Extraction",
+      description: "Separated starlight-theme-folio into a publishable workspace package with zero demo coupling.",
+    },
+    {
+      year: "0.1.1",
+      title: "Accessibility & Print Polish",
+      description: "Added touch-ready abbreviation popovers, full-viewport lightbox sizing, and shared print typography tokens.",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release flow"
+  orientation="vertical"
+  items={[
+    { year: "0.1.0", title: "Extraction", description: "Standalone workspace package." },
+    { year: "0.1.1", title: "Polish", description: "Accessibility and print refinements." },
+  ]}
+/>
+```
+
+### Toolbar controls
+
+Every timeline ships a four-button toolbar; all state is reader-side and never changes your source:
+
+- <strong>Orientation</strong>: switches between horizontal and vertical. Switching to vertical enables the fixed-height track; switching back restores the horizontal scroll layout.
+- <strong>Fit / height</strong>: in horizontal mode, toggles fit-to-width (columns compress to the container, no scrolling) versus natural scrollable width. In vertical mode, the same button toggles fixed height versus full height.
+- <strong>Fullscreen</strong>: uses the native Fullscreen API; when the API is blocked (for example iOS Safari), it falls back to a fixed viewport overlay. `Escape` closes the fallback, and the button's `aria-pressed` stays in sync.
+- <strong>Copy</strong>: copies the milestones as a nested Markdown list (`- **year**` with indented title and description lines) and shows a check mark for about 1.2 seconds.
+
+## Accessibility & print
+
+- The root is a `role="group"` landmark labelled by `label`; milestones render as a semantic `<ol>` so assistive technologies preserve order and count, with list markers visually replaced by the spine.
+- The toolbar is a `role="toolbar"` with localized `aria-label` / `title` text and `aria-pressed` state on the orientation, fit/height, and fullscreen toggles.
+- In print, the toolbar is hidden, scroll height limits are removed, and both orientations render as a vertical spine with a year column. Each milestone gets `break-inside: avoid`, so cards never split across pages.
+
+## Markdown export
+
+For `/raw/*.md`, `llms.txt`, and the MCP corpus, `Timeline` degrades to a bold `label` line followed by one bullet per milestone: `- **year — title**: description` (the description part is omitted when empty).
+
+## Related
+
+- [Steps](/components/containers/steps/): numbered procedure steps for task walkthroughs.
+- [MindMap](/components/data/mind-map/): includes horizontal and vertical timeline layouts for free-form maps.
+- [RichTable](/components/data/rich-table/): tabular milestone data with spans and code cells.
+- [Print & Watermark](/reading/print-watermark/): the print shell that renders the paper timeline view.

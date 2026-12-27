@@ -1,0 +1,188 @@
+---
+title: Columns
+description: Responsive side-by-side layout for prose, code, and formulas, with ratio tracks, gap shorthands, viewport stacking, and isolated surface tints.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, columns, layout]
+printable: true
+---
+
+import { Columns, Column, Card, Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+`Columns` places content side by side on a CSS grid that stacks automatically on narrow viewports: a formula beside its explanation, two comparison cards, a code sample next to notes. Each `Column` re-enters prose typography via `.folio-prose-slot` and owns an isolated `--folio-surface-bg`, so a tinted column never bleeds into the cards or callouts nested inside it. Use it for spatial comparison; use [RichTable](/components/data/rich-table/) when the content is genuinely tabular.
+
+## Basic usage
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Paper-and-ink surfaces" subtitle="Four calibrated schemes" padding="compact">
+      Switch between Gray, Green, Cream, and Dark without breaking nested contrast ratios.
+    </Card>
+    <Callout type="note" title="Note callout">
+      Callouts nest inside columns with full prose typography.
+    </Callout>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Tip callout">
+      Use `ratio="1:2"` to pair a formula beside explanatory prose.
+    </Callout>
+    <Callout type="caution" title="Caution callout">
+      Narrow viewports stack columns below `48rem` unless `stack="never"` is set.
+    </Callout>
+  </Column>
+</Columns>
+
+```mdx
+import { Columns, Column, Card, Callout } from "starlight-theme-folio/kit";
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Paper-and-ink surfaces" padding="compact">
+      Four calibrated schemes keep nested contrast intact.
+    </Card>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Tip callout">
+      Use ratio="1:2" to pair a formula beside prose.
+    </Callout>
+  </Column>
+</Columns>
+```
+
+## Props
+
+<PropsTable
+  type={{
+    cols: {
+      type: "number",
+      default: "2",
+      description: "Number of equal-width tracks. Ignored when ratio is provided.",
+    },
+    ratio: {
+      type: "string | string[]",
+      description:
+        'Explicit track sizes: "1:2" (fr ratio), "2fr 3fr" (bare fr tokens are wrapped in minmax(0, …)), any CSS grid template such as "40% 60%", or an array like ["40%", "60%"].',
+    },
+    gap: {
+      type: "string",
+      default: '"1rem"',
+      description: 'Column gap. Shorthands: sm = 0.65rem, md = 1rem, lg = 1.5rem; any other valid CSS length passes through.',
+    },
+    valign: {
+      type: '"start" | "center" | "end" | "stretch"',
+      default: '"stretch"',
+      description: "Vertical alignment of the tracks (grid align-items).",
+    },
+    stack: {
+      type: '"md" | "sm" | "never"',
+      default: '"md"',
+      description: "Narrow-screen stacking breakpoint: md stacks below 48rem, sm below 36rem, never keeps tracks side by side at all widths.",
+    },
+    class: {
+      type: "string",
+      description: "Extra class names on the grid wrapper.",
+    },
+  }}
+/>
+
+Every track is `minmax(0, …)`-based and children get `min-width: 0`, so long code lines and wide tables shrink inside their track instead of blowing out the grid.
+
+## Column
+
+One track inside `Columns`. The body sits in a `.folio-prose-slot`; setting `color` or `bordered` turns the track into a boxed surface with padding, a hairline frame, and rounded corners.
+
+<PropsTable
+  type={{
+    span: {
+      type: "number",
+      description: "Grid column span. Values greater than 1 emit grid-column: span N; the default occupies one track.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        'Surface tint. Semantic names (muted, accent, blue, green, orange, purple, red, yellow, cyan) adapt to all four themes and print; custom values accept "#hex", "light:#… dark:#…", or a { light, dark } object. Setting color automatically enables the boxed frame.',
+    },
+    bordered: {
+      type: "boolean",
+      default: "false",
+      description: "Show the boxed frame (padding, border, radius, surface background) without a tint.",
+    },
+    class: {
+      type: "string",
+      description: "Extra class names on the track element.",
+    },
+    style: {
+      type: "string",
+      description: "Extra inline CSS appended to the track's generated style.",
+    },
+  }}
+/>
+
+The tint lives in `--folio-surface-bg`, which is deliberately separate from the `--folio-cell-bg` used by table cells; a card inside a tinted column keeps its own surface, and vice versa.
+
+## Variants
+
+### Unequal tracks
+
+`ratio="1:2"` gives the explanation twice the width of the formula. Math renders natively via MathML inside any column:
+
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    The Basel problem, solved by Euler in 1734. The series converges slowly, which makes it a classic test case for convergence acceleration, and a convenient demo of math beside prose in unequal tracks.
+  </Column>
+</Columns>
+
+```mdx
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    The Basel problem, solved by Euler in 1734.
+  </Column>
+</Columns>
+```
+
+### Three columns and spanning
+
+`cols={3}` builds three equal tracks; a `Column` with `span={2}` claims two of them. Semantic tints stay theme-aware:
+
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    A spanning, tinted track for the main argument. It occupies two of the three grid columns.
+  </Column>
+  <Column bordered>
+    A single-track sidebar for asides and cross-references.
+  </Column>
+</Columns>
+
+```mdx
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    A spanning, tinted track for the main argument.
+  </Column>
+  <Column bordered>
+    A single-track sidebar for asides.
+  </Column>
+</Columns>
+```
+
+## Accessibility & print
+
+- Reading order is DOM order: screen readers and keyboard navigation traverse columns in source sequence, and stacking on narrow screens preserves that order.
+- Tracks are plain `<div>`s; no landmark or list semantics are invented, so nested headings and lists keep their own meaning.
+- In the `/print/` shell, semantic surface tints map to paper-safe colors (including a dedicated dark-tint fallback), and boxed frames keep their hairlines. Very wide layouts may be easier to read stacked; `stack` only reacts to viewport width, so choose ratios that survive a narrow print column.
+
+## Markdown export
+
+The `/raw/*.md` degradation flattens the grid: each `Column`'s body is degraded in order and joined with blank lines, and a `Columns` without `Column` children degrades its raw body. Tints, spans, and gaps are visual-only and disappear; all content survives as sequential prose.
+
+## Related
+
+- [Card](/components/cards/card/): the boxed surface most often placed inside columns.
+- [Callout](/components/containers/callout/): semantic highlights that nest cleanly in tracks.
+- [RichTable](/components/data/rich-table/): when side-by-side content is really a table with spans and code cells.

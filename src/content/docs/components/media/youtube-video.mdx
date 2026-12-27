@@ -1,0 +1,98 @@
+---
+title: YouTubeVideo
+description: "Click-to-load YouTube embeds served from youtube-nocookie.com, with a keyboard-accessible play facade and optional viewport preloading: zero first-paint iframes."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, youtube, video]
+printable: true
+---
+
+import { CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+Use `YouTubeVideo` to embed a YouTube player with the same facade discipline as `BilibiliVideo`: nothing third-party loads until the visitor presses play, and the player itself comes from the privacy-friendly nocookie host.
+
+## Overview
+
+The server renders a stage with a play button and a caption linking to the watch page: no iframe, no scripts, no cookies on first paint. On click, the runtime mounts a `youtube-nocookie.com/embed/…` iframe with `rel=0` and modest branding. With `preload="auto"`, an IntersectionObserver mounts the player silently when the facade comes within 200 px of the viewport; sound still waits for an explicit play inside the player.
+
+## Basic usage
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube nocookie facade player demo" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube nocookie facade player demo" />
+```
+
+## Props
+
+<PropsTable
+  type={{
+    id: {
+      type: "string",
+      required: true,
+      description: "11-character YouTube video id, validated against <code>^[A-Za-z0-9_-]{11}$</code>. Invalid props throw at build time.",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "Caption text and the accessible name of both the play button and the injected iframe.",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> waits for a click; <code>auto</code> mounts the player without autoplay when the facade nears the viewport.",
+    },
+  }}
+/>
+
+## Variants
+
+Viewport preloading:
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Preloaded YouTube player" preload="auto" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Preloaded YouTube player" preload="auto" />
+```
+
+An explicit `CardGrid` pairs two facades side by side:
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="First facade demo" />
+  <YouTubeVideo id="ladprn_jpHY" title="Second facade demo" />
+</CardGrid>
+
+```mdx
+import { CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="First facade demo" />
+  <YouTubeVideo id="ladprn_jpHY" title="Second facade demo" />
+</CardGrid>
+```
+
+The same grid accepts `BilibiliVideo` facades, so a bilingual tutorial can pair both platforms in one row. See [BilibiliVideo](/components/media/bilibili-video/).
+
+## Accessibility & print
+
+The play control is a real `<button>` named by `title`, keyboard-reachable and activatable. The injected iframe carries the same `title`, allows fullscreen and picture-in-picture, and sets `referrerPolicy="strict-origin-when-cross-origin"`. Embedding via `youtube-nocookie.com` minimizes third-party cookies until the visitor chooses to watch.
+
+Print keeps the static facade; the interactive player is a browser-only enhancement.
+
+## Markdown export
+
+The degrader replaces the facade with a bullet link to the watch page, labelled by `title`:
+
+```text
+- [YouTube: YouTube nocookie facade player demo](https://www.youtube.com/watch?v=dsTXcSeAZq8)
+```
+
+## Related
+
+- [BilibiliVideo](/components/media/bilibili-video/): the Bilibili counterpart with cover facades.
+- [BilibiliCard](/components/media/bilibili-card/): metadata cards for Bilibili ids.
+- [CardGrid](/components/cards/card-grid/): explicit grids for pairing embeds.

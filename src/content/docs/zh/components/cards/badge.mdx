@@ -1,0 +1,89 @@
+---
+title: Badge 徽标
+description: 行内语义状态胶囊：七种色调、三档尺寸，以及用于“最新”“稳定”等标签的实心墨色变体。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 徽标, 行内]
+printable: true
+---
+
+import { Badge, PropsTable } from "starlight-theme-folio/kit";
+
+## 概览
+
+`Badge` 渲染简短的行内状态胶囊：版本标签、难度标记、状态标识。七种语义色调映射到 Starlight 色板，在四套配色方案下保持一致。徽标是装饰性文本标记，不是链接或按钮；块级提示请用 [Callout](/zh/components/containers/callout/)。
+
+## 基本用法
+
+句子中并列使用各种色调，注意相邻 JSX 标签之间显式的 `{" "}`，MDX 需要它来保留可见空格：
+
+本版本为 <Badge text="稳定" variant="success" />，另有 <Badge text="说明" variant="note" />{" "}
+<Badge text="提示" variant="tip" />{" "}
+<Badge text="注意" variant="caution" />{" "}
+<Badge text="危险" variant="danger" />{" "}
+与 <Badge text="默认" /> 等色调可用。
+
+```mdx
+import { Badge } from "starlight-theme-folio/kit";
+
+This release is <Badge text="Stable" variant="success" />{" "}
+with <Badge text="Note" variant="note" />{" "}
+<Badge text="Tip" variant="tip" />{" "}
+<Badge text="Caution" variant="caution" />{" "}
+<Badge text="Danger" variant="danger" />{" "}
+and <Badge text="Default" /> tones available.
+```
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    text: { type: "string", required: true, description: "简短徽标文案。" },
+    variant: {
+      type: '"default" | "note" | "tip" | "caution" | "danger" | "success" | "ink"',
+      default: '"default"',
+      description: "映射到 Starlight 色板令牌的语义色调：note 蓝、tip 紫、caution 橙、danger 红、success 绿、default 强调色。ink 渲染高对比实心胶囊。",
+    },
+    size: { type: '"small" | "medium" | "large"', default: '"small"', description: "字号与内边距档位。" },
+    class: { type: "string", description: "追加到徽标 span 的类名。" },
+  }}
+/>
+
+属性经 Zod 模式校验并给出友好构建错误：未知的 `variant` 或 `size` 会让构建失败并指明组件名，而不是静默渲染错误样式。其余 HTML `<span>` 属性会透传到根元素。
+
+## 进阶用法
+
+`ink` 变体是用于“最新”“最佳匹配”标签的实心强调胶囊；尺寸从行内脚注到标题搭档逐级放大：
+
+<Badge text="最新" variant="ink" />{" "}
+<Badge text="小号" size="small" />{" "}
+<Badge text="中号" size="medium" variant="note" />{" "}
+<Badge text="大号" size="large" variant="success" />
+
+```mdx
+<Badge text="Latest" variant="ink" />{" "}
+<Badge text="Small" size="small" />{" "}
+<Badge text="Medium" size="medium" variant="note" />{" "}
+<Badge text="Large" size="large" variant="success" />
+```
+
+## 无障碍与打印
+
+- 徽标是普通 `<span>`：文案是真实文本，屏幕阅读器可读、可选中。切勿只靠颜色传达含义：文本本身必须承载状态（写“危险”，而不是只给一个红色胶囊）。
+- 徽标与周围文字垂直居中对齐，放在标题中也不突兀。
+- 打印样式保留全部色调（`print-doc-body .sl-badge` 规则），状态标签在纸质导出中仍带语义色。
+
+## Markdown 导出降级
+
+徽标降级为方括号文本：英文导出为 `[Stable]`，中文导出为 `【稳定】`。`text` 为空的徽标会被完全移除：
+
+```md
+This release is [Stable] with [Note] [Tip] [Caution] [Danger] and [Default] tones available.
+```
+
+## 相关组件
+
+- [Callout](/zh/components/containers/callout/)：块级语义提示块。
+- [Kbd](/zh/components/cards/kbd/)：行内键盘键帽。
+- [Icon](/zh/components/cards/icon/)：行内矢量图标。
+- 全部组件见 [Kit 参考](/zh/components/)。

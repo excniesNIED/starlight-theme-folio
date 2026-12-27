@@ -1,0 +1,127 @@
+---
+title: SEO, GEO & AdSense
+description: Metadata, JSON-LD, robots.txt and RSS feeds, AI-readable raw Markdown and MCP endpoints, and Google AdSense loading.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, seo]
+printable: true
+---
+
+## SEO
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `dedupTitle` | `boolean` | `true` | Strips redundant `\| SiteTitle` suffixes when page title matches site title |
+| `homeTitle` | `string` | none | Optional custom `<title>` for the homepage |
+| `titleTemplate` | `string` | `undefined` | Doc `<title>` template string (trimmed; used only when non-empty) supporting `{title}`, `{category}`, `{rootCategory}`, and `{site}` placeholders |
+| `aggregateDescriptions` | `boolean` | `true` | Emits richer SEO `<title>` and `description` tags on category, tag, and archive routes while keeping visible `<h1>` clean |
+| `ogMeta` | `boolean` | `true` | Emits `og:image:type`, `alt`, `secure_url`, and `twitter:image:alt` |
+| `defaultOgImage` | `string` | none | Site fallback OG image when no `ogImage` or generated card exists |
+| `jsonLd` | `boolean \| FolioJsonLdOptions` | `true` | Emits `Organization + WebSite + Blog` on home and `BlogPosting + BreadcrumbList` on docs |
+| `chinaSocialMeta` | `boolean` | `true` | Emits `itemprop`, `qq:*`, `weibo:*`, and `bdapp:*` sharing tags |
+| `robots` | `boolean \| { extraRules?: string[] }` | `true` | Injects `/robots.txt` (skipped automatically if the site defines one) |
+| `rss` | `boolean \| FolioRssOptions` | `true` | Injects zero-dependency `/rss.xml` and RSS autodiscovery (skipped if defined) |
+| `noindexUnlisted` | `boolean` | `true` | Emits `noindex, nofollow` on `unlisted: true` pages |
+| `keywords` | `string \| string[]` | none | Optional `<meta name="keywords">` |
+| `verification` | `{ google?, baidu?, bing?, yandex? }` | `{}` | Search engine site verification tags |
+
+- **`titleTemplate` behavior**: in `Head.astro`, substitutes `{title}` (page title), `{category}` (nearest category name), `{rootCategory}` (top-level category name), and `{site}` (site title in the current locale). When the template uses `{category}` and the page has no category chain (or `categories` is disabled or the route is not a doc page), it falls back to the default title. Non-empty results cleanly remove the original `<title>` via the `dedupTitle` filter path and emit a single replacement `<title>`, **without affecting `og:title` or the visible `<h1>`**.
+- **`aggregateDescriptions` behavior**: enabled by default, builders in `lib/seo-meta.ts` produce `<title>` and `description` strings enriched with item counts and sample names for category, tag, and archive routes. Visible `<h1>` headings keep their short titles without these SEO strings appended. Full templates and rules are in [`seo-geo.en.md`](https://github.com/excniesNIED/starlight-theme-folio/blob/main/docs/subsystems/seo-geo.en.md).
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## GEO
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `rawMarkdown` | `boolean` | `false` | Opt-in `/raw/[...id].md`, `rel="alternate" type="text/markdown"`, and PageTitle Copy Markdown / Ask AI split button; auto-enabled to `true` when `geo.mcp.serve` successfully injects the SSR route |
+| `llms` | `boolean \| FolioLlmsOptions` | `false` | Build-time generation of `dist/llms.txt`, optional `dist/llms-full.txt`, and `dist/llms/{category}.txt` slices |
+| `mcp` | `boolean \| FolioMcpOptions` | `false` | Opt-in Agent tab MCP link (`docHref` default `/use-mcp`), static `catalog.js` / `bodies.js` emission when `outDir` is set, and SSR `/mcp` via `serve: true` (see [MCP deployment](/ai/self-host/)) |
+| `author` | `{ name?, email?, url?, github? }` | `{}` | Author contact metadata for restricted notices and `llms.txt` |
+| `restrictedPolicy` | `string` | none | Custom policy notice for `copyable: false && printable: false` pages |
+| `restrictedPolicySummary` | `string[]` | none | Top-level policy bullet list for `llms.txt` exports |
+
+### `geo.llms` sub-options
+
+Alongside `siteName`, `tagline`, `summary`, `whenToUse`, `notFor`, `navLinks`, `recentLimit` (default `15`), `contentPrefix` (default `''`), and `extraSources` (default `[]`), it adds:
+
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `maxSliceBytes` | `number` | `0` | Byte budget per category `.txt` slice. Default `0` is unlimited and keeps non-recursive top-level slices unchanged. When `> 0`, over-budget slices with children split recursively into disjoint subtree shards (parent direct posts get their own shard; over-budget leaf slices warn), and stale `.txt` shards are cleaned up |
+| `full` | `boolean` | `true` | When `false`, omits `llms-full.txt`, deletes any stale `llms-full.txt` from the output directory, and removes it from the `llms.txt` full-export link list |
+
+**MCP URL advertising rule fix**: `llms.txt` now only advertises a `/mcp` connect URL when `geo.mcp.endpoint` is explicitly set OR `geo.mcp.serve` is active on an SSR-capable site and passed to `generateLlmsFiles` via the 6th parameter `mcpServedUrl`; it no longer falsely advertises `/mcp` just because MCP data files are generated.
+
+### `geo.mcp` sub-options
+
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `endpoint` | `string` | none | Explicit external MCP endpoint URL (takes priority in `llms.txt` connect instructions) |
+| `docHref` | `string` | `'/use-mcp'` | Agent menu "Use MCP" guide link path |
+| `outDir` | `string` | none | When set, emits `catalog.js` and `bodies` modules to this directory at build time |
+| `siteName` / `alias` / `description` | `string` | none | Site name, server alias, and description for MCP corpora and the SSR server |
+| `contentPrefix` / `extraSources` | `string` / `FolioGeoContentSource[]` | `''` / `[]` | Doc-ID prefix filter and extra static corpus directories (`contentPrefix` also filters the SSR catalog) |
+| `maxBodyChunkBytes` | `number` | `0` | Default `0` writes a single `bodies.js` (`export const bodies = {...}`). When `> 0`, splits into `bodies-N.js` ES modules each exporting `export const bodies = {...}`, plus a static-import aggregator `bodies.js` (`export const bodies = Object.assign({}, ...)`), keeping the `import { bodies }` contract unchanged. Stale `bodies-*.js` files are cleaned before writing in both modes; a single entry exceeding the limit goes into its own chunk with a warning |
+| `serve` | `boolean` | `false` | Injects the SSR `/mcp` route (`prerender = false`) when `output: "server"` or `config.adapter` is present; on purely static sites logs `logger.warn` and skips injection |
+
+### `geo.mcp.serve` (SSR MCP endpoint)
+
+`geo.mcp.serve: true` injects `routes/mcp.ts` (`export const prerender = false`) as a Streamable HTTP endpoint. Because `get_post` reads `/raw/{docId}.md` bodies at request time, it automatically enables `geo.rawMarkdown` (with `logger.info`) when the SSR route is injected; the `/mcp` route itself also re-checks `serve` and returns 404 when disabled.
+
+- **Corpus and security**: the catalog comes from `getCollection("docs")` and excludes `draft`, `unlisted`, `splash` (`template: "splash"`), `contentPassword` docs, future-scheduled posts (with a 15-minute margin), and docs outside `contentPrefix`, matching `/raw` IDs. Fetched bodies have YAML front matter stripped and keep `<details data-answer>` collapsed. Restricted docs (`copyable: false` and `printable !== true`) are flagged `restricted` **before** `getBody` runs and return only the policy notice; bodies are never fetched for them. `getBody` first reads the document source in-process via the shared `loadRawMarkdownText` helper (degrading `.mdx` via `degradeMdxDocument` and keeping `<details data-answer>` collapsed) with no HTTP loopback; on a miss it falls back to `/raw` (`routes/raw-md.ts` sets `export const prerender = true`, so static and SSR builds both prerender static `/raw` files), preferring Cloudflare `context.locals.runtime.env.ASSETS.fetch` when available and falling back to same-origin `fetch` prefixed with `import.meta.env.BASE_URL` (retrying `site.origin` on non-2xx when different).
+- **Four read-only tools**: `search_posts` (metadata-only scoring on `title` / `description` / `tags`; `query: string` required, space-separated terms must all match; optional `category?: string` to scope a subtree; `limit?: number` integer `1`–`30`, default `10`), `get_post` (`id: string`: `docId`, URL path, or slug), `list_categories` (optional `category?: string`), and `get_llms_index` (no parameters; reads `/llms.txt`). All are read-only and idempotent.
+- **Transport and CORS**: Streamable HTTP via `createMcpHandler(..., { legacy: "stateless" })`, with open CORS headers and `OPTIONS` preflight returning `204` (designed for public read-only corpora with no built-in auth; protect `/mcp` at your gateway if deploying privately).
+- **Optional peer dependency**: `@modelcontextprotocol/server` (`^2.4.0`, Apache-2.0, declared optional peer) is dynamically imported only on the first `/mcp` request. When missing, the endpoint returns a `503` JSON payload with an install hint without affecting builds or other pages. `zod` (imported via `zod/v4`) is required and already comes with Astro's dependency tree.
+
+Minimal host setup snippet (install the adapter package yourself):
+
+```js
+import { defineConfig } from "astro/config";
+import node from "@astrojs/node";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  output: "server",
+  adapter: node({ mode: "standalone" }),
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          categories: {
+            tree: [{ name: "Guides", path: "guides" }],
+          },
+          geo: {
+            rawMarkdown: true,
+            llms: true,
+            mcp: { serve: true },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## AdSense
+`adsense` (`false | FolioAdsenseOptions`, default `false`) enables basic Google AdSense wiring without auto-creating ad slot containers:
+
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `client` | `string` | required (non-empty) | AdSense publisher ID (e.g. `'ca-pub-1234567890123456'`); an empty string throws at startup |
+| `scriptSrc` | `string` | `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<client>` | Custom loader script URL (defaults to the URL above with encoded `client` appended) |
+
+When enabled:
+
+- `Head.astro` emits `<meta name="google-adsense-account" content={client}>`;
+- `Footer.astro` calls `scheduleFolioAdSense(adsense)`: the script is injected only after `window.load` during browser idle time (`requestIdleCallback` with a 2-second timeout, falling back to a `1.2s` `setTimeout`);
+- the injected `<script>` is `async` with `crossorigin="anonymous"`; DOM script checks plus a `window` singleton flag prevent duplicate mounts across ClientRouter navigations; load failures remove the tag and reset flags **without an automatic retry loop**; paths containing `/print/` are skipped completely.
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Next steps
+
+- Back to [Configuration overview and recipes](/getting-started/configuration/) for ready-made profiles and top-level defaults.
+- Continue to [SEO & GEO](/features/seo-geo/) for SEO metadata and AI discovery behavior.

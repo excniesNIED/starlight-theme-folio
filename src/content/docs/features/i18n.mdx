@@ -1,0 +1,100 @@
+---
+title: Internationalization
+description: Starlight locales with English at the root and a zh/ mirror, explicit-choice langPref redirects, sidebar and category translations, bundled en/zh-CN UI labels, and locale-isolated feature routes.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [features, i18n, locales]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio builds on Starlight's locale system: the theme ships the UI machinery (bundled labels, an icon-only language switcher, locale-isolated feature routes, and an explicit-choice redirect), while your site owns the content mirrors and the translation maps. This page wires all of it for an English-root site with a Simplified Chinese mirror.
+
+## Configure Starlight locales
+
+Declare locales in the Starlight config. `defaultLocale: "root"` keeps English at the site root; the `zh` locale lives under `/zh/`. The `lang` tags drive Folio's label resolution, font selection, and search instances:
+
+```js
+starlight({
+  defaultLocale: "root",
+  locales: {
+    root: { label: "English", lang: "en" },
+    zh: { label: "简体中文", lang: "zh-CN" },
+  },
+  plugins: [folio({ langPref: true })],
+});
+```
+
+## Mirror content per locale
+
+Content mirrors are a site convention, not a theme feature: write English pages at the docs root and mirror each one under `zh/` with the same relative slug. Paired pages should keep the same section structure so readers get the same document in either language.
+
+```text
+src/content/docs/
+├── getting-started/quickstart.mdx      # English (root locale)
+├── features/search.mdx
+└── zh/
+    ├── getting-started/quickstart.mdx  # zh-CN mirror
+    └── features/search.mdx
+```
+
+Category matching strips the locale prefix before resolving, so both languages share one `categories.tree` and one set of index keys. Sidebar labels and category display names localize through `translations` maps keyed by language tag:
+
+```js
+{
+  label: "Search",
+  translations: { "zh-CN": "搜索" },
+  slug: "features/search",
+}
+```
+
+Category nodes take the same map (`translations: { "zh-CN": "搜索" }`). Name resolution tries the exact language key, then the lowercase full tag, then the base tag, and falls back to `name` and finally `path`.
+
+## Explicit-choice language redirect
+
+`langPref` defaults to `false`. When enabled, the language switcher persists the reader's explicit choice to `localStorage["folio-lang"]`, and the pre-paint bootstrap redirects <strong>only at the site root</strong> when the saved prefix differs from the current path. First-time visitors are never redirected by IP or `Accept-Language`; the choice is always the reader's own.
+
+```js
+folio({ langPref: true });
+```
+
+<Callout type="note" title="Live example">
+  The icon-only language dropdown in this site's header is the Folio-overridden LanguageSelect. Switch to 简体中文 and back: your choice is remembered, and returning to the site root lands you in the saved language.
+</Callout>
+
+## Bundled UI labels
+
+The theme ships complete `en` and `zh-CN` label tables for every piece of chrome it injects: search page, category pages, archives, tags, print shell, footer, and reader settings. Injected routes resolve labels through `getFolioLabels(lang)` outside Starlight's normal middleware, so a `/zh/search` page is fully Chinese without any site-provided strings.
+
+The switcher itself is a custom icon-only dropdown (no native `<select>` anywhere in Folio). If you override the `Header` component, keep `LanguageSelect` in it; dropping it removes the only language entry point on a multilingual site.
+
+## Locale-isolated feature routes
+
+Every injected feature route exists per locale, and each locale's data stays separate:
+
+- Search rebuilds its Pagefind instance per language; archives, tags, and category listings filter documents by the locale resolved from their ids.
+- Category `redirectTo` mappings automatically gain `/zh/...` variants for each non-root locale.
+- Link `aliases` do not: they create only their literal paths, so multilingual aliases belong in your host `redirects`.
+
+```text
+/categories/old        → /categories/docs        (root)
+/zh/categories/old     → /zh/categories/docs     (auto-added)
+/astro                 → https://docs.astro.build (alias, literal only)
+```
+
+With `perf.sidebarLazy`, the external `/sidebar-data.json` payload covers the root locale only; non-root pages safely fall back to their server-rendered sidebar links when group labels do not match, so navigation keeps working without lazy hydration.
+
+## Pitfalls
+
+- A custom `Header` that drops `LanguageSelect` silently removes the language switcher; the theme cannot re-add it for you.
+- The theme ships UI labels only; content mirrors, sidebar `translations`, and category `translations` are the site's responsibility. Missing maps leak English labels into the Chinese sidebar.
+- Keep paired pages structurally isomorphic (same heading sequence and code-fence count); this demo enforces it with `scripts/i18n-check.mjs`.
+- `langPref` redirects fire only at the site root. Deep links always honor the URL's own locale, which is what makes shared links stable.
+- Chinese prose follows full-width punctuation and CJK/Latin spacing rules; write mirrors to the same typography standard as the rest of the site.
+
+## Next steps
+
+- [Navigation & Categories](/features/navigation/) covers tree and sidebar `translations`.
+- [Search](/features/search/) details per-language index isolation.
+- [Archives & Tags](/features/archives-tags/) shows locale-scoped listings.
+- [Markdown & Syntax](/writing/markdown/) covers the writing conventions used in both languages.

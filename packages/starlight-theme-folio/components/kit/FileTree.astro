@@ -38,6 +38,7 @@ interface Props {
     openLink?: string;
     copyCode?: string;
     downloadFrom?: string;
+    download?: string;
   };
 }
 
@@ -89,6 +90,7 @@ const variant: "default" | "download" =
   rawVariant === "download" || Boolean(resolvedProvider) ? "download" : "default";
 const shouldShowHeader = variant === "download" && showHeader;
 const headerIcon = resolvedProvider?.icon || customProviderIcon || GENERIC_CLOUD_PROVIDER_ICON;
+const isBrandIcon = Boolean(resolvedProvider?.brandColor && !customProviderIcon);
 const headerTitle = title || folioT(Astro.locals, "folio.filetree.downloads");
 
 const extractCodeLabel = folioT(Astro.locals, "folio.filetree.extractCode");
@@ -97,6 +99,7 @@ const labels = {
   copyCode: customLabels?.copyCode || folioT(Astro.locals, "folio.filetree.copyCode"),
   extractCodePrefix: isZh ? `${extractCodeLabel}：` : `${extractCodeLabel}: `,
   downloadFrom: customLabels?.downloadFrom || folioT(Astro.locals, "folio.filetree.downloadFrom"),
+  download: customLabels?.download || folioT(Astro.locals, "folio.filetree.download"),
   downloads: folioT(Astro.locals, "folio.filetree.downloads"),
 };
 
@@ -128,14 +131,17 @@ const renderedHtml = isStructured
     shouldShowHeader && (
       <header class="folio-ft-header">
         <div class="folio-ft-header__main">
-          <span class="folio-ft-header__icon" aria-hidden="true">
+          <span
+            class:list={["folio-ft-header__icon", { "is-brand": isBrandIcon }]}
+            aria-hidden="true"
+          >
             <svg
               viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+              fill={isBrandIcon ? undefined : "none"}
+              stroke={isBrandIcon ? undefined : "currentColor"}
+              stroke-width={isBrandIcon ? undefined : "1.9"}
+              stroke-linecap={isBrandIcon ? undefined : "round"}
+              stroke-linejoin={isBrandIcon ? undefined : "round"}
             >
               <use href={headerIcon} />
             </svg>
@@ -183,6 +189,7 @@ const renderedHtml = isStructured
       border-radius: var(--folio-radius-md, 8px);
       padding: 1rem;
       background-color: var(--sl-color-bg);
+      box-shadow: var(--folio-card-shadow, none);
       font-size: var(--sl-text-xs);
       font-family: var(--sl-font-mono, var(--__sl-font-mono));
       overflow-x: auto;
@@ -250,10 +257,10 @@ const renderedHtml = isStructured
     }
 
     starlight-file-tree :global(.tree-entry) {
-      display: inline-flex;
+      display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 0.25rem 0;
+      gap: 0.25rem;
       max-width: calc(100% - 1rem);
     }
 
@@ -274,9 +281,9 @@ const renderedHtml = isStructured
 
     starlight-file-tree :global(.comment) {
       color: var(--sl-color-gray-3);
-      padding-inline-start: 1rem;
-      max-width: 28rem;
-      min-width: 0;
+      padding-inline-start: 1.25rem;
+      max-width: 24rem;
+      min-width: 6rem;
     }
 
     starlight-file-tree :global(.highlight) {
@@ -287,7 +294,7 @@ const renderedHtml = isStructured
       background-color: var(--sl-color-text-accent);
     }
 
-    starlight-file-tree :global(svg) {
+    starlight-file-tree :global(svg.tree-icon) {
       display: inline;
       fill: var(--sl-color-gray-3);
       vertical-align: middle;

@@ -1,0 +1,103 @@
+---
+title: BilibiliVideo
+description: 点击加载的 Bilibili 嵌入：封面占位、构建期封面与 cid 解析、分 P 定位与可选视口预加载，首屏零 iframe。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 媒体, bilibili, 视频]
+printable: true
+---
+
+import { BilibiliVideo, CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+用 `BilibiliVideo` 嵌入 Bilibili 播放器，而不必让每次页面加载都承担第三方成本。访客看到封面与播放按钮；真实播放器只在他们要求时挂载。
+
+## 概览
+
+服务端渲染占位（封面图、播放按钮与指向播放页的题注），零 iframe、零第三方脚本。构建期组件解析视频的 `aid`、对应分 P 的 `cid` 与封面 URL。点击后运行时换入 `player.bilibili.com` iframe，开启高画质、关闭弹幕。`preload="auto"` 时，IntersectionObserver 在占位进入视口 200 px 范围内静默挂载播放器（不自动播放）。
+
+## 基本用法
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili 占位播放器演示" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili 占位播放器演示" />
+```
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    bvid: {
+      type: "string",
+      required: true,
+      description: "BV 视频号，按 <code>^BV[1-9A-HJ-NP-Za-km-z]{10}$</code> 校验。非法 props 构建期抛错。",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "题注文字，也是播放按钮与注入 iframe 的无障碍名称。",
+    },
+    p: {
+      type: "number",
+      default: "1",
+      description: "分 P 编号（正整数），指向合集视频具体分 P；构建期解析对应分 P 的 cid。",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description: "<code>none</code> 等待点击；<code>auto</code> 在占位临近视口时不自动播放地挂载播放器。",
+    },
+  }}
+/>
+
+## 进阶用法
+
+视频即主内容的长页面，使用视口预加载：
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="预加载的 Bilibili 播放器" preload="auto" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="预加载的 Bilibili 播放器" preload="auto" />
+```
+
+显式 `CardGrid` 让两个占位并排，跨平台也可以：
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili 占位演示" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="YouTube 占位演示" />
+</CardGrid>
+
+```mdx
+import { BilibiliVideo, CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili 占位演示" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="YouTube 占位演示" />
+</CardGrid>
+```
+
+多 P 视频用 `p` 定位具体分 P，如 `<BilibiliVideo bvid="BV1GJ411x7h7" p={2} title="第 2 P" />`。题注的来源链接以相同分 P 打开播放页。
+
+## 无障碍与打印
+
+占位的播放控件是真实 `<button>`，无障碍名称取自 `title`，键盘可达可按。注入的 iframe 携带同一 `title`，允许全屏与画中画，并设置 `referrerPolicy="strict-origin-when-cross-origin"`。自动播放只发生在显式点击之后，视口预加载绝不会自行出声。
+
+打印保留静态占位（封面与题注）；交互播放器是仅浏览器端的增强。
+
+## Markdown 导出
+
+降级器把占位替换为指向播放页的列表链接，以 `title` 为标签：
+
+```text
+- [B站视频：Bilibili 占位播放器演示](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## 相关组件
+
+- [YouTubeVideo](/zh/components/media/youtube-video/)：无 Cookie 的对应组件。
+- [BilibiliCard](/zh/components/media/bilibili-card/)：同一批 id 的元数据卡片。
+- [CardGrid](/zh/components/cards/card-grid/)：配对嵌入的显式网格。

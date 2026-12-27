@@ -1,0 +1,184 @@
+---
+title: Front matter
+description: Folio 接受的全部 front matter 字段：Starlight 核心字段与 folioSchema 扩展，涵盖发布、打印、内容保护与 SEO。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [参考, frontmatter]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+## 概览
+
+Folio 页面使用 Starlight 的 `docs` 集合 schema 并扩展 `folioSchema`。在 `src/content.config.ts` 中接线一次，下表所有字段即可用于任意 `.md` / `.mdx` 页面的 YAML front matter：
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+## Starlight 核心字段
+
+这些字段来自 Starlight 本身，无论是否启用 Folio 都可用：
+
+| 字段 | 类型 | 默认值 | 用途 |
+| --- | --- | --- | --- |
+| `title` | `string` | 必填 | 页面标题。 |
+| `description` | `string` | 无 | 简短摘要；在 Folio 中同时进入副标题、Open Graph 分享图、RSS 与 `llms.txt`。 |
+| `template` | `"doc" \| "splash"` | `"doc"` | `splash` 渲染无侧栏的宽版布局。 |
+| `sidebar` | `object` | `{}` | 单页导航控制：`order`、`label`、`hidden`、`badge`、`attrs`。 |
+| `banner` | `{ content: string }` | 无 | 页面顶部公告横幅，支持 HTML。 |
+| `lastUpdated` | `Date \| boolean` | 无 | 覆盖全局 `lastUpdated` 配置或 Git 推导日期。 |
+| `prev` / `next` | 链接配置 | 无 | 覆盖上下页链接的文字和/或 URL。 |
+| `editUrl` | `string \| boolean` | `true` | 自定义编辑链接；`false` 隐藏。 |
+| `head` | `HeadConfig[]` | `[]` | 仅本页生效的额外 `<head>` 标签。 |
+| `tableOfContents` | `object` | 无 | 覆盖本页的全局目录配置。 |
+| `hero` | `object` | 无 | 含标题、标语、图片与动作的 hero 区。 |
+| `pagefind` | `boolean` | `true` | `false` 将本页排除出搜索索引。 |
+| `draft` | `boolean` | `false` | 草稿不进入生产构建，开发模式可见。 |
+
+## Folio 扩展字段
+
+`folioSchema` 追加以下可选字段。类型与默认值与 `packages/starlight-theme-folio/schema.ts` 完全一致：
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    author: {
+      type: "string",
+      description: "页面级作者名，用于 JSON-LD 与 Open Graph 元数据；缺省回退到站点 authorName。",
+    },
+    pubDatetime: {
+      type: "Date",
+      description: "发布日期（可从 ISO 字符串强制转换）。驱动归档与侧栏/分类排序；未来日期即定时发布。",
+    },
+    modDatetime: {
+      type: "Date | null",
+      description: "最近修订日期；null 表示清除。",
+    },
+    featured: {
+      type: "boolean",
+      description: "schema 接受的可选标记，供自定义精选列表使用；内置组件不会自动渲染它。",
+    },
+    tags: {
+      type: "string[]",
+      default: "[]",
+      description: "标签列表，用于标签页与相关推荐匹配。",
+    },
+    ogImage: {
+      type: "image | string",
+      description: "社交分享图覆写；缺省使用构建期 OG 图或站点 defaultOgImage。",
+    },
+    cover: {
+      type: "image | string",
+      description: "渲染在页面标题上方的满宽封面横幅。",
+    },
+    printable: {
+      type: "boolean",
+      description: "true 生成 /print/ 路由并显示打印入口；显式 false 在“问问 AI”与 MCP 提示词中附加受保护内容声明；省略视作普通文档。",
+    },
+    watermark: {
+      type: "boolean",
+      description: "false 在本页打印预览中隐藏全局水印。",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "false 启用禁选中与复制守卫、关闭原始 Markdown 导出，并在“问问 AI”与 MCP 提示词中附加受保护内容声明。",
+    },
+    aiReadHref: {
+      type: "string",
+      description: "覆盖“问问 AI”提示词中引用的原文 URL。",
+    },
+    contentPassword: {
+      type: "string",
+      description: "配合 Folio 配置中的 encrypted: true，在构建期加密正文（AES-256-GCM）；密码绝不进入静态 HTML。",
+    },
+    canonicalURL: {
+      type: "string",
+      description: "schema 接受的规范 URL 元数据；内置 head 从页面路径推导 canonical 链接。",
+    },
+    tocCompact: {
+      type: "[number, number]",
+      description: "[层级, 每 N 条] 压缩连续同级目录条目。层级为 0–6 的整数（0 表示最深层）；每 N 条为不小于 2 的整数。",
+    },
+    foldQuestionHeadings: {
+      type: "boolean",
+      default: "false",
+      description: "折叠题目标题下的内容，适合习题式页面。",
+    },
+    unlisted: {
+      type: "boolean",
+      default: "false",
+      description: "从侧栏、分类、RSS 与相关推荐中隐藏，并输出 noindex。",
+    },
+  }}
+/>
+
+## 配置示例
+
+### 可打印页面
+
+开放白纸打印路由，并让本页退出全局水印：
+
+```yaml
+---
+title: Field guide
+description: Installation notes and reading conventions for the handbook.
+pubDatetime: 2026-12-27T00:00:00Z
+printable: true
+watermark: false
+---
+```
+
+### 受保护页面
+
+加密正文并禁止复制与打印。需要 Folio 集成选项中开启 `encrypted: true`；读者在运行时用共享密码解锁：
+
+```yaml
+---
+title: Internal answer key
+contentPassword: "shared-secret"
+copyable: false
+printable: false
+---
+```
+
+### 长参考压缩目录
+
+压缩目录中连续的同级标题；这里每 4 条连续的 3 级条目折叠为一条：
+
+```yaml
+---
+title: API reference
+tocCompact: [3, 4]
+---
+```
+
+### 未列出落地页
+
+让 splash 页面可通过 URL 访问，但不出现在导航、订阅源与搜索引擎中：
+
+```yaml
+---
+title: Campaign landing
+template: splash
+unlisted: true
+---
+```
+
+## 相关链接
+
+- [选项参考](/zh/getting-started/configuration/)：站点级配置，包括 `encrypted`、`watermark` 与 SEO 默认值。
+- [打印与水印](/zh/reading/print-watermark/)：`printable` 与 `watermark` 在打印壳中的行为。
+- [归档与标签](/zh/features/archives-tags/)：`pubDatetime`、`tags` 与 `unlisted` 如何进入索引。
+- [SEO 与 GEO](/zh/features/seo-geo/)：`description`、`ogImage` 与 `canonicalURL` 如何进入元数据与 AI 语料。

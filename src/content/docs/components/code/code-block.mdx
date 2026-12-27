@@ -1,0 +1,193 @@
+---
+title: CodeBlock
+description: Shiki-highlighted code frames with multi-tab snippets, a compact install-bar variant, shell prompts, and a split copy button with plain or styled clipboard output.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, code]
+printable: true
+---
+
+import { Callout, CodeBlock, PropsTable } from "starlight-theme-folio/kit";
+
+Reach for `CodeBlock` when a snippet needs a filename header, package-manager tabs, or a compact install bar. Ordinary fenced code in Markdown already gets Folio highlighting and copy controls. See [Code blocks](/writing/code-blocks/) for the fence-first workflow.
+
+## Overview
+
+`CodeBlock` highlights at build time with Shiki semantic tokens (`--fc-*` CSS variables), so colors follow the active code theme from the header toolbar instantly. A structural whitespace model assembles `<pre><code>` as one HTML string: template indentation never leaks into the output, and copied text matches the displayed newlines exactly. Non-compact blocks carry a split copy button; `compact` shrinks the frame to content width for Hero and install rows.
+
+## Basic usage
+
+A single-line shell command and a multi-line file with a filename header:
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+```
+
+Shell languages (`bash`, `sh`, `zsh`, `fish`, `nu`, `console`, `shell-session`) paint a `$` prompt on every line. Line numbers turn on automatically for multi-line non-shell blocks.
+
+## Props
+
+<PropsTable
+  type={{
+    code: {
+      type: "string",
+      default: '""',
+      description: "Source code text. Ignored when a non-empty <code>tabs</code> array is passed.",
+    },
+    lang: {
+      type: "string",
+      description:
+        "Language slug for Shiki and the header label. Append <code>-root</code> for a root shell prompt, e.g. <code>bash-root</code>.",
+    },
+    filename: {
+      type: "string",
+      description: "Header filename with a matching Seti icon; replaces the language label.",
+    },
+    tabs: {
+      type: "{ label: string; code: string; lang?: string }[]",
+      description:
+        "Multi-tab mode. Overrides <code>code</code> and <code>filename</code>; each tab falls back to the top-level <code>lang</code>.",
+    },
+    lineNumbers: {
+      type: "boolean",
+      description:
+        "Auto-enabled for multi-line non-shell blocks. <code>false</code> forces numbers off; <code>compact</code> always hides them.",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "Shrink-to-content variant with a single copy button, suited to install bars.",
+    },
+    class: {
+      type: "string",
+      description: "Extra class name on the root <code>&lt;figure&gt;</code>.",
+    },
+  }}
+/>
+
+## Variants
+
+Package-manager tabs share a sliding indicator, and the copy button always copies the <strong>active</strong> tab. The `compact` variant renders the same tabs at content width:
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+```
+
+A root shell (`#` prompt plus a root badge) and a numbered block with numbers forced off:
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+```
+
+The split copy button's main action copies with the persisted preference; the caret opens a two-item menu:
+
+- <strong>Styled</strong> (default) writes both `text/plain` source and a paper-light `text/html` rendition derived from the active code theme's light palette, legible in Word or WPS even when copied from dark mode.
+- <strong>Plain</strong> writes strictly `text/plain`, so rich-text editors receive unstyled text.
+
+The choice persists in `localStorage["folio-code-copy"]` and is shared by every Folio code surface, including fenced blocks and `RichTable` code cells. Compact blocks keep a single button that honors the same preference.
+
+<Callout type="tip" title="Pure Markdown tabs">
+  Consecutive fences wrapped in `<!-- folio-code-tabs -->` and `<!-- /folio-code-tabs -->` comments compile to the same tabbed DOM in `.md` pages, with no MDX import needed. Add `compact` after the opening comment for the install-bar form.
+</Callout>
+
+## Accessibility & print
+
+Tab bars expose `role="tablist"` and `role="tab"` with synchronized `aria-selected`. The line-number toggle and copy buttons carry localized `aria-label`s, and the copy button swaps its copy/check SVG in place with zero size shift. Shell prompts are CSS pseudo-elements, so screen readers and clipboard copies never include `$` or `#` glyphs.
+
+In the print shell, tool buttons are hidden, blocks keep `break-inside: avoid`, and code switches to the print monospace font at a reduced size with wrapping enabled.
+
+## Markdown export
+
+The Markdown degrader flattens each block to a plain fence: a single block keeps its `lang` and prints `filename` as a bold header line; each tab becomes its own bold-labelled fence. The multi-tab example above exports as:
+
+````text
+**bun**
+
+```bash
+bun add starlight-theme-folio
+```
+
+**pnpm**
+
+```bash
+pnpm add starlight-theme-folio
+```
+
+**npm**
+
+```bash
+npm install starlight-theme-folio
+```
+````
+
+## Related
+
+- [Code blocks](/writing/code-blocks/): fenced highlighting, titles, and Markdown tab groups.
+- [CopyPrompt](/components/code/copy-prompt/): prompt cards with plain-text copy.
+- [FileTree](/components/code/file-tree/): directory trees with Seti icons.
+- [RichTable](/components/data/rich-table/): data tables whose code cells share the copy runtime.

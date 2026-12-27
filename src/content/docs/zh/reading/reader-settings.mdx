@@ -1,0 +1,100 @@
+---
+title: 阅读设置与页内目录
+description: 阅读设置面板的宽度、栏位、字号与块距调节，以及 H2–H4 BlockTOC 的连续滚动高亮、tocCompact 压缩与折叠持久化。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [阅读, 设置, 目录]
+tocCompact: [4, 2]
+printable: true
+---
+
+import { Callout, Kbd } from "starlight-theme-folio/kit";
+
+从顶栏滑块图标打开阅读设置，边读边重塑页面：隐藏侧栏、加宽正文、缩放字号、放松块距。右栏 BlockTOC 沿 H2–H4 标题跟踪阅读位置，并记住你是否折叠了它。所有偏好跨页面、刷新与打印壳持久化。
+
+## 打开阅读设置面板
+
+设置 `prefs: true` 后面板挂载。它按分组提供布局、正文宽度、顶部区域、表格显示、中/西文字体、代码主题、字号与段落间距，启用 `answers` 后还追加答案默认态与打印答案分表设置。全站浮层由同一管理器协调，打开一个菜单会关闭其他菜单。重置按钮恢复全部阅读默认值，但刻意保留纸墨配色。
+
+```js
+folio({
+  prefs: true,
+});
+```
+
+## 调节宽度、栏位与节奏
+
+布局分组在 `all`、`no-toc`、`no-nav`、`clean` 之间切换，可用选项受页面是否真有侧栏门控。宽度提供 `default`、`wide`、`full` 三档，受断点与布局门控。顶部区域分组控制标题与封面的显隐（`show-all`、`hide-title`、`hide-cover`、`hide-both`），表格分组选择 `wrap`、`full`、`scroll` 三种显示。
+
+两个滑块驱动正文节奏。字号在 `8pt` 到 `20pt` 的 10 档预设间步进（默认 `12pt`）；段落间距在 `0.25em` 到 `2.5em` 间步进（默认 `1.3em`）。行高保持正文默认的 2.05，以 `--folio-doc-line-height` 暴露供站点级 CSS 覆写。每次变更即时生效并派发 `folio:prefs-changed`，目录几何与滑动指示器随之重新校准。
+
+> 好的排版在读者沉浸于想法时隐去，在其扫视结构时重新浮现。
+
+拖动两个滑块，观察这段引用的行宽与间距变化。滑块背后的预设档位：
+
+```ts
+export const FONT_PRESETS = ["8pt", "9pt", "10pt", "11pt", "12pt", "13pt", "14pt", "16pt", "18pt", "20pt"];
+export const GAP_PRESETS = ["0.25em", "0.35em", "0.45em", "0.65em", "0.85em", "1.3em", "1.4em", "1.75em", "2.1em", "2.5em"];
+
+export const DEFAULT_FONT_IDX = 4; // 12pt
+export const DEFAULT_GAP_IDX = 5; // 1.3em
+```
+
+## 用 BlockTOC 导航
+
+右栏以块级目录取代 Starlight 的列表式 TOC，覆盖 H2–H4 标题。跳档的标题层级保留干净的 `5px` 列留白，不画悬空导线。滚动时高亮<strong>连续可见区间</strong>：多个短小节同时位于视口内时，指示条横跨整个区间，而不是在单个标题间闪烁。标题偏移量被缓存，仅在视口、字号、块距或折叠状态变化时刷新，滚动路径每帧不读取 DOM 几何。
+
+小于 `72rem` 时右栏让位给顶栏紧凑目录胶囊，长文收回完整阅读宽度。目录顶部的折叠开关持久化在 `folio-toc-folded` 键并在绘制前恢复，偏好的目录密度跨导航保留。使用 <Kbd keys={["Tab"]} /> 与 <Kbd keys={["Enter"]} /> 可直接跳转到任意小节。
+
+顶栏 TOC 胶囊与右栏标题行均带阅读进度环：单个 requestAnimationFrame 循环驱动正文范围的连续百分比，滚动帧内零几何读。手机仅显示环；平板与桌面右栏在环旁附加整数百分比。
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Use <Kbd keys={["Tab"]} /> and <Kbd keys={["Enter"]} /> to jump directly to any section.
+```
+
+## 用 tocCompact 压缩长目录
+
+参考手册与题库常重复几十个同深度标题。front matter 的 `tocCompact` 元组 `[level, step]` 把目标深度的连续条目折叠成紧凑区间胶囊：`level` 是标题深度（0 表示当前最深一级），`step` 是每个胶囊折叠的连续标题数（最小 2）。非法元组被静默忽略。本页设置了 `[4, 2]`，观察下面 4 个 H4 条目在右栏折成胶囊，而 H2、H3 地标保持可扫读。
+
+```mdx
+---
+title: API Reference
+tocCompact: [4, 2]
+---
+```
+
+### 实时压缩演示
+
+滚动右栏目录：下面 4 个条目在这个 H3 之下折成紧凑区间胶囊。
+
+#### 条目 A：令牌命名
+
+所有 CSS 自定义属性使用 `--folio-*` 前缀，避免与 Starlight 或消费方样式表冲突。
+
+#### 条目 B：存储键
+
+阅读偏好持久化在 `localStorage` 的 `folio-*` 键下，并在首次绘制前镜像到 `<html>`。
+
+#### 条目 C：事件总线
+
+布局、排版与主题更新派发 `folio:prefs-changed`，目录几何与滑动指示器自动重新校准。
+
+#### 条目 D：打印排除
+
+打印导出在 `@media print` 下隐藏交互式目录外壳，只留正文、表格与图片。
+
+## 注意
+
+- <strong>重置不是全盘清空。</strong>它清空布局、宽度、字体、字号间距、代码主题与答案默认态，但绝不清掉纸墨配色（`folio-theme`）。
+- <strong>尊重 prefs-ready 门控。</strong>自定义 CSS 若绕过 `data-folio-prefs-ready` 前提、直接按 `data-folio-columns` 隐藏侧栏，会在 JavaScript 运行前的裸 SSR HTML 上提前隐藏侧栏，引发布局跳动。
+- <strong>tocCompact 的取值边界。</strong>`level` 接受 0–6，`step` 至少为 2；非法值被静默丢弃而非报错，写错会悄悄关闭压缩。
+- <strong>宽度档位有条件。</strong>`wide` 与 `full` 依赖断点与布局；隐藏侧栏的组合会禁用不可用档位，而不是溢出。
+- <strong>折叠是全局偏好。</strong>`folio-toc-folded` 是全站共享的单一偏好，作用于每页目录，而非逐页状态。
+
+## 下一步
+
+- 在 [主题与代码高亮](/zh/reading/themes/) 中挑选这些设置背后的纸面。
+- 在 [字体与排版](/zh/reading/fonts/) 中挑选被缩放的字面。
+- 在 [打印与水印](/zh/reading/print-watermark/) 中把节奏带进 PDF。
+- 在 [导航与分类](/zh/features/navigation/) 中配置周边外壳。

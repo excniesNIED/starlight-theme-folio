@@ -1,0 +1,70 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: src/content/docs/components/data/mind-map.mdx
+sections:
+  s0:
+    zh: "a18fa03be134c486"
+    en: "a18fa03be134c486"
+  s1:
+    zh: "0e43b1f4b64eaef2"
+    en: "6340fa7844c66234"
+  s2:
+    zh: "1db0f71cafdaaf97"
+    en: "5203af3daf719d9c"
+  s3:
+    zh: "0d8a96b2caee53bc"
+    en: "9383e4482e2c2ecb"
+  s4:
+    zh: "ba8aa07710270bfc"
+    en: "0f565e21da6c8e48"
+  s5:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s6:
+    zh: "496e520dc3aea76c"
+    en: "fb7b5a2e3373ee95"
+  s7:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s8:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s9:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s10:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s11:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s12:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s13:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s14:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s15:
+    zh: "cc80a2b0dd2322e8"
+    en: "cc80a2b0dd2322e8"
+  s16:
+    zh: "72108dea1c4e2b7b"
+    en: "b115e519fdbc7270"
+  s17:
+    zh: "d83905ee89f32047"
+    en: "cac239969cddae9d"
+  s18:
+    zh: "2595c9d9495da665"
+    en: "afc0e7df671e1505"
+  s19:
+    zh: "4202c3b7ac96d322"
+    en: "18628f86343c79d7"
+  s20:
+    zh: "10f60874ba18789a"
+    en: "6e82ae225a2a2458"
+  s21:
+    zh: "5b57bb6bc470578c"
+    en: "fadde5ffd17416eb"

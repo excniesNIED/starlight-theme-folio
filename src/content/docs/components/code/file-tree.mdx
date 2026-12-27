@@ -1,0 +1,332 @@
+---
+title: FileTree
+description: Directory trees with Seti file icons, collapsible structured nodes, cloud-download headers, per-provider links, and one-click extraction-code badges.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, code, filetree]
+printable: true
+---
+
+import { FileTree, FileTreeFile, FileTreeFolder, PropsTable } from "starlight-theme-folio/kit";
+
+Use `FileTree` to show project layouts, course resource packs, or download bundles. It accepts both the classic Starlight Markdown list syntax and structured `FileTreeFolder` / `FileTreeFile` children with links, sizes, badges, and extraction codes.
+
+## Overview
+
+A tree whose slot contains structured nodes (`data-folio-ft-node`) goes through the structured pipeline; otherwise the classic pipeline upgrades a `<ul><li>` list and keeps the `<starlight-file-tree>` element. Files get Seti icons by name, folders get open/closed icons, and the whole region is excluded from Pagefind indexing. Passing a recognized cloud `provider` upgrades the tree to a download variant with a header bar and inline action buttons. Download rows render a right-aligned localized text pill (default “Download”, override via `labels.download`); external links keep a right-aligned round icon button. Description and extraction-code badge stack on their own lines below the file name.
+
+## Basic usage
+
+The classic syntax is a nested Markdown list, and folders end with `/`:
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+```
+
+In the classic pipeline, a leading `<a href>` (or Markdown link) inside a node becomes an inline open/download action button, and the literal marker `提取码：abcd` or `[提取码: abcd]` in a comment is extracted into a copyable code badge instead of leaking into the visible note text.
+
+## Props
+
+<PropsTable
+  type={{
+    label: {
+      type: "string",
+      description: "Accessible <code>aria-label</code> for the tree list.",
+    },
+    dirLabel: {
+      type: "string",
+      description:
+        "Screen-reader label for directories; defaults to Starlight's <code>fileTree.directory</code> translation.",
+    },
+    variant: {
+      type: '"default" | "download"',
+      default: '"default"',
+      description:
+        "Download mode renders action buttons and a header. A recognized <code>provider</code> upgrades automatically.",
+    },
+    provider: {
+      type: "string",
+      default: '""',
+      description:
+        "Cloud provider id or alias: <code>baidu</code>, <code>quark</code>, <code>123pan</code>, <code>aliyundrive</code>, <code>115</code>, <code>gdrive</code>, <code>icloud</code>, <code>mega</code>, <code>onedrive</code>, <code>github</code>, and more.",
+    },
+    providerName: {
+      type: "string",
+      description: "Custom display name for the provider.",
+    },
+    providerIcon: {
+      type: "string",
+      description: "Custom provider icon: a built-in Folio icon name or an SVG fragment URL.",
+    },
+    showHeader: {
+      type: "boolean",
+      default: "true",
+      description: "Show the download header bar in download mode.",
+    },
+    title: {
+      type: "string",
+      description: "Header title; defaults to the localized “Downloads” label.",
+    },
+    description: {
+      type: "string",
+      description:
+        "Header subtitle. A recognized provider shows its name and alias instead.",
+    },
+    links: {
+      type: "Record<string, string | null | false | { href?, target?, extractionCode?, description?, size? }>",
+      description:
+        "Provider-to-link overrides keyed by provider alias. Inherited by structured children, overriding their own same-name fields. <code>null</code>/<code>false</code> hides an override.",
+    },
+    labels: {
+      type: "{ openLink?: string; copyCode?: string; downloadFrom?: string; download?: string }",
+      description: "Overrides for inline action labels: open button, copy badge, download-from tooltip, and the download pill text.",
+    },
+    class: {
+      type: "string",
+      description: "Extra class on the root <code>&lt;section&gt;</code>.",
+    },
+  }}
+/>
+
+## FileTreeFolder
+
+A collapsible folder node built on native `<details>`. Nest files and further folders inside it; `open` (alias of `defaultOpen`) controls the initial state, both defaulting to open.
+
+<FileTree>
+  <FileTreeFolder name="src" defaultOpen description="Application source">
+    <FileTreeFile name="index.ts" />
+    <FileTreeFolder name="components" open={false}>
+      <FileTreeFile name="Button.astro" />
+    </FileTreeFolder>
+  </FileTreeFolder>
+  <FileTreeFile name="package.json" />
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile, FileTreeFolder } from "starlight-theme-folio/kit";
+
+<FileTree>
+  <FileTreeFolder name="src" defaultOpen description="Application source">
+    <FileTreeFile name="index.ts" />
+    <FileTreeFolder name="components" open={false}>
+      <FileTreeFile name="Button.astro" />
+    </FileTreeFolder>
+  </FileTreeFolder>
+  <FileTreeFile name="package.json" />
+</FileTree>
+```
+
+<PropsTable
+  type={{
+    name: { type: "string", required: true, description: "Folder name shown in the summary row." },
+    icon: {
+      type: "string",
+      description: "Custom icon (built-in name or SVG fragment URL) for both states.",
+    },
+    openIcon: {
+      type: "string",
+      description: "Expanded-state icon; falls back to <code>icon</code>, then the default open folder.",
+    },
+    closedIcon: {
+      type: "string",
+      description: "Collapsed-state icon; falls back to <code>icon</code>, then the default folder.",
+    },
+    href: { type: "string", description: "External link rendered as an inline action button." },
+    target: { type: "string", description: "Link target for <code>href</code>." },
+    defaultOpen: {
+      type: "boolean",
+      default: "true",
+      description: "Initial expanded state.",
+    },
+    open: {
+      type: "boolean",
+      description: "Alias for <code>defaultOpen</code>; resolved as <code>open ?? defaultOpen ?? true</code>.",
+    },
+    size: { type: "string", description: "Size text shown beside the name, e.g. <code>42 MB</code>." },
+    badge: { type: "string", description: "Short badge label." },
+    description: { type: "string", description: "Note text shown under the name." },
+    comment: { type: "string", description: "Alias for <code>description</code>." },
+    provider: {
+      type: "string",
+      description: "Cloud provider for this node's download action.",
+    },
+    extractionCode: {
+      type: "string",
+      description: "Extraction code rendered as a one-click copy badge.",
+    },
+    links: {
+      type: "FileTreeDownloadLinks",
+      description: "Per-provider link overrides for this node.",
+    },
+  }}
+/>
+
+## FileTreeFile
+
+A leaf file node. Without a custom `icon`, the Seti icon is chosen from the file name automatically.
+
+<FileTree>
+  <FileTreeFile
+    name="report.pdf"
+    href="https://docs.example.com/files/report.pdf"
+    badge="PDF"
+    size="2.4 MB"
+    description="Quarterly summary"
+  />
+  <FileTreeFile name="data.csv" size="180 KB" comment="Raw measurements" />
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile } from "starlight-theme-folio/kit";
+
+<FileTree>
+  <FileTreeFile
+    name="report.pdf"
+    href="https://docs.example.com/files/report.pdf"
+    badge="PDF"
+    size="2.4 MB"
+    description="Quarterly summary"
+  />
+  <FileTreeFile name="data.csv" size="180 KB" comment="Raw measurements" />
+</FileTree>
+```
+
+<PropsTable
+  type={{
+    name: { type: "string", required: true, description: "File name; also drives the automatic Seti icon." },
+    icon: {
+      type: "string",
+      description: "Custom icon: built-in Folio icon name or SVG fragment URL. Omit for the Seti icon.",
+    },
+    href: { type: "string", description: "External link rendered as an inline action button." },
+    target: { type: "string", description: "Link target for <code>href</code>." },
+    size: { type: "string", description: "Size text shown beside the name." },
+    badge: { type: "string", description: "Short badge label, e.g. <code>PDF</code>." },
+    description: { type: "string", description: "Note text shown under the name." },
+    comment: { type: "string", description: "Alias for <code>description</code>." },
+    provider: { type: "string", description: "Cloud provider for this file's download action." },
+    extractionCode: {
+      type: "string",
+      description: "Extraction code rendered as a one-click copy badge.",
+    },
+    links: {
+      type: "FileTreeDownloadLinks",
+      description: "Per-provider link overrides for this node.",
+    },
+  }}
+/>
+
+## Variants
+
+A download bundle: `provider="quark"` upgrades the variant and paints the header; root `links` inherit into children, and per-node codes render as copy badges:
+
+<FileTree
+  provider="quark"
+  title="Course resources"
+  links={{ quark: { extractionCode: "xy12" } }}
+>
+  <FileTreeFolder name="week-01" defaultOpen description="Slides and datasets" size="42 MB">
+    <FileTreeFile
+      name="slides.pdf"
+      href="https://pan.example.com/s/abc"
+      extractionCode="abcd"
+      badge="PDF"
+    />
+    <FileTreeFile name="notes.zip" provider="quark" extractionCode="q7k9" />
+  </FileTreeFolder>
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile, FileTreeFolder } from "starlight-theme-folio/kit";
+
+<FileTree
+  provider="quark"
+  title="Course resources"
+  links={{ quark: { extractionCode: "xy12" } }}
+>
+  <FileTreeFolder name="week-01" defaultOpen description="Slides and datasets" size="42 MB">
+    <FileTreeFile
+      name="slides.pdf"
+      href="https://pan.example.com/s/abc"
+      extractionCode="abcd"
+      badge="PDF"
+    />
+    <FileTreeFile name="notes.zip" provider="quark" extractionCode="q7k9" />
+  </FileTreeFolder>
+</FileTree>
+```
+
+The classic list syntax also supports download mode: the first link becomes the action button and the `提取码：` marker becomes a badge:
+
+<FileTree variant="download" provider="baidu">
+  <ul>
+    <li>
+      dataset.zip
+      <a href="https://pan.example.com/s/example">Download</a> 提取码：abcd
+      <ul>
+        <li>readme.md</li>
+      </ul>
+    </li>
+  </ul>
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree variant="download" provider="baidu">
+  <ul>
+    <li>
+      dataset.zip
+      <a href="https://pan.example.com/s/example">Download</a> 提取码：abcd
+      <ul>
+        <li>readme.md</li>
+      </ul>
+    </li>
+  </ul>
+</FileTree>
+```
+
+## Accessibility & print
+
+The tree list carries an `aria-label` (from `label`, falling back to the localized directory label). Structured folders collapse through native `<details>`/`<summary>`, fully keyboard-operable without client JS. Clicking an extraction-code badge copies it and raises a localized toast (success or failure) with a 3600 ms timeout. The whole region has `data-pagefind-ignore`, so tree noise stays out of search.
+
+The print shell keeps the tree as static build-time HTML and strips the header and tree shadows. Copy badges need client JS, which the standalone print shell does not load. Use the Markdown export below for a plain-text list of links and codes.
+
+## Markdown export
+
+The degrader rebuilds the tree as a `text` fence with `├──` branch prefixes, then appends collected download/external links as a Markdown bullet list with extraction codes in parentheses. The structured example above exports as:
+
+````text
+```text
+week-01
+├── slides.pdf
+├── notes.zip
+```
+
+- [slides.pdf](https://pan.example.com/s/abc) (code: abcd)
+````
+
+Classic lists degrade to the same branch-prefixed fence; `data:` and `blob:` hrefs are skipped.
+
+## Related
+
+- [CodeBlock](/components/code/code-block/): framed snippets with copy controls.
+- [LinkCard](/components/cards/link-card/): single navigation cards for download pages.
+- [Markdown extensions](/writing/markdown/): the fence and list syntax around trees.

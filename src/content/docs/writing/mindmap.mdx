@@ -1,0 +1,108 @@
+---
+title: MindMap
+description: Pure-SVG mind maps from a Markdown fence or the MindMap component, a fullscreen authoring workbench with 14 layouts, and preview-faithful exports under a unified watermark.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [writing, mindmap, export]
+printable: true
+---
+
+import { Callout, LinkCard, MindMap } from "starlight-theme-folio/kit";
+
+Folio ships a pure-SVG mind-map engine with no third-party runtime. Embed a map from a Markdown fence or the `MindMap` component, author one in the fullscreen workbench, and export to image, document, or structured formats, all sharing the same layout engine and the site's unified watermark.
+
+## Embed a map from a fence
+
+A fence tagged `mindmap` compiles into an interactive map from a Markdown outline (`#`, `##`, `###` set the hierarchy). It works in `.md` and `.mdx` without imports. Meta attributes configure the embed: `structure`, `theme`, `expand` (initial expand level), `height`, `readonly`, and `src` to load a stored document instead of an inline outline.
+
+```mindmap structure="logic-right" height="320px"
+# Writing Workflow
+## Authoring
+### Markdown & MDX
+### RichTable & table DSL
+### MathML Formulas
+## Verification
+### i18n & CJK checks
+### answers & icons checks
+### select & description checks
+## Delivery
+### Tiered CDN headers
+### White-paper print + watermark
+### Offline HTML export
+```
+
+Map payloads are served from `/mindmap-data/*.json`: held in memory by a dev middleware during `astro dev` and written straight into `dist/mindmap-data/` on build, so nothing pollutes `public/`.
+
+## Embed with the MindMap component
+
+`<MindMap src="..." />` loads a stored document from `src/content/mindmaps/`. The map below renders build-time MathML, Shiki-highlighted code, an inlined image node, and a nested sub-map. Use Ctrl + Wheel to zoom inline, or open Fullscreen / Export from the toolbar. Inline documents are also accepted via the `data` or `markdown` props; `structure`, `theme`, `expandLevel`, `height`, `readonly`, and `placeholder` mirror the fence meta.
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+See the [MindMap component page](/components/data/mind-map/) for the full prop reference and document schema.
+
+## Author in the fullscreen workbench
+
+<LinkCard
+  title="Open the fullscreen MindMap workbench"
+  description="Edit nodes inline, switch across 14 layouts, import existing maps, and export with the unified watermark."
+  href="/mindmap/"
+  icon="columns"
+/>
+
+The workbench edits nodes inline and imports JSON (`folio-mindmap-v1`), Markdown outlines, XMind (`.xmind`), FreeMind / Freeplane (`.mm`), MindManager (`.mmap`), OPML, and draw.io (`.drawio`). ZIP archives pass a bomb guard, and imported hyperlinks, image sources, and formulas are sanitized.
+
+## Layouts, exports, and watermarks
+
+Fourteen layouts share the fence, the component, and the workbench:
+
+| Structure | Layout |
+| --- | --- |
+| `mindmap` | Two-sided mind map |
+| `logic-right` / `logic-left` | Logic chart |
+| `org-down` / `org-up` | Org chart |
+| `tree-right` / `tree-left` | Tree chart |
+| `timeline-h` / `timeline-v` | Timeline |
+| `fishbone-left` / `fishbone-right` | Fishbone |
+| `brace-right` / `brace-left` | Brace map |
+| `radial` | Radial map |
+
+Visual exports cover SVG, PNG (2× DPR), transparent PNG, JPG, raster PDF, vector print PDF, and a self-contained offline interactive HTML; structured exports cover JSON, Markdown, XMind, FreeMind, Freeplane, MindManager, OPML, and draw.io.
+
+<Callout type="tip" title="Preview equals export">
+  Exports embed the Latin Modern Math and Folio Maple Mono fonts, MathML CSS rules, code-block clip frames, inlined data images, and the exact watermark geometry shown on screen; even the offline HTML's own Export SVG button preserves it.
+</Callout>
+
+The watermark is configured once and shared with `/print/`:
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+## Pitfalls
+
+- `src` must resolve to a file under `src/content/mindmaps/`; a missing file or an unsupported `structure` / `theme` throws at build time.
+- ZIP imports are guarded (32 MB / 2,000 entries), and nested sub-map depth is capped to prevent recursion abuse.
+- The watermark config is shared with print; set `watermark: false` in a page's front matter to opt that page out.
+- `readonly` (component prop or fence meta) renders a non-editable embed for published pages.
+
+## Next steps
+
+- Read the [MindMap component](/components/data/mind-map/) props and document schema.
+- See how the shared watermark behaves in [print and watermark](/reading/print-watermark/) export.
+- Combine maps with [tables](/writing/tables/) and [formulas](/writing/math/).

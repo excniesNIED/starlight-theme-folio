@@ -1,0 +1,139 @@
+---
+title: FuseButton
+description: A delayed-confirm action button with a CSS countdown ring and true undo semantics; second click, Escape, or navigation cancels before anything happens.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, button]
+printable: true
+---
+
+import { FuseButton, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Overview
+
+`FuseButton` makes destructive actions reversible by default. The first click arms a fuse: a pure-CSS countdown ring appears with an integer seconds readout, and the label switches to “Undo”. Clicking again during the countdown, or pressing `Escape`, cancels and restores the button exactly as it was. Only when the countdown completes naturally does the button dispatch `folio:fuse-confirm`, and navigating away (`astro:before-swap`) cancels any pending fuse. Try it; nothing on this page is actually deleted:
+
+<FuseButton label="Delete draft" seconds={5} doneLabel="Deleted" id="docs-fuse-demo" />
+
+The component is the countdown and undo shell; the action itself lives in your event handler. That separation is deliberate: the same button can guard a delete, a publish, or a reset without the component knowing anything about your data.
+
+## Basic usage
+
+```mdx
+import { FuseButton } from "starlight-theme-folio/kit";
+
+<FuseButton label="Delete draft" seconds={5} doneLabel="Deleted" id="docs-fuse-demo" />
+```
+
+Lifecycle of one interaction:
+
+1. <strong>Idle → armed</strong>: first click locks the button's dimensions, swaps in the ring plus undo label, and sets `aria-label` to “Undo: Delete draft”. The ring is a CSS `stroke-dashoffset` animation; a 250ms interval only refreshes the integer seconds text.
+2. <strong>Armed → cancelled</strong>: a second click or `Escape` tears down the timer and restores the original content and dimensions. A disabled or disconnected button also auto-cancels on the next tick.
+3. <strong>Armed → confirmed</strong>: when the timer completes, `folio:fuse-confirm` bubbles from the button with `detail: { id }`. If `doneLabel` is set, it flashes for 1600ms before the idle label returns; without `doneLabel`, the button restores immediately.
+
+## Props
+
+<PropsTable
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "Idle button text.",
+    },
+    seconds: {
+      type: "number",
+      default: "5",
+      description: "Fuse duration in seconds. Clamped to at least 1; non-numeric values fall back to 5.",
+    },
+    variant: {
+      type: '"default" | "danger"',
+      default: '"danger"',
+      description: "Visual variant. danger styles the button for destructive actions; default is the neutral accent style.",
+    },
+    doneLabel: {
+      type: "string",
+      description: "Brief label flashed for 1600ms after confirmation. Omit to restore the idle label immediately.",
+    },
+    undoLabel: {
+      type: "string",
+      description: 'Label shown while armed. Defaults to the localized "Undo" / "撤销".',
+    },
+    id: {
+      type: "string",
+      description: "Button id, echoed in folio:fuse-confirm's detail so one listener can route many buttons.",
+    },
+    class: {
+      type: "string",
+      description: "Extra class names on the button.",
+    },
+    type: {
+      type: '"button" | "submit"',
+      default: '"button"',
+      description: "Native button type attribute.",
+    },
+  }}
+/>
+
+<Callout type="note" title="No built-in action">
+  A declarative FuseButton never deletes, submits, or navigates on its own. Confirmation is an event; wire your own handler to do the work.
+</Callout>
+
+## Variants
+
+### Listen for confirmation
+
+`folio:fuse-confirm` bubbles, so a single document-level listener can route every fuse button by `detail.id`:
+
+```ts
+const status = document.querySelector("#fuse-status");
+
+document.addEventListener("folio:fuse-confirm", event => {
+  const { id } = (event as CustomEvent<{ id: string }>).detail;
+  if (id === "docs-fuse-demo" && status) {
+    status.textContent = "Draft deleted.";
+  }
+});
+```
+
+For programmatic buttons outside MDX, the runtime also exports `bindFuseButton(button, onConfirm, options)` and `cancelFuse(button)` from `starlight-theme-folio/lib/kit/fuse-button`, with an `isFuseArmed(button)` query.
+
+### Non-danger variant and custom timing
+
+`variant="default"` with a shorter fuse suits reversible-but-consequential actions like publishing. A custom `undoLabel` keeps the armed state honest about what clicking again does:
+
+<FuseButton
+  variant="default"
+  label="Publish page"
+  seconds={3}
+  undoLabel="Cancel"
+  doneLabel="Published"
+  id="docs-fuse-publish"
+/>
+
+```mdx
+<FuseButton
+  variant="default"
+  label="Publish page"
+  seconds={3}
+  undoLabel="Cancel"
+  doneLabel="Published"
+  id="docs-fuse-publish"
+/>
+```
+
+## Accessibility & print
+
+- The armed state updates `aria-label` to `Undo: <label>`, so screen readers announce the changed meaning rather than only the visual ring.
+- Dimensions are locked while armed and done: a hidden copy of the original content holds the width and height, so the countdown never shifts surrounding layout.
+- `prefers-reduced-motion: reduce` disables the ring animation; the countdown and undo semantics still run on the same timer.
+- Navigation safety: `astro:before-swap` cancels armed fuses and clears done states, so a pending confirmation never fires into a page the reader already left.
+- Print: the button degrades to its plain label text; countdown chrome is screen-only.
+
+## Markdown export
+
+The `/raw/*.md` degradation strips `FuseButton` to its `label` text. A countdown is an interaction rather than content; Markdown readers see the action's name without any misleading affordance.
+
+## Related
+
+- [ButtonGroup](/components/containers/button-group/): frame a fuse button together with related actions at a constant 2rem height.
+- [SelectDropdown](/components/containers/select-dropdown/): the other half of Folio's toolbar control vocabulary.
+- [Callout](/components/containers/callout/): warn readers in prose before they reach for a danger button.

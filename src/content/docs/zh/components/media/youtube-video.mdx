@@ -1,0 +1,98 @@
+---
+title: YouTubeVideo
+description: 点击加载的 YouTube 嵌入，播放器来自 youtube-nocookie.com：键盘可达的播放占位与可选视口预加载，首屏零 iframe。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 媒体, youtube, 视频]
+printable: true
+---
+
+import { CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+用 `YouTubeVideo` 以与 `BilibiliVideo` 相同的占位纪律嵌入 YouTube 播放器：访客按下播放前不加载任何第三方资源，播放器本身来自隐私友好的 nocookie 域名。
+
+## 概览
+
+服务端渲染带播放按钮的舞台与指向观看页的题注：首屏零 iframe、零脚本、零 Cookie。点击后运行时挂载 `youtube-nocookie.com/embed/…` iframe，带 `rel=0` 与精简品牌标识。`preload="auto"` 时，IntersectionObserver 在占位进入视口 200 px 范围内静默挂载播放器；声音仍等待访客在播放器内显式点击播放。
+
+## 基本用法
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube 无 Cookie 占位播放器演示" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube 无 Cookie 占位播放器演示" />
+```
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    id: {
+      type: "string",
+      required: true,
+      description: "11 位 YouTube 视频 id，按 <code>^[A-Za-z0-9_-]{11}$</code> 校验。非法 props 构建期抛错。",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "题注文字，也是播放按钮与注入 iframe 的无障碍名称。",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description: "<code>none</code> 等待点击；<code>auto</code> 在占位临近视口时不自动播放地挂载播放器。",
+    },
+  }}
+/>
+
+## 进阶用法
+
+视口预加载：
+
+<YouTubeVideo id="dsTXcSeAZq8" title="预加载的 YouTube 播放器" preload="auto" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="预加载的 YouTube 播放器" preload="auto" />
+```
+
+显式 `CardGrid` 让两个占位并排：
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="第一个占位演示" />
+  <YouTubeVideo id="ladprn_jpHY" title="第二个占位演示" />
+</CardGrid>
+
+```mdx
+import { CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="第一个占位演示" />
+  <YouTubeVideo id="ladprn_jpHY" title="第二个占位演示" />
+</CardGrid>
+```
+
+同一网格也接受 `BilibiliVideo` 占位，双语教程可以在一行配对两个平台。见 [BilibiliVideo](/zh/components/media/bilibili-video/)。
+
+## 无障碍与打印
+
+播放控件是以 `title` 命名的真实 `<button>`，键盘可达可按。注入的 iframe 携带同一 `title`，允许全屏与画中画，并设置 `referrerPolicy="strict-origin-when-cross-origin"`。经 `youtube-nocookie.com` 嵌入，把第三方 Cookie 推迟到访客选择观看之后。
+
+打印保留静态占位；交互播放器是仅浏览器端的增强。
+
+## Markdown 导出
+
+降级器把占位替换为指向观看页的列表链接，以 `title` 为标签：
+
+```text
+- [YouTube: YouTube 无 Cookie 占位播放器演示](https://www.youtube.com/watch?v=dsTXcSeAZq8)
+```
+
+## 相关组件
+
+- [BilibiliVideo](/zh/components/media/bilibili-video/)：带封面占位的 Bilibili 对应组件。
+- [BilibiliCard](/zh/components/media/bilibili-card/)：Bilibili id 的元数据卡片。
+- [CardGrid](/zh/components/cards/card-grid/)：配对嵌入的显式网格。

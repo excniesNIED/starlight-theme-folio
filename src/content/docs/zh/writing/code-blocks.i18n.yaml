@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: src/content/docs/writing/code-blocks.mdx
+sections:
+  s0:
+    zh: "a4c927710434b5ab"
+    en: "ae2b5e3e0991cef0"
+  s1:
+    zh: "9b181f8cedf1cbe3"
+    en: "1ae7e8a3d8d76432"
+  s2:
+    zh: "c1caf5e5789a0dea"
+    en: "fa5009730cc79b73"
+  s3:
+    zh: "6e08290d4b2a5414"
+    en: "47499115090e46fa"
+  s4:
+    zh: "40e397a77c2df405"
+    en: "dc8f903b657320d8"
+  s5:
+    zh: "2a4d6b1544ae31a3"
+    en: "a3d7d9f5902a7139"
+  s6:
+    zh: "9815dc65a8b19376"
+    en: "94b9a54abfaa4afa"
+  s7:
+    zh: "a7d332f248ca8035"
+    en: "b376969bfa98e702"

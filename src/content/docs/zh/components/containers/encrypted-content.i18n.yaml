@@ -1,0 +1,34 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: src/content/docs/components/containers/encrypted-content.mdx
+sections:
+  s0:
+    zh: "973a0aa1f8206b6c"
+    en: "973a0aa1f8206b6c"
+  s1:
+    zh: "469e1022e0206653"
+    en: "f3ba062ab062af6e"
+  s2:
+    zh: "3f22bd5ad0ac3be6"
+    en: "30107a73198281ea"
+  s3:
+    zh: "784c07b9c99db0bf"
+    en: "a48fbaa135911f3c"
+  s4:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s5:
+    zh: "658aaae846eea088"
+    en: "0696bb15d2cff48e"
+  s6:
+    zh: "511240cb3b308cf9"
+    en: "4935d572e4c13664"
+  s7:
+    zh: "71167bfb61cd02b4"
+    en: "25fe8d26329d3e0a"
+  s8:
+    zh: "4022f1410b582f81"
+    en: "54a20b0c681013b2"
+  s9:
+    zh: "46043bde92db7cc0"
+    en: "7e833f59e3fe8ed6"

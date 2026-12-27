@@ -4,13 +4,74 @@ import { unified } from "@astrojs/markdown-remark";
 import folio from "starlight-theme-folio";
 import { demoCategories } from "./src/config/categories";
 
+const githubDocs = "https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs";
+
+/** Legacy routes from the pre-rewrite docs mount and examples gallery. */
+const legacyRedirects = {
+  "/docs": "/getting-started/introduction/",
+  "/docs/user": "/getting-started/introduction/",
+  "/docs/user/installation": "/getting-started/installation/",
+  "/docs/user/configuration": "/getting-started/configuration/",
+  "/docs/user/mcp-deployment": "/ai/self-host/",
+  "/docs/reference/options": "/getting-started/configuration/",
+  "/getting-started/options": "/getting-started/configuration/",
+  "/docs/reference/tokens": "/reference/tokens/",
+  "/docs/subsystems": `${githubDocs}/subsystems`,
+  "/docs/subsystems/answers": "/writing/callouts-answers/",
+  "/docs/subsystems/markdown": "/writing/markdown/",
+  "/docs/subsystems/kit": "/components/",
+  "/docs/subsystems/print": "/reading/print-watermark/",
+  "/docs/subsystems/theme-select": "/reading/themes/",
+  "/docs/subsystems/fonts": "/reading/fonts/",
+  "/docs/subsystems/categories": "/features/navigation/",
+  "/docs/subsystems/chrome": "/features/navigation/",
+  "/docs/subsystems/search": "/features/search/",
+  "/docs/subsystems/seo-geo": "/features/seo-geo/",
+  "/docs/subsystems/build-perf": "/getting-started/configuration/performance-build/",
+  "/docs/subsystems/plugin": "/getting-started/configuration/",
+  "/docs/develop": `${githubDocs}/develop`,
+  "/docs/develop/repo-map": `${githubDocs}/develop`,
+  "/docs/develop/testing": `${githubDocs}/develop`,
+  "/docs/i18n": `${githubDocs}/i18n`,
+  "/docs/i18n/terminology": `${githubDocs}/i18n`,
+  "/docs/i18n/translation-rules": `${githubDocs}/i18n`,
+  "/docs/roadmap": "/changelog/",
+  "/examples": "/components/",
+  "/examples/typography": "/reading/fonts/",
+  "/examples/toc": "/reading/reader-settings/",
+  "/examples/code": "/writing/code-blocks/",
+  "/examples/components": "/components/",
+  "/examples/kit/cards": "/components/cards/link-card/",
+  "/examples/kit/containers": "/components/containers/tabs/",
+  "/examples/kit/rich-layout": "/components/data/rich-table/",
+  "/examples/kit/media": "/components/media/github-card/",
+  "/examples/kit/code-and-files": "/components/code/code-block/",
+  "/examples/kit/timeline": "/components/data/timeline/",
+  "/examples/mindmap": "/writing/mindmap/",
+  "/examples/markdown": "/writing/markdown/",
+  "/examples/answers": "/writing/callouts-answers/",
+  "/examples/asides": "/writing/callouts-answers/",
+  "/examples/math": "/writing/math/",
+  "/examples/fonts": "/reading/fonts/",
+  "/examples/print": "/reading/print-watermark/",
+  "/use-mcp": "/ai/connect/",
+};
+
+const redirects = Object.fromEntries(
+  Object.entries(legacyRedirects).flatMap(([from, to]) => [
+    [from, to],
+    [`/zh${from}`, to.startsWith("https://") ? to : `/zh${to}`],
+  ])
+);
+
+const page = (slug, label, zh) => ({ label, translations: { "zh-CN": zh }, slug });
+const kitGroup = (dir, entries) =>
+  entries.map(([slug, label, zh]) => page(`components/${dir}/${slug}`, label, zh));
+
 export default defineConfig({
   site: "https://folio.hxcn.dev",
   scopedStyleStrategy: "where",
-  redirects: {
-    "/docs/roadmap": "/changelog/",
-    "/zh/docs/roadmap": "/zh/changelog/",
-  },
+  redirects,
   markdown: {
     processor: unified({}),
   },
@@ -18,7 +79,7 @@ export default defineConfig({
     starlight({
       title: "Starlight Folio",
       description:
-        "Paper-and-ink reading theme and high-performance docs framework for Astro Starlight: four palettes, 12 zero-JS Shiki code themes, isolated 6 CJK + 3 Latin fonts, zero-JS native MathML, SVG MindMap workbench, unified watermarks, Pagefind 1.6 search, print export, SEO/GEO, and 30 Kit components.",
+        "Reading-friendly: paper palettes and isolated fonts, adjustable typography and print. High-performance: zero-JS math and code highlighting, smooth large-document scrolling. Component-rich: dozens of zero-framework MDX components, plus a MindMap workbench.",
       favicon: "/favicon.svg",
       disable404Route: true,
       defaultLocale: "root",
@@ -28,155 +89,175 @@ export default defineConfig({
       },
       sidebar: [
         {
-          label: "Documentation",
-          translations: { "zh-CN": "文档" },
+          label: "Getting Started",
+          translations: { "zh-CN": "开始使用" },
           items: [
-            { label: "Overview", translations: { "zh-CN": "概览" }, slug: "docs/user" },
-            {
-              label: "Installation",
-              translations: { "zh-CN": "安装" },
-              slug: "docs/user/installation",
-            },
+            page("getting-started/introduction", "Introduction", "介绍"),
+            page("getting-started/installation", "Installation", "安装"),
+            page("getting-started/quickstart", "Quickstart", "快速上手"),
             {
               label: "Configuration",
               translations: { "zh-CN": "配置" },
-              slug: "docs/user/configuration",
-            },
-            {
-              label: "MCP Deployment",
-              translations: { "zh-CN": "MCP 自建部署" },
-              slug: "docs/user/mcp-deployment",
-            },
-            {
-              label: "Options Reference",
-              translations: { "zh-CN": "选项参考" },
-              slug: "docs/reference/options",
-            },
-            {
-              label: "Design Tokens",
-              translations: { "zh-CN": "设计令牌" },
-              slug: "docs/reference/tokens",
-            },
-            {
-              label: "Subsystems",
-              translations: { "zh-CN": "子系统契约" },
-              slug: "docs/subsystems",
-            },
-            {
-              label: "Development",
-              translations: { "zh-CN": "开发者文档" },
-              slug: "docs/develop",
-            },
-          ],
-        },
-        {
-          label: "Examples",
-          translations: { "zh-CN": "交互示例" },
-          items: [
-            { label: "Overview", translations: { "zh-CN": "示例总览" }, slug: "examples" },
-            { label: "Typography", translations: { "zh-CN": "排版" }, slug: "examples/typography" },
-            {
-              label: "Long-Doc TOC",
-              translations: { "zh-CN": "长文目录与压缩" },
-              slug: "examples/toc",
-            },
-            {
-              label: "Code & Themes",
-              translations: { "zh-CN": "代码与高亮主题" },
-              slug: "examples/code",
-            },
-            {
-              label: "Kit Components",
-              translations: { "zh-CN": "组件库" },
               items: [
-                {
-                  label: "Overview",
-                  translations: { "zh-CN": "组件索引" },
-                  slug: "examples/components",
-                },
-                {
-                  label: "Cards & Inline",
-                  translations: { "zh-CN": "内容卡片与内联" },
-                  slug: "examples/kit/cards",
-                },
-                {
-                  label: "Interactive Containers",
-                  translations: { "zh-CN": "交互容器与门控" },
-                  slug: "examples/kit/containers",
-                },
-                {
-                  label: "RichTable & Nesting",
-                  translations: { "zh-CN": "富表格与嵌套" },
-                  slug: "examples/kit/rich-layout",
-                },
-                {
-                  label: "Media & Repos",
-                  translations: { "zh-CN": "媒体与仓库卡片" },
-                  slug: "examples/kit/media",
-                },
-                {
-                  label: "Code & Files",
-                  translations: { "zh-CN": "代码块与文件树" },
-                  slug: "examples/kit/code-and-files",
-                },
-                {
-                  label: "Timeline",
-                  translations: { "zh-CN": "时间线" },
-                  slug: "examples/kit/timeline",
-                },
+                page("getting-started/configuration", "Recipes & Overview", "方案与总览"),
+                page(
+                  "getting-started/configuration/appearance",
+                  "Appearance & Fonts",
+                  "外观与字体"
+                ),
+                page(
+                  "getting-started/configuration/reading-output",
+                  "Answers, Print & Watermark",
+                  "答案、打印与水印"
+                ),
+                page(
+                  "getting-started/configuration/navigation",
+                  "Navigation & Search",
+                  "导航与搜索"
+                ),
+                page(
+                  "getting-started/configuration/content",
+                  "Markdown & Front Matter",
+                  "Markdown 与 Front Matter"
+                ),
+                page(
+                  "getting-started/configuration/performance-build",
+                  "Build & Performance",
+                  "构建与性能"
+                ),
+                page(
+                  "getting-started/configuration/discoverability",
+                  "SEO, GEO & AdSense",
+                  "SEO、GEO 与 AdSense"
+                ),
               ],
             },
+          ],
+        },
+        {
+          label: "Writing Content",
+          translations: { "zh-CN": "内容写作" },
+          items: [
+            page("writing/markdown", "Markdown & Syntax", "Markdown 与语法"),
+            page("writing/code-blocks", "Code Blocks", "代码块"),
+            page("writing/math", "Math & Diagrams", "公式与图表"),
+            page("writing/tables", "Tables", "表格"),
+            page("writing/callouts-answers", "Callouts & Answers", "提示与折叠答案"),
+            page("writing/mindmap", "MindMap", "思维导图"),
+          ],
+        },
+        {
+          label: "Reading Experience",
+          translations: { "zh-CN": "阅读体验" },
+          items: [
+            page("reading/themes", "Themes & Palettes", "主题与配色"),
+            page("reading/fonts", "Fonts & Typography", "字体与排版"),
+            page("reading/reader-settings", "Reader Settings & TOC", "阅读设置与目录"),
+            page("reading/print-watermark", "Print & Watermark", "打印与水印"),
+          ],
+        },
+        {
+          label: "Site Features",
+          translations: { "zh-CN": "站点功能" },
+          items: [
+            page("features/navigation", "Navigation & Categories", "导航与分类"),
+            page("features/search", "Search", "搜索"),
+            page("features/archives-tags", "Archives & Tags", "归档与标签"),
+            page("features/i18n", "Internationalization", "多语言"),
+            page("features/analytics", "Analytics", "统计"),
+            page("features/seo-geo", "SEO & GEO", "SEO 与 GEO"),
+          ],
+        },
+        {
+          label: "AI & MCP",
+          translations: { "zh-CN": "AI 与 MCP" },
+          items: [
+            page("ai/connect", "Connect an Agent", "接入 Agent"),
+            page("ai/self-host", "Self-Host /mcp", "自建 /mcp"),
+          ],
+        },
+        {
+          label: "Kit Components",
+          translations: { "zh-CN": "组件库" },
+          items: [
+            page("components", "Overview", "组件总览"),
             {
-              label: "MindMap & Fullscreen",
-              translations: { "zh-CN": "思维导图与全屏" },
-              slug: "examples/mindmap",
+              label: "Cards & Inline",
+              translations: { "zh-CN": "卡片与内联" },
+              items: kitGroup("cards", [
+                ["card", "Card", "卡片"],
+                ["card-grid", "CardGrid", "卡片网格"],
+                ["link-card", "LinkCard", "链接卡片"],
+                ["layer-card", "LayerCard", "层叠卡片"],
+                ["badge", "Badge", "徽标"],
+                ["icon", "Icon", "图标"],
+                ["kbd", "Kbd", "按键"],
+                ["preview", "Preview", "预览"],
+              ]),
             },
             {
-              label: "Markdown Extensions",
-              translations: { "zh-CN": "Markdown 扩展" },
-              slug: "examples/markdown",
+              label: "Containers & Gates",
+              translations: { "zh-CN": "容器与门控" },
+              items: kitGroup("containers", [
+                ["tabs", "Tabs", "标签页"],
+                ["accordion", "Accordion", "手风琴"],
+                ["steps", "Steps", "步骤"],
+                ["columns", "Columns", "分栏"],
+                ["callout", "Callout", "提示框"],
+                ["select-dropdown", "SelectDropdown", "下拉选择"],
+                ["encrypted-content", "EncryptedContent", "加密内容"],
+                ["fuse-button", "FuseButton", "引信按钮"],
+                ["button-group", "ButtonGroup", "按钮组"],
+                ["mcp-example", "McpExample", "MCP 示例"],
+              ]),
             },
             {
-              label: "Collapsible Answers",
-              translations: { "zh-CN": "折叠答案" },
-              slug: "examples/answers",
+              label: "Code & Files",
+              translations: { "zh-CN": "代码与文件" },
+              items: kitGroup("code", [
+                ["code-block", "CodeBlock", "代码块"],
+                ["copy-prompt", "CopyPrompt", "复制提示词"],
+                ["file-tree", "FileTree", "文件树"],
+                ["props-table", "PropsTable", "参数表"],
+              ]),
             },
             {
-              label: "Asides & Callouts",
-              translations: { "zh-CN": "提示框" },
-              slug: "examples/asides",
+              label: "Media",
+              translations: { "zh-CN": "媒体" },
+              items: kitGroup("media", [
+                ["github-card", "GitHubCard", "GitHub 卡片"],
+                ["bilibili-card", "BilibiliCard", "Bilibili 卡片"],
+                ["bilibili-video", "BilibiliVideo", "Bilibili 视频"],
+                ["youtube-video", "YouTubeVideo", "YouTube 视频"],
+                ["audio-player", "AudioPlayer", "音频播放器"],
+              ]),
             },
             {
-              label: "Math & Diagrams",
-              translations: { "zh-CN": "公式与图表" },
-              slug: "examples/math",
-            },
-            {
-              label: "Font Switcher",
-              translations: { "zh-CN": "字体切换" },
-              slug: "examples/fonts",
-            },
-            {
-              label: "Print Export",
-              translations: { "zh-CN": "打印导出" },
-              slug: "examples/print",
+              label: "Tables & Diagrams",
+              translations: { "zh-CN": "表格与图示" },
+              items: kitGroup("data", [
+                ["rich-table", "RichTable", "富表格"],
+                ["timeline", "Timeline", "时间线"],
+                ["mind-map", "MindMap", "思维导图"],
+              ]),
             },
           ],
         },
         {
-          label: "MCP Guide",
-          translations: { "zh-CN": "MCP 接入" },
-          slug: "use-mcp",
+          label: "Reference",
+          translations: { "zh-CN": "参考" },
+          items: [
+            page("reference/frontmatter", "Front Matter", "Front Matter"),
+            page("reference/tokens", "Design Tokens", "设计令牌"),
+          ],
         },
         {
-          label: "About",
-          translations: { "zh-CN": "关于" },
-          slug: "about",
-        },
-        {
-          label: "Changelog",
-          translations: { "zh-CN": "变更记录" },
-          slug: "changelog",
+          label: "Resources",
+          translations: { "zh-CN": "资源" },
+          items: [
+            page("changelog", "Changelog", "变更记录"),
+            page("about", "About & FAQ", "关于与常见问题"),
+          ],
         },
       ],
       plugins: [
@@ -200,8 +281,12 @@ export default defineConfig({
             onUncategorized: "error",
           },
           nav: [
-            { href: "/docs/user/", label: "Docs", translations: { "zh-CN": "文档" } },
-            { href: "/examples/", label: "Examples", translations: { "zh-CN": "示例" } },
+            {
+              href: "/getting-started/introduction/",
+              label: "Docs",
+              translations: { "zh-CN": "文档" },
+            },
+            { href: "/components/", label: "Components", translations: { "zh-CN": "组件" } },
             { href: "/categories/", label: "Categories", translations: { "zh-CN": "分类" } },
             { href: "/archives/", label: "Archives", translations: { "zh-CN": "归档" } },
             { href: "/tags/", label: "Tags", translations: { "zh-CN": "标签" } },
@@ -215,15 +300,15 @@ export default defineConfig({
             poweredBy: true,
             links: [
               {
-                href: "/docs/user/",
+                href: "/getting-started/introduction/",
                 label: "Docs",
                 translations: { "zh-CN": "文档" },
                 icon: "home",
               },
               {
-                href: "/examples/",
-                label: "Examples",
-                translations: { "zh-CN": "示例" },
+                href: "/components/",
+                label: "Components",
+                translations: { "zh-CN": "组件" },
                 icon: "sparkle",
               },
               {
@@ -286,9 +371,6 @@ export default defineConfig({
             ],
             relatedPosts: {
               limit: 6,
-              pathAliases: {
-                "/docs/old-user": "docs/user",
-              },
             },
             rss: true,
             sitemap: true,
@@ -316,16 +398,17 @@ export default defineConfig({
             llms: {
               siteName: "Starlight Folio",
               summary:
-                "Starlight Folio is a paper-and-ink reading theme and high-performance documentation framework for Astro 7 and Starlight 0.43+, featuring four accent palettes, 12 zero-JS Shiki code themes, unicode-isolated 6 CJK + 3 Latin font switching, zero-JS native MathML math with bundled Latin Modern Math, pure-SVG MindMap workbench, unified configurable watermarks, locale-isolated Pagefind 1.6 search, multi-level categories, archives, tags, collapsible answers, white-paper print export, 30 zero-framework MDX Kit components, large-document performance optimizations, and built-in SEO/GEO/MCP support.",
+                "Starlight Folio is a paper-and-ink reading theme and high-performance documentation framework for Astro 7 and Starlight 0.43+, featuring four accent palettes, 12 zero-JS Shiki code themes, unicode-isolated 12 CJK + 8 Latin font switching, zero-JS native MathML math with bundled Latin Modern Math, pure-SVG MindMap workbench, unified configurable watermarks, locale-isolated Pagefind 1.6 search, multi-level categories, archives, tags, collapsible answers, white-paper print export, 37 zero-framework MDX Kit components, large-document performance optimizations, and built-in SEO/GEO/MCP support.",
               whenToUse: [
                 "Installing and configuring starlight-theme-folio in an Astro Starlight project",
-                "Exploring Folio subsystems: chrome, ThemeSelect, 12 Shiki code themes, ReaderPrefs, fonts, categories, archives, tags, search, answers, print, watermarks, MindMap workbench, Markdown plugins, 30 Kit components, and SEO/GEO",
+                "Writing Folio content: Markdown extensions, zero-JS MathML, code themes, tables, callouts, collapsible answers, MindMap, and the 37 Kit MDX components",
+                "Customizing the reading experience: palettes, fonts, reader settings, TOC, print export, and watermarks",
                 "Self-hosting a remote MCP Streamable HTTP endpoint across Cloudflare, Vercel, Netlify, EdgeOne, Fly.io, Railway, Render, DigitalOcean, AWS Amplify, Coolify, Dokku, or GitHub Pages",
               ],
             },
             mcp: {
               endpoint: "https://folio.hxcn.dev/mcp",
-              docHref: "/use-mcp",
+              docHref: "/ai/connect",
             },
           },
           perf: {

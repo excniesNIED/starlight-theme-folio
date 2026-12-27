@@ -67,7 +67,7 @@ All notable changes to `starlight-theme-folio` are consolidated under `[Unreleas
 ### Related Docs
 
 - [Installation & schema setup](/docs/user/installation/)
-- [Options reference](/docs/reference/options/)
+- [Options reference](/getting-started/configuration/)
 - [Design tokens](/docs/reference/tokens/)
 - [Subsystem contracts](/docs/subsystems/)
 - [Repository map](/docs/develop/repo-map/)

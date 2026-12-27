@@ -1,0 +1,101 @@
+---
+title: LinkCard 链接卡片
+description: 整卡即链接的导航卡片：图标、说明文字与三种宽度布局，屏幕阅读器只朗读一次链接。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 卡片, 导航]
+printable: true
+---
+
+import { LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## 概览
+
+`LinkCard` 把整张卡片变成一个链接：标题、可选图标、说明文字与尾部箭头。与 [Card](/zh/components/cards/card/)（纯容器）不同，`LinkCard` 面向导航：“下一步”卡片墙、相关页面列表与外部资源。锚点伸展覆盖整卡，屏幕阅读器只朗读一次简洁链接，不会重复播报。
+
+## 基本用法
+
+<LinkCard
+  title="Markdown 扩展"
+  href="/zh/writing/markdown/"
+  icon="book-open"
+  description="Folio 页面可用的全部语法扩展，附活示例。"
+/>
+
+```mdx
+import { LinkCard } from "starlight-theme-folio/kit";
+
+<LinkCard
+  title="Markdown extensions"
+  href="/writing/markdown/"
+  icon="book-open"
+  description="Every syntax extension available in Folio pages, with live examples."
+/>
+```
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    title: { type: "string", required: true, description: "卡片标题。按行内 HTML 渲染，允许 <code>&lt;code&gt;</code> 等行内标记，只传作者可控内容。" },
+    href: { type: "string", description: "目标链接，透传给底层锚点。任意 HTML 锚点属性（<code>target</code>、<code>rel</code>、<code>class</code> 等）都会被接受并展开到链接上。" },
+    description: { type: "string", description: "标题下方的补充说明，同样按行内 HTML 渲染。" },
+    layout: { type: '"full" | "center" | "half"', default: '"center"', description: "宽度档位：full 铺满整行；center 单卡限宽 480px 并居中；half 一行两列（连续 half 卡片自动并入网格）。" },
+    icon: { type: "string", description: "可选图标：内置 Folio 图标名（book-open、sparkle、github 等）、Starlight 图标名（rocket、star 等）、含 # 的 SVG sprite 引用，或图片 URL。也可传自定义 <code>&lt;Fragment slot=\"icon\"&gt;</code>。" },
+  }}
+/>
+
+`title` 与 `description` 经 `set:html` 渲染，因此接受行内 HTML；请保持内容作者可控。外链请像普通锚点一样补充 `target="_blank"` 与 `rel="noopener"`。
+
+## 进阶用法
+
+宽度布局：`full` 铺满内容栏，连续两张 `half` 卡片并排：
+
+<LinkCard layout="full" title="整行卡片" href="/zh/components/" description="铺满整个内容栏。" />
+<LinkCard layout="half" title="半宽左侧" href="/zh/components/cards/card/" />
+<LinkCard layout="half" title="半宽右侧" href="/zh/components/cards/card-grid/" />
+
+```mdx
+<LinkCard layout="full" title="Full-width card" href="/components/" description="Spans the whole content column." />
+<LinkCard layout="half" title="Half left" href="/components/cards/card/" />
+<LinkCard layout="half" title="Half right" href="/components/cards/card-grid/" />
+```
+
+图标来源：Folio sprite 名、Starlight 图标名与自定义图标插槽：
+
+<LinkCard title="Folio 图标" href="/zh/components/cards/badge/" icon="sparkle" description="icon 优先匹配内置 Folio sprite。" />
+<LinkCard title="Starlight 图标" href="/zh/components/cards/icon/" icon="rocket" description="Folio sprite 中不存在的名字回退到 Starlight 图标。" />
+<LinkCard title="自定义插槽" href="/zh/components/cards/kbd/" description="图标插槽可放任意标记。">
+  <Fragment slot="icon"><strong>⌘</strong></Fragment>
+</LinkCard>
+
+```mdx
+<LinkCard title="Folio icon" href="/components/cards/badge/" icon="sparkle" description="icon resolves against the bundled Folio sprite first." />
+<LinkCard title="Starlight icon" href="/components/cards/icon/" icon="rocket" description="Names absent from the Folio sprite fall back to Starlight icons." />
+<LinkCard title="Custom slot" href="/components/cards/kbd/" description="Any markup works via the icon slot.">
+  <Fragment slot="icon"><strong>⌘</strong></Fragment>
+</LinkCard>
+```
+
+## 无障碍与打印
+
+- 锚点的 `::before` 伪元素把点击热区伸展到整卡（Starlight 的无障碍模式）；可见标题即链接文本，只播报一次。
+- `:has(a:focus-visible)` 为键盘用户在整卡外围绘制 2px 强调色轮廓。
+- 悬停只改变背景与描边颜色，不做纵向位移，点击目标不会抖动。
+- 图标带 `aria-hidden`；图片 URL 图标使用空 `alt` 并懒加载。
+- 打印时卡片保持 `break-inside: avoid` 并去掉盒阴影；尾部箭头在 RTL 布局中自动翻转。
+
+## Markdown 导出降级
+
+`LinkCard` 降级为列表项链接，说明文字以破折号附后。`title` 为空时回退使用 `href`：
+
+```md
+- [Markdown extensions](/writing/markdown/) — Every syntax extension available in Folio pages, with live examples.
+```
+
+## 相关组件
+
+- [Card](/zh/components/cards/card/)：非链接表面容器。
+- [CardGrid](/zh/components/cards/card-grid/)：行优先等距的显式网格。
+- [GitHubCard](/zh/components/media/github-card/)：采用同款伸展链接模式的仓库卡片。
+- 全部组件见 [Kit 参考](/zh/components/)。

@@ -1,0 +1,332 @@
+---
+title: FileTree
+description: 带 Seti 文件图标的目录树：可折叠结构化节点、网盘下载头部、按服务商的链接覆盖与一键复制提取码徽章。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 代码, 文件树]
+printable: true
+---
+
+import { FileTree, FileTreeFile, FileTreeFolder, PropsTable } from "starlight-theme-folio/kit";
+
+用 `FileTree` 展示项目结构、课程资源包或下载合集。它同时接受经典 Starlight Markdown 列表语法与结构化 `FileTreeFolder` / `FileTreeFile` 子节点，后者支持链接、大小、徽标与提取码。
+
+## 概览
+
+插槽中出现结构化节点（`data-folio-ft-node`）时走结构化管线；否则走经典管线，升级 `<ul><li>` 列表并保留 `<starlight-file-tree>` 元素。文件按名称自动配 Seti 图标，文件夹有展开/收起两套图标，整个区域不进入 Pagefind 索引。传入可识别的网盘 `provider` 会把目录树升级为带信息栏与行内动作按钮的下载形态。下载行渲染右对齐的本地化文字胶囊（默认“点击下载”，可用 `labels.download` 覆写）；外链保留右对齐圆形图标按钮。描述与提取码徽章在文件名下方独立成行。
+
+## 基本用法
+
+经典语法就是嵌套 Markdown 列表，目录名以 `/` 结尾：
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+```
+
+经典管线中，节点内首个 `<a href>`（或 Markdown 链接）会提取为行内打开/下载动作按钮；注释里的字面标记 `提取码：abcd` 或 `[提取码: abcd]` 会提取为可复制的提取码徽章，不会混入可见备注文字。
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    label: {
+      type: "string",
+      description: "树列表的无障碍 <code>aria-label</code>。",
+    },
+    dirLabel: {
+      type: "string",
+      description: "目录的屏幕阅读器标签；缺省取 Starlight <code>fileTree.directory</code> 译文。",
+    },
+    variant: {
+      type: '"default" | "download"',
+      default: '"default"',
+      description: "下载形态渲染动作按钮与信息栏。传入可识别 <code>provider</code> 时自动升级。",
+    },
+    provider: {
+      type: "string",
+      default: '""',
+      description:
+        "网盘服务商 id 或别名：<code>baidu</code>、<code>quark</code>、<code>123pan</code>、<code>aliyundrive</code>、<code>115</code>、<code>gdrive</code>、<code>icloud</code>、<code>mega</code>、<code>onedrive</code>、<code>github</code> 等。",
+    },
+    providerName: {
+      type: "string",
+      description: "自定义服务商显示名。",
+    },
+    providerIcon: {
+      type: "string",
+      description: "自定义服务商图标：内置 Folio 图标名或 SVG 片段 URL。",
+    },
+    showHeader: {
+      type: "boolean",
+      default: "true",
+      description: "下载形态下是否显示顶部下载信息栏。",
+    },
+    title: {
+      type: "string",
+      description: "信息栏标题；缺省为本地化“下载”文案。",
+    },
+    description: {
+      type: "string",
+      description: "信息栏副标题。已识别服务商时优先显示服务商名与别名。",
+    },
+    links: {
+      type: "Record<string, string | null | false | { href?, target?, extractionCode?, description?, size? }>",
+      description:
+        "按服务商别名键控的链接覆盖。继承给结构化子节点并覆盖其自身同名信息。<code>null</code>/<code>false</code> 隐藏该覆盖。",
+    },
+    labels: {
+      type: "{ openLink?: string; copyCode?: string; downloadFrom?: string; download?: string }",
+      description: "行内动作文案覆写：打开按钮、复制徽章、下载来源提示与下载胶囊文字。",
+    },
+    class: {
+      type: "string",
+      description: "附加到根 <code>&lt;section&gt;</code> 的类名。",
+    },
+  }}
+/>
+
+## FileTreeFolder
+
+基于原生 `<details>` 的可折叠文件夹节点。内部可嵌套文件与更多文件夹；`open`（`defaultOpen` 的别名）控制初始状态，二者缺省均为展开。
+
+<FileTree>
+  <FileTreeFolder name="src" defaultOpen description="Application source">
+    <FileTreeFile name="index.ts" />
+    <FileTreeFolder name="components" open={false}>
+      <FileTreeFile name="Button.astro" />
+    </FileTreeFolder>
+  </FileTreeFolder>
+  <FileTreeFile name="package.json" />
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile, FileTreeFolder } from "starlight-theme-folio/kit";
+
+<FileTree>
+  <FileTreeFolder name="src" defaultOpen description="Application source">
+    <FileTreeFile name="index.ts" />
+    <FileTreeFolder name="components" open={false}>
+      <FileTreeFile name="Button.astro" />
+    </FileTreeFolder>
+  </FileTreeFolder>
+  <FileTreeFile name="package.json" />
+</FileTree>
+```
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    name: { type: "string", required: true, description: "摘要行显示的文件夹名。" },
+    icon: {
+      type: "string",
+      description: "两种状态共用的自定义图标（内置图标名或 SVG 片段 URL）。",
+    },
+    openIcon: {
+      type: "string",
+      description: "展开态图标；回退到 <code>icon</code>，再回退到默认展开文件夹。",
+    },
+    closedIcon: {
+      type: "string",
+      description: "收起态图标；回退到 <code>icon</code>，再回退到默认文件夹。",
+    },
+    href: { type: "string", description: "渲染为行内动作按钮的外部链接。" },
+    target: { type: "string", description: "<code>href</code> 的链接目标。" },
+    defaultOpen: {
+      type: "boolean",
+      default: "true",
+      description: "初始展开状态。",
+    },
+    open: {
+      type: "boolean",
+      description: "<code>defaultOpen</code> 的别名；按 <code>open ?? defaultOpen ?? true</code> 解析。",
+    },
+    size: { type: "string", description: "名称旁的大小文本，如 <code>42 MB</code>。" },
+    badge: { type: "string", description: "短徽标文字。" },
+    description: { type: "string", description: "名称下方的备注文字。" },
+    comment: { type: "string", description: "<code>description</code> 的别名。" },
+    provider: {
+      type: "string",
+      description: "该节点下载动作使用的网盘服务商。",
+    },
+    extractionCode: {
+      type: "string",
+      description: "渲染为一键复制徽章的提取码。",
+    },
+    links: {
+      type: "FileTreeDownloadLinks",
+      description: "该节点的按服务商链接覆盖。",
+    },
+  }}
+/>
+
+## FileTreeFile
+
+叶子文件节点。不传自定义 `icon` 时，按文件名自动选择 Seti 图标。
+
+<FileTree>
+  <FileTreeFile
+    name="report.pdf"
+    href="https://docs.example.com/files/report.pdf"
+    badge="PDF"
+    size="2.4 MB"
+    description="Quarterly summary"
+  />
+  <FileTreeFile name="data.csv" size="180 KB" comment="Raw measurements" />
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile } from "starlight-theme-folio/kit";
+
+<FileTree>
+  <FileTreeFile
+    name="report.pdf"
+    href="https://docs.example.com/files/report.pdf"
+    badge="PDF"
+    size="2.4 MB"
+    description="Quarterly summary"
+  />
+  <FileTreeFile name="data.csv" size="180 KB" comment="Raw measurements" />
+</FileTree>
+```
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    name: { type: "string", required: true, description: "文件名；同时驱动自动 Seti 图标。" },
+    icon: {
+      type: "string",
+      description: "自定义图标：内置 Folio 图标名或 SVG 片段 URL。缺省用 Seti 图标。",
+    },
+    href: { type: "string", description: "渲染为行内动作按钮的外部链接。" },
+    target: { type: "string", description: "<code>href</code> 的链接目标。" },
+    size: { type: "string", description: "名称旁的大小文本。" },
+    badge: { type: "string", description: "短徽标文字，如 <code>PDF</code>。" },
+    description: { type: "string", description: "名称下方的备注文字。" },
+    comment: { type: "string", description: "<code>description</code> 的别名。" },
+    provider: { type: "string", description: "该文件下载动作使用的网盘服务商。" },
+    extractionCode: {
+      type: "string",
+      description: "渲染为一键复制徽章的提取码。",
+    },
+    links: {
+      type: "FileTreeDownloadLinks",
+      description: "该节点的按服务商链接覆盖。",
+    },
+  }}
+/>
+
+## 进阶用法
+
+下载合集：`provider="quark"` 升级形态并绘制信息栏；根级 `links` 继承给子节点，节点自身的提取码渲染为复制徽章：
+
+<FileTree
+  provider="quark"
+  title="Course resources"
+  links={{ quark: { extractionCode: "xy12" } }}
+>
+  <FileTreeFolder name="week-01" defaultOpen description="Slides and datasets" size="42 MB">
+    <FileTreeFile
+      name="slides.pdf"
+      href="https://pan.example.com/s/abc"
+      extractionCode="abcd"
+      badge="PDF"
+    />
+    <FileTreeFile name="notes.zip" provider="quark" extractionCode="q7k9" />
+  </FileTreeFolder>
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile, FileTreeFolder } from "starlight-theme-folio/kit";
+
+<FileTree
+  provider="quark"
+  title="Course resources"
+  links={{ quark: { extractionCode: "xy12" } }}
+>
+  <FileTreeFolder name="week-01" defaultOpen description="Slides and datasets" size="42 MB">
+    <FileTreeFile
+      name="slides.pdf"
+      href="https://pan.example.com/s/abc"
+      extractionCode="abcd"
+      badge="PDF"
+    />
+    <FileTreeFile name="notes.zip" provider="quark" extractionCode="q7k9" />
+  </FileTreeFolder>
+</FileTree>
+```
+
+经典列表语法同样支持下载形态：首个链接成为动作按钮，`提取码：` 标记成为徽章：
+
+<FileTree variant="download" provider="baidu">
+  <ul>
+    <li>
+      dataset.zip
+      <a href="https://pan.example.com/s/example">Download</a> 提取码：abcd
+      <ul>
+        <li>readme.md</li>
+      </ul>
+    </li>
+  </ul>
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree variant="download" provider="baidu">
+  <ul>
+    <li>
+      dataset.zip
+      <a href="https://pan.example.com/s/example">Download</a> 提取码：abcd
+      <ul>
+        <li>readme.md</li>
+      </ul>
+    </li>
+  </ul>
+</FileTree>
+```
+
+## 无障碍与打印
+
+树列表带 `aria-label`（取 `label`，回退到本地化目录标签）。结构化文件夹通过原生 `<details>`/`<summary>` 折叠，无需客户端 JS 即可完整键盘操作。点击提取码徽章会复制并弹出本地化 toast（成功或失败），超时 3600 ms。整个区域带 `data-pagefind-ignore`，目录树噪声不进入搜索。
+
+打印壳保留目录树为构建期静态 HTML，并去除信息栏与树的阴影。复制徽章依赖客户端 JS，独立打印壳不加载。需要纯文本链接与提取码清单时使用下面的 Markdown 导出。
+
+## Markdown 导出
+
+降级器把目录树重建为带 `├──` 分支前缀的 `text` 围栏，再把收集到的下载/外链追加为 Markdown 列表，提取码附在括号里。上面的结构化示例导出为：
+
+````text
+```text
+week-01
+├── slides.pdf
+├── notes.zip
+```
+
+- [slides.pdf](https://pan.example.com/s/abc)（提取码：abcd）
+````
+
+经典列表降级为同样的分支前缀围栏；`data:` 与 `blob:` 链接会被跳过。
+
+## 相关组件
+
+- [CodeBlock](/zh/components/code/code-block/)：带复制控件的代码框。
+- [LinkCard](/zh/components/cards/link-card/)：下载页的单张导航卡片。
+- [Markdown 扩展](/zh/writing/markdown/)：目录树周边的围栏与列表语法。

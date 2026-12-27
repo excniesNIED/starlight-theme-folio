@@ -1,0 +1,107 @@
+---
+title: Kit 组件
+description: 五族共 37 个 Folio Kit 组件（卡片、容器、代码与文件、媒体、数据），统一导入约定、Markdown 降级与一致的无障碍保证。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 参考]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+本站每个交互元素都是 Kit 组件或 Markdown 扩展。在下面选一个族，打开组件页，把活示例抄进你自己的 MDX。
+
+## 概览
+
+Kit 提供<strong>37 个组件</strong>，分五族，落在 30 个参考页上。7 个子组件（`TabItem`、`AccordionItem`、`Row`、`Cell`、`Column`、`FileTreeFolder`、`FileTreeFile`）在各自父组件页内完整记录。一切在构建期渲染；只有真正交互的部分（复制按钮、播放器、折叠）在客户端增强，且每个组件都能降级为纯 Markdown，供非 HTML 出口使用。
+
+## 导入约定
+
+所有组件来自同一个 barrel 入口，没有深层路径，也没有按组件分包：
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard title="First page" href="/guides/hello/" icon="book-open" />
+  <LinkCard title="Second page" href="/guides/next/" icon="book-open" />
+</CardGrid>
+```
+
+子组件同样导入（`import { Tabs, TabItem } from "starlight-theme-folio/kit";`）。每个组件根节点带 `not-content`，Starlight 的 prose 规则不会撑坏内部按钮、标签或标题。
+
+## 卡片族
+
+表面与行内提示：纸面卡片、导航链接、徽章、键帽、图标与预览框。
+
+<CardGrid>
+  <LinkCard title="Card" href="/zh/components/cards/card/" icon="categories" description="统一纸面卡片，承载笔记、引文与成组内容。" />
+  <LinkCard title="CardGrid" href="/zh/components/cards/card-grid/" icon="columns" description="行优先等高或瀑布流网格，双列或三列。" />
+  <LinkCard title="LinkCard" href="/zh/components/cards/link-card/" icon="link" description="整卡可点的链接卡片，支持内置图标或图标插槽。" />
+  <LinkCard title="LayerCard" href="/zh/components/cards/layer-card/" icon="expand" description="双层叠面卡片，头部可纵向或横向。" />
+  <LinkCard title="Badge" href="/zh/components/cards/badge/" icon="tag" description="语义徽章，含高对比墨色 ink 变体。" />
+  <LinkCard title="Icon" href="/zh/components/cards/icon/" icon="sparkle" description="行内使用 Starlight 与 Seti 图标。" />
+  <LinkCard title="Kbd" href="/zh/components/cards/kbd/" icon="keyboard" description="跨平台自适应的快捷键键帽。" />
+  <LinkCard title="Preview" href="/zh/components/cards/preview/" icon="monitor" description="HTML 活示例的预览框。" />
+</CardGrid>
+
+## 容器族
+
+结构与流程：标签页、折叠、步骤、分栏、提示框、下拉、加密门控与动作按钮。
+
+<CardGrid>
+  <LinkCard title="Tabs" href="/zh/components/containers/tabs/" icon="swap-horizontal" description="带滑动指示器的标签面板，支持 URL hash 直达。" />
+  <LinkCard title="Accordion" href="/zh/components/containers/accordion/" icon="chevrons-up" description="互斥折叠小节，完整键盘导航。" />
+  <LinkCard title="Steps" href="/zh/components/containers/steps/" icon="list" description="流程用的编号步骤序列。" />
+  <LinkCard title="Columns" href="/zh/components/containers/columns/" icon="columns" description="并排分栏布局。" />
+  <LinkCard title="Callout" href="/zh/components/containers/callout/" icon="info" description="带图标与标题的语义提示框。" />
+  <LinkCard title="SelectDropdown" href="/zh/components/containers/select-dropdown/" icon="chevron-down" description="视口限位下拉框，完整键盘导航。" />
+  <LinkCard title="EncryptedContent" href="/zh/components/containers/encrypted-content/" icon="archive" description="AES-256-GCM 密码门控的受保护内容。" />
+  <LinkCard title="FuseButton" href="/zh/components/containers/fuse-button/" icon="alert-triangle" description="带倒计时与撤销的确认按钮。" />
+  <LinkCard title="ButtonGroup" href="/zh/components/containers/button-group/" icon="dots" description="连体按钮组。" />
+  <LinkCard title="McpExample" href="/zh/components/containers/mcp-example/" icon="ai-mcp" description="品牌化 MCP 提示词示例卡。" />
+</CardGrid>
+
+## 代码与文件族
+
+技术内容：高亮片段、提示词卡片、目录树与 API 契约表格。
+
+<CardGrid>
+  <LinkCard title="CodeBlock" href="/zh/components/code/code-block/" icon="caret-right" description="Shiki 代码框：标签页、compact 安装条与分裂复制。" />
+  <LinkCard title="CopyPrompt" href="/zh/components/code/copy-prompt/" icon="prompt" description="一键纯文本复制的提示词卡片。" />
+  <LinkCard title="FileTree" href="/zh/components/code/file-tree/" icon="folder" description="带 Seti 图标、下载与提取码的目录树。" />
+  <LinkCard title="PropsTable" href="/zh/components/code/props-table/" icon="list" description="可展开的 API 契约表格，零客户端 JS。" />
+</CardGrid>
+
+## 媒体族
+
+首屏零第三方成本的外部内容：仓库卡片、视频占位与完整音频播放器。
+
+<CardGrid>
+  <LinkCard title="GitHubCard" href="/zh/components/media/github-card/" icon="github" description="构建期抓取描述、语言与统计的仓库卡片。" />
+  <LinkCard title="BilibiliCard" href="/zh/components/media/bilibili-card/" icon="bilibili" description="Bilibili 视频、影视与课程卡片。" />
+  <LinkCard title="BilibiliVideo" href="/zh/components/media/bilibili-video/" icon="bilibili" description="点击加载的 Bilibili 播放器占位。" />
+  <LinkCard title="YouTubeVideo" href="/zh/components/media/youtube-video/" icon="audio-play" description="点击加载的无 Cookie YouTube 占位。" />
+  <LinkCard title="AudioPlayer" href="/zh/components/media/audio-player/" icon="audio-music" description="播放列表、倍速弹层与 LRC 歌词同步。" />
+</CardGrid>
+
+## 数据与可视化族
+
+结构化数据与图示：块级表格、时间线与思维导图。
+
+<CardGrid>
+  <LinkCard title="RichTable" href="/zh/components/data/rich-table/" icon="columns" description="支持跨行跨列、代码与公式单元格的块级表格。" />
+  <LinkCard title="Timeline" href="/zh/components/data/timeline/" icon="chart-line" description="带年份与描述的事件时间线卡片。" />
+  <LinkCard title="MindMap" href="/zh/components/data/mind-map/" icon="sitemap" description="可切换布局、可导出的交互 SVG 思维导图。" />
+</CardGrid>
+
+## 降级与无障碍
+
+每个组件都有构建期降级器生成的纯 Markdown 兜底：卡片变链接、代码变围栏、表格变管道表、播放器变曲目链接、加密区变指向原文的提示。这些兜底供给 `llms.txt` 与 Markdown 导出，AI 助手与离线读者无需界面即可拿到同样内容。见 [SEO 与 GEO](/zh/features/seo-geo/)。
+
+交互部分遵循同一套键盘契约：带 `aria-selected` 的 tablist、折叠用原生 `<details>`、进度条用 `role="slider"`，全程本地化 `aria-label`。卡片网格、代码框与卡片在[打印壳](/zh/reading/print-watermark/)中保持 `break-inside: avoid`，文字型组件的字号绑定阅读设置。
+
+## 下一步
+
+- 在[快速上手](/zh/getting-started/quickstart/)中渲染第一个组件。
+- 学习[Markdown 扩展](/zh/writing/markdown/)的围栏与列表语法。
+- 在[选项参考](/zh/getting-started/configuration/)中调整组件周边的主题。

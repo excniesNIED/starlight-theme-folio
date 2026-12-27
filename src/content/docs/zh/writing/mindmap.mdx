@@ -1,0 +1,108 @@
+---
+title: 思维导图
+description: 用 Markdown 围栏或 MindMap 组件嵌入纯 SVG 导图，全屏工作台提供 14 种布局，导出与预览一致并共享统一水印。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [写作, 思维导图, 导出]
+printable: true
+---
+
+import { Callout, LinkCard, MindMap } from "starlight-theme-folio/kit";
+
+Folio 内置纯 SVG 思维导图引擎，不依赖第三方运行时。用 Markdown 围栏或 `MindMap` 组件嵌入导图，在全屏工作台创作，再导出为图像、文档或结构化格式，它们共享同一套布局引擎与站点统一水印。
+
+## 用围栏嵌入导图
+
+标注为 `mindmap` 的围栏会把 Markdown 大纲（`#`、`##`、`###` 决定层级）编译成交互式导图，在 `.md` 与 `.mdx` 中无需导入即可使用。meta 属性配置嵌入效果：`structure`、`theme`、`expand`（初始展开层级）、`height`、`readonly`，以及用 `src` 加载已存文档而非内联大纲。
+
+```mindmap structure="logic-right" height="320px"
+# Writing Workflow
+## Authoring
+### Markdown & MDX
+### RichTable & table DSL
+### MathML Formulas
+## Verification
+### i18n & CJK checks
+### answers & icons checks
+### select & description checks
+## Delivery
+### Tiered CDN headers
+### White-paper print + watermark
+### Offline HTML export
+```
+
+导图数据从 `/mindmap-data/*.json` 提供：`astro dev` 期间由开发中间件暂存在内存，构建时直接写入 `dist/mindmap-data/`，因此不会污染 `public/`。
+
+## 用 MindMap 组件嵌入
+
+`<MindMap src="..." />` 从 `src/content/mindmaps/` 加载已存文档。下方导图渲染构建期 MathML、Shiki 高亮代码、内联图片节点与嵌套子图，并加载中文架构文档。用 Ctrl + 滚轮行内缩放，或从工具栏打开全屏 / 导出。也可用 `data` 或 `markdown` 属性传入内联文档；`structure`、`theme`、`expandLevel`、`height`、`readonly`、`placeholder` 与围栏 meta 一一对应。
+
+<MindMap src="folio-architecture-zh" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture-zh" height="540px" />
+```
+
+完整参数与文档 schema 见 [MindMap 组件页](/zh/components/data/mind-map/)。
+
+## 在全屏工作台创作
+
+<LinkCard
+  title="打开全屏思维导图工作台"
+  description="行内编辑节点、切换 14 种布局、导入现有导图，并带统一水印导出。"
+  href="/zh/mindmap/"
+  icon="columns"
+/>
+
+工作台支持行内编辑节点，并可导入 JSON（`folio-mindmap-v1`）、Markdown 大纲、XMind（`.xmind`）、FreeMind / Freeplane（`.mm`）、MindManager（`.mmap`）、OPML 与 draw.io（`.drawio`）。ZIP 压缩包经过炸弹防护，导入的超链接、图片来源与公式都会被净化。
+
+## 布局、导出与水印
+
+围栏、组件与工作台共享 14 种布局：
+
+| structure 值 | 布局 |
+| --- | --- |
+| `mindmap` | 双向思维导图 |
+| `logic-right` / `logic-left` | 逻辑图 |
+| `org-down` / `org-up` | 组织结构图 |
+| `tree-right` / `tree-left` | 树形图 |
+| `timeline-h` / `timeline-v` | 时间轴 |
+| `fishbone-left` / `fishbone-right` | 鱼骨图 |
+| `brace-right` / `brace-left` | 括号图 |
+| `radial` | 放射 / 扇形图 |
+
+视觉导出涵盖 SVG、PNG（2× DPR）、透明 PNG、JPG、栅格 PDF、矢量打印 PDF 与自包含离线交互 HTML；结构化导出涵盖 JSON、Markdown、XMind、FreeMind、Freeplane、MindManager、OPML 与 draw.io。
+
+<Callout type="tip" title="预览即导出">
+  导出会内嵌 Latin Modern Math 与 Folio Maple Mono 字体、MathML CSS 规则、代码块裁剪框、内联 data 图片，以及与屏幕完全一致的水印几何；连离线 HTML 自带的导出 SVG 按钮也保留水印。
+</Callout>
+
+水印只需配置一次，并与 `/print/` 共享：
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+## 注意
+
+- `src` 必须解析到 `src/content/mindmaps/` 下的文件；文件缺失或 `structure` / `theme` 不受支持会在构建期抛错。
+- ZIP 导入有防护（32 MB / 2,000 条目），嵌套子图深度也被限制以防递归滥用。
+- 水印配置与打印共享；在页面 front matter 中设 `watermark: false` 可让该页退出。
+- `readonly`（组件属性或围栏 meta）为已发布页面渲染不可编辑的嵌入。
+
+## 下一步
+
+- 查阅 [MindMap 组件](/zh/components/data/mind-map/) 的参数与文档 schema。
+- 了解共享水印在 [打印与水印](/zh/reading/print-watermark/) 导出中的表现。
+- 将导图与 [表格](/zh/writing/tables/)、[公式](/zh/writing/math/) 结合使用。

@@ -1,0 +1,106 @@
+---
+title: GitHubCard
+description: 构建期抓取描述、语言色、Star 与 Fork 数的仓库卡片；半宽自动编组双列，API 不可达时退化为纯链接卡片。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 媒体, github]
+printable: true
+---
+
+import { CardGrid, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+用 `GitHubCard` 在正文中引用仓库（本站所基于的主题、起步模板、你推荐的工具），让访客不必先跳去读 README。
+
+## 概览
+
+构建期卡片从 GitHub API 抓取仓库描述、主要语言（配 linguist 色值）、Star 数与 Fork 数。整卡是一个可点击链接。抓取失败（限流、网络错误、私有或缺失仓库）时，卡片退化为纯链接卡片，不会中断构建。
+
+## 基本用法
+
+<GitHubCard owner="withastro" repo="starlight" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" />
+```
+
+默认 `layout="center"` 把单张卡片居中到易读宽度。
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    owner: { type: "string", required: true, description: "GitHub 用户名或组织名。" },
+    repo: { type: "string", required: true, description: "仓库名称。" },
+    target: {
+      type: "string",
+      default: '"_blank"',
+      description: "链接目标。<code>_blank</code> 附加 <code>rel=&quot;noopener noreferrer&quot;</code>。",
+    },
+    auth: {
+      type: "string",
+      description:
+        "构建期请求使用的可选 GitHub token，提高 API 限流额度。切勿提交真实 token；从环境变量传入。",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description: "宽度模式。连续的 <code>half</code> 卡片自动编组为双列网格。",
+    },
+  }}
+/>
+
+## 进阶用法
+
+相邻两张 `half` 卡片并排一行。中间有无空行都一样，`rehypeCardGrid` 两种写法都会编组：
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+```
+
+`full` 让卡片铺满内容宽度。显式 `CardGrid` 把任意卡片排成多列，包括通栏卡片：
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+
+```mdx
+import { CardGrid, GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+```
+
+奇数张半宽卡片干净折行（2 + 1），末行不拉伸。不要把半宽卡片包进额外的 `<div>`：编组插件作用于兄弟节点；需要自定义包裹时使用显式 `CardGrid`。
+
+## 无障碍与打印
+
+整卡是单个 `<a>`，仓库名即其无障碍文本，键盘用户每张卡片只需一次 Tab。`_blank` 打开的外链带 `rel="noopener noreferrer"`。打印保持每张卡片完整（`break-inside: avoid`），去除卡片阴影，并把卡片网格重排为均衡多列。
+
+## Markdown 导出
+
+降级器把卡片替换为纯列表链接，丢弃抓取的统计数：
+
+```text
+- [GitHub: withastro/starlight](https://github.com/withastro/starlight)
+```
+
+## 相关组件
+
+- [BilibiliCard](/zh/components/media/bilibili-card/)：同一套版式系统的 Bilibili 视频卡片。
+- [CardGrid](/zh/components/cards/card-grid/)：显式多列与瀑布流网格。
+- [LinkCard](/zh/components/cards/link-card/)：带图标的轻量导航卡片。

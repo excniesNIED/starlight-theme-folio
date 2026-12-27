@@ -1,0 +1,232 @@
+---
+title: SelectDropdown
+description: "The site-wide custom dropdown replacing native select: a role=listbox popover that clamps to the viewport, flips upward, and slides its selection indicator."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, dropdown]
+printable: true
+---
+
+import { SelectDropdown, Columns, Column, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Overview
+
+`SelectDropdown` is Folio's unified dropdown control. Native `<select>` elements are banned site-wide: their OS-rendered menus cannot be themed, clipped, or animated consistently. This component renders a button trigger plus a `role="listbox"` menu positioned with `position: fixed`, so the menu clamps to the viewport, flips upward when space below runs out, and never gets cut off by `overflow: hidden` ancestors. The selected option is tracked by the shared `.tab-glider` sliding indicator, the same one tabs use, instead of checkmarks.
+
+Use it for display presets, toolbar choices, and any small enumerated setting. It is a control rather than a content container: its value lives in `data-value` on the root element and changes fire a bubbling `change` event.
+
+## Basic usage
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="Table display preset"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Fit & wrap" },
+    { value: "full", label: "Stretch full width" },
+    { value: "scroll", label: "Horizontal scroll" },
+  ]}
+/>
+
+```mdx
+import { SelectDropdown } from "starlight-theme-folio/kit";
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="Table display preset"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Fit & wrap" },
+    { value: "full", label: "Stretch full width" },
+    { value: "scroll", label: "Horizontal scroll" },
+  ]}
+/>
+```
+
+When `value` is omitted, the first non-hidden, non-disabled option becomes the initial selection. The trigger label always mirrors the selected option's `label`.
+
+## Props
+
+<PropsTable
+  type={{
+    options: {
+      type: "DropdownOption[]",
+      default: "[]",
+      description: "Menu choices: { value, label, disabled?, hidden? }. Disabled options are skipped by keyboard navigation; hidden options are removed from it entirely.",
+    },
+    value: {
+      type: "string",
+      description: "Initial selected value. Defaults to the first available option.",
+    },
+    placeholder: {
+      type: "string",
+      default: '""',
+      description: "Trigger text when no option matches the initial value.",
+    },
+    ariaLabel: {
+      type: "string",
+      description: "Accessible name for the trigger button. In icon-only mode it also prefixes the synced title tooltip.",
+    },
+    ariaLabelledby: {
+      type: "string",
+      description: "Id of an external element that labels the trigger.",
+    },
+    align: {
+      type: '"start" | "end"',
+      default: '"start"',
+      description: "Horizontal alignment of the fixed-position menu relative to the trigger.",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "Compact height for dense toolbars.",
+    },
+    fullWidth: {
+      type: "boolean",
+      default: "false",
+      description: "Stretch the control to the full container width.",
+    },
+    icon: {
+      type: "FolioIconName",
+      description: 'Render a square icon-only trigger (a Folio sprite name such as "columns"); the title attribute stays synced with the active option.',
+    },
+    disabled: {
+      type: "boolean",
+      default: "false",
+      description: "Disable the trigger and menu.",
+    },
+    id: {
+      type: "string",
+      description: "Id on the root element: the handle for scripts and change listeners.",
+    },
+    class: {
+      type: "string",
+      description: "Extra class names on the root element.",
+    },
+    attrs: {
+      type: "Record<string, string | number | boolean | undefined>",
+      default: "{}",
+      description: "Extra attributes spread onto the root element (data hooks, etc.).",
+    },
+  }}
+/>
+
+<Callout type="danger" title="No native select anywhere">
+  Never write `<select>` / `<option>` in Folio content. The custom dropdown is the only sanctioned form of enumerated choice, on every page and in every toolbar.
+</Callout>
+
+## Variants
+
+### Compact and full width
+
+<Columns ratio="1:1" gap="md">
+  <Column>
+    <SelectDropdown
+      compact
+      ariaLabel="Density"
+      value="cozy"
+      options={[
+        { value: "cozy", label: "Cozy" },
+        { value: "compact", label: "Compact" },
+      ]}
+    />
+  </Column>
+  <Column>
+    <SelectDropdown
+      fullWidth
+      ariaLabel="Reading width"
+      value="normal"
+      options={[
+        { value: "normal", label: "Normal measure" },
+        { value: "wide", label: "Wide measure" },
+      ]}
+    />
+  </Column>
+</Columns>
+
+```mdx
+<SelectDropdown
+  compact
+  ariaLabel="Density"
+  value="cozy"
+  options={[
+    { value: "cozy", label: "Cozy" },
+    { value: "compact", label: "Compact" },
+  ]}
+/>
+
+<SelectDropdown
+  fullWidth
+  ariaLabel="Reading width"
+  value="normal"
+  options={[
+    { value: "normal", label: "Normal measure" },
+    { value: "wide", label: "Wide measure" },
+  ]}
+/>
+```
+
+### Icon-only trigger
+
+Pass a Folio sprite `icon` to render a square button whose tooltip combines `ariaLabel` with the active option label:
+
+<SelectDropdown
+  icon="columns"
+  ariaLabel="Layout"
+  value="single"
+  options={[
+    { value: "single", label: "Single column" },
+    { value: "double", label: "Two columns" },
+  ]}
+/>
+
+```mdx
+<SelectDropdown
+  icon="columns"
+  ariaLabel="Layout"
+  value="single"
+  options={[
+    { value: "single", label: "Single column" },
+    { value: "double", label: "Two columns" },
+  ]}
+/>
+```
+
+### Programmatic control
+
+The root element is the API surface: read `data-value`, listen for the bubbling `change` event, or drive the control with the helpers exported from `starlight-theme-folio/lib/select-dropdown`:
+
+```ts
+import {
+  getSelectValue,
+  setSelectValue,
+  setSelectOptions,
+} from "starlight-theme-folio/lib/select-dropdown";
+
+const preset = document.querySelector("#docs-select-demo");
+
+preset.addEventListener("change", () => {
+  console.log(getSelectValue(preset)); // "wrap" | "full" | "scroll"
+});
+
+setSelectValue(preset, "scroll", true); // update + emit change
+setSelectOptions(preset, [{ value: "auto", label: "Auto" }], "auto");
+```
+
+`setSelectValue(el, value, emitChange)` updates the trigger and selection state; `setSelectOptions` replaces the menu; `setSelectDisabled` and `setSelectOptionHidden` toggle availability. All of them keep the glider, tooltip, and `aria-selected` in sync.
+
+## Accessibility & print
+
+- Trigger: a real `<button>` with `aria-haspopup="listbox"` and a live `aria-expanded` state. Menu: `role="listbox"` with `role="option"` buttons carrying `aria-selected`.
+- Keyboard on the trigger: `ArrowDown` / `Enter` / `Space` open at the selected option, `ArrowUp` / `End` open at the last, `Home` at the first. Inside the menu: `ArrowUp` / `ArrowDown` wrap through visible options, `Home` / `End` jump, `Enter` / `Space` select, `Escape` closes and restores focus to the trigger, `Tab` closes without stealing focus.
+- The menu coordinates with the shared PopoverManager: opening one dropdown closes others, outside clicks and scrolling reposition or dismiss it, and the fixed positioning survives transformed ancestors.
+- Print: the control is interactive chrome rather than prose. The Markdown export drops it entirely; on paper, settings it controls should be reflected in the content itself.
+
+## Markdown export
+
+The `/raw/*.md` degradation removes `SelectDropdown` completely: it is a control with no prose payload, and its options are configuration rather than content. Nothing is emitted in its place. If a choice matters to readers, state it in prose as well.
+
+## Related
+
+- [Tabs](/components/containers/tabs/): shares the `.tab-glider` sliding indicator contract.
+- [ButtonGroup](/components/containers/button-group/): frame related toolbar controls, including dropdowns, in one hairline group.
+- [Reader settings](/reading/reader-settings/): the site's own dropdown-driven reading preferences.

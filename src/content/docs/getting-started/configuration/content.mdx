@@ -1,0 +1,50 @@
+---
+title: Markdown & Front Matter
+description: Markdown remark and rehype extension switches and per-page front matter fields enabled by folioSchema.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, markdown]
+printable: true
+---
+
+## Markdown extensions
+| Key | Default | Purpose |
+| --- | --- | --- |
+| `includes` | `true` | `<!-- @include: file{10-25} -->` and `#region` snippet inclusion |
+| `marker` | `true` | `==highlight=={.variant}` across 8 highlighter hues plus semantic aliases (`info`, `tip`, `note` → purple, `caution`/`warn`, `danger`; bare defaults to `orange`) |
+| `abbreviations` | `true` | `*[SSR]: Server-Side Rendering` rendered as touch/keyboard/hover accessible `<abbr>` |
+| `imageZoom` | `true` | Click-and-keyboard image lightbox (automatically skips tiny inline icons) |
+| `figureMath` | `true` | Inline math inside `<figcaption>` and `<svg><text>` |
+| `mermaid` | `true` | Mermaid fence transform and interactive pan/zoom renderer |
+| `mindmap` | `true` | Pure-HAST ```` ```mindmap ```` fence transform (works in `.md` and `.mdx`, loads JSON on demand with zero `public/` pollution) |
+| `tableLayout` | `true` | Smart table wrapper (`.folio-table-wrap`), fit/fixed/dense layout sizing, and `<wbr>` break hints paired with ReaderPrefs 3-state table display |
+| `richTable` | `true` | Pure-HAST ```` ```table ```` block-level multi-column DSL supporting code blocks, math, lists, and cell spans |
+| `prompt` | `true` | Compiles ```` ```prompt ```` fences into CopyPrompt markup (pure HAST `<figure class="folio-copy-prompt folio-code not-content">` with a copy button, visually matching `CopyPrompt`; implemented by `remarkPrompt` and mounted via `createFolioMarkdownPlugins`) |
+
+Two structural transforms are always active: automatic CSS Grid grouping for 2+ adjacent `layout="half"` cards (`rehypeCardGrid`) and `<!-- folio-code-tabs -->` multi-tab fenced code blocks in plain Markdown (`remarkCodeTabs`). `remarkPrompt` is also exported from `markdown/index.ts`; set `markdown: { prompt: false }` to disable ```` ```prompt ```` compilation. Mounting these Markdown plugins requires the host to use `unified()` from `@astrojs/markdown-remark` (see the mount condition in `index.ts`).
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Front matter extensions
+Attach `docsSchema({ extend: folioSchema })` to enable these optional fields (setup snippet in [Minimal configuration](/getting-started/configuration/index/#minimal-configuration)):
+
+| Field | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `tocCompact` | `[number, number]` | none | `[level, every N]` collapses consecutive same-level TOC entries (`0` = deepest) |
+| `printable` | `boolean` | none | `true` emits `/print/...` and shows the print trigger; explicit `false` appends the protected-content guard to Ask AI and MCP prompts (omitted stays an ordinary doc) |
+| `watermark` | `boolean` | none | Set `false` to suppress the global watermark on this page's print view |
+| `copyable` | `boolean` | `true` | Allows copying prose and exporting raw Markdown (`false` enables selection/copy guard and appends the protected-content guard to Ask AI and MCP prompts) |
+| `aiReadHref` | `string` | none | Overrides the URL passed to Ask AI prompts |
+| `cover` | `image \| string` | none | Full-width Notion-style cover banner above the title |
+| `contentPassword` | `string` | none | Enables build-time content encryption with `encrypted: true` |
+| `foldQuestionHeadings` | `boolean` | `false` | Enables folding sections under matching question headings |
+| `tags` | `string[]` | `[]` | Page tags, also used for related recommendations |
+| `pubDatetime` | `Date` | none | Publication date for sidebar and category sorting |
+| `modDatetime` | `Date \| null` | none | Last modified timestamp |
+| `unlisted` | `boolean` | `false` | Hides the page from sidebar, categories, RSS, and related posts, and emits `noindex` |
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Next steps
+
+- Back to [Configuration overview and recipes](/getting-started/configuration/) for ready-made profiles and top-level defaults.
+- Continue to [Markdown & Syntax](/writing/markdown/) for syntax and build-time Markdown features in context.

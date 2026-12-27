@@ -1,0 +1,103 @@
+---
+title: BilibiliVideo
+description: "Click-to-load Bilibili embeds with a cover facade, build-time cover and cid resolution, multi-part targeting, and optional viewport preloading: zero first-paint iframes."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, bilibili, video]
+printable: true
+---
+
+import { BilibiliVideo, CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+Use `BilibiliVideo` to embed a Bilibili player without paying its third-party cost on every page load. Visitors see a cover and a play button; the real player mounts only when they ask for it.
+
+## Overview
+
+The server renders a facade (cover image, play button, and a caption linking to the watch page) with zero iframes or third-party scripts. At build time the component resolves the video's `aid`, the matching part's `cid`, and the cover URL. On click, the runtime swaps in a `player.bilibili.com` iframe with high quality enabled and danmaku off. With `preload="auto"`, an IntersectionObserver mounts the player silently (no autoplay) when the facade comes within 200 px of the viewport.
+
+## Basic usage
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade player demo" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade player demo" />
+```
+
+## Props
+
+<PropsTable
+  type={{
+    bvid: {
+      type: "string",
+      required: true,
+      description: "BV video id, validated against <code>^BV[1-9A-HJ-NP-Za-km-z]{10}$</code>. Invalid props throw at build time.",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "Caption text and the accessible name of both the play button and the injected iframe.",
+    },
+    p: {
+      type: "number",
+      default: "1",
+      description: "Part number (positive integer) for multi-part videos; the matching part's cid is resolved at build time.",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> waits for a click; <code>auto</code> mounts the player without autoplay when the facade nears the viewport.",
+    },
+  }}
+/>
+
+## Variants
+
+Viewport preloading for long-form pages where the video is the main content:
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Preloaded Bilibili player" preload="auto" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Preloaded Bilibili player" preload="auto" />
+```
+
+An explicit `CardGrid` pairs two facades side by side, across providers too:
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade demo" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="YouTube facade demo" />
+</CardGrid>
+
+```mdx
+import { BilibiliVideo, CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade demo" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="YouTube facade demo" />
+</CardGrid>
+```
+
+Multi-part videos target a specific part with `p`, e.g. `<BilibiliVideo bvid="BV1GJ411x7h7" p={2} title="Part 2" />`. The caption's source link opens the watch page at the same part.
+
+## Accessibility & print
+
+The facade's play control is a real `<button>` with an accessible name derived from `title`, reachable and activatable by keyboard. The injected iframe carries the same `title`, allows fullscreen and picture-in-picture, and sets `referrerPolicy="strict-origin-when-cross-origin"`. Autoplay happens only after an explicit click, and viewport preloading never starts sound on its own.
+
+Print keeps the static facade (cover and caption); the interactive player is a browser-only enhancement.
+
+## Markdown export
+
+The degrader replaces the facade with a bullet link to the watch page, labelled by `title`:
+
+```text
+- [Bilibili: Bilibili facade player demo](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## Related
+
+- [YouTubeVideo](/components/media/youtube-video/): the nocookie counterpart.
+- [BilibiliCard](/components/media/bilibili-card/): metadata card for the same ids.
+- [CardGrid](/components/cards/card-grid/): explicit grids for pairing embeds.

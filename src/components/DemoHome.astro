@@ -167,69 +167,75 @@ const installTabs = [
 
 const copy = isZh
   ? {
-      title: "纸墨配色阅读主题，与高性能文档框架",
-      lead: "面向 Astro 7 与 Starlight 0.43+ 的阅读型高性能文档框架：融合四档纸墨配色、12 套零 JS Shiki 代码高亮主题、6 中 3 西码位隔离字体、零 JS 原生 MathML、纯 SVG 思维导图工作台、统一水印与白纸打印、30 个零框架 MDX 组件及 SEO / GEO / MCP 能力。",
-      primaryCta: "浏览交互示例",
-      tertiaryCta: "阅读文档",
+      titleFull: "一个阅读友好、高性能的 Astro Starlight 文档框架",
+      titlePrefix: "一个",
+      titlePhrases: ["阅读友好", "高性能", "Astro Starlight"],
+      titleSuffix: "文档框架",
+      lead: "阅读友好：纸墨配色与隔离字体，交由读者掌控。高性能：零 JS 公式与构建期渲染。组件丰富：数十个零框架 MDX 组件。",
+      primaryCta: "阅读文档",
+      tertiaryCta: "浏览组件库",
       installTitle: "快速安装",
       featuresTitle: "核心能力与工程优化",
       featuresLead:
-        "从零 JS 原生 MathML 与 CSS 语义代码高亮，到异步思维导图与分层 CDN 缓存，默认把客户端开销压到最低。",
+        "阅读友好、高性能、组件丰富：配色与字体服务长文阅读，构建期渲染与分层缓存保住速度，零框架组件与导图工作台覆盖日常写作。",
       categoriesTitle: "分类导航",
-      categoriesLead: "按文档、示例与子主题构建多级分类树；支持构建期未分类门禁与共享卡片视觉。",
+      categoriesLead: "按指南、组件与参考构建多级分类树；支持构建期未分类门禁与共享卡片视觉。",
       categoriesCta: "分类总览",
       recentTitle: "最近更新",
-      recentLead: "按发布时间倒序展示最新示例与架构文档，支持按时间归档与标签筛选。",
+      recentLead: "按发布时间倒序展示最新指南与组件文档，支持按时间归档与标签筛选。",
       archivesCta: "查看归档",
       tagsCta: "全部标签",
       features: [
         {
           id: "theme",
-          title: "四档纸墨 + 12 套零 JS 代码主题",
-          desc: "灰、绿、米、深四套纸墨色阶，搭配默认对齐 palette.css 的 folio 与 11 套 Shiki 代码主题，纯 CSS 变量切换零客户端重渲染，支持分裂复制按钮。",
-          href: `${prefix}/examples/code/`,
+          title: "四档纸墨配色，12 套代码主题",
+          desc: "灰、绿、米、深四套纸墨色阶随系统同步，代码高亮用 CSS 变量切换，切换不重渲染页面。复制按钮支持纯文本与富文本两种格式。",
+          href: `${prefix}/reading/themes/`,
         },
         {
           id: "reading",
-          title: "阅读设置、独立字体与零 JS MathML",
-          desc: "按需切换栏位、宽度、三态表格、6 中 3 西码位隔离字体，默认零 JS 原生 MathML 与内置 Latin Modern Math WOFF2，首屏零外部请求。",
-          href: `${prefix}/examples/fonts/`,
+          title: "隔离字体、可调排版与零 JS 公式",
+          desc: "12 中 8 西字体按码位隔离加载，栏位、宽度、字号、块距读者可调。公式构建期输出原生 MathML，随包数学字体，首屏无外部请求。",
+          href: `${prefix}/reading/fonts/`,
         },
         {
           id: "answers",
           title: "折叠答案、白纸打印与统一水印",
-          desc: "顶栏三态答案开关与文末分表，独立白纸黑字打印壳支持全宽表格与三档图幅，并与思维导图全格式导出共享可配置水印内核。",
-          href: `${prefix}/examples/print/`,
+          desc: "答案默认折叠，顶栏一键展开或隐藏。打印壳白纸黑字，表格全宽、图幅三档。打印与思维导图导出共用一套可配置水印。",
+          href: `${prefix}/reading/print-watermark/`,
         },
         {
           id: "kit",
-          title: "30 个 MDX 组件、富表格与嵌套",
-          desc: "涵盖 RichTable、```table DSL、Columns、Callout、Card、Tabs（#hash 直达）、SelectDropdown 与任意容器嵌套，全站零原生 select。",
-          href: `${prefix}/examples/kit/rich-layout/`,
+          title: "37 个零框架组件，任意嵌套",
+          desc: "卡片、容器、富表格、媒体、文件树与时间线在 MDX 导入即渲染，容器可互相嵌套。导出 Markdown 时组件自动降级为纯文本结构。",
+          href: `${prefix}/components/`,
         },
         {
           id: "search",
-          title: "纯 SVG 思维导图与多级检索",
-          desc: "内置 14 种布局的 /mindmap 全屏工作台与保真 SVG/PNG/PDF/离线 HTML 导出，配合 Pagefind 1.6 独立分类搜索与 404 URL 强预测。",
-          href: `${prefix}/examples/mindmap/`,
+          title: "思维导图工作台与站内检索",
+          desc: "14 种布局的纯 SVG 导图，支持全屏编辑与 SVG、PNG、PDF、离线 HTML 导出。Pagefind 索引按语言隔离，搜索页带请求 token 防旧结果覆盖。",
+          href: `${prefix}/writing/mindmap/`,
         },
         {
           id: "geo",
-          title: "SEO、GEO、MCP 与单次统计页脚",
-          desc: "默认 JSON-LD、/raw/*.md、问问 AI、llms.txt 与 12 平台 MCP 语料；页脚单次拉取 Umami 统计、无后台轮询，并附带分层 CDN 缓存头。",
-          href: `${prefix}/about/`,
+          title: "SEO、GEO 与 MCP 语料",
+          desc: "JSON-LD、原始 Markdown 镜像、llms.txt 与问问 AI 菜单默认就绪，12 平台部署指南覆盖自建 MCP。页脚统计进页单次拉取，不做后台轮询。",
+          href: `${prefix}/features/seo-geo/`,
         },
       ],
     }
   : {
-      title: "Paper-and-ink reading, engineered for performance",
-      lead: "A Starlight 0.43+ documentation framework pairing calm paper-and-ink reading—four palettes, 12 zero-JS Shiki code themes, unicode-isolated 6 CJK + 3 Latin fonts, white-paper print, and unified watermarks—with zero-JS native MathML, a pure-SVG MindMap workbench, 30 zero-framework MDX components, and built-in SEO/GEO/MCP.",
-      primaryCta: "Explore examples",
-      tertiaryCta: "Read the docs",
+      titleFull: "A reading-friendly, high-performance Astro Starlight docs framework",
+      titlePrefix: "A ",
+      titlePhrases: ["reading-friendly", "high-performance", "Astro Starlight"],
+      titleSuffix: "docs framework",
+      lead: "Reading-friendly: paper palettes and isolated fonts under reader control. High-performance: zero-JS math and build-time rendering. Component-rich: dozens of zero-framework MDX components.",
+      primaryCta: "Read the docs",
+      tertiaryCta: "Browse components",
       installTitle: "Quick install",
       featuresTitle: "Capabilities & performance engineering",
       featuresLead:
-        "From zero-JS native MathML and CSS-driven code themes to async MindMap hydration and tiered CDN headers, client overhead stays minimal by default.",
+        "Reading-friendly, high-performance, component-rich: palettes and fonts serve long documents, build-time rendering and tiered caching keep pages fast, and zero-framework components plus the MindMap workbench cover everyday authoring.",
       categoriesTitle: "Browse by category",
       categoriesLead:
         "Multi-level category trees with build-time uncategorized guards, localized labels, and adaptive masonry cards.",
@@ -242,39 +248,39 @@ const copy = isZh
       features: [
         {
           id: "theme",
-          title: "4 palettes + 12 zero-JS code themes",
-          desc: "Gray, Green, Cream, and warm charcoal Dark paired with the palette-aligned folio default plus 11 Shiki themes switched purely via CSS and a styled/plain split copy button.",
-          href: `${prefix}/examples/code/`,
+          title: "Four paper palettes, 12 code themes",
+          desc: "Gray, green, cream, and charcoal follow the system preference. Code highlighting switches through CSS variables without re-rendering, and the copy button offers plain text or styled rich text.",
+          href: `${prefix}/reading/themes/`,
         },
         {
           id: "reading",
-          title: "Reader controls, fonts & 0-JS MathML",
-          desc: "Persist columns, width, 3-state tables, and unicode-isolated 6 CJK + 3 Latin fonts alongside zero-JS native MathML with bundled Latin Modern Math WOFF2.",
-          href: `${prefix}/examples/fonts/`,
+          title: "Isolated fonts, adjustable typography, zero-JS math",
+          desc: "12 CJK and 8 Latin fonts load by unicode range. Readers adjust columns, width, font size, and block spacing. Math renders to native MathML at build time with a bundled math font, so first paint makes no external requests.",
+          href: `${prefix}/reading/fonts/`,
         },
         {
           id: "answers",
-          title: "Answers, white-paper print & watermarks",
-          desc: "Three-state header answer toggles, appendix tables, and standalone white-paper PDF print sharing one configurable watermark kernel with MindMap exports.",
-          href: `${prefix}/examples/print/`,
+          title: "Folded answers, white-paper print, one watermark",
+          desc: "Answers stay folded until the header toggle expands or hides them. The print shell uses white paper with full-width tables and three image tiers. Print and MindMap exports share one configurable watermark.",
+          href: `${prefix}/reading/print-watermark/`,
         },
         {
           id: "kit",
-          title: "30 Kit components & rich nesting",
-          desc: "RichTable, ```table DSL, Columns, Callout, Card, #hash-linked Tabs, SelectDropdown, and arbitrary container nesting with zero native select elements.",
-          href: `${prefix}/examples/kit/rich-layout/`,
+          title: "37 zero-framework components, freely nested",
+          desc: "Cards, containers, rich tables, media, file trees, and timelines render on import in MDX, and containers nest inside each other. Markdown export degrades every component to plain text structure.",
+          href: `${prefix}/components/`,
         },
         {
           id: "search",
-          title: "Pure-SVG MindMap & Pagefind 1.6",
-          desc: "14-layout /mindmap fullscreen workbench with preview-faithful SVG/PNG/PDF/offline HTML export, locale-isolated search, and 404 URL prediction.",
-          href: `${prefix}/examples/mindmap/`,
+          title: "MindMap workbench and site search",
+          desc: "Pure-SVG mind maps with 14 layouts, fullscreen editing, and SVG, PNG, PDF, offline HTML export. Pagefind indexes stay locale-isolated, and the search page guards against stale results with request tokens.",
+          href: `${prefix}/writing/mindmap/`,
         },
         {
           id: "geo",
-          title: "SEO, GEO, MCP & single-shot stats",
-          desc: "JSON-LD, /raw/*.md, Ask AI split menus, llms.txt, 12-platform MCP docs, tiered CDN _headers, and single-shot on-entry Umami footer stats with zero polling.",
-          href: `${prefix}/about/`,
+          title: "SEO, GEO, and MCP corpora",
+          desc: "JSON-LD, raw Markdown mirrors, llms.txt, and Ask AI menus ship by default, with a 12-platform guide for self-hosted MCP. Footer stats fetch once on entry and never poll.",
+          href: `${prefix}/features/seo-geo/`,
         },
       ],
     };
@@ -283,11 +289,27 @@ const copy = isZh
 <div class="demo-home not-content">
   <section class="demo-hero">
     <div class="demo-hero-copy">
-      <h1 class="demo-title">{copy.title}</h1>
+      <h1 class="demo-title" aria-label={copy.titleFull}>
+        <span class="demo-title-static">{copy.titleFull}</span>
+        <span class="demo-title-live" aria-hidden="true">
+          <span class="demo-title-line1">
+            {copy.titlePrefix}
+            <span class="demo-type" data-folio-type-phrases={JSON.stringify(copy.titlePhrases)}>
+              <span class="demo-type-sizer">
+                {copy.titlePhrases.map(phrase => <span class="demo-type-size">{phrase}</span>)}
+              </span>
+              <span class="demo-type-text" data-folio-type-text></span>
+            </span>
+          </span>
+          <span class="demo-title-line2">{copy.titleSuffix}</span>
+        </span>
+      </h1>
       <p class="demo-lead">{copy.lead}</p>
       <div class="demo-actions">
-        <a class="demo-btn demo-btn-primary" href={`${prefix}/examples/`}>{copy.primaryCta}</a>
-        <a class="demo-btn demo-btn-secondary" href={`${prefix}/docs/user/`}>{copy.tertiaryCta}</a>
+        <a class="demo-btn demo-btn-primary" href={`${prefix}/getting-started/introduction/`}
+          >{copy.primaryCta}</a
+        >
+        <a class="demo-btn demo-btn-secondary" href={`${prefix}/components/`}>{copy.tertiaryCta}</a>
       </div>
       <div class="demo-install-wrap" aria-label={copy.installTitle}>
         <CodeBlock compact tabs={installTabs} class="demo-install-code" />
@@ -435,6 +457,82 @@ const copy = isZh
     color: var(--sl-color-white);
   }
 
+  /* Typewriter hero: a hidden sizer stack reserves the longest phrase so
+     typing never shifts layout. The loop is a small client runtime (script
+     below); without JS or with reduced motion the static full title shows. */
+  .demo-title-live {
+    display: none;
+  }
+
+  .demo-title[data-folio-type="on"] .demo-title-live {
+    display: block;
+  }
+
+  .demo-title[data-folio-type="on"] .demo-title-static {
+    display: none;
+  }
+
+  .demo-title-line1,
+  .demo-title-line2 {
+    display: block;
+  }
+
+  .demo-type {
+    position: relative;
+    display: inline-block;
+    vertical-align: baseline;
+  }
+
+  .demo-type-sizer {
+    display: grid;
+    visibility: hidden;
+  }
+
+  .demo-type-size {
+    grid-area: 1 / 1;
+    white-space: pre;
+  }
+
+  .demo-type-text {
+    position: absolute;
+    inset: 0 auto auto 0;
+    white-space: pre;
+  }
+
+  .demo-type-text::after {
+    content: "";
+    display: inline-block;
+    inline-size: 2px;
+    block-size: 0.9em;
+    margin-inline-start: 3px;
+    vertical-align: -0.08em;
+    background: currentColor;
+  }
+
+  .demo-type[data-state="idle"] .demo-type-text::after {
+    animation: demo-type-caret 1s steps(2, end) infinite;
+  }
+
+  @keyframes demo-type-caret {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .demo-title-live {
+      display: none !important;
+    }
+    .demo-title-static {
+      display: block !important;
+    }
+  }
+
   .demo-lead {
     margin: 0;
     font-size: 1.0625rem;
@@ -494,8 +592,15 @@ const copy = isZh
   }
 
   .demo-install-wrap {
+    inline-size: 100%;
     max-width: 100%;
     min-width: 0;
+  }
+
+  .demo-install-wrap .demo-install-code.demo-install-code {
+    inline-size: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .demo-hero-art {
@@ -648,3 +753,143 @@ const copy = isZh
     }
   }
 </style>
+
+<script>
+  /**
+   * Hero typewriter (behavior after kokonutui type-writer): type with natural
+   * variance, pause, backspace, loop; caret solid while typing and blinking
+   * when idle; pauses off screen; reduced motion keeps the static full title.
+   */
+  const CARET_IDLE_MS = 500;
+  const TYPE_MS = 55;
+  const DELETE_MS = 30;
+  const PAUSE_BEFORE_DELETE_MS = 1100;
+  const LOOP_DELAY_MS = 450;
+
+  function createRandom(seed: number) {
+    let state = (Math.abs(Math.floor(seed)) % 2147483646) + 1;
+    return () => {
+      state = (state * 16807) % 2147483647;
+      return (state - 1) / 2147483646;
+    };
+  }
+
+  function graphemes(value: string): string[] {
+    const SegmenterCtor = (
+      Intl as unknown as {
+        Segmenter?: new (
+          l: undefined,
+          o: { granularity: string }
+        ) => { segment: (v: string) => Iterable<{ segment: string }> };
+      }
+    ).Segmenter;
+    if (SegmenterCtor) {
+      return Array.from(
+        new SegmenterCtor(undefined, { granularity: "grapheme" }).segment(value),
+        s => s.segment
+      );
+    }
+    return Array.from(value);
+  }
+
+  let cleanup: (() => void) | null = null;
+
+  function initHeroType(): void {
+    cleanup?.();
+    cleanup = null;
+    const host = document.querySelector<HTMLElement>("[data-folio-type-phrases]");
+    if (!host) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const title = host.closest<HTMLElement>(".demo-title");
+    const textEl = host.querySelector<HTMLElement>("[data-folio-type-text]");
+    if (!title || !textEl) return;
+    const phrases: string[] = JSON.parse(host.dataset.folioTypePhrases ?? "[]");
+    if (phrases.length === 0) return;
+    const parts = phrases.map(graphemes);
+    const random = createRandom(7);
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    let seq = 0;
+    let char = 0;
+    let deleting = false;
+    let inView = true;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+
+    const later = (fn: () => void, ms: number) => {
+      const t = setTimeout(() => {
+        timers.delete(t);
+        if (!stopped) fn();
+      }, ms);
+      timers.add(t);
+    };
+    const markActive = () => {
+      host.dataset.state = "typing";
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        host.dataset.state = "idle";
+      }, CARET_IDLE_MS);
+    };
+    const typeDelay = () => {
+      const roll = random();
+      if (roll < 0.1) return TYPE_MS * 2;
+      if (roll > 0.9) return TYPE_MS * 0.5;
+      return TYPE_MS * (0.6 + random() * 0.8);
+    };
+    const step = () => {
+      if (!inView) return;
+      const current = parts[seq];
+      if (!deleting) {
+        char += 1;
+        textEl.textContent = current.slice(0, char).join("");
+        markActive();
+        if (char >= current.length) {
+          deleting = true;
+          later(step, PAUSE_BEFORE_DELETE_MS);
+        } else {
+          later(step, typeDelay());
+        }
+      } else {
+        char -= 1;
+        textEl.textContent = current.slice(0, char).join("");
+        markActive();
+        if (char <= 0) {
+          deleting = false;
+          seq = (seq + 1) % parts.length;
+          later(step, LOOP_DELAY_MS);
+        } else {
+          later(step, DELETE_MS);
+        }
+      }
+    };
+
+    title.setAttribute("data-folio-type", "on");
+    host.dataset.state = "idle";
+    const io = new IntersectionObserver(entries => {
+      const visible = entries[0]?.isIntersecting ?? true;
+      if (visible && !inView) {
+        inView = true;
+        later(step, TYPE_MS);
+      } else {
+        inView = visible;
+      }
+    });
+    io.observe(host);
+    later(step, 200);
+
+    cleanup = () => {
+      stopped = true;
+      timers.forEach(clearTimeout);
+      timers.clear();
+      if (idleTimer) clearTimeout(idleTimer);
+      io.disconnect();
+      title.removeAttribute("data-folio-type");
+    };
+  }
+
+  initHeroType();
+  document.addEventListener("astro:page-load", initHeroType);
+  document.addEventListener("astro:before-swap", () => {
+    cleanup?.();
+    cleanup = null;
+  });
+</script>

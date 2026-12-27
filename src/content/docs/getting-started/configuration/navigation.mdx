@@ -1,0 +1,234 @@
+---
+title: Navigation & Search
+description: Search modes, category trees, external and shortcut link entries, top-bar navigation, and footer layout options.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, navigation]
+printable: true
+---
+
+## Search
+- `search: "page"` (default) injects the standalone `/search` page powered by Pagefind 1.6 with per-locale instances, hierarchical multi-select OR category filters, and section-level `sub_results`.
+- `search: "native"` falls back to Starlight's built-in search modal.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          search: "page",
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Categories
+`categories` drives `/categories` index and branch pages, JSON-LD breadcrumbs, and the search filter tree. Resolution strips locale prefixes (such as `zh/`) before longest-prefix path matching so Pagefind index keys stay language-neutral while labels localize cleanly.
+
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `tree` | `FolioCategoryNode[]` | required | Multi-level tree of `{ path, name, translations?, children?, redirectTo? }` |
+| `basePath` | `string` | `'/categories'` | Route prefix for injected category pages |
+| `contentPrefix` | `string` | `''` | Optional leading doc-ID segment to strip (e.g. `'posts'`) |
+| `skipTopLevel` | `string[]` | `[]` | Top-level segments excluded from uncategorized checks |
+| `groups` | `FolioCategoryGroup[]` | `[]` | Optional multi-board grouping for the category index; when omitted (default `[]`), top-level masonry stays unchanged |
+| `onUncategorized` | `'off' \| 'warn' \| 'error'` | `'warn'` | Build-time behavior when an eligible doc matches no tree node (unchanged) |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          categories: {
+            basePath: "/categories",
+            onUncategorized: "error",
+            tree: [
+              {
+                name: "Documentation",
+                translations: { "zh-CN": "文档" },
+                path: "docs",
+                children: [
+                  { name: "Guides", translations: { "zh-CN": "指南" }, path: "user" },
+                  { name: "Reference", translations: { "zh-CN": "参考" }, path: "reference" },
+                ],
+              },
+              {
+                name: "Examples",
+                translations: { "zh-CN": "示例" },
+                path: "examples",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+### Redirects and groups
+
+- **Category redirects (`FolioCategoryNode.redirectTo?: string`)**: when a tree node sets another category path (chains supported, resolved to the final target path with cycle guards at build time), that node no longer renders a standalone category page:
+  - `getStaticPaths` skips `redirectTo` nodes and emits no page in `dist`;
+  - `index.ts` calls `collectCategoryRedirects(tree, basePath)` to collect `fromPath` → `toPath` pairs and injects them into Astro `redirects`, **automatically adding non-root locale prefixes** for every non-root locale (e.g. `/zh/<basePath>/<from>` → `/zh/<basePath>/<to>`);
+  - the sidebar (`buildCategorySidebar` and `Sidebar.astro`) and `CategorySubTree.astro` render `redirectTo` nodes as direct links to the target category URL rather than collapsible `<details>` subtrees.
+- **Group configuration (`FolioCategoriesOptions.groups?: FolioCategoryGroup[]`)**: when `groups` is non-empty, `/categories` renders multi-board groups. Each group object has:
+  - `id: string`: group identifier;
+  - `title: string`: group heading;
+  - `translations?: Record<string, string>`: localized group titles;
+  - `categories: string[]`: full category paths (matching `categories.tree` paths) listed as tiles in this group;
+  - `upcoming?: string[]`: optional upcoming / planned placeholder names shown at the end of the group.
+- **Ungrouped fallback**: when `groups` is non-empty, any non-empty top-level category not claimed by any group automatically lands in an extra fallback group titled via the `folio.categories.ungrouped` label ("More categories" in English, "更多分类" in Chinese), so non-empty top-level categories never vanish. When `groups` is omitted (default `[]`), the page keeps the existing top-level masonry layout unchanged. `onUncategorized` build checks behave exactly as before.
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## External and shortcut links
+`links` (`FolioLinkEntry[]`, default `[]`) attaches external URLs or site-internal shortcut paths to existing categories without creating placeholder Markdown articles. Entries are validated and resolved by `resolveLinkEntries(user.links ?? [], categories.tree)` inside `resolveFolioOptions` into `ResolvedFolioLinkEntry[]` (exposed as `options.links` in the virtual config); invalid configs throw immediately at startup / build time with the offending entry `id`.
+
+| `FolioLinkEntry` field | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `id` | `string` | required | Unique identifier; empty or duplicate IDs throw |
+| `title` | `string` | required | Display title; empty string throws |
+| `href` | `string` | required | `http://` or `https://` URL or root-relative path starting with `/`; other formats throw |
+| `category` | `string` | required | Full path in `categories.tree` (e.g. `'docs/guides'`), validated with `findCategoryByPath` at resolve time; fails when `categories` is disabled |
+| `aliases` | `string[]` | `[]` | Site-internal redirect source paths (must start with `/` and cannot be the root `/`) redirecting to `href`; duplicate aliases throw |
+| `target` | `'_blank' \| '_self'` | `'_blank'` for external, `'_self'` for internal | Link target; `http(s)` external hrefs are forced to `'_blank'` (even if `'_self'` is passed explicitly) |
+| `description` | `string` | none | Optional description (used on category link cards) |
+| `translations` | `Record<string, string>` | none | Title localization map (e.g. `{ "zh-CN": "指南" }`) |
+| `pubDatetime` | `string` | none | ISO date string validated at resolve time; invalid dates throw |
+| `tags` | `string[]` | `[]` | Tags; contribute to tag aggregation when `feed` placement is enabled |
+| `badge` | `string` | none | Badge text (rendered in the sidebar as a `variant: 'note'` Starlight badge) |
+| `placement` | `FolioLinkPlacement` | all `true` | Placement toggles `{ sidebar?: boolean; category?: boolean; feed?: boolean }`, each defaulting to `true` |
+| `draft` | `boolean` | `false` | When `true`, skips the entry completely before validation so it never appears in any output |
+
+The resolved `ResolvedFolioLinkEntry` keeps the valid fields and adds normalized ones: `aliases: string[]`, `isExternal: boolean` (checked via `/^https?:\/\//i`), `target: '_blank' | '_self'` (forced `'_blank'` for external), `rel?: string` (`'noopener noreferrer'` when resolved `target === '_blank'`, else `undefined`), `pubDatetime?: string` (normalized ISO date string so the type is preserved across virtual-module JSON serialization), `tags: string[]`, and `placement: Required<FolioLinkPlacement>`; `draft` itself is not on the resolved object. Pure helpers `resolveLinkTarget(href, target)` and `isExternalHref(href)` are also exported from the package root.
+
+### Placement behavior and redirects
+
+- **`placement.sidebar`**: sidebar links are built with `buildCategorySidebar(options, links, extras)`. Its second argument `links` takes `readonly ResolvedFolioLinkEntry[]` (pass the resolved `options.links` array from config, or the result of calling `resolveLinkEntries` yourself), and the third argument `extras` accepts `{ basePath, redirectBadgeLabel }`. Link items are appended at the end of the category group matching `category` exactly (`getSidebarLinks`), with `attrs`:
+  - external: `data-folio-external="true"` plus `data-folio-link-id`, `target="_blank"`, and `rel="noopener noreferrer"`, rendered with an external-link arrow icon;
+  - internal shortcut: `data-folio-mirror="1"` plus `data-folio-link-id`, with no external arrow and never stealing `aria-current` from the active page (`fixMirrorCurrent`).
+- **`placement.category`**: merges link entries into matching category pages and counts. `getCategoryLinks(links, categoryPath)` returns links attached to that exact path; `getSubtreeCategoryLinks` returns links on that path and its descendants. `routes/categories-branch.astro` merges link cards and link counts into category branches, and category index tiles include subtree link counts.
+- **`placement.feed`**: `getFeedLinks(links)` selects all link entries for feeds, merging them into `/archives` (`ArchiveTagDoc` stubs placed on the timeline by `pubDatetime`) and `/tags` + `/tags/[tag]` (link `tags` participate in tag bucket aggregation).
+- **Alias redirects and locale limits**: `getLinkAliasRedirects(links)` flattens every non-skipped entry's `aliases` into `{ [alias]: href }`, and `index.ts` merges this map as `linkRedirects` into Astro `redirects` (host `config.redirects` keys win on collisions). **Note**: `aliases` do **not** automatically generate non-root locale-prefixed redirects: for example, `/old-guide` adds only `/old-guide`, not `/zh/old-guide`. Add locale-prefixed aliases explicitly in host `config.redirects` when needed (unlike category `redirectTo`, which does auto-prefix non-root locales).
+
+```js
+// Snippet inside folio({ ... }) in astro.config.mjs
+folio({
+  categories: {
+    tree: [
+      { name: "Documentation", path: "docs", children: [{ name: "Guides", path: "guides" }] },
+      { name: "External Reference", path: "external", redirectTo: "docs/guides" },
+    ],
+  },
+  links: [
+    {
+      id: "astro-docs",
+      title: "Astro Documentation",
+      href: "https://docs.astro.build",
+      category: "docs/guides",
+      aliases: ["/astro"],
+      tags: ["astro"],
+      badge: "External",
+      placement: { sidebar: true, category: true, feed: true },
+    },
+    {
+      id: "github-repo",
+      title: "Source Repository",
+      href: "https://github.com/example/docs",
+      category: "docs/guides",
+      target: "_blank",
+      placement: { sidebar: true, category: false, feed: false },
+    },
+  ],
+});
+```
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Navigation and footer
+- With an empty `nav`, the header displays only the site title and utility controls; non-empty entries render in order with automatic locale prefixing and `translations`.
+- `footer` uses a 2×2 desktop grid (links / copyright on the left, socials / analytics stats on the right), stacks cleanly on narrow screens, and hides automatically when printing.
+- `footer.analytics` provides native, configuration-driven Umami integration: `scheduleFolioAnalytics` shares idle script injection across `Footer.astro` and `FullscreenShell.astro` (honoring `localStorage["umami.disabled"] === "1"`), interactive workbenches can report query-bearing virtual pageviews via `trackFolioPageview` (with automatic deduplication and load-time queue flushing), and `/api/share/:slug` counters perform a **single-shot fetch on page entry** (`cacheTtlMs` defaults to `0` with zero background polling for performance). The footer displays `Views` and `Online` (past-hour visitors) by default.
+
+| `footer` key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `copyright` | `string` | none | Explicit copyright notice string (with dynamic year sync) |
+| `brand` | `{ label: string; href?: string }` | none | Renders copyright icon + dynamic year + brand when `copyright` is omitted |
+| `poweredBy` | `boolean \| { label: string; href?: string }` | `false` | Optionally appends a "Powered by …" attribution link after the copyright notice |
+| `links` | `FolioFooterLink[]` | `[]` | Top-left navigation links with optional `icon` and `translations` |
+| `socials` | `FolioFooterLink[]` | `[]` | Top-right social links (90 bundled icons including `github`, `x`, `qq`, `bilibili`, `mail`, `copyright`) |
+| `relatedPosts` | `boolean \| { limit?: number; pathAliases?: Record<string, string> }` | `{ limit: 6, pathAliases: {} }` | Hybrid-scored 2-column related cards (defaults to 6 items) and optional legacy path aliases for 404 URL prediction |
+| `rss` / `sitemap` | `boolean` | `false` | Appends RSS and sitemap links to footer navigation |
+| `analytics` | `false \| FolioFooterAnalyticsOptions` | `false` | Umami script injection and single-shot on-entry views/past-hour counters (`shareUrl`, `websiteId`, `scripts`, `showViews`, `showOnline`, `cacheTtlMs`) |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          footer: {
+            copyright: "Copyright © 2026 My Docs. All rights reserved.",
+            links: [
+              { href: "/", label: "Home", translations: { "zh-CN": "首页" }, icon: "home" },
+              {
+                href: "/categories/",
+                label: "Categories",
+                translations: { "zh-CN": "分类" },
+                icon: "categories",
+              },
+            ],
+            socials: [
+              { href: "https://github.com/example/docs", label: "GitHub", icon: "github" },
+              { href: "mailto:hello@example.com", label: "Email", icon: "mail", external: false },
+            ],
+            relatedPosts: { limit: 6 },
+            rss: true,
+            sitemap: true,
+            analytics: {
+              websiteId: "00000000-0000-0000-0000-000000000000",
+              shareUrl: "https://analytics.example.com/share/your-share-slug",
+              scripts: ["https://analytics.example.com/script.js"],
+              showViews: true,
+              showOnline: true,
+              cacheTtlMs: 0,
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Next steps
+
+- Back to [Configuration overview and recipes](/getting-started/configuration/) for ready-made profiles and top-level defaults.
+- Continue to [Navigation & Categories](/features/navigation/) for category trees, navigation entries, and route behavior.

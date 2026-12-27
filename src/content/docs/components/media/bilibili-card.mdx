@@ -1,0 +1,105 @@
+---
+title: BilibiliCard
+description: Bilibili video, bangumi and course cards accepting BV, av, ep, ss and cheese ids, with build-time metadata, part targeting, and half-width grid pairing.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, bilibili]
+printable: true
+---
+
+import { BilibiliCard, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+Use `BilibiliCard` to link a Bilibili video as a rich card: title, summary, uploader and cover fetched at build time, with zero third-party requests on first paint.
+
+## Overview
+
+The card accepts BV ids, av ids, bangumi `ep`/`ss` ids, and `cheese` course ids. For BV and av ids it fetches title, description, uploader, cover and duration from the Bilibili API during the build; bangumi and course endpoints are restricted, so those render a graceful fallback card. A failed fetch degrades to a plain link card. The layout system is shared with `GitHubCard` and `LinkCard`.
+
+## Basic usage
+
+<BilibiliCard bvid="BV1GJ411x7h7" />
+
+```mdx
+import { BilibiliCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard bvid="BV1GJ411x7h7" />
+```
+
+## Props
+
+<PropsTable
+  type={{
+    bvid: {
+      type: "string",
+      description: "BV video id (legacy spelling). Either <code>bvid</code> or <code>id</code> is required; the build throws when both are missing.",
+    },
+    id: {
+      type: "string",
+      description:
+        "Video, bangumi or course id: <code>BV…</code>, <code>av170001</code>, <code>ep…</code>/<code>ss…</code>, <code>cheese…</code>. A <code>?p=N</code> suffix sets the part. Takes precedence over <code>bvid</code>.",
+    },
+    p: {
+      type: "number",
+      description: "Part number (1-based) for multi-part videos; overrides a <code>?p=</code> suffix in the id.",
+    },
+    target: {
+      type: "string",
+      description: "Link target for the card.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description: "Width mode; consecutive <code>half</code> cards auto-group into a two-column grid.",
+    },
+  }}
+/>
+
+## Variants
+
+Half cards pair across families, with a Bilibili card beside a GitHub card in one row:
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="half" />
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+
+```mdx
+import { BilibiliCard, GitHubCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="half" />
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+```
+
+`full` stretches the card across the content width:
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
+
+All accepted id forms, including part targeting:
+
+```mdx
+import { BilibiliCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard id="av170001" />
+<BilibiliCard id="BV1GJ411x7h7?p=2" />
+<BilibiliCard bvid="BV1GJ411x7h7" p={2} />
+<BilibiliCard id="ep123456" />
+<BilibiliCard id="ss12345" />
+<BilibiliCard id="cheese1234" />
+```
+
+Bangumi and course cards keep the id as their title because their metadata endpoints are restricted; they still link to the correct watch page.
+
+## Accessibility & print
+
+The card is a single link with the video title as accessible text; covers are decorative. Print keeps cards intact with `break-inside: avoid` and removes shadows, and half-width grids reflow into balanced print columns.
+
+## Markdown export
+
+The degrader emits one bullet link to the watch page, appending `?p=` when a part greater than 1 is set. The basic-usage card exports as:
+
+```text
+- [Bilibili: BV1GJ411x7h7](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## Related
+
+- [BilibiliVideo](/components/media/bilibili-video/): click-to-load embedded player for the same ids.
+- [GitHubCard](/components/media/github-card/): repository cards sharing the layout system.
+- [CardGrid](/components/cards/card-grid/): explicit grids for mixed card families.

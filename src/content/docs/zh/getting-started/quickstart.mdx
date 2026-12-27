@@ -1,0 +1,94 @@
+---
+title: 快速上手
+description: 发布第一个 Folio 页面：front matter、sidebar 条目、活组件、分类组织与开发构建循环。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [开始, 快速上手]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+本演练假定 Folio 已 [安装](/zh/getting-started/installation/)。五步之后你将拥有已发布的页面、sidebar 条目、活组件与分类树。
+
+## 创建第一页
+
+新建 `src/content/docs/guides/hello.mdx`。`description` 会进入副标题、Open Graph 分享图、RSS 与 `llms.txt` 摘要，请聚焦内容本身：
+
+```mdx
+---
+title: Hello Folio
+description: First page of the handbook, covering setup notes and reading conventions.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [handbook]
+---
+
+Welcome to the handbook. Switch palettes and fonts from the header toolbar.
+```
+
+## 添加 sidebar 条目
+
+在 `astro.config.mjs` 中按 slug（去扩展名的文件路径）引用页面：
+
+```js
+starlight({
+  sidebar: [
+    {
+      label: "Handbook",
+      items: [{ label: "Hello Folio", slug: "guides/hello" }],
+    },
+  ],
+});
+```
+
+## 使用 Kit 组件
+
+MDX 页面从 `starlight-theme-folio/kit` 导入组件。下面这个提示框在本页实时渲染：
+
+<Callout type="tip" title="活组件">
+  本站的一切，包括这个提示框，都是 Kit 组件或构建期渲染的 Markdown 扩展。
+</Callout>
+
+上方提示框的源码：
+
+````mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="活组件">
+  本站的一切，包括这个提示框，都是 Kit 组件或构建期渲染的 Markdown 扩展。
+</Callout>
+````
+
+全部 37 个组件见 [Kit 参考](/zh/components/)。
+
+## 用分类组织内容
+
+分类树只声明一次；分类页与 sidebar 消费同一来源。设置 `onUncategorized: "error"` 后，每页都必须落在已声明的路径下：
+
+```ts
+import type { FolioCategoryNode } from "starlight-theme-folio";
+
+export const categories: FolioCategoryNode[] = [
+  { path: "guides", name: "Handbook" },
+];
+```
+
+```js
+folio({
+  categories: { tree: categories, onUncategorized: "error" },
+});
+```
+
+多级树、分组与重定向见 [导航与分类](/zh/features/navigation/)。
+
+## 开发与构建
+
+```bash
+npx astro dev      # live preview at localhost:4321
+npx astro build    # static output in dist/
+```
+
+## 下一步
+
+- 选一份 [配置方案](/zh/getting-started/configuration/) 并逐项扩展。
+- 了解每页可用的 [Markdown 扩展](/zh/writing/markdown/)。
+- 为读者开启 [搜索](/zh/features/search/) 与 [打印导出](/zh/reading/print-watermark/)。

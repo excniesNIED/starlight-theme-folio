@@ -1,0 +1,227 @@
+---
+title: MindMap
+description: "Pure-SVG mind map embeds: data sources, 14 layouts, 7 themes, expansion, watermarks, and multi-format export parameters."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, data, mindmap]
+printable: true
+---
+
+import { MindMap, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+`MindMap` embeds a pure-SVG interactive mind map with zero third-party mind-map runtime: build-time KaTeX MathML, Shiki code tokens, nested sub-maps, and a toolbar for layout switching, search, zoom, fullscreen, and export. The [MindMap guide](/writing/mindmap/) covers authoring tasks: ```` ```mindmap ```` fences and the fullscreen workbench; this page is the component parameter reference.
+
+## Basic usage
+
+Point `src` at a JSON file under `src/content/mindmaps/` (the `.json` extension is optional). The document is resolved and hydrated at build time; the canvas hydrates asynchronously from `/mindmap-data/*.json` at runtime. Hold Ctrl (or ⌘) and scroll to zoom without trapping page scroll:
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+## Props
+
+<PropsTable
+  type={{
+    data: {
+      type: "MindMapDocument",
+      description: "Inline JSON document object. Takes precedence over src and markdown.",
+    },
+    src: {
+      type: "string",
+      description: "File name under src/content/mindmaps/ (with or without .json). Path traversal is rejected; a missing file renders an error panel instead of crashing the build.",
+    },
+    markdown: {
+      type: "string",
+      description: "Outline markdown (# headings become nodes), or a JSON string starting with { . Used when data and src are absent.",
+    },
+    structure: {
+      type: '"mindmap" | "logic-right" | "logic-left" | "org-down" | "org-up" | "tree-right" | "tree-left" | "timeline-h" | "timeline-v" | "fishbone-left" | "fishbone-right" | "brace-right" | "brace-left" | "radial"',
+      description: "Layout override; otherwise the document's structure is used (default mindmap).",
+    },
+    theme: {
+      type: '"auto" | "classic" | "fresh" | "business" | "rainbow" | "sketch" | "night"',
+      description: "Theme override; otherwise the document's theme is used (default auto, following the site palette).",
+    },
+    expandLevel: {
+      type: "number",
+      description: "Initial expansion depth, floored to an integer ≥ 0. Readers can expand further from the toolbar.",
+    },
+    height: {
+      type: "string",
+      default: "clamp(20rem, 56vh, 36rem)",
+      description: "CSS length for the canvas area, e.g. 540px.",
+    },
+    readonly: {
+      type: "boolean",
+      default: "false",
+      description: 'Hides the "Open in workbench editor" toolbar button, keeping the embed a viewer.',
+    },
+    placeholder: {
+      type: "string",
+      default: '"Loading mind map…"',
+      description: "Loading text shown before the canvas hydrates.",
+    },
+  }}
+/>
+
+## Data format
+
+Documents use the `folio-mindmap-v1` format. `root` is required; `structure` and `theme` fall back to `mindmap` and `auto` when missing or invalid. Optional top-level arrays add floating nodes, cross-node relations, summary brackets, and boundary frames:
+
+```json
+{
+  "format": "folio-mindmap-v1",
+  "id": "release-plan",
+  "title": "Release plan",
+  "structure": "mindmap",
+  "theme": "auto",
+  "root": {
+    "id": "root",
+    "topic": "Release plan",
+    "children": [
+      {
+        "id": "docs",
+        "topic": "Docs",
+        "direction": "right",
+        "children": [{ "id": "docs-rewrite", "topic": "Rewrite" }]
+      },
+      { "id": "qa", "topic": "QA", "direction": "left" }
+    ]
+  }
+}
+```
+
+Each node carries `id` and `topic`, plus optional payloads hydrated at build time:
+
+| Field | Purpose |
+| --- | --- |
+| `children` | Child nodes; `expanded` controls the initial fold state |
+| `direction` | Primary branch side (`left` / `right`) in the bidirectional `mindmap` layout |
+| `style` | Color, background, border, shape, font, and branch color overrides |
+| `note` | Note text shown in a popover |
+| `icons` | Tokens such as `priority:1`, `progress:50`, `flag:red`, `star:#eab308`, `emoji:🔥` |
+| `hyperlink` | Sanitized link opened from the node |
+| `image` | URL, data URL, or `idb://` local reference with optional size and alt |
+| `formula` | LaTeX `tex` rendered to MathML at build time |
+| `code` | Code block with language, title, line numbers, and Shiki tokens |
+| `nestedMap` | Sub-map preview by `src` or inline `doc` (depth capped below 2) |
+
+## Variants
+
+### Inline outline
+
+Pass `markdown` to build a map from a heading outline without a JSON file, useful for small maps authored alongside the page:
+
+<MindMap
+  structure="logic-right"
+  height="320px"
+  markdown={`# Writing workflow
+## Authoring
+### Markdown & MDX
+### MathML formulas
+## Verification
+### Structure gates
+### Description gate
+## Delivery
+### Print export
+### Offline HTML`}
+/>
+
+```mdx
+<MindMap
+  structure="logic-right"
+  height="320px"
+  markdown={`# Writing workflow
+## Authoring
+### Markdown & MDX
+### MathML formulas
+## Verification
+### Structure gates
+### Description gate
+## Delivery
+### Print export
+### Offline HTML`}
+/>
+```
+
+### Structure and theme overrides
+
+`structure` and `theme` override the document's own values. All 14 layouts and 7 themes are available from the toolbar at runtime as well; per-reader view preferences persist per map:
+
+<MindMap src="folio-architecture" structure="logic-right" theme="fresh" height="360px" expandLevel={1} />
+
+```mdx
+<MindMap
+  src="folio-architecture"
+  structure="logic-right"
+  theme="fresh"
+  height="360px"
+  expandLevel={1}
+/>
+```
+
+### Read-only embeds
+
+Combine `readonly` with a shallow `expandLevel` for reference maps that should stay compact and not advertise the editor:
+
+<MindMap src="folio-architecture" height="300px" readonly expandLevel={0} placeholder="Loading architecture map…" />
+
+```mdx
+<MindMap
+  src="folio-architecture"
+  height="300px"
+  readonly
+  expandLevel={0}
+  placeholder="Loading architecture map…"
+/>
+```
+
+## Watermark & export
+
+Enable the workbench route with `mindmap: true` and configure the unified watermark once. The same kernel drives the live canvas, every export below, and the `/print/` shell; per-page front matter `watermark: false` opts a page out of the print watermark:
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+Watermark options include `layout` (`auto` / `center` / `tile`), `angle`, `color` / `darkColor`, `opacity` / `darkOpacity`, `titleFont` / `descriptionFont`, `titleSize` / `descriptionSize`, `gapX` / `gapY`, and per-target `targets` toggles.
+
+The toolbar's export menu produces preview-faithful output with embedded fonts, MathML CSS, inlined images, and the same watermark geometry:
+
+- <strong>Image / document</strong>: SVG, PNG (2×), transparent PNG, JPG, raster PDF, vector print PDF, and a self-contained offline interactive HTML viewer (whose own SVG export keeps the watermark).
+- <strong>Structured formats</strong>: JSON, Markdown, XMind, FreeMind, Freeplane, MindManager (`.mmap`), OPML, and draw.io.
+
+The fullscreen workbench additionally imports JSON (`folio-mindmap-v1`, `brushup-mindmap-v1`, Mind Elixir), Markdown outlines, XMind, FreeMind / Freeplane, MindManager, OPML, and draw.io. ZIP archives pass a 32 MB / 2,000-entry bomb guard, and imported links, images, and MathML are sanitized.
+
+## Accessibility & print
+
+- The toolbar is a labelled `role="toolbar"`; zoom, search, fullscreen, and export controls are keyboard reachable, and the canvas exposes node navigation.
+- Embedded maps use Ctrl/Meta + wheel zoom so plain scrolling never gets trapped; fullscreen falls back to a fixed overlay when the native API is blocked.
+- In print, the embed switches to a static, fully expanded, light-paper SVG variant without borders (`break-inside: avoid`), so the map lands on paper exactly as laid out.
+
+## Markdown export
+
+For `/raw/*.md`, `llms.txt`, and the MCP corpus, `MindMap` degrades by source: a `markdown` prop becomes a ```` ```mindmap ```` fence; `data` or a resolvable `src` becomes a nested topic outline list; an unresolved `src` falls back to a link to the map.
+
+## Related
+
+- [MindMap guide](/writing/mindmap/): fence authoring, the fullscreen workbench, and import/export tasks.
+- [Print & Watermark](/reading/print-watermark/): the unified watermark kernel and print shell.
+- [Options reference](/getting-started/configuration/): `mindmap` and `watermark` configuration.
+- [Timeline](/components/data/timeline/): milestone spines when a linear view fits better.

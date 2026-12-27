@@ -1,0 +1,130 @@
+---
+title: EncryptedContent 加密内容
+description: 构建期以 AES-256-GCM 加密、浏览器端经 Web Crypto 本地解锁的密码门控段落，明文绝不进入静态 HTML。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 加密]
+printable: true
+---
+
+import { EncryptedContent, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概览
+
+`EncryptedContent` 用密码保护一段静态内容。构建期把插槽加密为 AES-256-GCM 载荷（PBKDF2-SHA-256 密钥派生，310,000 次迭代，随机 16 字节盐与 12 字节 IV）；静态 HTML 只含密文与公开参数，绝不含明文正文或密码。浏览器端由访客输入的密码经原生 Web Crypto API 派生密钥、本地解密。会员笔记、草稿章节、公开页面上的答案键都适合用它。
+
+客户端解锁运行时仅在主题选项 `encrypted: true` 时打包（默认 `false`）。同一套机制也通过 front matter 字段 `contentPassword` 支撑页面级门控。
+
+## 基本用法
+
+下方演示块用密码 `folio` 解锁：
+
+<EncryptedContent password="folio" scope="docs-encrypted-demo" hint="演示密码：folio">
+  已通过浏览器原生 Web Crypto AES-256-GCM 与 PBKDF2-SHA-256 完成本地解锁。密码只停留在内存中；不写入 storage、URL 或日志。
+</EncryptedContent>
+
+```mdx
+import { EncryptedContent } from "starlight-theme-folio/kit";
+
+<EncryptedContent password="folio" scope="chapter-1" hint="向编辑索取密码。">
+  仅在访客输入正确密码后于浏览器本地解密展示的内容。
+</EncryptedContent>
+```
+
+解锁成功后门被移除，解密正文注入 `.folio-prose-slot` 容器，`<html>` 获得 `content-unlocked` 类，`folio:content-unlocked` 与 `folio:container-reveal` 相继派发，受保护正文里的 Mermaid 图得以渲染，解密前不存在的深链锚点也会被滚动定位。密码错误则 GCM 校验失败：错误行（经 `role="alert"` 播报）出现，输入框清空。
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    password: {
+      type: "string",
+      description:
+        "内联密码。省略时继承页面 front matter 的 contentPassword。两者皆无会在构建期报错；空字符串或纯空白密码同样报错。",
+    },
+    scope: {
+      type: "string",
+      default: '"page:<entry id>"',
+      description:
+        "绑定进 AES-GCM 附加认证数据（AAD）的作用域串（folio-protected-content:1:<scope>）。它防止密文载荷被跨页重放；不是会话持久化键；刷新后访客需重新输入密码。",
+    },
+    hint: {
+      type: "string",
+      description: "可选提示行，渲染在解锁表单下方。",
+    },
+    pageGate: {
+      type: "boolean",
+      default: "false",
+      description:
+        "标记整页门控。front matter contentPassword 包裹整个正文时自动设置；解锁前隐藏右侧目录与移动端目录。",
+    },
+    labels: {
+      type: "Partial<EncryptedGateLabels>",
+      description:
+        "覆盖门内文案：title、description、placeholder、unlock、showPassword、hidePassword、errorMessage。未设置的键回退到本地化默认值。",
+    },
+  }}
+/>
+
+<Callout type="warning" title="先启用运行时">
+  未在 `folio()` 集成选项中设置 `encrypted: true` 时，客户端解密脚本不会打包，解锁表单无法成功。构建期加密仍会发生，内容只是一直保持锁定。
+</Callout>
+
+## 进阶用法
+
+### contentPassword 页面级门控
+
+在 front matter 设置 `contentPassword` 即可加密整个页面正文。主题自动用 `pageGate` 块包裹：解锁前目录保持隐藏，受保护标题绝不会经目录泄漏：
+
+```yaml
+---
+title: Draft chapter
+contentPassword: "share-with-reviewers"
+---
+```
+
+```js
+folio({
+  encrypted: true,
+});
+```
+
+### 自定义文案与提示
+
+按块覆盖门内文案，品牌会员区或非默认语言场景很实用：
+
+<EncryptedContent
+  password="folio"
+  scope="docs-encrypted-labels"
+  hint="演示密码为 folio。"
+  labels={{ title: "会员专属", description: "本节仅向评审开放。", unlock: "解锁本节" }}
+>
+  自定义门文案，同一套密码学。作用域与首个演示不同，其密文无法在那里重放。
+</EncryptedContent>
+
+```mdx
+<EncryptedContent
+  password="folio"
+  scope="reviewers"
+  hint="演示密码为 folio。"
+  labels={{ title: "会员专属", description: "仅向评审开放。", unlock: "解锁本节" }}
+>
+  自定义门文案，同一套密码学。
+</EncryptedContent>
+```
+
+## 无障碍与打印
+
+- 门是真实表单：带标签的密码输入框、提交按钮，以及更新 `aria-pressed` 与无障碍名称（“显示密码”/“隐藏密码”）的可见性切换钮。
+- 错误渲染在 `role="alert"` 区域；失败后焦点回到输入框，解密期间提交按钮禁用。
+- 受保护内容不会打印：静态产物只有密文，浏览器打印与 `/print/` 壳显示的是门而非正文。解锁是浏览器端行为，不会持久化进打印产物。
+
+## Markdown 导出降级
+
+`/raw/*.md` 降级绝不尝试解密。每个 `EncryptedContent` 块变成单条引用占位：“[受密码保护内容，请前往原文页面解锁查看]”（英文页为对应英文）。AI Agent 与 Markdown 消费者知道受保护内容存在，但永远拿不到它。
+
+## 相关组件
+
+- [Frontmatter 参考](/zh/reference/frontmatter/)：`contentPassword` 字段及其 schema。
+- [选项参考](/zh/getting-started/configuration/)：`encrypted` 主题选项。
+- [McpExample](/zh/components/containers/mcp-example/)：受保护页面的 AI 提示词约束条款。

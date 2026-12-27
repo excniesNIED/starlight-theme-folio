@@ -67,7 +67,7 @@ tags: [变更记录, 版本]
 ### 相关文档
 
 - [安装与集合接线](/zh/docs/user/installation/)
-- [选项参考](/zh/docs/reference/options/)
+- [选项参考](/zh/getting-started/configuration/)
 - [设计令牌](/zh/docs/reference/tokens/)
 - [子系统契约索引](/zh/docs/subsystems/)
 - [仓库地图](/zh/docs/develop/repo-map/)

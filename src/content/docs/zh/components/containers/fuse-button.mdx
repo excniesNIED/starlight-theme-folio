@@ -1,0 +1,140 @@
+---
+title: FuseButton 引信按钮
+description: 带 CSS 倒计时圆环的延迟确认按钮，具备真正的撤销语义，再次点击、Esc 或页面跳转都会在动作发生前取消。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 按钮]
+printable: true
+---
+
+import { FuseButton, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概览
+
+`FuseButton` 让破坏性操作默认可撤销。第一次点击点燃引信：出现纯 CSS 倒计时圆环与整数秒读数，文案切换为“撤销”。倒计时期间再次点击或按 `Esc` 即取消，按钮原样恢复。只有倒计时自然走完，按钮才派发 `folio:fuse-confirm`；页面跳转（`astro:before-swap`）会取消任何未完成的引信。试一试，本页不会真的删除任何东西：
+
+<FuseButton label="删除草稿" seconds={5} doneLabel="已删除" id="docs-fuse-demo" />
+
+组件本身只是倒计时与撤销的外壳；动作本身在你的事件处理器里。这种分离是刻意的：同一个按钮可以守护删除、发布或重置，而组件对你的数据一无所知。
+
+## 基本用法
+
+```mdx
+import { FuseButton } from "starlight-theme-folio/kit";
+
+<FuseButton label="删除草稿" seconds={5} doneLabel="已删除" id="docs-fuse-demo" />
+```
+
+一次交互的生命周期：
+
+1. <strong>待机 → 点燃</strong>：首次点击锁定按钮尺寸，换入圆环与撤销文案，`aria-label` 设为 `撤销: 删除草稿`。圆环是 CSS `stroke-dashoffset` 动画；250ms 的定时器只刷新整数秒文字。
+2. <strong>点燃 → 取消</strong>：再次点击或 `Esc` 拆除定时器，恢复原始内容与尺寸。按钮被禁用或移出 DOM 时，也会在下一个滴答自动取消。
+3. <strong>点燃 → 确认</strong>：计时结束，`folio:fuse-confirm` 从按钮冒泡，携带 `detail: { id }`。设置了 `doneLabel` 时闪现 1600ms 后回到待机文案；未设置则立即恢复。
+
+## 参数
+
+<PropsTable
+  labels={{ prop: "参数", type: "类型", default: "默认值" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "待机按钮文案。",
+    },
+    seconds: {
+      type: "number",
+      default: "5",
+      description: "引信时长（秒）。下限钳制为 1；非数值回退为 5。",
+    },
+    variant: {
+      type: '"default" | "danger"',
+      default: '"danger"',
+      description: "视觉变体。danger 为破坏性操作样式；default 为中性强调色样式。",
+    },
+    doneLabel: {
+      type: "string",
+      description: "确认后闪现 1600ms 的简短文案。省略则立即恢复待机文案。",
+    },
+    undoLabel: {
+      type: "string",
+      description: "点燃期间显示的文案。默认取本地化的“撤销”/“Undo”。",
+    },
+    id: {
+      type: "string",
+      description: "按钮 id，回显在 folio:fuse-confirm 的 detail 中，一个监听器即可路由多个按钮。",
+    },
+    class: {
+      type: "string",
+      description: "按钮上的额外类名。",
+    },
+    type: {
+      type: '"button" | "submit"',
+      default: '"button"',
+      description: "原生 button 的 type 属性。",
+    },
+  }}
+/>
+
+<Callout type="note" title="没有内置动作">
+  声明式 FuseButton 从不自行删除、提交或跳转。确认只是一个事件；接上你自己的处理器来干活。
+</Callout>
+
+## 进阶用法
+
+### 监听确认事件
+
+`folio:fuse-confirm` 会冒泡，一个 document 级监听器就能按 `detail.id` 路由所有引信按钮：
+
+```ts
+const status = document.querySelector("#fuse-status");
+
+document.addEventListener("folio:fuse-confirm", event => {
+  const { id } = (event as CustomEvent<{ id: string }>).detail;
+  if (id === "docs-fuse-demo" && status) {
+    status.textContent = "草稿已删除。";
+  }
+});
+```
+
+对于 MDX 之外的程序化按钮，运行时还从 `starlight-theme-folio/lib/kit/fuse-button` 导出 `bindFuseButton(button, onConfirm, options)` 与 `cancelFuse(button)`，以及查询函数 `isFuseArmed(button)`。
+
+### 非危险变体与自定义时长
+
+`variant="default"` 配更短引信，适合发布这类可逆但重大的动作。自定义 `undoLabel` 让点燃状态如实说明再次点击的后果：
+
+<FuseButton
+  variant="default"
+  label="发布页面"
+  seconds={3}
+  undoLabel="取消"
+  doneLabel="已发布"
+  id="docs-fuse-publish"
+/>
+
+```mdx
+<FuseButton
+  variant="default"
+  label="发布页面"
+  seconds={3}
+  undoLabel="取消"
+  doneLabel="已发布"
+  id="docs-fuse-publish"
+/>
+```
+
+## 无障碍与打印
+
+- 点燃状态把 `aria-label` 更新为 `撤销: <原文案>`，屏幕阅读器播报的是含义变化，而非仅视觉圆环。
+- 点燃与完成期间尺寸锁定：一份隐藏的原内容副本撑住宽高，倒计时绝不推动周围布局。
+- `prefers-reduced-motion: reduce` 关闭圆环动画；倒计时与撤销语义仍按同一定时器运行。
+- 跳转安全：`astro:before-swap` 取消点燃中的引信并清理完成态，未完成的确认绝不会射向读者已经离开的页面。
+- 打印：按钮降级为纯文本文案；倒计时界面只属于屏幕。
+
+## Markdown 导出降级
+
+`/raw/*.md` 降级把 `FuseButton` 剥成 `label` 文本。倒计时是交互而非内容，Markdown 读者看到动作名称，不会看到任何误导性的可操作暗示。
+
+## 相关组件
+
+- [ButtonGroup 按钮组](/zh/components/containers/button-group/)：把引信按钮与相关动作收进恒定 2rem 高度的分组。
+- [SelectDropdown 下拉框](/zh/components/containers/select-dropdown/)：Folio 工具栏控件词汇的另一半。
+- [Callout 提示框](/zh/components/containers/callout/)：在读者伸手去按危险按钮之前，先用正文警告。

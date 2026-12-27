@@ -1,11 +1,11 @@
 import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
 import { docsSchema } from "@astrojs/starlight/schema";
 import { folioSchema } from "starlight-theme-folio/schema";
-import { folioDemoDocsLoader } from "./lib/demo-docs-loader";
 
 export const collections = {
   docs: defineCollection({
-    loader: folioDemoDocsLoader(),
+    loader: docsLoader(),
     schema: docsSchema({ extend: folioSchema }),
   }),
 };

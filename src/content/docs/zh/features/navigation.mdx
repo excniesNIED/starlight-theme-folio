@@ -1,0 +1,215 @@
+---
+title: 导航与分类
+description: sidebar 手写与自动生成策略、分类页与侧栏共用的 FolioCategoryNode 分类树、重定向、总览分组、未分类门禁，以及顶栏与页脚链接槽位。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [功能, 导航, 分类]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio 把导航数据收在一处：只声明一次的分类树同时供给分类页、搜索筛选树，以及可选的侧栏。顶栏导航、页脚槽位与快捷链接是围绕它的独立可选槽位。本页所有配置都写在 `astro.config.mjs` 中。
+
+## 选择 sidebar 策略
+
+Starlight 提供三种构建左侧栏的方式，Folio 与它们都兼容：
+
+- <strong>手写</strong>：完全控制分组、顺序、徽标与逐语言 `translations`。
+- <strong>自动生成</strong>：`autogenerate: { directory }` 从文档目录生成分组；逐页 `sidebar` front matter（`label`、`order`、`hidden`、`badge`）微调单个条目。
+- <strong>分类驱动</strong>：`buildCategorySidebar()` 从 `categories.tree` 推导整棵侧栏，见 [同源的分类页与侧栏](#同源的分类页与侧栏)。
+
+```js
+starlight({
+  sidebar: [
+    {
+      label: "Getting Started",
+      translations: { "zh-CN": "开始使用" },
+      items: [
+        {
+          label: "Introduction",
+          translations: { "zh-CN": "介绍" },
+          slug: "getting-started/introduction",
+        },
+      ],
+    },
+    { autogenerate: { directory: "writing" } },
+  ],
+});
+```
+
+插件绝不会改写手写的 Starlight `sidebar`。注入的分类、归档与标签路由自行处理链接，但 `placement.sidebar` 快捷链接与 `redirectTo` 直达项只有用 `buildCategorySidebar` 装配侧栏时才会出现。
+
+## 声明分类树
+
+`categories` 默认 `false`。用一棵 `FolioCategoryNode` 树开启它；嵌套层级不限，每个节点携带 `path` 段、显示名 `name`、可选 `translations`、`children` 与 `redirectTo`：
+
+```ts
+import type { FolioCategoryNode } from "starlight-theme-folio";
+
+export const categories: FolioCategoryNode[] = [
+  {
+    path: "docs",
+    name: "Documentation",
+    translations: { "zh-CN": "文档" },
+    children: [
+      { path: "user", name: "Guides", translations: { "zh-CN": "指南" } },
+      { path: "reference", name: "Reference", translations: { "zh-CN": "参考" } },
+    ],
+  },
+  { path: "examples", name: "Examples", translations: { "zh-CN": "示例" } },
+];
+```
+
+```js
+folio({
+  categories: {
+    tree: categories,
+    basePath: "/categories", // default mount prefix
+  },
+});
+```
+
+归属是计算出来的，不在 front matter 里声明：剥离语言前缀（`zh/`）与 `contentPrefix` 后，每个文档 id 按<strong>最长路径前缀</strong>匹配树节点，忽略 `_` 前缀段与末尾 `index`。路径段经 slug 化，因此上例 Guides 节点的索引键是 `docs/user`。显示名按语言依次解析：`translations` 精确键、小写完整语言标签、基础语言标签，再回退 `name`，最后回退 `path`。
+
+## 同源的分类页与侧栏
+
+分类页与侧栏必须消费同一棵 `categories.tree`；维护两份平行结构违反主题契约。注入的路由提供：
+
+| URL | 内容 |
+| --- | --- |
+| `/categories` | 一级分类总览：卡片网格，配置 `groups` 时为分组板块 |
+| `/categories/{path}` | 面包屑、总数、可折叠子树与任一已声明节点的直属条目 |
+
+<Callout type="tip" title="活示例">
+  浏览本站的 [分类总览](/zh/categories/) 与任一分支页。你看到的卡片、计数与子树，正由组织你正在阅读的文档的同一棵树生成。
+</Callout>
+
+需要分类驱动的侧栏时，在 `astro.config.mjs` 中用 `starlight-theme-folio/categories` 子入口导出的辅助函数装配：
+
+```ts
+import { buildCategorySidebar } from "starlight-theme-folio/categories";
+import { resolveLinkEntries } from "starlight-theme-folio";
+
+const links = resolveLinkEntries(siteLinks, categories);
+
+// Inside starlight({ ... }):
+// sidebar: buildCategorySidebar(
+//   { tree: categories },
+//   links,
+//   { basePath: "/categories", redirectBadgeLabel: "Jump" }
+// )
+```
+
+每个分组的条目顺序固定为 `[...childGroups, ...directDocs, ...sidebarLinks]`。直属文档按 `pubDatetime` 降序（缺失日期按 0 计）、再按 front matter `order` 升序、最后按 slug 排列。含子分组的一级分组默认展开；叶子一级分组与所有更深层分组默认收起。三项全空的分组整体省略。
+
+## 重定向与总览分组
+
+`redirectTo` 把节点变成直达快捷方式而非页面。它接受树中完整路径或相对父分类的兄弟段名；链式重定向跟随到最终非重定向节点，循环、断链与自指向在解析时跳过。重定向节点不生成静态页；插件注入 Astro `redirects` 指向最终目标，并为每个非根 locale 自动补上对应的 `/zh/...` 映射。在侧栏与子树中它们渲染为直达链接行（可带 `redirectBadgeLabel` 徽章），而不是可折叠分组。
+
+`groups` 把 `/categories` 总览重塑为带标题的板块。每个分组列出完整分类路径；重叠的后代路径去重，计数绝不把同一篇文章算两次，未被任何分组覆盖的非空一级分类自动落入 `ungrouped` 兜底板块。`upcoming` 名单渲染为卡片下方的“即将推出”行。
+
+```js
+folio({
+  categories: {
+    tree: [
+      { path: "docs", name: "Documentation" },
+      { path: "external", name: "External Reference", redirectTo: "docs" },
+    ],
+    groups: [
+      {
+        id: "learn",
+        title: "Learn",
+        translations: { "zh-CN": "学习" },
+        categories: ["docs"],
+        upcoming: ["Tutorials"],
+      },
+    ],
+  },
+});
+```
+
+## 未分类门禁
+
+`onUncategorized` 控制未命中树节点的文档在构建期的门禁：`'off'` 关闭，`'warn'`（默认）打印告警，`'error'` 直接让构建失败。用 `skipTopLevel` 豁免树外的顶级目录；文档 id 带 `posts` 之类前缀时配置 `contentPrefix`。
+
+```js
+folio({
+  categories: {
+    tree: categories,
+    onUncategorized: "error",
+    skipTopLevel: ["legal"],
+  },
+});
+```
+
+未匹配文档在分类列表中落入 `Others` 兜底桶，但分类路由只为树中显式声明的节点生成，兜底桶永远不会自建页面。
+
+## 顶栏导航、页脚槽位与快捷链接
+
+`nav`（默认 `[]`）按数组顺序渲染顶栏导航，逐语言本地化 `href` 与 `translations`。`footer.links` 与 `footer.socials` 填充页脚的导航与图标槽位；图标按名字引用随包图标集（`home`、`sparkle`、`categories`、`list`、`bookmark`、`github`、`mail` 等）。
+
+```js
+folio({
+  nav: [
+    {
+      href: "/getting-started/introduction/",
+      label: "Docs",
+      translations: { "zh-CN": "文档" },
+    },
+    { href: "/categories/", label: "Categories", translations: { "zh-CN": "分类" } },
+  ],
+  footer: {
+    links: [
+      {
+        href: "/components/",
+        label: "Components",
+        translations: { "zh-CN": "组件" },
+        icon: "sparkle",
+      },
+    ],
+    socials: [
+      {
+        href: "https://github.com/example/docs",
+        label: "GitHub",
+        icon: "github",
+        external: true,
+      },
+    ],
+  },
+});
+```
+
+`links` 把外部站点与站内快捷方式挂载到树上，无需占位 Markdown 文章。每个条目必须有唯一 `id`、`title`、`href`（`http(s)` URL 或以 `/` 开头的站内路径）以及等于树中完整路径的 `category`。`placement` 的三个开关（`sidebar`、`category`、`feed`）缺省均为 `true`。外部 `http(s)` 链接强制 `target="_blank"` 并附 `rel="noopener noreferrer"`；`aliases` 生成指向条目 `href` 的字面路径重定向。
+
+```js
+folio({
+  links: [
+    {
+      id: "astro-docs",
+      title: "Astro Documentation",
+      href: "https://docs.astro.build",
+      category: "docs/user",
+      aliases: ["/astro"],
+      tags: ["astro"],
+      badge: "External",
+      placement: { sidebar: true, category: true, feed: true },
+    },
+  ],
+});
+```
+
+## 注意
+
+- 绝不维护第二份分类结构：分类页、搜索筛选树与 `buildCategorySidebar` 必须读同一棵 `categories.tree`。
+- `links[].category` 必须等于 slug 化后的完整路径键（`docs/user`），而非显示名；中文显示名或未 slug 化的段名会在构建期校验失败，错误信息带条目 id。
+- 手写 Starlight sidebar 不会自动获得侧栏快捷链接与重定向直达项；请用 `buildCategorySidebar(options, resolvedLinks, extras)` 装配。
+- 链接 `aliases` 只生成字面路径重定向。与分类 `redirectTo` 不同，它不会补 `/zh/...` 变体；多语言别名请在宿主 `redirects` 中自行声明。
+- 挂在 `redirectTo` 节点自身路径上的链接在侧栏中会被跳过；请挂到最终目标路径上。
+- 重定向键冲突时宿主优先：插件依次合并链接重定向、分类重定向，最后是你已有的 `config.redirects`。
+
+## 下一步
+
+- [搜索](/zh/features/search/) 的分类筛选面板消费同一棵树。
+- [归档与标签](/zh/features/archives-tags/) 补充时间线与标签导航。
+- [多语言](/zh/features/i18n/) 覆盖 sidebar 翻译与 locale 前缀。
+- [选项参考](/zh/getting-started/configuration/) 列出全部默认值与类型。

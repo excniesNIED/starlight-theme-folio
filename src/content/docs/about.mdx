@@ -1,76 +1,95 @@
 ---
-title: About Starlight Folio
-description: Paper-and-ink reading ergonomics, high-performance engineering architecture, links, and privacy notes for Starlight Folio.
-pubDatetime: 2026-12-01T00:00:00Z
-tags: [about, architecture, performance]
+title: About & FAQ
+description: What Starlight Folio is, the engineering behind its reading ergonomics, and answers about palettes, fonts, math, print, MCP, and contributing.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [about, faq]
 printable: true
 ---
 
 import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
 
-## What Starlight Folio Is
+## What Folio Is
 
-**Starlight Folio** is a **paper-and-ink reading theme and high-performance documentation framework** built for Astro 7 and Starlight 0.43+. Instead of choosing between calm long-form typography and industrial-grade documentation throughput, Folio delivers both in a zero-framework package designed for multi-hundred-page handbooks, course repositories, and technical specs.
+<strong>Starlight Folio</strong> is a paper-and-ink reading theme and high-performance documentation framework for Astro 7 and Starlight 0.43+. It pairs calm long-form typography with high documentation throughput: four low-glare paper palettes, unicode-isolated fonts, 37 zero-framework Kit components, pure-SVG mind maps, and white-paper print export ship together in one package with near-zero client JavaScript.
 
-Every visual surface—from four low-glare paper palettes and unicode-isolated fonts to pure-SVG mind maps and white-paper PDF printouts—is engineered to stay legible after hours of reading while keeping client JavaScript near zero.
+It is built for multi-hundred-page handbooks, course repositories, and technical specs; every surface is designed to stay legible after hours of reading. Start with the [Introduction](/getting-started/introduction/) or jump straight to [Installation](/getting-started/installation/).
 
-## High-Performance Engineering Highlights
+## Engineering Highlights
 
-| Pillar | Engineering Strategy | Practical Impact |
+| Pillar | Engineering strategy | Practical impact |
 | --- | --- | --- |
-| **0-JS MathML Formulas** | Defaults `perf.katexOutput` to `"mathml"` with bundled `Latin Modern Math` WOFF2 (`styles/mathml.css`) | Eliminates `katex.min.css` and client math JS overhead; excludes annotation bloat from Pagefind |
-| **12 Zero-JS Shiki Code Themes** | Semantic build-time token palette mapped through `styles/code-themes.css` (`folio` default + 11 presets) | Instant theme switching in `ThemeSelect` and `ReaderPrefs` with zero client re-highlighting |
-| **Large-Document CSS & TOC** | `perf.prosePatch: "apply"`, screen-only `content-visibility: auto`, zero-reflow `BlockToc` + `tocCompact` | Keeps 1,000+ heading documents smooth to scroll without style recalculation spikes |
-| **Unicode-Isolated On-Demand Fonts** | Heiti + bundled Maple Mono default; 4 CJK WebFonts via `cn-font-split` sliced stylesheets | Zero external font requests on first paint; CJK and Latin glyphs never clobber each other |
-| **Pure-SVG MindMap Engine** | Async `/mindmap-data/*.json` hydration, dynamic `import()` for exporters, in-memory Vite middleware | Zero `public/` repo pollution, preview-faithful vector/raster/offline-HTML exports with unified watermarks |
-| **Tiered CDN Cache Headers** | `public/_headers` splits immutable `/_astro/*`, `/fonts/*`, `/mindmap-data/*` from short-TTL HTML | High CDN cache-hit rates without stale document pages after deploys |
-| **Single-Shot Analytics & Virtual PVs** | Umami counters fetch once immediately on page entry (`cacheTtlMs: 0`) with zero background polling; `FullscreenShell` and interactive workbenches share idle loading and `trackFolioPageview` | Displays `Views` and `Online` (past-hour visitors) with zero recurring timers while tracking query-based workbench views |
+| Zero-JS MathML formulas | `perf.katexOutput` defaults to `"mathml"` with bundled Latin Modern Math WOFF2 | No `katex.min.css` and no client math JS; Pagefind skips annotation noise |
+| 12 zero-JS code themes | Build-time semantic Shiki tokens mapped through `styles/code-themes.css` | Instant theme switching with zero client re-highlighting |
+| Large-document CSS & TOC | `perf.prosePatch: "apply"`, screen-only `content-visibility: auto`, zero-reflow BlockToc, `tocCompact` | 1,000+ heading documents scroll smoothly without style-recalculation spikes |
+| Unicode-isolated fonts | 12 CJK + 8 Latin options; default system Heiti + bundled Maple Mono; `cn-font-split` sliced WebFonts | Zero external font requests on first paint; CJK and Latin glyphs never clobber each other |
+| Pure-SVG MindMap engine | Async `/mindmap-data/*.json` hydration, dynamic exporter imports, in-memory dev middleware | Zero `public/` pollution; preview-faithful vector, raster, and offline-HTML exports with unified watermarks |
+| Tiered CDN cache headers | `public/_headers` separates immutable `/_astro/*`, `/fonts/*`, `/mindmap-data/*` from short-TTL HTML | High CDN hit rates without stale document pages after deploys |
+| Single-shot analytics | Umami counters fetched once on page entry (`cacheTtlMs: 0`), no background polling; virtual pageviews for fullscreen workbenches | Views and Online counts with zero recurring timers |
 
-## Reading & Content Architecture
+Around this core: four paper-and-ink schemes (Gray, Green, Cream, warm-charcoal Dark) plus `system` syncing with diagonal View Transition sweeps; a unified configurable watermark shared by `/print/`, live mind map canvases, and every export; and AI-native GEO: `/raw/*.md` with zero-dependency MDX degradation, Ask AI menus, `llms.txt` corpora, and MCP corpus emission.
 
-- **Four paper-and-ink schemes**: Gray, Green, Cream, and warm charcoal Dark (`#161512`) plus `system` syncing and diagonal View Transition sweeps.
-- **30 zero-framework Kit components**: `RichTable`, `Row`, `Cell`, `Columns`, `Column`, `Callout`, `Card`, `MindMap`, `SelectDropdown`, `Tabs` (with `#hash` direct linking), `Accordion`, `Steps`, `Timeline`, `FileTree`, `EncryptedContent`, and more with arbitrary nesting.
-- **Unified configurable watermark**: configure `title`, `description`, colors, fonts, opacity, angle, and tiling once to watermark `/print/`, live MindMap canvases, SVG/PNG/JPG/PDF exports, and offline HTML viewers consistently.
-- **AI-native GEO & MCP**: built-in `/raw/*.md` with zero-dependency MDX-to-Markdown degradation, Ask AI split menus, `llms.txt` / `llms-full.txt` / `llms/{category}.txt`, and MCP corpus emission backed by a 12-platform deployment guide.
+## FAQ
 
-## Links & Community
+### How do I switch color palettes?
 
-### Explore This Demo
+Use the palette menu in the header: Gray, Green, Cream, and warm-charcoal Dark, plus a `system` entry that follows your OS. Switches run through a diagonal View Transition sweep and persist per reader. See [Themes](/reading/themes/).
+
+### How do I switch fonts?
+
+Open reader settings and pick Chinese and Latin stacks independently: 12 CJK and 8 Latin options, isolated by `unicode-range` so the two scripts never interfere. The default is system Heiti plus bundled Maple Mono with zero external requests. See [Fonts & Typography](/reading/fonts/).
+
+### How are formulas rendered?
+
+KaTeX runs at build time and emits native MathML, displayed with the bundled Latin Modern Math font; modern browsers need no client math JS. An opt-in fallback loads KaTeX only for browsers without MathML support. See [Math](/writing/math/).
+
+### How do readers print or export PDF?
+
+Set `printable: true` in a page's front matter to generate its `/print/` route: a white-paper shell with dedicated print typography, answer handling, and the unified watermark. Readers print or save as PDF from there. See [Print & Watermark](/reading/print-watermark/) and the [Front matter reference](/reference/frontmatter/).
+
+### How do I connect AI assistants or MCP?
+
+Visitors can use the Ask AI menu, raw Markdown exports, and `llms.txt` corpora out of the box; the [visitor guide](/ai/connect/) walks through it. To serve the corpus over MCP yourself, the [self-host guide](/ai/self-host/) covers 12 platforms.
+
+### How do I contribute?
+
+Folio is MIT-licensed; issues and pull requests are welcome on [GitHub](https://github.com/excniesNIED/starlight-theme-folio). Contributor documentation lives in the repository's `docs/` directory: [subsystem contracts](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/subsystems) describe each architecture boundary, [develop](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/develop) covers the repo map and testing, and [i18n](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/i18n) holds translation rules and terminology.
+
+## Explore the Docs
 
 <CardGrid>
   <LinkCard
-    href="/docs/user/"
-    title="Documentation"
-    description="Installation, options reference, design tokens, and subsystem contracts."
+    href="/getting-started/introduction/"
+    title="Introduction"
+    description="What Folio does, its design pillars, and where to go next."
     icon="book-open"
   />
   <LinkCard
-    href="/examples/"
-    title="Interactive Examples"
-    description="Live showcases for typography, 12 code themes, RichTable nesting, print, and MindMap."
+    href="/components/"
+    title="Kit Reference"
+    description="All 37 components with live examples, props, and export behavior."
     icon="sparkle"
   />
   <LinkCard
     href="/mindmap/"
     title="MindMap Workbench"
-    description="Fullscreen pure-SVG MindMap editor with 14 layouts and multi-format exports."
+    description="Fullscreen pure-SVG editor with 14 layouts and multi-format exports."
     icon="columns"
   />
   <LinkCard
-    href="/archives/"
+    href="/features/archives-tags/"
     title="Archives & Tags"
-    description="Chronological timeline and topic index generated directly from content metadata."
+    description="Chronological timeline and topic index generated from content metadata."
     icon="categories"
   />
 </CardGrid>
 
-### Project & Contact
+## Project & Community
 
 <CardGrid>
   <LinkCard
     href="https://github.com/excniesNIED/starlight-theme-folio"
     title="GitHub Repository"
-    description="Source code, issue tracker, and MIT-licensed Starlight Folio theme package."
+    description="Source code, issue tracker, and the MIT-licensed theme package."
     icon="github"
     target="_blank"
     rel="noopener noreferrer"
@@ -94,12 +113,14 @@ Every visual surface—from four low-glare paper palettes and unicode-isolated f
   <LinkCard
     href="mailto:hxcn@cnies.org"
     title="Email"
-    description="Reach out for bug reports, licensing questions, or collaboration."
+    description="Bug reports, licensing questions, or collaboration."
     icon="mail"
   />
 </CardGrid>
 
-## Privacy & Licensing
+Release history lives in the [Changelog](/changelog/); site-level knobs are documented in the [Options reference](/getting-started/configuration/).
 
-- **License**: `starlight-theme-folio` is open-source under the **MIT License**. All bundled fonts (`Maple Mono NL`, `Latin Modern Math`), icons (`Lucide`, `LobeHub`), and third-party dependencies are documented in `THIRD-PARTY-LICENSES.md`.
-- **Analytics**: this demo site uses self-hosted Umami (`analytics.hxcn.dev`) to display aggregate `Views` and `Online` (past-hour visitors) via a single request on page entry with zero ad trackers or personal data collection. Setting `localStorage["umami.disabled"] = "1"` disables tracking scripts and virtual pageview reporting immediately.
+## Privacy & License
+
+- <strong>License</strong>: `starlight-theme-folio` is open-source under the MIT License. Bundled fonts (Maple Mono NL, Latin Modern Math), icons (Lucide, LobeHub), and third-party dependencies are documented in `THIRD-PARTY-LICENSES.md`.
+- <strong>Analytics</strong>: this demo uses self-hosted Umami to show aggregate Views and Online (past-hour visitors) with a single request on page entry: no ad trackers, no personal data collection. Set `localStorage["umami.disabled"] = "1"` to disable tracking scripts and virtual pageview reporting immediately. See [Analytics](/features/analytics/).

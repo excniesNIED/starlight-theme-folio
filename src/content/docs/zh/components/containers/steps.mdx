@@ -1,0 +1,110 @@
+---
+title: Steps 步骤条
+description: 带圆形步骤徽标与连接导线的编号流程列表，构建期校验单个有序列表的内容契约。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [组件, kit, 步骤条]
+printable: true
+---
+
+import { Steps, Callout } from "starlight-theme-folio/kit";
+
+## 概览
+
+`Steps` 把有序列表变成编号流程：圆形步骤徽标、连接它们的纵向导线，以及与徽标对齐的首行正文。安装序列、迁移清单、任何“先做这个、再做那个”的操作都适合用它。组件本质是构建期对你的 Markdown 做处理的处理器，没有客户端脚本，也没有运行时状态。
+
+## 基本用法
+
+在 `Steps` 内写单个顶级有序列表。每个列表项成为一个步骤；嵌套内容（段落、代码、提示框）留在所属步骤内：
+
+<Steps>
+1. 安装 `starlight-theme-folio`。
+2. 在 `astro.config.mjs` 中设置 `scopedStyleStrategy: "where"`。
+3. 在 `src/content.config.ts` 中用 `folioSchema` 扩展 `docsSchema`。
+</Steps>
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. 安装 `starlight-theme-folio`。
+2. 在 `astro.config.mjs` 中设置 `scopedStyleStrategy: "where"`。
+3. 在 `src/content.config.ts` 中用 `folioSchema` 扩展 `docsSchema`。
+</Steps>
+```
+
+## 参数
+
+`Steps` 不声明任何参数。它的契约在于<strong>内容形状</strong>，由步骤处理器在构建期强制执行：
+
+- 插槽必须渲染为恰好一个根元素，且必须是 `<ol>`。零子元素、多个根元素或其他根标签都会抛出 `AstroError`，错误信息里附带出问题的 HTML。
+- 处理器补上 `role="list"`（恢复某些屏幕阅读器因 `list-style: none` 而丢失的列表语义），并添加 `sl-steps` / `not-content` 类。
+- 编号是 CSS 计数器。徽标（`::before`）与连接导线（`::after`）都是装饰性伪元素；最后一步不画导线。
+- 有序列表上的 `start` 属性会被采纳：处理器把它换算为 `--sl-steps-start`，徽标从上一段序列接续编号，而不是重新从 1 开始。
+
+<Callout type="caution" title="只接受有序列表">
+  无序列表（`- 项`）或列表前多出的段落都会让构建失败。请保持恰好一个 `1. … 2. …` 列表作为唯一的顶级子内容。
+</Callout>
+
+## 进阶用法
+
+### 从中途接续编号
+
+把长流程拆到多个小节或页面时，在原生 `<ol>` 上传 `start`，徽标从上一段列表结束处接续：
+
+<Steps>
+<ol start={4}>
+<li>注册 folio() 集成。</li>
+<li>启动开发服务器并打开预览。</li>
+</ol>
+</Steps>
+
+```mdx
+<Steps>
+<ol start={4}>
+<li>注册 folio() 集成。</li>
+<li>启动开发服务器并打开预览。</li>
+</ol>
+</Steps>
+```
+
+### 富文本步骤内容
+
+步骤是正文容器：代码围栏、行内公式、链接与其他 Kit 组件都能以正常排版渲染在步骤内。每个步骤的首个子元素与徽标垂直对齐，即使是标题也不例外：
+
+<Steps>
+1. 安装依赖：
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. 在 `astro.config.mjs` 中注册 `folio()`，然后重启开发服务器。
+</Steps>
+
+````mdx
+<Steps>
+1. 安装依赖：
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. 在 `astro.config.mjs` 中注册 `folio()`，然后重启开发服务器。
+</Steps>
+````
+
+## 无障碍与打印
+
+- `role="list"` 让自定义标记之下仍保留有序列表语义；步骤顺序即 DOM 顺序。
+- 徽标编号来自真实 `<li>` 元素上的 CSS 计数器，文本提取与复制按顺序包含步骤内容。
+- 打印样式保持 `ol.sl-steps` 无默认标记、零内联缩进，为步骤正文重入正文排版，并把步骤内链接渲染为虚线下划线，纸面上仍可辨识。
+
+## Markdown 导出降级
+
+`/raw/*.md` 降级把 `Steps` 摊平为内部内容：一个普通 Markdown 有序列表。徽标与导线纯属视觉，随之消失；编号以标准 `1. … 2. …` 语法保留，任何 Markdown 消费者都能理解。
+
+## 相关组件
+
+- [Tabs 标签页](/zh/components/containers/tabs/)：并列变体，而非顺序流程。
+- [Accordion 手风琴](/zh/components/containers/accordion/)：流程旁的可选深入内容。
+- [快速上手](/zh/getting-started/quickstart/)：用 Steps 构建的完整五步首页流程。

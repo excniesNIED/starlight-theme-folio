@@ -1,0 +1,97 @@
+---
+title: Analytics
+description: "Umami wiring through footer.analytics: idle single-shot deferred script injection, the umami.disabled opt-out, poll-free footer counters, and trackFolioPageview virtual pageviews for replaceState workbenches."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [features, analytics, umami]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio treats analytics as a reader-respecting footer feature: Umami scripts load once, after the page is idle; public counters fetch once per page entry with zero polling; and interactive workbenches report virtual pageviews that Umami's auto-tracker would otherwise miss. Everything is opt-in through `footer.analytics`.
+
+## Wire Umami into the footer
+
+`footer.analytics` defaults to `false`. Provide your Umami website id, the public share URL, and the script URLs to load, typically `script.js` for pageviews plus `recorder.js` for session recording. `showViews` and `showOnline` both default to `true`; `cacheTtlMs` defaults to `0` (fetch once per page entry) and is clamped to at most one hour.
+
+```js
+folio({
+  footer: {
+    analytics: {
+      websiteId: "your-umami-id",
+      shareUrl: "https://analytics.example.com/share/your-share-slug",
+      scripts: [
+        "https://analytics.example.com/script.js",
+        "https://analytics.example.com/recorder.js",
+      ],
+      showViews: true,
+      showOnline: true,
+      cacheTtlMs: 0,
+    },
+  },
+});
+```
+
+`websiteId` is optional when you only display public share stats; it is written as `data-website-id` on the injected scripts. The theme source hardcodes no site ids or private brands; everything comes from your config.
+
+## Idle, once, deferred injection
+
+`scheduleFolioAnalytics` is shared by the regular `Footer` and the fullscreen `FullscreenShell` (used by the MindMap workbench), so every page type loads scripts exactly the same way:
+
+```text
+window.load
+  → requestIdleCallback (timeout 2000 ms; fallback setTimeout 1200 ms)
+    → check document.scripts for the URL (skip if present)
+      → inject <script defer> into <head>
+        → script.js load: sync PV baseline, flush queued virtual PV
+```
+
+Before injecting, the scheduler scans the live DOM (`data-folio-analytics-src`, absolute `src`, or the raw attribute) rather than trusting an in-memory flag. If a view transition or third-party script removed the node, the stale key is cleared and the script is re-injected; concurrent calls in the same frame never double-insert.
+
+## Respect reader opt-out
+
+Setting `localStorage["umami.disabled"]` to `"1"` suppresses everything personal: the scheduler skips injection, and both `trackFolioPageview` and the injection loop return immediately. No script, no pageview, no virtual pageview.
+
+```js
+localStorage.setItem("umami.disabled", "1"); // opt out
+localStorage.removeItem("umami.disabled");   // opt back in
+```
+
+The footer's public counters are aggregate numbers, not personal tracking, so they still display for opted-out readers.
+
+<Callout type="note" title="Live example">
+  The counters in this site's footer are the feature described here: one fetch on page entry, Views and Online labels, and an em dash when the share API is unreachable.
+</Callout>
+
+## Footer counters without polling
+
+`mountFolioFooterAnalytics` queries the share API (`/api/share/<slug>` derived from `shareUrl`) exactly once when the page is entered. Results cache in memory and in `sessionStorage` under `folio-umami:` keys with the configured TTL; there is no background timer and no polling loop. The footer shows <strong>Views</strong> (total pageviews) and <strong>Online</strong> (visitors in the past hour), rendering `—` when data is unavailable.
+
+## Virtual pageviews for workbenches
+
+Umami's auto-tracker does not observe `history.replaceState`, so state changes inside an interactive workbench would be invisible. `trackFolioPageview(url, title)`, exported from the package root, reports a virtual pageview including the query string:
+
+```js
+import { trackFolioPageview } from "starlight-theme-folio";
+
+// After a workbench state change synced via history.replaceState:
+window.history.replaceState(null, "", "/mindmap?view=radial&theme=dark");
+trackFolioPageview("/mindmap?view=radial&theme=dark", "MindMap: radial view");
+```
+
+The call deduplicates against the full `pathname + search` baseline (kept in sync with initial load and ClientRouter page loads), so initialization and ordinary navigation never double-report. If `script.js` has not finished idle-loading, the latest virtual PV is queued and flushed on script load. The MindMap workbench uses exactly this path when you switch structure, theme, or view state.
+
+## Pitfalls
+
+- Do not hand-roll script injection with a boolean "already loaded" flag: SPA swaps can remove the node while the flag stays set, and tracking silently dies. Use `scheduleFolioAnalytics`, which checks the real DOM.
+- `cacheTtlMs: 0` means "fetch once per page entry", not "poll continuously"; no configuration of this feature creates a background timer.
+- Virtual PVs are for state changes only; reporting on initialization would duplicate the automatic pageview and is deliberately not done.
+- Keep real website ids and share slugs in your site config, never in theme source or shared examples; the placeholders above are intentional.
+- AdSense is a separate opt-in (`adsense`) with its own deferred loader; it skips `/print/` pages entirely and is unrelated to Umami counters.
+
+## Next steps
+
+- [Navigation & Categories](/features/navigation/) covers the footer slots around the counters.
+- [MindMap](/writing/mindmap/) is the workbench that reports virtual pageviews.
+- [SEO & GEO](/features/seo-geo/) covers the rest of the head and footer wiring.
+- The [options reference](/getting-started/configuration/) lists every `footer.analytics` field.

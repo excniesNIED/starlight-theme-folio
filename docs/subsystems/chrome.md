@@ -9,7 +9,7 @@
 - **Head**：将 `<meta name="theme-color">` 置于预绘制内联 `bootstrapScript` 之前，由预绘制脚本同步写入主题、`data-mode`、代码主题、表格显示模式、字体、字号与阅读布局属性并标记 `data-folio-prefs-ready`；加载 `<ClientRouter />`；按页内容按需注入 `styles/mathml.css`（默认）或 `katex.min.css`；输出去重标题、结构化 OG/社媒标签、JSON-LD、RSS/Markdown 可发现性标签与 `ai-content-policy`；可选启用 `langPref` 语言偏好重定向；只 preload 本地随包的 Maple Mono Regular WOFF2。
 - **Header、PageFrame、MobileMenuToggle 与 LanguageSelect**：渲染站点标题、可配置顶栏导航 `nav`、窄屏标题与 TOC 胶囊无缝切换、可选折叠答案三态按钮、仅在存在侧栏时显示的抽屉切换钮、搜索入口、社交图标、阅读设置、`ThemeSelect`，以及覆写后的**仅图标自定义下拉 `LanguageSelect`**（消除 Windows 原生蓝白 `<select>`）。`PageFrame` 与 `MobileMenuToggle`（配合 `lib/mobile-nav.ts`）在 `<50rem` 窄屏显式通过 `html[data-folio-mobile-nav="open"]` 驱动移动导航抽屉与 `.main-frame` 焦点陷阱（`inert`），避免 iOS Safari 原生 Popover 冲突。`PageFrame` 还在 `.page` 外层按 `compat.browserNotice` 挂载 `<BrowserNotice />`。
 - **Sidebar 与 SidebarSublist**：左侧目录树支持桌面端折叠持久化（`folio-sidebar-collapsed`）与无左栏布局下的桌面原生 `popover` 抽屉（由 `syncDesktopDrawerPopover` 统一管理）；目录组图标改用 `?url` 外置 SVG，消除内联重复；分类镜像链接配合 `data-folio-mirror` 处理当前项高亮（详见 [多级分类](categories.md)）。
-- **BlockToc 与 MobileTableOfContents**：右栏块级目录支持连续可见区间高亮、目录折叠持久化（`folio-toc-folded`）、返回顶部与 `tocCompact` 压缩；移动端第二行目录条置空（`--sl-mobile-toc-height: 0rem` 在 `<72rem` 生效），由顶栏胶囊接管。顶栏搜索按钮在 `<72rem` 也只显示单图标，避免挤压 TOC 胶囊（见 [搜索](search.md)）。
+- **BlockToc 与 MobileTableOfContents**：右栏块级目录支持连续可见区间高亮、目录折叠持久化（`folio-toc-folded`）、返回顶部与 `tocCompact` 压缩；移动端第二行目录条置空（`--sl-mobile-toc-height: 0rem` 在 `<72rem` 生效），由顶栏胶囊接管。顶栏胶囊与右栏「本页目录」标题行都带阅读进度环（纯展示 SVG 组件 `TocProgressRing.astro`）：顶栏胶囊内手机（`<50rem`）只显示 16px 进度环、平板（`50–71.99rem`）显示 18px 进度环加整数百分比；右栏标题行改为左侧进度环加标题、右侧整数百分比的左右分布布局。顶栏搜索按钮在 `<72rem` 也只显示单图标，避免挤压 TOC 胶囊（见 [搜索](search.md)）。
 - **PageTitle**：支持 Notion 风格 `cover` 视差封面图（滚动驱动动效全部使用 longhand）、带 `transition:animate="initial"` 的 `<h1>`、副标题、BrushUp 风格分裂操作按钮（打印 / 复制与下载 Markdown / 「问问 AI」Web 与 Agent 双 Tab 菜单 / MCP 入口，按 `printable`、`geo.rawMarkdown` 与 `geo.mcp` 门控）以及 `copyable: false` 禁复制守卫；并在可见区输出祖先链 `data-pagefind-filter="category"` 隐藏 span 供搜索过滤。
 - **MarkdownContent 与 ReaderTip**：包装 Starlight 正文，按需提供可关闭阅读提示、题目标题折叠作用域与加密门。
 - **Pagination、RelatedPosts 与 Footer**：`Pagination` 与 `RelatedPosts` 使用单外框圆角卡片（文档页相关推荐采用 URL + IDF 标签 + 分类层级 + 近期度混合打分与构建期确定性高度配对、零 JS 渲染；404 页按需加载 `lib/url-prediction.ts` 实现 URL 预测、「最可能」`ink` 徽标与 1/2/3 列子分类推荐网格），以及支持 `copyright`、动态年份同步、`poweredBy` 和延迟 Umami 统计的 2×2 页脚。`Footer.astro` 在 `adsense` 配置存在时还负责调用共享 AdSense 加载器。
@@ -112,7 +112,7 @@
 - 所有组件 UI 文案统一走 `Astro.locals.t()` 或 `folioT()`，严禁在组件内写死单语界面句子（组件 props 默认值如 `latestLabel = "Latest"` 由路由传入本地化值覆盖）。
 - 顶栏导航由 `nav` 选项注入，默认为空数组；多语言站自动在顶栏右侧显示 Folio 覆写的纯图标自定义下拉 `LanguageSelect`。
 - 图标统一通过 `assets/icons/*.svg?url` 经 `iconHref()` 生成地址并配合 `<use href>` 引用，组件内不手写重复 `<path>` 路径。
-- TOC 共用 `lib/toc.ts` 的 `buildTocEntries`：排除 `_top` 合成根，跳档时保留 5px 列留白，不画悬空引导线；滚动路径零 DOM 几何读取。
+- TOC 共用 `lib/toc.ts` 的 `buildTocEntries`：排除 `_top` 合成根，跳档时保留 5px 列留白，不画悬空引导线；滚动路径零 DOM 几何读取。阅读进度环与百分比由 `lib/toc-progress.ts` 统一驱动：按正文范围连续阅读进度计算（判定线为导航高度 `--sl-nav-height` 加 24px），被动 `scroll`、`resize` 与 `ResizeObserver` 合并进单个 `requestAnimationFrame`，滚动帧内只读 `scrollY` 不做几何读取；环弧 `stroke-dashoffset` 量化到 0.001px 且值不变不写 DOM，百分比只在整数变化时更新且与进度环同为 `aria-hidden`；`astro:before-swap` 清理会话监听，`astro:page-load`、`folio:content-unlocked` 与 `pageshow`（bfcache 恢复）重新挂载，`folio:prefs-changed` 只触发重测。
 - 布局偏好规则只能依赖 `reader-prefs.ts` 或 `Head.astro` 写入的根属性；不要在组件里另起一套局部存储键或局部 `data-*` 属性去隐藏侧栏。
 - Toast 类名（`.folio-toast-stack`、`.folio-toast`、`.folio-toast__*`）与阴影变量 `--sl-shadow-md`/`--sl-shadow-lg` 属于全局契约；自定义站点主题覆盖 `--sl-shadow-*` 时会同步改变 Toast 与下拉菜单阴影。
 

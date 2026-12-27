@@ -1,0 +1,155 @@
+---
+title: 提示与折叠答案
+description: Starlight 原生提示框与六型 Kit Callout 用于上下文标注，配合 data-answer 折叠答案块、顶栏三态开关与文末参考答案汇总。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [写作, 提示框, 答案]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+用提示框与 callout 标注上下文，把习题解析藏进折叠答案块。Folio 让两者在四套配色下风格一致，可选的顶栏控件还能让读者一次性收起、展开或隐藏全页答案。
+
+## Starlight 原生提示框
+
+Starlight 原生容器指令提供四种提示框（`note`、`tip`、`caution`、`danger`），各可带可选的 `[标题]`。无需导入，在 `.md` 与 `.mdx` 中都能渲染：
+
+:::note
+标准 note 提示框用于标注上下文架构说明与默认行为。
+:::
+
+:::tip[阅读舒适]
+在顶栏配色菜单中切换 Gray、Green、Cream、Dark，提示框底色在每套配色下都保持平衡。
+:::
+
+:::caution[需要 schema]
+使用 `cover`、`printable`、`tocCompact` 或 `contentPassword` 时，请在 `src/content.config.ts` 中通过 `docsSchema({ extend: folioSchema })` 挂载 `folioSchema`。
+:::
+
+:::danger[路由冲突]
+启用 `print: true` 或 `search: "page"` 会在启动时检查 `src/pages/`，若已存在冲突路由则直接抛错。
+:::
+
+```md
+:::note
+Standard note callouts highlight contextual architecture notes and default behavior.
+:::
+
+:::tip[Reading comfort]
+Switch between Gray, Green, Cream, and Dark in the header palette menu.
+:::
+
+:::caution[Schema required]
+Attach `folioSchema` via `docsSchema({ extend: folioSchema })` in `src/content.config.ts`.
+:::
+
+:::danger[Route conflicts]
+Enabling `print: true` or `search: "page"` throws if a colliding route already exists.
+:::
+```
+
+## Kit Callout 变体
+
+Kit `Callout` 提供六个语义型（`note`、`tip`、`caution`、`danger`、`memory`、`accent`），其中 `info` 是 `note` 的别名，`warning` 是 `caution` 的别名。每型自带默认图标与本地化默认标题；可按需覆盖 `title`、`color` 或 `icon`。设 `collapsible`（可选 `open`）即渲染为原生 `<details>` 折叠块，保持键盘可达且打印时不隐藏内容。需要嵌套、折叠或自定义颜色时用 Kit callout；简单单段提示用原生提示框即可。
+
+<Callout type="tip" title="活组件">
+  本页的一切都是 Kit 组件或构建期渲染的 Markdown 扩展。
+</Callout>
+
+<Callout type="caution" title="窄视口">
+  除非显式退出，Columns 在低于 48rem 时堆叠，其中的 callout 会干净地重排。
+</Callout>
+
+<Callout type="memory" title="可折叠 memory" collapsible open>
+  可折叠 callout 基于原生 details 与 summary，打印时不隐藏内容。
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this page is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+
+<Callout type="caution" title="Narrow viewports">
+  Columns stack below 48rem unless you opt out, so callouts inside them reflow cleanly.
+</Callout>
+
+<Callout type="memory" title="Collapsible memory" collapsible open>
+  Collapsible callouts build on native details and summary, and print cleanly without hiding content.
+</Callout>
+```
+
+## 折叠答案
+
+启用 `answers: true` 后，把每段解析包进 `<details data-answer>`。`data-answer` 属性是强制的：裸 `<details>` 被保留并会被内容门禁拒绝，且可见题面绝不能泄漏答案。先试下面两道题，再用下一节介绍的顶栏控件。
+
+### 题 1. Folio 推荐哪个 `scopedStyleStrategy`？
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>查看答案</summary>
+
+<strong>C</strong>。设置 `scopedStyleStrategy: "where"` 可让 Astro 局部样式保持零特异性，并避免在超长文档中注入大量逐节点属性。
+
+</details>
+
+### 题 2. 哪个属性驱动浅色与深色代码高亮？
+
+- A. `data-scheme`
+- B. `data-mode`
+- C. `data-color`
+- D. `data-contrast`
+
+<details data-answer>
+<summary>查看答案</summary>
+
+<strong>B</strong>。Folio 同时写入 `data-theme`（`gray | green | cream | dark`）与 `data-mode`（`light | dark`），让三档浅色配色统一继承浅色派生令牌与浅色代码调色板。
+
+</details>
+
+```mdx
+### Q1. Which `scopedStyleStrategy` does Folio recommend?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>Show answer</summary>
+
+<strong>C</strong>. Setting `scopedStyleStrategy: "where"` keeps Astro's scoped rules at zero specificity.
+
+</details>
+```
+
+## 答案控制与默认模式
+
+含答案块的页面会在顶栏显示一个三态分裂按钮，在<strong>收起</strong>、<strong>展开</strong>、<strong>隐藏</strong>之间循环。它只影响当前页，绝不写入持久化默认值。在阅读设置中，四态的<strong>默认答案</strong>偏好（`expanded`、`collapsed`、`end`、`hidden`）持久化在 `localStorage["folio-answers-default"]`。`end` 模式隐藏行内答案块，并生成 `#folio-answers-appendix` 参考答案附录，自动识别客观题并以多列并排分表。在 front matter 中设 `foldQuestionHeadings: true`，还可把每道题的题干折叠到标题之下。
+
+```js
+folio({
+  answers: true,
+});
+```
+
+## 注意
+
+- 解析漏写 `data-answer` 会被 `check:answers` 门禁拦下，且顶栏按钮无法控制该块。
+- 裸 `<details>` 专用于答案；其他折叠请用 `Callout collapsible` 或 `Accordion`。
+- 答案文字不得出现在可见题面中。
+- 顶栏按钮只改当前页，绝不覆盖持久化默认值。
+- `end` 模式下行内块隐藏并生成附录；切回 `expanded` 时附录自动移除。
+- 答案可打印：`content-visibility` 仅在屏幕生效，PDF 导出不会裁掉屏外答案块。
+
+## 下一步
+
+- 在 [Callout 组件页](/zh/components/containers/callout/) 查看完整参数。
+- 回顾基础 [Markdown 语法](/zh/writing/markdown/)。
+- 调整面向读者的 [默认偏好](/zh/reading/reader-settings/)。
+- 在 [front matter 参考](/zh/reference/frontmatter/) 中查阅 `foldQuestionHeadings` 字段。

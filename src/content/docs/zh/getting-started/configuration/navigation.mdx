@@ -1,0 +1,234 @@
+---
+title: 导航与搜索
+description: 搜索模式、分类树、外部与快捷链接条目、顶部导航与页脚布局的配置项与默认值。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [开始, 配置, 导航]
+printable: true
+---
+
+## 搜索
+- `search: "page"`（默认）注入独立 `/search` 页面（Pagefind 1.6），按语言隔离检索实例，支持多级分类树 OR 多选筛选与章节 `sub_results` 命中高亮。
+- `search: "native"` 回退至 Starlight 内置搜索弹窗。
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          search: "page",
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[返回顶层选项表](/zh/getting-started/configuration/index/#顶层选项)
+
+## 分类
+`categories` 驱动 `/categories` 总览与分支页、面包屑与搜索分类树。解析时会先剥离语言前缀（如 `zh/`），再按最长路径前缀匹配节点，确保中英文索引键稳定一致、展示名按当前语言渲染。
+
+| 键 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `tree` | `FolioCategoryNode[]` | 必填 | 多级分类树，每项含 `path`、`name`、可选 `translations`、`children` 与 `redirectTo` |
+| `basePath` | `string` | `'/categories'` | 注入分类路由前缀 |
+| `contentPrefix` | `string` | `''` | 文档 ID 剥离前缀（如 `'posts'`） |
+| `skipTopLevel` | `string[]` | `[]` | 跳过分类校验的顶级目录 |
+| `groups` | `FolioCategoryGroup[]` | `[]` | 可选分类总览多面板分组配置；省略（默认 `[]`）时保持既有顶级 Masonry 瀑布流布局不变 |
+| `onUncategorized` | `'off' \| 'warn' \| 'error'` | `'warn'` | 构建期遇到未命中分类树的文档时告警或报错（逻辑不变） |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          categories: {
+            basePath: "/categories",
+            onUncategorized: "error",
+            tree: [
+              {
+                name: "Documentation",
+                translations: { "zh-CN": "文档" },
+                path: "docs",
+                children: [
+                  { name: "Guides", translations: { "zh-CN": "指南" }, path: "user" },
+                  { name: "Reference", translations: { "zh-CN": "参考" }, path: "reference" },
+                ],
+              },
+              {
+                name: "Examples",
+                translations: { "zh-CN": "示例" },
+                path: "examples",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+### 重定向与分组
+
+- **分类重定向（`FolioCategoryNode.redirectTo?: string`）**：为树节点指定另一个分类路径（支持链式重定向，构建期解析到最终目标路径并防护循环引用）后，该节点不再渲染独立分类页：
+  - `getStaticPaths` 跳过带 `redirectTo` 的节点，不为其生成 `dist` 页面；
+  - `index.ts` 调用 `collectCategoryRedirects(tree, basePath)` 收集 `fromPath` → `toPath` 映射，注入 Astro `redirects`，并且**自动为非根 locale 追加前缀映射**（如 `/zh/<basePath>/<from>` → `/zh/<basePath>/<to>`）；
+  - 侧栏（`buildCategorySidebar` 与 `Sidebar.astro`）和分类分支组件 `CategorySubTree.astro` 将 `redirectTo` 节点渲染为直接跳转链接（指向最终目标分类页 URL），而不是可折叠的 `<details>` 子树。
+- **分组配置（`FolioCategoriesOptions.groups?: FolioCategoryGroup[]`）**：`groups` 非空时 `/categories` 总览按多面板分组渲染，每个分组对象包含：
+  - `id: string`：分组标识；
+  - `title: string`：分组标题；
+  - `translations?: Record<string, string>`：分组标题本地化；
+  - `categories: string[]`：列在该分组磁贴中的分类完整路径（须与 `categories.tree` 路径对应）；
+  - `upcoming?: string[]`：显示在分组末尾的「即将推出 / 规划中」占位名称列表。
+- **未分组兜底**：当 `groups` 非空时，任何未被任何分组收录的非空顶级分类会自动归入一个额外的兜底分组，标题取词条 `folio.categories.ungrouped`（中文「更多分类」，英文「More categories」），确保非空顶级分类绝不消失。当 `groups` 省略或为默认空数组 `[]` 时，页面保持原有顶级分类 Masonry 瀑布流不变。`onUncategorized` 的构建期未分类文档检查逻辑保持不变。
+
+[返回顶层选项表](/zh/getting-started/configuration/index/#顶层选项)
+
+## 外部与快捷链接
+`links`（`FolioLinkEntry[]`，默认 `[]`）用于把外部网站链接或站内快捷路径挂载到已有分类树上，而不必创建占位 Markdown 文章。配置在 `resolveFolioOptions` 阶段经 `resolveLinkEntries(user.links ?? [], categories.tree)` 校验并解析为 `ResolvedFolioLinkEntry[]`（写入虚拟配置的 `options.links`）；非法配置在启动 / 构建期直接抛出带条目 `id` 的错误。
+
+| `FolioLinkEntry` 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `id` | `string` | 必填 | 唯一标识；空字符串或重复 `id` 报错 |
+| `title` | `string` | 必填 | 显示标题；空字符串报错 |
+| `href` | `string` | 必填 | `http://` 或 `https://` 外部地址，或以 `/` 开头的站内路径；其他格式报错 |
+| `category` | `string` | 必填 | `categories.tree` 中的完整路径（如 `'docs/guides'`），解析时经 `findCategoryByPath` 校验必须真实存在；未启用 `categories` 时无法通过校验 |
+| `aliases` | `string[]` | `[]` | 站内重定向来源路径列表（必须以 `/` 开头且不能为根路径 `/`），映射到该条目的 `href`；重复别名报错 |
+| `target` | `'_blank' \| '_self'` | 外链 `'_blank'`，站内 `'_self'` | 打开方式；`http(s)` 外链强制 `'_blank'`（即便显式传 `'_self'` 也强制覆盖） |
+| `description` | `string` | 无 | 链接简介（用于分类页链接卡片说明） |
+| `translations` | `Record<string, string>` | 无 | 标题本地化映射（如 `{ "zh-CN": "指南" }`） |
+| `pubDatetime` | `string` | 无 | ISO 日期字符串，解析时校验合法性，非法日期直接抛错 |
+| `tags` | `string[]` | `[]` | 标签列表，在 `feed` 位置开启时参与标签聚合 |
+| `badge` | `string` | 无 | 徽标文本（侧栏中渲染为 `variant: 'note'` 的 Starlight badge） |
+| `placement` | `FolioLinkPlacement` | 三项均 `true` | 出现位置开关 `{ sidebar?: boolean; category?: boolean; feed?: boolean }`，未列字段均默认 `true` |
+| `draft` | `boolean` | `false` | 设为 `true` 时在校验前直接跳过该条目，不进入任何输出 |
+
+解析后的 `ResolvedFolioLinkEntry` 在保留有效字段的同时新增规范化字段：`aliases: string[]`、`isExternal: boolean`（按 `/^https?:\/\//i` 判断）、`target: '_blank' | '_self'`（外链强制 `'_blank'`）、`rel?: string`（当最终 `target === '_blank'` 时为 `'noopener noreferrer'`，否则为 `undefined`）、`pubDatetime?: string`（由输入日期规范化出的 ISO 字符串，保证经虚拟模块 JSON 序列化后类型不变）、`tags: string[]` 与完整的 `placement: Required<FolioLinkPlacement>`；`draft` 字段本身不进入结果。纯函数辅助 `resolveLinkTarget(href, target)` 与 `isExternalHref(href)` 也作为主入口导出。
+
+### 投放位置行为与重定向
+
+- **`placement.sidebar`**：侧栏链接通过 `buildCategorySidebar(options, links, extras)` 生成。该函数签名中第二个参数 `links` 接收 `readonly ResolvedFolioLinkEntry[]`（直接传入解析后配置中的 `options.links`，或自行调用 `resolveLinkEntries` 得到的数组），第三个参数 `extras` 可传 `{ basePath, redirectBadgeLabel }`。链接项追加到精确匹配 `category` 的分类分组末尾（`getSidebarLinks`），其 `attrs` 为：
+  - 外链：`data-folio-external="true"` 加 `data-folio-link-id`，以及 `target="_blank"` 与 `rel="noopener noreferrer"`，渲染外链箭头图标；
+  - 站内快捷链接：`data-folio-mirror="1"` 加 `data-folio-link-id`，不显示外链箭头，也不会抢占当前页的 `aria-current`（`fixMirrorCurrent` 保证）。
+- **`placement.category`**：合并进匹配的分类页面与计数。`getCategoryLinks(links, categoryPath)` 返回精确挂在该路径下的链接，`getSubtreeCategoryLinks` 返回该路径及其子树下的全部链接；`routes/categories-branch.astro` 把链接卡片与条目数合并进对应分类分支，分类总览页磁贴计数同样纳入子树链接数。
+- **`placement.feed`**：通过 `getFeedLinks(links)` 筛选出全部链接条目，合并进归档页 `/archives`（`ArchiveTagDoc` 存根按 `pubDatetime` 进入时间线）与标签页 `/tags`、`/tags/[tag]`（链接的 `tags` 参与标签桶聚合）。
+- **别名重定向与 locale 限制**：`getLinkAliasRedirects(links)` 把所有未跳过条目的 `aliases` 展开为 `{ [alias]: href }` 字典，`index.ts` 将其作为 `linkRedirects` 合并进 Astro `redirects`（宿主的 `config.redirects` 同名键优先）。**注意**：`aliases` 不会自动为非根语言生成前缀重定向：例如配置 `/old-guide` 只会添加 `/old-guide` 这一条规则，`/zh/old-guide` 不会自动添加，需要多语言别名时请在宿主 `config.redirects` 中显式配置（这与 `categories` 的 `redirectTo` 会自动加非根 locale 前缀的行为不同）。
+
+```js
+// Snippet inside folio({ ... }) in astro.config.mjs
+folio({
+  categories: {
+    tree: [
+      { name: "Documentation", path: "docs", children: [{ name: "Guides", path: "guides" }] },
+      { name: "External Reference", path: "external", redirectTo: "docs/guides" },
+    ],
+  },
+  links: [
+    {
+      id: "astro-docs",
+      title: "Astro Documentation",
+      href: "https://docs.astro.build",
+      category: "docs/guides",
+      aliases: ["/astro"],
+      tags: ["astro"],
+      badge: "External",
+      placement: { sidebar: true, category: true, feed: true },
+    },
+    {
+      id: "github-repo",
+      title: "Source Repository",
+      href: "https://github.com/example/docs",
+      category: "docs/guides",
+      target: "_blank",
+      placement: { sidebar: true, category: false, feed: false },
+    },
+  ],
+});
+```
+
+[返回顶层选项表](/zh/getting-started/configuration/index/#顶层选项)
+
+## 导航与页脚
+- `nav` 为空时顶栏仅显示站点标题与工具控件；非空时按数组顺序渲染并自动本地化 `href` 与 `translations`。
+- `footer` 在桌面端采用 2×2 网格（左列上方导航 / 下方版权，右列上方社交图标 / 下方访问量），移动端自动堆叠，打印时整体隐藏。
+- `footer.analytics` 提供主题原生、由配置驱动的 Umami 统计接入：追踪脚本经 `scheduleFolioAnalytics` 在 `Footer.astro` 与 `FullscreenShell.astro` 共用空闲单次注入（尊重 `localStorage["umami.disabled"] === "1"`），交互工作台可通过 `trackFolioPageview` 上报带 Query 的虚拟页面浏览（自动去重并在 `script.js` 就绪后补发队列）；`/api/share/:slug` 访问量查询在**进入页面时单次拉取**（`cacheTtlMs` 默认 `0`，不设任何后台定时轮询以保障性能），页脚默认展示「浏览量」（`Views`）与「在线」（`Online`，最近一小时访客数）。
+
+| `footer` 键 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `copyright` | `string` | 无 | 自定义完整版权文案（内联自动年份同步） |
+| `brand` | `{ label: string; href?: string }` | 无 | 未填 `copyright` 时渲染版权图标 + 动态年份 + 品牌 |
+| `poweredBy` | `boolean \| { label: string; href?: string }` | `false` | 可选在版权区后追加 “Powered by …” 归属链接 |
+| `links` | `FolioFooterLink[]` | `[]` | 左上导航链接，可选 `icon` 与 `translations` |
+| `socials` | `FolioFooterLink[]` | `[]` | 右上社交图标（支持 `github`、`x`、`qq`、`bilibili`、`mail`、`copyright` 等 90 枚内置图标） |
+| `relatedPosts` | `boolean \| { limit?: number; pathAliases?: Record<string, string> }` | `{ limit: 6, pathAliases: {} }` | 文末混合打分双列相关推荐（默认最多 6 篇）与 404 旧路径别名映射 |
+| `rss` / `sitemap` | `boolean` | `false` | 在导航末尾追加 RSS / 网站地图链接 |
+| `analytics` | `false \| FolioFooterAnalyticsOptions` | `false` | Umami 脚本注入与入页单次统计展示（`shareUrl`、`websiteId`、`scripts`、`showViews`、`showOnline`、`cacheTtlMs`） |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          footer: {
+            copyright: "Copyright © 2026 My Docs. All rights reserved.",
+            links: [
+              { href: "/", label: "Home", translations: { "zh-CN": "首页" }, icon: "home" },
+              {
+                href: "/categories/",
+                label: "Categories",
+                translations: { "zh-CN": "分类" },
+                icon: "categories",
+              },
+            ],
+            socials: [
+              { href: "https://github.com/example/docs", label: "GitHub", icon: "github" },
+              { href: "mailto:hello@example.com", label: "Email", icon: "mail", external: false },
+            ],
+            relatedPosts: { limit: 6 },
+            rss: true,
+            sitemap: true,
+            analytics: {
+              websiteId: "00000000-0000-0000-0000-000000000000",
+              shareUrl: "https://analytics.example.com/share/your-share-slug",
+              scripts: ["https://analytics.example.com/script.js"],
+              showViews: true,
+              showOnline: true,
+              cacheTtlMs: 0,
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[返回顶层选项表](/zh/getting-started/configuration/index/#顶层选项)
+
+## 下一步
+
+- 返回 [配置方案与总览](/zh/getting-started/configuration/) 查看现成方案与顶层默认值。
+- 阅读 [导航与分类](/zh/features/navigation/) 了解分类树与导航条目的路由行为。

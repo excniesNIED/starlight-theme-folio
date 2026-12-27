@@ -1,0 +1,110 @@
+---
+title: Steps
+description: Numbered workflow lists with circular step badges and a connector guideline, validated at build time from a single ordered list.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, steps]
+printable: true
+---
+
+import { Steps, Callout } from "starlight-theme-folio/kit";
+
+## Overview
+
+`Steps` turns an ordered list into a numbered workflow: circular step badges, a vertical guideline connecting them, and prose-aligned first lines. It is the right container for installation sequences, migration checklists, and any “do this, then this” procedure. The component is a build-time processor over your Markdown; there is no client script and no runtime state.
+
+## Basic usage
+
+Write a single top-level ordered list inside `Steps`. Each list item becomes one step; nested content (paragraphs, code, callouts) stays inside its step:
+
+<Steps>
+1. Install `starlight-theme-folio`.
+2. Set `scopedStyleStrategy: "where"` in `astro.config.mjs`.
+3. Extend `docsSchema` with `folioSchema` in `src/content.config.ts`.
+</Steps>
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. Install `starlight-theme-folio`.
+2. Set `scopedStyleStrategy: "where"` in `astro.config.mjs`.
+3. Extend `docsSchema` with `folioSchema` in `src/content.config.ts`.
+</Steps>
+```
+
+## Props
+
+`Steps` declares no props. Its contract is about <strong>content shape</strong>, enforced at build time by the steps processor:
+
+- The slot must render to exactly one root element, and it must be an `<ol>`. Zero children, multiple root elements, or any other root tag throw an `AstroError` with the offending HTML quoted in the message.
+- The processor adds `role="list"` (restoring list semantics that `list-style: none` removes in some screen readers) and the `sl-steps` / `not-content` classes.
+- Numbering is a CSS counter. Badges (`::before`) and the connector guideline (`::after`) are decorative pseudo-elements; the last step draws no guideline.
+- A `start` attribute on the ordered list is honored: the processor converts it to `--sl-steps-start`, so badges continue an earlier sequence instead of restarting at 1.
+
+<Callout type="caution" title="Ordered lists only">
+  An unordered list (`- item`) or a stray paragraph before the list fails the build. Keep exactly one `1. … 2. …` list as the sole top-level child.
+</Callout>
+
+## Variants
+
+### Continue numbering mid-sequence
+
+Split a long procedure across sections or pages by passing `start` on a raw `<ol>`; the badges pick up where the previous list left off:
+
+<Steps>
+<ol start={4}>
+<li>Register the folio() integration.</li>
+<li>Run the dev server and open the preview.</li>
+</ol>
+</Steps>
+
+```mdx
+<Steps>
+<ol start={4}>
+<li>Register the folio() integration.</li>
+<li>Run the dev server and open the preview.</li>
+</ol>
+</Steps>
+```
+
+### Rich step content
+
+Steps are prose containers: code fences, inline math, links, and other Kit components render inside a step with normal typography. The first child of each step is vertically aligned with its badge, even when it is a heading:
+
+<Steps>
+1. Install the package:
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. Register `folio()` in `astro.config.mjs`, then restart the dev server.
+</Steps>
+
+````mdx
+<Steps>
+1. Install the package:
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. Register `folio()` in `astro.config.mjs`, then restart the dev server.
+</Steps>
+````
+
+## Accessibility & print
+
+- `role="list"` keeps the ordered-list semantics intact for assistive technology despite the custom markers; step order is the DOM order.
+- Badge numbers come from a CSS counter on real `<li>` elements, so text extraction and copy include the step content in order.
+- Print styles keep `ol.sl-steps` marker-free with zero inline padding, re-enter prose typography for step bodies, and render links inside steps with dashed underlines so they stay identifiable on paper.
+
+## Markdown export
+
+The `/raw/*.md` degradation unwraps `Steps` to its inner content: a plain Markdown ordered list. The badges and guideline are visual-only and disappear; the numbering survives as standard `1. … 2. …` syntax that every Markdown consumer understands.
+
+## Related
+
+- [Tabs](/components/containers/tabs/): parallel variants instead of a sequence.
+- [Accordion](/components/containers/accordion/): optional deep dives beside a procedure.
+- [Quickstart](/getting-started/quickstart/): a full five-step first-page workflow built with Steps.

@@ -1,0 +1,109 @@
+---
+title: Appearance & Fonts
+description: Color palettes, reader settings panel, CJK and Latin font registries, and explicit language preference redirection.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, appearance]
+printable: true
+---
+
+## Appearance and reader settings
+- `accents` chooses which paper-and-ink schemes appear in `ThemeSelect` (`system` is always first); the menu also exposes 12 zero-JS Shiki code themes (defaulting to the palette-aligned `folio` theme plus 11 curated Shiki presets) synchronized with ReaderPrefs, and every popover site-wide uses smooth position/size transitions. Color tokens live in [Design Tokens](/reference/tokens/).
+- `prefs` enables the header reader-settings popover (width, visible columns, header area, 3-state table display, CJK/Latin fonts, code highlight theme, font size, and paragraph gap), persisted in `localStorage`.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          accents: ["gray", "cream", "dark"],
+          prefs: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Fonts
+CJK and Latin choices are isolated by strict `unicode-range` descriptors: switching Latin never alters CJK glyphs or CJK punctuation, and switching CJK never changes Latin characters (`FontChoice` fields: `{ id, label, translations?, stack, family?, woff2?, stylesheet?, fallbackStack?, weight?, unicodeRange? }`; `FontsUserConfig` shape: `{ default?: { cjk?: string; latin?: string }; cjk?: FontChoice[]; latin?: FontChoice[] }`). Built-in defaults now include **12 CJK fonts** and **8 Latin fonts**; the selected default is still `{ cjk: "hei", latin: "mono" }` (resolved via explicit `default` fields, never by array index) with zero external font requests on first load. Built-in CJK WebFonts (`smiley`, `wen-kai`, `sarasa`, `siyuanhei`, `siyuansong`, `zhi-song`, `xi-hei`, `maple-cn`) inject on-demand `cn-font-split` sliced stylesheets (`font-display: swap`) only when selected, falling back to each `fallbackStack` on failure. Remote Latin fonts (`inter`, `geist`, `jetbrains`, `firamono`, `sourceserif`) load sliced `stylesheet` URLs or single `.woff2` files on demand.
+
+| Group | `id` | Default source (panel order) |
+| --- | --- | --- |
+| Chinese | `hei` | System Hei (`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`), default, zero requests |
+| Chinese | `song` | System Song (`Songti SC` / `SimSun` / `Noto Serif CJK SC`), zero requests |
+| Chinese | `kai` | System Kai (`Kaiti SC` / `KaiTi` / `STKaiti`), zero requests |
+| Chinese | `fangsong` | System FangSong (`FangSong` / `STFangsong` / `FangSong_GB2312`), zero requests |
+| Chinese | `smiley` | Smiley Sans sliced CDN + system Hei fallback |
+| Chinese | `wen-kai` | LXGW WenKai sliced CDN + Kai fallback |
+| Chinese | `sarasa` | Sarasa Gothic SC sliced CDN + system Hei fallback |
+| Chinese | `siyuanhei` | Noto Sans CJK (variable weight `250 900`) sliced CDN + Hei fallback |
+| Chinese | `siyuansong` | Noto Serif CJK sliced CDN + Song fallback |
+| Chinese | `zhi-song` | LXGW Neo ZhiSong sliced CDN + Song fallback |
+| Chinese | `xi-hei` | LXGW Neo XiHei sliced CDN + Hei fallback |
+| Chinese | `maple-cn` | Maple CN (`Maple Mono NF CN`) sliced CDN + mono/Hei fallback |
+| Western | `mono` | `Folio Maple Mono` (bundled woff2, strict Latin `unicode-range`), default |
+| Western | `sans` | `Folio Latin Sans` (strict Latin `unicode-range`) |
+| Western | `serif` | `Folio Latin Serif` (strict Latin `unicode-range`) |
+| Western | `inter` | Inter (sliced `stylesheet`, variable weight `100 900`) + `Folio Latin Sans` fallback |
+| Western | `geist` | Geist (on-demand `.woff2`, variable weight `100 900`) + `Folio Latin Sans` fallback |
+| Western | `jetbrains` | JetBrains Mono (on-demand `.woff2`, weight `100 800`) + `Folio Maple Mono` fallback |
+| Western | `firamono` | Fira Mono (on-demand `.woff2`, weight `400`) + `Folio Maple Mono` fallback |
+| Western | `sourceserif` | Source Serif (on-demand `.woff2`, variable weight `200 900`) + `Folio Latin Serif` fallback |
+
+Register local `.woff2` files or remote sliced `stylesheet` URLs:
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          fonts: {
+            default: { cjk: "hei", latin: "mono" },
+            cjk: [
+              { id: "hei", label: "Heiti", stack: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" },
+              {
+                id: "xi-hei",
+                label: "LXGW Neo XiHei",
+                family: "LXGW Neo XiHei",
+                stylesheet: "https://fontsapi.zeoseven.com/19/main/result.css",
+                stack: "'LXGW Neo XiHei', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+- Every custom WebFont `family` must supply either valid `.woff2` files or a `stylesheet` URL, or startup fails immediately.
+- Code blocks and `<kbd>` stay on `--folio-font-mono` regardless of the Western body choice.
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Language preference
+With `langPref: true`, redirection occurs only when the visitor previously chose a language via the switcher (`localStorage["folio-lang"]`) and lands on a mismatched locale prefix. First visits never redirect by IP or `Accept-Language`.
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Next steps
+
+- Back to [Configuration overview and recipes](/getting-started/configuration/) for ready-made profiles and top-level defaults.
+- Continue to [Fonts & Typography](/reading/fonts/) for font stacks, unicode-range isolation, and typography usage.

@@ -26,6 +26,7 @@ import {
 } from "../lib/locale.js";
 import { buildTocEntries, type TocNode } from "../lib/toc.js";
 import ReaderPrefs from "./ReaderPrefs.astro";
+import TocProgressRing from "./TocProgressRing.astro";
 
 const route = Astro.locals.starlightRoute as {
   hasSidebar?: boolean;
@@ -119,6 +120,9 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
           <nav class="folio-htoc" aria-label={tocTitle}>
             <details id="starlight__mobile-toc">
               <summary id="starlight__on-this-page--mobile" class="folio-htoc-btn sl-flex">
+                <span class="folio-htoc-ring-slot">
+                  <TocProgressRing />
+                </span>
                 <span class="folio-htoc-label" data-htoc-label>
                   <span class="folio-htoc-label-text" data-htoc-label-text />
                   <svg
@@ -131,6 +135,9 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
                   >
                     <use href={iconHref("dots")} />
                   </svg>
+                </span>
+                <span class="folio-htoc-pct" data-folio-ring-pct aria-hidden="true">
+                  0%
                 </span>
                 <svg
                   class="folio-htoc-caret"
@@ -710,7 +717,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       align-items: center;
       border: 1px solid var(--sl-color-gray-5);
       border-radius: var(--folio-radius-control);
-      padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+      padding: 0.25rem 0.5rem;
       block-size: var(--folio-ctrl-h);
       background: var(--sl-color-black);
       color: var(--sl-color-gray-1);
@@ -719,6 +726,37 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       user-select: none;
       cursor: pointer;
       list-style: none;
+    }
+
+    /* Ring slot: 16px on phone, 18px on tablet; excluded from label tail-trim measurement */
+    .folio-htoc-ring-slot {
+      --folio-ring-size: 16px;
+      display: inline-flex;
+      flex: 0 0 auto;
+    }
+
+    @media (min-width: 50rem) {
+      .folio-htoc-ring-slot {
+        --folio-ring-size: 18px;
+      }
+    }
+
+    /* Capsule percentage: phone shows ring only; tablet (50–71.99rem) shows integer percent */
+    .folio-htoc-pct {
+      display: none;
+      flex: 0 0 auto;
+      font-size: 0.6875rem;
+      font-weight: 400;
+      line-height: 1;
+      color: var(--sl-color-gray-3);
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+
+    @media (min-width: 50rem) {
+      .folio-htoc-pct {
+        display: inline-block;
+      }
     }
 
     .folio-htoc summary::-webkit-details-marker {
@@ -864,6 +902,7 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
   import { notifyPopoverOpen, registerPopover } from "../lib/popover-manager.js";
   import { initSlidingIndicators } from "../lib/sliding-indicator.js";
   import { initVideoFacades } from "../lib/kit/video.js";
+  import { initTocProgressRing } from "../lib/toc-progress.js";
   import {
     PREFS_EVENT,
     readAnswers,
@@ -1405,6 +1444,9 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
       renderLabel();
     });
     ro.observe(document.documentElement);
+    // Crossing the 50rem breakpoint (percentage show/hide) or font changes alters the
+    // label's available width and requires recomputing the tail trim.
+    if (label) ro.observe(label);
     window.addEventListener("scroll", onScroll, { passive: true });
 
     const closeToc = () => {
@@ -1501,6 +1543,10 @@ const tocTitle = folioT(Astro.locals, "folio.toc.title");
     htocRefresh?.();
     void runOptionalRuntimes();
   });
+
+  // TOC reading-progress ring (header TOC pill + desktop right-column title row):
+  // module self-manages page-swap / unlock / resize remeasure lifecycle.
+  initTocProgressRing();
 
   bootAll();
 </script>

@@ -1,0 +1,105 @@
+---
+title: Build & Performance
+description: OG image generation, data-store externalization, SVG optimization, large-document rendering, lazy sidebar hydration, and legacy browser fallbacks.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, performance]
+printable: true
+---
+
+## Build enhancements
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `og` | `false \| FolioOgOptions` | `false` | Parallel OG card rendering after build (`scale` defaults to `0.75`) |
+| `dataStore` | `'auto' \| 'externalize' \| 'off'` | `'auto'` | Oversized data-store externalization strategy |
+| `optimizeSvg` | `boolean` | `false` | Runs SVGO over inline content SVGs after build |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          build: {
+            og: { outDir: "dist/og", scale: 0.75, concurrency: 4, fonts: [] },
+            dataStore: "auto",
+            optimizeSvg: false,
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+`og` requires optional peer dependencies `satori`, `sharp`, and `@resvg/resvg-js`; `optimizeSvg` requires `svgo`. Missing packages emit a clear warning and skip cleanly without breaking the build.
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Large-document performance
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `prosePatch` | `'off' \| 'warn' \| 'apply'` | `'warn'` | Replaces three expensive Starlight prose selectors; only `'apply'` rewrites CSS |
+| `contentVisibility` | `boolean` | `true` | Enables `content-visibility` on off-screen blocks (screen only) |
+| `headingLinks` | `boolean` | `false` | Heading anchor SVGs |
+| `katexOutput` | `'mathml' \| 'html' \| 'htmlAndMathml'` | `'mathml'` | Formula output layer: defaults to native MathML with bundled Latin Modern Math WOFF2 (zero KaTeX CSS overhead) |
+| `imageAttrs` | `boolean` | `true` | Injects `decoding` and `loading` attributes |
+| `prefetchStrategy` | `"tap" \| "hover" \| "viewport"` | `undefined` | Optional Astro `prefetch.defaultStrategy` override; default `undefined` leaves host `prefetch` config completely untouched. When set, `index.ts` writes `prefetch.defaultStrategy` via `updateConfig`. Orthogonal to Folio shared-element `transition:name`, which remains enabled |
+| `sidebarLazy` | `boolean` | `false` | Externalizes the full sidebar tree to `/sidebar-data.json` and lazy-hydrates collapsed groups on the client; auto-adds `styles/sidebar-lazy.css` to `customCss` when enabled |
+
+### Sidebar lazy hydration (`perf.sidebarLazy`)
+
+With `perf.sidebarLazy: true`, sidebar SSR and client behavior are as follows (for build and caching costs see [`build-perf.en.md`](https://github.com/excniesNIED/starlight-theme-folio/blob/main/docs/subsystems/build-perf.en.md)):
+
+- **Prerendered JSON endpoint**: injects `/sidebar-data.json` (`routes/sidebar-data.json.ts`, `export const prerender = true`) serving the compact full sidebar built by Starlight's `getSidebar`. Responses carry `ETag` (SHA-256 hex digest of the payload) and `Cache-Control: public, max-age=3600, stale-while-revalidate=86400`, returning `304` on matching `If-None-Match`. Injection is skipped automatically if the host defines a `sidebar-data.json` page (or `.ts` / `.js` / `.mjs` endpoint) in `src/pages/` or a `public/sidebar-data.json` file. Plugin-generated `robots.txt` also automatically appends `Disallow: <base>/sidebar-data.json`.
+- **SSR pruning and no-JS fallback**: `Sidebar.astro` uses `pruneSidebarForSSR` to render the current page's ancestor chain and default-open groups in full, pruning other collapsed non-current groups into lightweight placeholders with fallback links (`fallbackHref` / `categoryHref`), so navigation still works with JavaScript disabled.
+- **Client hydration and guards**: expanding a `<details>` lazy-loads the JSON, with a **6-second `AbortController` timeout**, idle prefetch (`requestIdleCallback`), pointer-hover and keyboard-focus warmup, and inflight Promise deduplication per version key. Hydration verifies group labels, tries sibling-label fallback matching on index drift, and keeps SSR fallback links in place if labels still mismatch. It works with `<SidebarPersister>` scroll and open-state persistence and auto-hydrates groups restored as open. Mirror shortcut links (`data-folio-mirror`) never steal `aria-current="page"` thanks to `fixMirrorCurrent`.
+- **Locale caveat**: `/sidebar-data.json` is a single root/default-locale payload rather than one JSON per non-root locale. On non-root locale pages, client label mismatches safely fall back to the existing SSR links (navigation works; that group simply skips lazy replacement).
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Legacy browser compatibility
+`compat` (`FolioCompatOptions`) groups CSS fallbacks and legacy-engine runtime prompts, with these defaults:
+
+| Key | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `colorMixFallback` | `boolean` | `true` | Build-time Vite/PostCSS fallbacks for `color-mix()` and dynamic viewport units |
+| `legacyBrowsers` | `boolean` | `false` | Build-target lowering, layer-flattened CSS artifact, and inline loader for older engines such as Chrome 90 / Safari 14 |
+| `mathmlFallback` | `boolean` | value of `legacyBrowsers` | Loads KaTeX HTML rendering on demand on browsers lacking `MathMLElement` |
+| `browserNotice` | `boolean` | `false` | Shows an upgrade `<dialog>` with download suggestions for in-app WebViews and outdated browsers |
+
+### `colorMixFallback`
+
+- When `colorMixFallback` or `legacyBrowsers` is on, the theme registers `createFolioCompatCssPlugin` (`build/compat-vite.ts`, `enforce: "pre"`), emitting static color fallbacks and channel companion custom properties (`-r`, `-g`, `-b`, plus `-a`) for `color-mix()` declarations alongside `@supports (color: color-mix(in srgb, red, red))` clone blocks. Channel variables prevent `var()` computed-value invalidation from silently dropping the entire `color-mix()` declaration; modern browsers still render original `color-mix()` values identically via `@supports`.
+- It also inserts `vh` / `vw` declarations before `dvh` / `svh` / `lvh` / `dvw` units, skipping insertion when equivalent fallbacks already precede them. Mermaid theme colors use pure JS sRGB `mixColors` instead of `color-mix` probes, and Expressive Code tab and title borders use channel `rgba(var(--sl-color-fg-r), ...)` forms.
+
+### `legacyBrowsers`
+
+- **Build configuration**: additionally sets client build targets to `chrome90`, `edge90`, `firefox90`, `safari14`, `ios14` (`build.target` changed only in the `client` environment via `configEnvironment`) and sets Vite `cssTarget` to the same list to avoid media range syntax such as `(width >= 768px)`.
+- **Standalone flattened stylesheet**: in `astro:build:done`, `emitFolioLegacyLayersCss` writes standalone `dist/folio-legacy-layers.css` containing only flattened `@layer` rules in Starlight layer order. Original modern CSS bundles are never stripped of layers or modified.
+- **Inline loader script**: `Head.astro` injects `legacyLayerInlineLoaderScript(baseUrl)`. Modern browsers natively define `CSSLayerBlockRule`, so the script returns immediately and makes **0 extra requests**. Only legacy browsers lacking layers polyfill `Object.hasOwn`, `Array.prototype.at`, `String.prototype.at`, `findLast`, and `findLastIndex`, prepend the legacy stylesheet `<link>` before the first stylesheet so unlayered rules win (matching modern cascade), and flatten `@layer` in inline `<style>` tags via `MutationObserver` plus `astro:after-swap`. Inside the package, `lib/locale.ts` and `lib/font-loader.ts` also replace `Object.hasOwn` with safe `Object.prototype.hasOwnProperty.call`.
+- **Limits**: this is progressive enhancement: `:has()` and `@container` are not polyfilled, and Pagefind WASM search may be unsupported on very old engines like Chrome 90. KaTeX output remains `"mathml"` and never switches to `"html"`.
+
+### `mathmlFallback`
+
+- When enabled, `MarkdownContent.astro` calls `initFolioMathFallback()` (`lib/kit/mathml-fallback.ts`), which self-gates on three conditions: `perf.katexOutput === "mathml"`, `typeof MathMLElement === "undefined"`, and `<math>` elements with a TeX `<annotation>` actually present on the page.
+- Only legacy browsers meeting all three dynamically import `katex` and inject `katex.min.css` once, replacing `<math>` with KaTeX HTML wrapped in a `.folio-math-fallback` container. Modern MathML-capable browsers **download zero KaTeX client JS**. It re-runs automatically on `astro:after-swap`.
+
+### `browserNotice`
+
+- Adds `styles/browser-notice.css` to `customCss` and mounts `<BrowserNotice />` in `PageFrame.astro` when enabled.
+- Pure UA engine detection (`lib/browser-detector.ts`) combined with `detectUaRisk` and `initFolioBrowserNotice` in `lib/browser-notice.ts` opens a `<dialog>` prompt for in-app browsers (WeChat, QQ, Weibo, DingTalk, Feishu, etc.) and outdated browsers.
+- Download suggestions come from `lib/browser-downloads.ts`, offering China-friendly official browser download links plus Supermium for Windows XP / older Windows and bilingual notes. Includes a copy-page-URL button with clipboard fallback, session-only dismiss, and a persistent "do not remind again" choice stored in `localStorage` under `folio-ua-risk-ignored:<kind>` (`kind` is the risk category).
+- For very old browsers lacking `color-mix()` support, CSS under `@supports not (color: color-mix(...))` renders a CSS-only clickable fallback badge. Skips `/print/` paths and iframes, with zero word-atlas coupling.
+
+[Back to top-level table](/getting-started/configuration/index/#top-level-options)
+
+## Next steps
+
+- Back to [Configuration overview and recipes](/getting-started/configuration/) for ready-made profiles and top-level defaults.
+- Continue to [SEO & GEO](/features/seo-geo/) for `build.og` share-card generation in context.

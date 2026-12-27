@@ -1,0 +1,36 @@
+---
+title: Introduction
+description: "Starlight Folio pairs paper-and-ink long-form reading with a high-performance Starlight documentation framework: four palettes, zero-JS MathML, 37 MDX Kit components, and an agent-ready content surface."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, overview]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+Starlight Folio is a reading-first theme and documentation framework for Astro 7 and Starlight 0.43+. It is built for multi-hundred-page handbooks, course repositories, and technical specs: calm paper-and-ink typography on the surface, near-zero client JavaScript underneath, and a Markdown content pipeline that serves both human readers and coding agents.
+
+## Explore the docs
+
+<CardGrid>
+  <LinkCard title="Getting Started" description="Install the package, wire the content schema, and ship your first page in minutes." href="/getting-started/installation/" icon="book-open" />
+  <LinkCard title="Writing Content" description="Markdown extensions, zero-JS MathML, code themes, tables, callouts, answers, and MindMap." href="/writing/markdown/" icon="keyboard" />
+  <LinkCard title="Reading Experience" description="Four paper palettes, isolated CJK + Latin fonts, reader settings, TOC, print, and watermarks." href="/reading/themes/" icon="sparkle" />
+  <LinkCard title="Site Features" description="Categories, Pagefind search, archives, tags, i18n, analytics, and SEO/GEO surfaces." href="/features/navigation/" icon="categories" />
+  <LinkCard title="Kit Components" description="37 zero-framework MDX components with props references and live examples." href="/components/" icon="list" />
+  <LinkCard title="AI & MCP" description="llms.txt, raw Markdown mirrors, Ask AI menus, and a self-hostable MCP endpoint." href="/ai/connect/" icon="ai-mcp" />
+  <LinkCard title="Reference" description="Every configuration option, front matter field, and design token." href="/getting-started/configuration/" icon="bookmark" />
+</CardGrid>
+
+## Design principles
+
+- <strong>Near-zero client JavaScript.</strong> Math renders as native MathML at build time, code themes switch through CSS variables, and fonts load from unicode-range-isolated WOFF2 slices. Interactive surfaces hydrate only when used.
+- <strong>Paper-and-ink reading.</strong> Four low-glare palettes (Gray, Green, Cream, Dark) plus system sync, a 2.05 default line height, and reader-controlled width, columns, and font size.
+- <strong>Markdown is the source of truth.</strong> Every page ships as HTML for readers and as clean Markdown for agents via `/raw/*.md`, `llms.txt`, and an optional MCP corpus.
+- <strong>One theme, whole site.</strong> Search, categories, archives, tags, print export, watermarks, and the MindMap workbench share the same palettes, fonts, and configuration.
+
+## Next steps
+
+- [Install Folio](/getting-started/installation/) in an existing Astro Starlight project.
+- Follow the [Quickstart](/getting-started/quickstart/) to publish your first page.
+- Pick a [configuration recipe](/getting-started/configuration/) that matches your site, then grow it option by option.

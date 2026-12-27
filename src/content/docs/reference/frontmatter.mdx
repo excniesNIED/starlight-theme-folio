@@ -1,0 +1,183 @@
+---
+title: Front matter
+description: "Every front matter field Folio accepts: Starlight core fields plus the folioSchema extensions for publishing, printing, protection, and SEO."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [reference, frontmatter]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+Folio pages use Starlight's `docs` collection schema extended with `folioSchema`. Wire it once in `src/content.config.ts`; every field below is then available in any `.md` / `.mdx` page's YAML front matter:
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+## Starlight core fields
+
+These fields come from Starlight itself and work with or without Folio:
+
+| Field | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `title` | `string` | required | Page title. |
+| `description` | `string` | none | Short summary; in Folio it also feeds the subtitle, Open Graph card, RSS, and `llms.txt`. |
+| `template` | `"doc" \| "splash"` | `"doc"` | `splash` renders a wider layout without sidebars. |
+| `sidebar` | `object` | `{}` | Per-page navigation controls: `order`, `label`, `hidden`, `badge`, `attrs`. |
+| `banner` | `{ content: string }` | none | Announcement banner above the page; supports HTML. |
+| `lastUpdated` | `Date \| boolean` | none | Overrides the global `lastUpdated` config or the Git-derived date. |
+| `prev` / `next` | link config | none | Override pagination link text and/or URL. |
+| `editUrl` | `string \| boolean` | `true` | Custom edit link; `false` hides it. |
+| `head` | `HeadConfig[]` | `[]` | Extra `<head>` tags for this page only. |
+| `tableOfContents` | `object` | none | Overrides the global TOC configuration for this page. |
+| `hero` | `object` | none | Hero section with title, tagline, image, and actions. |
+| `pagefind` | `boolean` | `true` | `false` excludes the page from the search index. |
+| `draft` | `boolean` | `false` | Drafts are excluded from production builds but visible in dev. |
+
+## Folio extension fields
+
+`folioSchema` adds the following optional fields. Types and defaults below match `packages/starlight-theme-folio/schema.ts` exactly:
+
+<PropsTable
+  type={{
+    author: {
+      type: "string",
+      description: "Page-level author name for JSON-LD and Open Graph metadata; falls back to the site authorName.",
+    },
+    pubDatetime: {
+      type: "Date",
+      description: "Publication date (coerced from ISO strings). Drives archives and sidebar/category sorting; future dates schedule publication.",
+    },
+    modDatetime: {
+      type: "Date | null",
+      description: "Last revision date; null clears it.",
+    },
+    featured: {
+      type: "boolean",
+      description: "Optional marker accepted by the schema for custom featured lists; built-in components do not render it automatically.",
+    },
+    tags: {
+      type: "string[]",
+      default: "[]",
+      description: "Tag list for tag pages and related-recommendation matching.",
+    },
+    ogImage: {
+      type: "image | string",
+      description: "Social card image override; otherwise the build-time OG image or the site defaultOgImage is used.",
+    },
+    cover: {
+      type: "image | string",
+      description: "Full-width cover banner rendered above the page title.",
+    },
+    printable: {
+      type: "boolean",
+      description: "true generates the /print/ route and shows the print entry; explicit false adds a protected-content note to Ask AI and MCP prompts; omitted means a normal document.",
+    },
+    watermark: {
+      type: "boolean",
+      description: "false hides the global watermark in this page's print preview.",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "false enables selection/copy guards, disables raw Markdown export, and adds a protected-content note to Ask AI and MCP prompts.",
+    },
+    aiReadHref: {
+      type: "string",
+      description: "Overrides the source URL quoted in Ask AI prompts.",
+    },
+    contentPassword: {
+      type: "string",
+      description: "With encrypted: true in the Folio config, encrypts the page body at build time (AES-256-GCM); the password never enters static HTML.",
+    },
+    canonicalURL: {
+      type: "string",
+      description: "Canonical URL metadata accepted by the schema; the built-in head derives the canonical link from the page path.",
+    },
+    tocCompact: {
+      type: "[number, number]",
+      description: "[level, everyN] compresses consecutive same-level TOC entries. Level is an integer 0–6 (0 = deepest); everyN is an integer ≥ 2.",
+    },
+    foldQuestionHeadings: {
+      type: "boolean",
+      default: "false",
+      description: "Folds content under question headings for exercise-style pages.",
+    },
+    unlisted: {
+      type: "boolean",
+      default: "false",
+      description: "Hides the page from sidebar, categories, RSS, and related recommendations, and emits noindex.",
+    },
+  }}
+/>
+
+## Recipes
+
+### Print-ready page
+
+Open the white-paper print route and opt this page out of the global watermark:
+
+```yaml
+---
+title: Field guide
+description: "Installation notes and reading conventions for the handbook."
+pubDatetime: 2026-12-27T00:00:00Z
+printable: true
+watermark: false
+---
+```
+
+### Protected page
+
+Encrypt the body and disable copying and printing. Requires `encrypted: true` in the Folio integration options; readers unlock with the shared password at runtime:
+
+```yaml
+---
+title: Internal answer key
+contentPassword: "shared-secret"
+copyable: false
+printable: false
+---
+```
+
+### Compact TOC for long references
+
+Compress runs of same-level headings in the table of contents; here every 4 consecutive level-3 entries collapse into one:
+
+```yaml
+---
+title: API reference
+tocCompact: [3, 4]
+---
+```
+
+### Unlisted landing page
+
+Keep a splash page reachable by URL but out of navigation, feeds, and search engines:
+
+```yaml
+---
+title: Campaign landing
+template: splash
+unlisted: true
+---
+```
+
+## Related
+
+- [Options reference](/getting-started/configuration/): site-level configuration, including `encrypted`, `watermark`, and SEO defaults.
+- [Print & Watermark](/reading/print-watermark/): how `printable` and `watermark` behave in the print shell.
+- [Archives & Tags](/features/archives-tags/): how `pubDatetime`, `tags`, and `unlisted` feed the indexes.
+- [SEO & GEO](/features/seo-geo/): how `description`, `ogImage`, and `canonicalURL` reach metadata and AI corpora.

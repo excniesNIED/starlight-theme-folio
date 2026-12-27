@@ -14,7 +14,7 @@
  * 4. `<RichTable><Cell code>` (`[data-folio-cell-copy]`)
  */
 
-import { iconHref } from "../../assets/icons/index.js";
+import chevronDownRaw from "../../assets/icons/chevron-down.svg?raw";
 import { extractPromptPlainText } from "./prompt-text.js";
 import {
   CODE_COPY_MODE_KEY,
@@ -32,6 +32,11 @@ import {
   notifyPopoverOpen,
   registerPopover,
 } from "../popover-manager.js";
+
+/** Caret glyph inlined from the icon asset (id stripped, aria-hidden added). */
+const CARET_SVG = chevronDownRaw
+  .replace(' id="i"', "")
+  .replace("<svg ", '<svg aria-hidden="true" ');
 
 export { extractPromptPlainText };
 
@@ -582,13 +587,9 @@ export function enhanceEcSplitButtons(scope: ParentNode = document): void {
     caret.setAttribute("aria-label", label);
     caret.title = label;
 
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", iconHref("chevron-down"));
-    svg.appendChild(use);
-    caret.appendChild(svg);
+    // Inline the asset SVG: external `<use href="*.svg#i">` fragments do not
+    // resolve across browsers, leaving the caret glyph empty or boxed.
+    caret.innerHTML = CARET_SVG;
 
     copyWrap.appendChild(caret);
   }

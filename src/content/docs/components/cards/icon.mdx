@@ -1,0 +1,78 @@
+---
+title: Icon
+description: Inline SVG icon from the bundled Starlight and seti file-icon registries, with em-based sizing, currentColor tinting, and decorative-by-default accessibility.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, icons, inline]
+printable: true
+---
+
+import { Icon, PropsTable } from "starlight-theme-folio/kit";
+
+## Overview
+
+`Icon` renders a single inline SVG from the bundled Starlight icon registry: UI glyphs such as `star`, `rocket`, `right-arrow`, `setting`, `information`, and `warning`, plus the seti file-type icons (`seti:javascript`, `seti:folder`, …). Icons scale with the surrounding text and inherit `currentColor`, so they sit naturally in prose, headings, and buttons. For card icons, [LinkCard](/components/cards/link-card/) additionally accepts the Folio sprite names (`book-open`, `sparkle`, `github`, …) via its `icon` prop.
+
+## Basic usage
+
+Decorative icons inline with text; no extra spacing markup needed beyond normal words:
+
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" /> to continue <Icon name="right-arrow" />.
+
+```mdx
+import { Icon } from "starlight-theme-folio/kit";
+
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" /> to continue <Icon name="right-arrow" />.
+```
+
+## Props
+
+<PropsTable
+  type={{
+    name: { type: "StarlightIcon", required: true, description: "Icon identifier from the bundled registry: a Starlight built-in name (star, rocket, setting, information, warning, open-book, …) or a seti file icon (seti:javascript, seti:folder, …)." },
+    label: { type: "string", description: "Accessible label. When set, the svg gets aria-label; when omitted, the icon is aria-hidden (decorative)." },
+    color: { type: "string", description: "CSS color overriding currentColor, e.g. var(--sl-color-accent)." },
+    size: { type: "string", default: '"1em"', description: "CSS length driving width and height (the svg is 1em × 1em at the given font-size)." },
+    class: { type: "string", description: "Extra class names on the svg." },
+  }}
+/>
+
+The `name` type is the union of built-in and seti keys; an unknown name renders an empty svg rather than throwing, so double-check spelling against the registry.
+
+## Variants
+
+Sizing, tinting, a meaningful label, and a seti file icon:
+
+<Icon name="star" size="1.5em" color="var(--sl-color-accent)" />{" "}
+<Icon name="information" size="1.25em" label="Information" />{" "}
+<Icon name="warning" size="1.25em" color="var(--sl-color-orange)" />{" "}
+<Icon name="seti:javascript" size="1.25em" />
+
+```mdx
+<Icon name="star" size="1.5em" color="var(--sl-color-accent)" />{" "}
+<Icon name="information" size="1.25em" label="Information" />{" "}
+<Icon name="warning" size="1.25em" color="var(--sl-color-orange)" />{" "}
+<Icon name="seti:javascript" size="1.25em" />
+```
+
+## Accessibility & print
+
+- Without `label`, the svg is `aria-hidden="true"`, correct for decoration next to visible text. A standalone icon that carries meaning needs `label`, or an `aria-label` on its interactive parent.
+- `size` is em-based, so icons grow with reader font-size preferences and never overflow their line.
+- `fill="currentColor"` keeps icons legible in every color scheme; print inherits the same monochrome-friendly tokens as body text.
+
+## Markdown export
+
+`Icon` degrades to an empty string; purely decorative markup disappears from plain-Markdown exports while surrounding text is untouched:
+
+```mdx
+Rate this page <Icon name="star" /> or launch the quickstart <Icon name="rocket" />.
+```
+
+exports as the same sentence with both icons removed; keep meaning in the words, not the glyph.
+
+## Related
+
+- [LinkCard](/components/cards/link-card/): card icons from the Folio sprite, Starlight registry, sprite refs, or image URLs.
+- [Badge](/components/cards/badge/): inline semantic status pills.
+- [Kbd](/components/cards/kbd/): inline keyboard keycaps.
+- Browse all components in the [Kit reference](/components/).

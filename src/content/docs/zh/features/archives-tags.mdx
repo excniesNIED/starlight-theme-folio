@@ -1,0 +1,108 @@
+---
+title: 归档与标签
+description: 按需注入的 /archives、/tags 与 /tags/[tag] 路由：语言隔离、pubDatetime 排序与无日期兜底、tags front matter，以及并入时间线的 feed 链接。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [功能, 归档, 标签]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+归档与标签是架在现有 front matter 之上的两层可选导航：`archives: true` 注入按时间排列的 `/archives` 时间线，`tags: true` 注入 `/tags` 索引与每个标签的详情页。两者都读取 `pubDatetime` 与 `tags`，不需要额外内容文件。
+
+## 开启路由
+
+两个选项默认均为 `false`。传 `true` 使用默认值，或传对象调整挂载前缀与内容范围：
+
+```js
+folio({
+  archives: true,
+  tags: true,
+});
+```
+
+```js
+folio({
+  archives: { basePath: "/archives", contentPrefix: "posts" },
+  tags: { basePath: "/tags", skipTopLevel: ["legal"] },
+});
+```
+
+`basePath` 默认 `/archives` 与 `/tags`。`contentPrefix` 与 `skipTopLevel` 在已配置时回退取 `categories` 的对应值，因此已限定分类范围的站点在这里得到同样的范围。注入的路由为：
+
+| URL | 内容 |
+| --- | --- |
+| `/archives` | 全部页面按年份分组，最新在前，末尾为无日期区块 |
+| `/tags` | 标签索引，按条目数降序、再按本地化名称排列 |
+| `/tags/[tag]` | 单个标签的页面与 feed 链接，按日期合并 |
+
+每条路由同时存在于每个非根 locale 前缀下（`/zh/archives`、`/zh/tags` 等）。
+
+## 日期 front matter 与排序
+
+`pubDatetime` 是排序键。条目按它降序排列；缺失或非法日期按 0 计，落入底部无日期区块，同时间按文档 id 决出先后。年份分组使用 UTC 年份，最新年份在前。
+
+```mdx
+---
+title: Release Notes 1.2
+description: Changes in the 1.2 release, including the new tag detail layout.
+pubDatetime: 2026-12-01T00:00:00Z
+modDatetime: 2026-12-20T00:00:00Z
+tags: [release, changelog]
+---
+```
+
+`modDatetime` 是最近更新戳，不是归档排序键：它供给 `article:modified_time` meta 标签、页面标题下显示的日期（依次回退 `lastUpdated`、`pubDatetime`），以及相关推荐打分中的近期度项。
+
+## 标签页
+
+`tags` front matter 是字符串数组，默认 `[]`。每个不同标签成为一个桶；桶按条目数降序、再按本地化标签名排列（中文名按 `zh-Hans-CN` 排序）。标签路由参数原样保留 Unicode 文字，只把路径不安全字符（`/ \ ? # %`）替换为 `-`，因此中文标签拥有可读 URL。
+
+<Callout type="tip" title="活示例">
+  浏览本站的 [归档时间线](/zh/archives/) 与 [标签索引](/zh/tags/)。每个条目都来自你在任意页面写下的同一份 `pubDatetime` 与 `tags` front matter。
+</Callout>
+
+详情页把文档与 feed 链接按日期降序合并；头部总数同时包含两者。标签还驱动每篇文章文末的相关推荐匹配。
+
+## 语言隔离
+
+每个 locale 只看到自己的文档：feed 过滤器从文档 id 解析 locale（`zh/…` id 属于 `zh` locale），丢弃其余内容，同时过滤 `draft`、`unlisted` 与 `template: "splash"` 页面。根语言与本地化标签详情路由分别生成，因此只存在于中文内容的标签会得到 `/zh/tags/…` 页面，而没有英文对应页。
+
+feed 链接与语言无关：它们出现在每个 locale 的时间线中，标题经各自的 `translations` 映射本地化。
+
+## feed 链接并入时间线
+
+开启 `placement.feed`（默认开启）的 `links` 条目同时并入归档与标签页，外部资源成为一等时间线条目，无需占位文章。带日期的链接按其 `pubDatetime` 排序；无日期外链收进无日期区块，组标题为本地化的“外部链接”。链接的 `tags` 与文档标签一样创建或增大标签桶。
+
+```js
+folio({
+  links: [
+    {
+      id: "release-feed",
+      title: "Release RSS",
+      href: "https://example.com/releases.xml",
+      category: "docs",
+      pubDatetime: "2026-12-01T00:00:00Z",
+      tags: ["release"],
+      placement: { sidebar: false, category: false, feed: true },
+    },
+  ],
+});
+```
+
+即使是仅 feed 的链接，`category` 也必须是树中合法的完整路径；每个条目都要对照 `categories.tree` 校验。
+
+## 注意
+
+- 归档与标签不依赖 `categories`；未配置分类树时只是隐藏分类列。
+- 聚合路由设置 `pagefind: false`，它们的列表绝不出现在搜索结果中，draft、unlisted 与 splash 页面同样不出现。
+- 缺失 `pubDatetime` 不等于“1970 年”：无日期条目自成区块，而不是排到最旧年份的末尾。
+- 仅路径不安全字符不同的标签会坍缩成同一个路由参数（`a/b` 与 `a?b` 都变成 `a-b`）；标签命名请避免这类冲突。
+- `seo.aggregateDescriptions`（默认 `true`）为这些页面生成带数量与示例名称的富 `<title>` 与 meta 描述，而可见 `<h1>` 保持简短；不要把这段文案重复写进页面正文。
+
+## 下一步
+
+- [导航与分类](/zh/features/navigation/) 覆盖 feed 链接挂载的分类树。
+- [搜索](/zh/features/search/) 解释这些页面共享的索引边界。
+- [Front Matter](/zh/reference/frontmatter/) 列出全部逐页字段，含 `pubDatetime` 与 `tags`。
+- [多语言](/zh/features/i18n/) 覆盖这些路由使用的 locale 前缀。

@@ -1,0 +1,116 @@
+---
+title: Fonts & Typography
+description: Independent CJK and Latin switching with unicode-range isolation, 12 Chinese and 8 Latin candidates loaded on demand, and code blocks locked to the bundled monospace face.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [reading, fonts, typography]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Change the Chinese and Latin reading faces independently from the font group in Reading settings (the sliders icon in the header). Both choices persist across pages and the print shell, while code blocks keep the bundled monospace face no matter what you pick.
+
+## Switch CJK and Latin independently
+
+Reading settings exposes two dropdowns, one for Chinese and one for Latin, both built on the kit `SelectDropdown`, so the site never renders a native `<select>`. Selections persist under `folio-font-cjk` and `folio-font-latin` in `localStorage`; the standalone print shell reads the same keys. A first visit applies the defaults without writing storage; only an explicit switch persists a choice.
+
+Switch the two dropdowns and watch this mixed-script specimen: the Latin letterforms and the Chinese cadence change independently without disturbing each other.
+
+Paper-and-ink typography pairs crisp Latin letterforms with balanced Chinese cadence: 纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+
+The specimen source:
+
+```mdx
+Paper-and-ink typography pairs crisp Latin letterforms with balanced Chinese cadence:
+纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+```
+
+## How unicode-range keeps scripts apart
+
+The prose stack places the Latin face before the CJK face, with emoji stacks last: `var(--folio-font-latin), var(--folio-font-cjk), "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`. Latin faces declare a `unicode-range` of `U+0000-00FF, U+0100-024F, U+02B0-02FF, U+1E00-1EFF, U+20AC, U+2122, U+2190-21FF`, deliberately excluding the general punctuation block `U+2000-206F`, so Chinese curly quotes stay in the Chinese face. Han characters fall through the Latin range and land in the CJK stack.
+
+```ts
+const stack = "var(--folio-font-latin), var(--folio-font-cjk), sans-serif";
+const code = "var(--folio-font-mono)";
+```
+
+Code is the exception that never moves: `code`, `pre`, `kbd`, and `samp` are locked to `--folio-font-mono`, led by the bundled Folio Maple Mono. Selecting Inter or Source Serif for Latin prose changes nothing inside code blocks, and the print shell locks its code face the same way.
+
+## The default registry
+
+Twelve Chinese candidates ship by default, four pure system stacks first (zero network requests), then eight sliced remote webfonts served by the zeoseven FontsAPI:
+
+| id | Face | Source |
+| --- | --- | --- |
+| `hei` | Heiti (default) | System stack |
+| `song` | Songti | System stack |
+| `kai` | Kaiti | System stack |
+| `fangsong` | FangSong | System stack |
+| `smiley` | Smiley Sans | zeoseven stylesheet |
+| `wen-kai` | LXGW WenKai | zeoseven stylesheet |
+| `sarasa` | Sarasa Gothic SC | zeoseven stylesheet |
+| `siyuanhei` | Noto Sans CJK | zeoseven stylesheet |
+| `siyuansong` | Noto Serif CJK | zeoseven stylesheet |
+| `zhi-song` | LXGW Neo ZhiSong | zeoseven stylesheet |
+| `xi-hei` | LXGW Neo XiHei | zeoseven stylesheet |
+| `maple-cn` | Maple CN | zeoseven stylesheet |
+
+Eight Latin candidates: three built-in entries plus five remote faces.
+
+| id | Face | Source |
+| --- | --- | --- |
+| `mono` | Monospace (default) | Bundled Maple Mono WOFF2 |
+| `sans` | Sans-serif | `local()` system mapping |
+| `serif` | Serif | `local()` system mapping |
+| `inter` | Inter | zeoseven sliced stylesheet |
+| `geist` | Geist | Remote WOFF2 |
+| `jetbrains` | JetBrains Mono | Remote WOFF2 |
+| `firamono` | Fira Mono | Remote WOFF2 (static 400) |
+| `sourceserif` | Source Serif | Remote WOFF2 |
+
+<Callout type="note" title="On-demand by contract">
+  With the default `hei` + `mono` selection, a first visit makes zero requests to `fontsapi.zeoseven.com`; only the same-origin Maple Mono WOFF2 loads. Remote faces download only when a reader actually selects them, and no font binaries ship inside the npm package.
+</Callout>
+
+## Bundle and custom fonts
+
+`fonts.default` picks the first-visit ids (`{ cjk, latin }`), falling back to `hei`/`mono` when an id is missing from your arrays. `fonts.cjk` and `fonts.latin` <strong>replace the default lists wholesale</strong>, so keep any built-in entries you still want inside your arrays. Each entry requires `id`, `label`, and a full CSS `stack`; optional fields include `family`, `woff2`, `stylesheet`, `translations` (localized labels such as `{ "zh-CN": "霞鹜新致宋" }`), `fallbackStack`, `weight`, and `unicodeRange`.
+
+```js
+folio({
+  fonts: {
+    default: { cjk: "song", latin: "serif" },
+    cjk: [
+      { id: "song", label: "Songti (System)", stack: "'Songti SC', SimSun, 'Noto Serif CJK SC', serif" },
+      {
+        id: "zhi-song",
+        label: "LXGW Neo ZhiSong",
+        family: "Folio ZhiSong",
+        stack: "'Folio ZhiSong', 'Songti SC', serif",
+        woff2: "/fonts/zhi-song.woff2",
+      },
+    ],
+    latin: [
+      { id: "serif", label: "Serif", stack: "'Folio Latin Serif', Georgia, serif" },
+      { id: "mono", label: "Monospace", stack: "'Folio Maple Mono', ui-monospace, monospace" },
+    ],
+  },
+});
+```
+
+Startup validation enforces the resource contract: every `woff2` path or URL must end in `.woff2` (query and hash stripped), a `stylesheet` must be an `http(s)://` URL or a root-relative path, and any `family` outside the three built-in Latin names must provide `woff2` or `stylesheet`. Pure system stacks omit all three resource fields. Instead of bundling, you can point `stylesheet` at a sliced webfont CSS (such as a `cn-font-split` `result.css`) or `woff2` at a remote URL; a `fallbackStack` keeps prose readable if the remote load fails.
+
+## Pitfalls
+
+- <strong>Arrays replace, they do not merge.</strong> A one-entry `fonts.cjk` hides the other eleven built-ins; copy the entries you want to keep into your array.
+- <strong>Inter must use the sliced stylesheet.</strong> The `inter` entry loads `https://fontsapi.zeoseven.com/gh/main/result.css`; the single-file `/gh/main.woff2` variant returns 404.
+- <strong>Bad resources fail at startup.</strong> A non-`.woff2` extension, an illegal stylesheet protocol, or a custom `family` without resources throws during configuration, not at runtime.
+- <strong>Failures fall back visibly.</strong> A remote font that fails or times out (8 s) marks `data-folio-font-failed-*` on `<html>`, logs one diagnostic warning, and swaps in the `fallbackStack`; reselecting after the network recovers restores the primary face.
+- <strong>Code never follows prose.</strong> Switching the Latin reading face leaves `pre`, inline `code`, and `kbd` on Folio Maple Mono.
+
+## Next steps
+
+- Match the faces to a paper in [Themes & Code Highlighting](/reading/themes/).
+- Adjust size and spacing around the faces in [Reader Settings & BlockTOC](/reading/reader-settings/).
+- See how the print shell derives its font roles in [Print & Watermark](/reading/print-watermark/).
+- Check every field in the [options reference](/getting-started/configuration/).

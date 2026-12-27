@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: src/content/docs/features/i18n.mdx
+sections:
+  s0:
+    zh: "c41f24e0e8bf05a5"
+    en: "c3db1565daa68305"
+  s1:
+    zh: "ff1071eaa3af7ef4"
+    en: "f658e981ba4afd76"
+  s2:
+    zh: "52ad6ef828b90774"
+    en: "ca05f93355a4de1e"
+  s3:
+    zh: "92248f7cae865db1"
+    en: "49782a0080bd0b30"
+  s4:
+    zh: "06c79e10e2e8f49c"
+    en: "485b705a1df57f43"
+  s5:
+    zh: "09f48cb19b320986"
+    en: "653c687b1ccf9272"
+  s6:
+    zh: "6fe62a16202eddf3"
+    en: "ad1c3de87e5242ac"
+  s7:
+    zh: "9291387e6687afec"
+    en: "a61e1f5fcc144503"

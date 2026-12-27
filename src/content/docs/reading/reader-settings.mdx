@@ -1,0 +1,100 @@
+---
+title: Reader Settings & BlockTOC
+description: The reading-settings panel for width, columns, font size and block spacing, plus the H2–H4 BlockTOC with continuous scroll highlighting, tocCompact compression and persisted folding.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [reading, settings, toc]
+tocCompact: [4, 2]
+printable: true
+---
+
+import { Callout, Kbd } from "starlight-theme-folio/kit";
+
+Open Reading settings from the sliders icon in the header to reshape the page while you read: hide sidebars, widen the column, scale the type, and loosen block spacing. The right-hand BlockTOC tracks your position through H2–H4 headings and remembers whether you folded it. Every preference persists across pages, reloads, and the print shell.
+
+## Open the reading settings panel
+
+The panel mounts when `prefs: true` is set. It groups layout, content width, header area, table display, Chinese/Latin fonts, code theme, font size, and paragraph spacing, plus answer defaults and print answer-table settings when `answers` is enabled. All site popovers coordinate through one manager, so opening a menu closes any other. The reset button restores every reading default but deliberately keeps your paper palette.
+
+```js
+folio({
+  prefs: true,
+});
+```
+
+## Tune width, columns, and rhythm
+
+The layout group switches between `all`, `no-toc`, `no-nav`, and `clean`; options are gated by whether the page actually has sidebars. Width offers `default`, `wide`, and `full`, gated by breakpoint and layout. The header group shows or hides the title and cover (`show-all`, `hide-title`, `hide-cover`, `hide-both`), and the table group picks `wrap`, `full`, or `scroll` display.
+
+Two sliders drive the prose rhythm. Font size steps through ten presets from 8pt to 20pt (default 12pt); paragraph spacing steps from 0.25em to 2.5em (default 1.3em). Line height stays at the prose default of 2.05, exposed as `--folio-doc-line-height` for site-level CSS overrides. Every change applies live and emits `folio:prefs-changed`, so the TOC geometry and sliding indicators recalibrate immediately.
+
+> Good typography disappears when the reader is absorbed in the idea, yet reappears the moment they scan for structure.
+
+Drag the two sliders and watch this blockquote's measure and spacing change. The preset ladders behind them:
+
+```ts
+export const FONT_PRESETS = ["8pt", "9pt", "10pt", "11pt", "12pt", "13pt", "14pt", "16pt", "18pt", "20pt"];
+export const GAP_PRESETS = ["0.25em", "0.35em", "0.45em", "0.65em", "0.85em", "1.3em", "1.4em", "1.75em", "2.1em", "2.5em"];
+
+export const DEFAULT_FONT_IDX = 4; // 12pt
+export const DEFAULT_GAP_IDX = 5; // 1.3em
+```
+
+## Navigate with BlockTOC
+
+The right rail replaces Starlight's list TOC with a block outline covering H2–H4 headings. Skipped heading levels keep a clean 5px column gap instead of orphaned guide lines. Scrolling highlights the <strong>continuous visible range</strong>: when several short sections share the viewport, the indicator spans all of them rather than flickering between single headings. Heading offsets are cached and refreshed only on viewport, font-scale, block-gap, or collapse changes, so the scroll path reads no DOM geometry per frame.
+
+Below `72rem` the rail yields to the compact header TOC pill, giving long documents back their full reading width. The fold toggle at the top of the rail persists under `folio-toc-folded` and restores before paint, so your preferred outline density survives navigation. Use <Kbd keys={["Tab"]} /> and <Kbd keys={["Enter"]} /> to jump directly to any section.
+
+Both the header TOC pill and the rail title row carry a reading-progress ring: one requestAnimationFrame loop drives a continuous article-range percentage, with zero geometry reads inside scroll frames. Phones show the ring alone; tablets and the desktop rail add an integer percentage beside it.
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Use <Kbd keys={["Tab"]} /> and <Kbd keys={["Enter"]} /> to jump directly to any section.
+```
+
+## Compact long outlines with tocCompact
+
+Reference manuals and question banks repeat dozens of identical-depth headings. The `tocCompact` front matter tuple `[level, step]` folds consecutive entries at the target depth into compact interval pills: `level` is the heading depth (0 means the deepest level present), and `step` is how many consecutive headings fold together (minimum 2). Invalid tuples are silently ignored. This page sets `[4, 2]`; watch the four H4 items below collapse into pills in the rail while the H2 and H3 landmarks stay scannable.
+
+```mdx
+---
+title: API Reference
+tocCompact: [4, 2]
+---
+```
+
+### Live compaction demo
+
+Scroll the right rail: the four items below fold into compact interval pills under this H3.
+
+#### Item A: Token naming
+
+All CSS custom properties use the `--folio-*` prefix to avoid colliding with Starlight or consumer stylesheets.
+
+#### Item B: Storage keys
+
+Reader preferences persist under `folio-*` keys in `localStorage` and mirror onto `<html>` before first paint.
+
+#### Item C: Event bus
+
+Layout, typography, and theme updates emit `folio:prefs-changed` so TOC geometry and sliding indicators recalibrate automatically.
+
+#### Item D: Print exclusion
+
+Print exports hide the interactive TOC chrome under `@media print`, leaving only prose, tables, and figures.
+
+## Pitfalls
+
+- <strong>Reset is not a full wipe.</strong> It clears layout, width, fonts, sizing, code theme, and answer defaults, but never the paper palette (`folio-theme`).
+- <strong>Respect the prefs-ready gate.</strong> Custom CSS that hides sidebars via `data-folio-columns` without the `data-folio-prefs-ready` precondition will hide them in bare SSR HTML before JavaScript runs, causing layout jumps.
+- <strong>tocCompact bounds.</strong> `level` accepts 0–6 and `step` must be at least 2; malformed values are dropped without an error, so a typo silently disables compaction.
+- <strong>Width tiers are conditional.</strong> `wide` and `full` depend on breakpoint and layout; hidden-sidebar combinations disable unavailable tiers instead of overflowing.
+- <strong>Folding is global.</strong> `folio-toc-folded` is one site-wide preference shared by every page's rail, not a per-page state.
+
+## Next steps
+
+- Pick the paper behind these settings in [Themes & Code Highlighting](/reading/themes/).
+- Choose the faces they scale in [Fonts & Typography](/reading/fonts/).
+- Carry your rhythm into PDF in [Print & Watermark](/reading/print-watermark/).
+- Configure the surrounding chrome in [Navigation & Categories](/features/navigation/).

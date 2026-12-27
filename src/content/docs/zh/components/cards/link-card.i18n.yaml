@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: src/content/docs/components/cards/link-card.mdx
+sections:
+  s0:
+    zh: "adc668404a3a9a93"
+    en: "adc668404a3a9a93"
+  s1:
+    zh: "7596d8d1be90a6df"
+    en: "7e03a25998511652"
+  s2:
+    zh: "f6446734f194242b"
+    en: "5b78d577d0d0ca19"
+  s3:
+    zh: "13478ab8664a6b07"
+    en: "11a91bf110ead0da"
+  s4:
+    zh: "2d222fc56efc3653"
+    en: "675ebc0eb552ccaf"
+  s5:
+    zh: "2486433d2e575644"
+    en: "1b8991bf14adc93c"
+  s6:
+    zh: "f29d905117119324"
+    en: "653a2ea16e3fbb80"
+  s7:
+    zh: "4b5e2be92ed38449"
+    en: "864b89c1f1790fd3"
