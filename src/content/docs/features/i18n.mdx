@@ -1,6 +1,6 @@
 ---
 title: Internationalization
-description: Starlight locales with English at the root and a zh/ mirror, explicit-choice langPref redirects, sidebar and category translations, bundled en/zh-CN UI labels, and locale-isolated feature routes.
+description: Starlight locales with English at the root and per-locale mirrors, explicit-choice langPref redirects, sidebar and category translations, bundled UI labels for ten locales, and locale-isolated feature routes.
 pubDatetime: 2026-12-27T00:00:00Z
 tags: [features, i18n, locales]
 printable: true
@@ -64,7 +64,7 @@ folio({ langPref: true });
 
 ## Bundled UI labels
 
-The theme ships complete `en` and `zh-CN` label tables for every piece of chrome it injects: search page, category pages, archives, tags, print shell, footer, and reader settings. Injected routes resolve labels through `getFolioLabels(lang)` outside Starlight's normal middleware, so a `/zh/search` page is fully Chinese without any site-provided strings.
+The theme ships complete label tables for ten locales (`en`, `zh-CN`, `zh-TW`, `fr`, `es`, `pt`, `ru`, `de`, `ja`, `ko`) covering every piece of chrome it injects: search page, category pages, archives, tags, print shell, footer, and reader settings. Injected routes resolve labels through `getFolioLabels(lang)` outside Starlight's normal middleware, so a `/zh/search` page is fully Chinese without any site-provided strings.
 
 The switcher itself is a custom icon-only dropdown (no native `<select>` anywhere in Folio). If you override the `Header` component, keep `LanguageSelect` in it; dropping it removes the only language entry point on a multilingual site.
 
