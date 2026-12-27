@@ -1,0 +1,62 @@
+---
+title: Antworten, Druck & Wasserzeichen
+description: Einklappbare Antworten, Weißpapier-Druckrouten, einheitliche Wasserzeichen-Parameter und die eigenständige MindMap-Werkbank.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, print]
+printable: true
+---
+
+## Antwortfaltung und Druck
+- `answers: true` gestaltet `<details data-answer>`-Blöcke, ergänzt den dreistufigen Schalter im Header (eingeklappt / ausgeklappt / ausgeblendet) und bietet in ReaderPrefs die vierteilige Standardeinstellung sowie die Steuerung für den Anhang am Seitenende.
+- `print: true` injiziert die eigenständige Hülle `/print/[...slug]`. Der Abschnitt „Antworten im Druck" erscheint nur, wenn das Dokument tatsächlich einklappbare Antworten enthält; die Bildschirmvorschau folgt dem aktiven Theme und den Schriften, während der PDF-Export schwarze Tinte auf weißem Papier bleibt.
+- Besitzt eine Site bereits `/print`, schlägt der Start sofort mit einem Konfliktfehler fehl.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "Course Notes",
+      plugins: [
+        folio({
+          answers: true,
+          print: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+Setzen Sie `printable: true` im Front Matter jedes Dokuments, das den Druck-Button anbieten soll (erfordert `folioSchema`).
+
+[Zurück zur Tabelle der obersten Optionen](/de/getting-started/configuration/index/#optionen-auf-oberster-ebene)
+
+## Wasserzeichen und MindMap
+- `watermark` steuert die `/print/`-Vorschau und das PDF, die Live-MindMap-Viewports, exportiertes SVG, PNG / transparentes PNG / JPG / PDF und das offline interaktive HTML (einschließlich seines Export-SVG-Buttons im Viewer) aus einem einheitlichen Rendering-Kernel. Unterstützt `title`, `description`, `layout` (`'auto' | 'center' | 'tile'`), `angle` (Standard `-28`), `color` / `darkColor`, `opacity` / `darkOpacity`, `titleFont` / `descriptionFont`, `titleSize` / `descriptionSize`, `gapX` / `gapY` und `targets` pro Oberfläche; einzelne Seiten können über `watermark: false` im Front Matter aussteigen.
+- `mindmap: true` (oder `{ basePath: '/mindmap' }`) injiziert die eigenständige Vollbild-MindMap-Werkbank auf Basis von `FullscreenShell`, die die Engine mit 14 Layouts und die Export-Suite mit ```` ```mindmap ````-Fences und `<MindMap />` teilt.
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://folio.hxcn.dev",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+[Zurück zur Tabelle der obersten Optionen](/de/getting-started/configuration/index/#optionen-auf-oberster-ebene)
+
+## Nächste Schritte
+
+- Zurück zur [Konfigurationsübersicht und den Rezepten](/de/getting-started/configuration/) für fertige Profile und Standardwerte der obersten Optionen.
+- Weiter zu [Druck & Wasserzeichen](/de/reading/print-watermark/) für Drucklayout und Wasserzeichen-Rendering.

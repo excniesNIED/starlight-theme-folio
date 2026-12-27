@@ -1,0 +1,81 @@
+---
+title: LayerCard
+description: "Geschichtete Flächenkarte auf Basis von Card: ein getönter Außenrahmen um einen umrandeten Innen-Body, mit vertikaler oder horizontaler Kopfzeilenausrichtung."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, cards]
+printable: true
+---
+
+import { Badge, LayerCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`LayerCard` ist eine zweischichtige Fläche: ein getönter Außenrahmen (mit kleinem Innenabstand) um einen umrandeten Innen-Body mit Seitenhintergrund. Sie baut direkt auf [Card](/de/components/cards/card/) auf und ergänzt einen Schalter für die Kopfzeilenausrichtung. Nutzen Sie sie, wenn eine schlichte Karte mehr visuelles Gewicht braucht: hervorgehobene Abläufe, ausgewählte Auszüge oder Prompt-artige Blöcke.
+
+## Grundlegende Verwendung
+
+<LayerCard title="Schnellstart">
+  Der Innen-Body behält den Seitenhintergrund und einen klaren Rahmen, während der Außenrahmen die Tönung trägt. Der Body-Inhalt ist ein Prosa-Slot, sodass Markdown und verschachtelte Komponenten wie gewohnt funktionieren.
+</LayerCard>
+
+```mdx
+import { LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Quick start">
+  The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+</LayerCard>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    title: { type: "string", description: "Titel der Kopfzeile, an die zugrunde liegende Card weitergegeben." },
+    orientation: { type: '"vertical" | "horizontal"', default: '"vertical"', description: "Platzierung der Kopfzeile. vertical stapelt die Kopfzeile über dem Body; horizontal setzt sie neben den Body, wenn die Karte mindestens 28rem breit ist (Kopfzeile auf 35 % Breite begrenzt)." },
+    class: { type: "string", description: "Zusätzliche Klassennamen an der LayerCard-Wurzel." },
+  }}
+/>
+
+Die Slots spiegeln `Card`: Der Standard-Slot füllt den Innen-Body, und `<Fragment slot="header">…</Fragment>` wird an den header-Slot der Card auf der rechten Seite der Kopfleiste weitergegeben.
+
+## Varianten
+
+Horizontale Ausrichtung mit einem Badge im header-Slot. Bei breiten Karten sitzt der Titel links neben dem Body; in schmalen Containern fällt die Kopfzeile zurück auf Stapelung:
+
+<LayerCard title="Deployment-Checkliste" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Erforderlich" variant="caution" /></Fragment>
+  Führen Sie den Build aus, prüfen Sie das Druck-Stylesheet und veröffentlichen Sie dann. Die horizontale Kopfzeile fließt unterhalb des 28rem-Container-Breakpoints vertikal.
+</LayerCard>
+
+```mdx
+import { Badge, LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Deploy checklist" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Required" variant="caution" /></Fragment>
+  Run the build, verify the print stylesheet, then publish. The horizontal header reflows to vertical below the 28rem container breakpoint.
+</LayerCard>
+```
+
+## Barrierefreiheit & Druck
+
+- Struktur und Semantik erben von `Card`: eine `<section>`-Wurzel mit einem Titel, der keine Überschrift ist, sodass die Dokumentgliederung sauber bleibt.
+- Das horizontale Layout wird von Container Queries gesteuert (`container: folio-layer / inline-size`), nicht vom Viewport; die Karte passt sich in schmalen Spalten ohne Media Queries an.
+- `break-inside: avoid` hält die ganze geschichtete Karte auf einer gedruckten Seite; die Rahmentönung wird über dieselben color-adjust-Regeln wie bei `Card` gedruckt.
+
+## Markdown-Export
+
+`LayerCard` verwendet exakt dieselbe Degradierung wie `Card`: eine Überschrift der Ebene 4 für den Titel und den rekursiv degradierten Body. Die Schichtgestaltung und der header-Slot hinterlassen keine Spuren:
+
+```md
+#### Quick start
+
+The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+```
+
+## Verwandte Komponenten
+
+- [Card](/de/components/cards/card/): der einschichtige Basis-Container.
+- [CopyPrompt](/de/components/code/copy-prompt/): Prompt-Karte mit einem Kopierknopf für reinen Text.
+- [Callout](/de/components/containers/callout/): leichtere semantische Hinweisblöcke.
+- Alle Komponenten finden Sie in der [Kit-Referenz](/de/components/).

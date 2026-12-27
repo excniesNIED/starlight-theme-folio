@@ -1,0 +1,37 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: de
+en: src/content/docs/components/containers/tabs.mdx
+sections:
+  s0:
+    de: "50425745c1b627d6"
+    en: "50425745c1b627d6"
+  s1:
+    de: "543c90bd6b01ee7e"
+    en: "54abde087a572d0d"
+  s2:
+    de: "979a26bba748ff52"
+    en: "361df140d6051e04"
+  s3:
+    de: "5477bc23a3376e37"
+    en: "9e3a1b746c989fcd"
+  s4:
+    de: "b5754af09d8f77ec"
+    en: "ed8818ab86aa81a4"
+  s5:
+    de: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s6:
+    de: "a7ee97ad08eed68f"
+    en: "213c8677fe21469e"
+  s7:
+    de: "147029707518b671"
+    en: "52875ef4caeeff97"
+  s8:
+    de: "581ab4714bd3887f"
+    en: "008a9cbfa5c2ad06"
+  s9:
+    de: "c72fc8392e43a19e"
+    en: "c8707064ec87610d"
+  s10:
+    de: "366e90ef97805fde"
+    en: "d1486424f884b264"

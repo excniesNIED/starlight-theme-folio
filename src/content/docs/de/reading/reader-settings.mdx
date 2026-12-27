@@ -1,0 +1,100 @@
+---
+title: Leseeinstellungen & BlockTOC
+description: Das Leseeinstellungen-Panel für Breite, Spalten, Schriftgröße und Blockabstände, dazu das BlockTOC für H2–H4 mit fortlaufender Scroll-Hervorhebung, tocCompact-Verdichtung und gemerkter Einklappung.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [reading, settings, toc]
+tocCompact: [4, 2]
+printable: true
+---
+
+import { Callout, Kbd } from "starlight-theme-folio/kit";
+
+Öffnen Sie die Leseeinstellungen über das Schieberegler-Icon im Header, um die Seite beim Lesen umzugestalten: Sidebars ausblenden, die Spalte verbreitern, die Schrift skalieren und Blockabstände lockern. Das BlockTOC rechts verfolgt Ihre Position durch H2–H4-Überschriften und merkt sich, ob Sie es eingeklappt haben. Jede Präferenz bleibt über Seiten, Neuladen und die Druckhülle hinweg erhalten.
+
+## Das Leseeinstellungen-Panel öffnen
+
+Das Panel mountet, wenn `prefs: true` gesetzt ist. Es gruppiert Layout, Inhaltsbreite, Header-Bereich, Tabellendarstellung, chinesische/lateinische Schriften, Code-Theme, Schriftgröße und Absatzabstand sowie Antwortstandards und Einstellungen für die Antworttabelle im Druck, wenn `answers` aktiviert ist. Alle Popover der Site koordinieren sich über einen Manager, sodass das Öffnen eines Menüs jedes andere schließt. Der Zurücksetzen-Button stellt alle Lesestandards wieder her, behält aber bewusst Ihre Papierpalette.
+
+```js
+folio({
+  prefs: true,
+});
+```
+
+## Breite, Spalten und Rhythmus anpassen
+
+Die Layout-Gruppe wechselt zwischen `all`, `no-toc`, `no-nav` und `clean`; die Optionen hängen davon ab, ob die Seite tatsächlich Sidebars hat. Die Breite bietet `default`, `wide` und `full`, begrenzt durch Breakpoint und Layout. Die Header-Gruppe zeigt oder verbirgt Titel und Cover (`show-all`, `hide-title`, `hide-cover`, `hide-both`), und die Tabellengruppe wählt die Anzeige `wrap`, `full` oder `scroll`.
+
+Zwei Schieberegler steuern den Prose-Rhythmus. Die Schriftgröße durchläuft zehn Presets von 8pt bis 20pt (Standard 12pt); der Absatzabstand reicht von 0.25em bis 2.5em (Standard 1.3em). Die Zeilenhöhe bleibt beim Prose-Standard 2.05 und ist als `--folio-doc-line-height` für CSS-Overrides auf Site-Ebene exponiert. Jede Änderung greift live und löst `folio:prefs-changed` aus, sodass die TOC-Geometrie und die gleitenden Indikatoren sich sofort neu kalibrieren.
+
+> Gute Typografie verschwindet, wenn der Leser in der Idee versinkt, und taucht doch im selben Moment wieder auf, in dem er nach Struktur sucht.
+
+Ziehen Sie die beiden Schieberegler und beobachten Sie, wie sich Zeilenbreite und Abstand dieses Blockzitats ändern. Die Preset-Leitern dahinter:
+
+```ts
+export const FONT_PRESETS = ["8pt", "9pt", "10pt", "11pt", "12pt", "13pt", "14pt", "16pt", "18pt", "20pt"];
+export const GAP_PRESETS = ["0.25em", "0.35em", "0.45em", "0.65em", "0.85em", "1.3em", "1.4em", "1.75em", "2.1em", "2.5em"];
+
+export const DEFAULT_FONT_IDX = 4; // 12pt
+export const DEFAULT_GAP_IDX = 5; // 1.3em
+```
+
+## Mit dem BlockTOC navigieren
+
+Die rechte Schiene ersetzt Starlights Listen-TOC durch eine Blockgliederung für H2–H4-Überschriften. Übersprungene Überschriftsebenen behalten einen sauberen 5px-Spaltenabstand statt verwaister Führungslinien. Beim Scrollen wird der <strong>fortlaufende sichtbare Bereich</strong> hervorgehoben: Teilen sich mehrere kurze Abschnitte den Viewport, umfasst der Indikator alle zusammen, statt zwischen einzelnen Überschriften zu flackern. Überschriftsoffsets werden zwischengespeichert und nur bei Änderungen an Viewport, Schriftskalierung, Blockabstand oder Einklappung aktualisiert, sodass der Scrollpfad pro Frame keine DOM-Geometrie liest.
+
+Unter `72rem` weicht die Schiene der kompakten TOC-Pille im Header und gibt langen Dokumenten ihre volle Lesebreite zurück. Der Einklapp-Schalter oben an der Schiene bleibt unter `folio-toc-folded` erhalten und wird vor dem ersten Zeichnen wiederhergestellt, sodass Ihre bevorzugte Gliederungsdichte Navigationen übersteht. Mit <Kbd keys={["Tab"]} /> und <Kbd keys={["Enter"]} /> springen Sie direkt zu einem beliebigen Abschnitt.
+
+Sowohl die TOC-Pille im Header als auch die Titelzeile der Schiene tragen einen Lesefortschrittsring: Eine einzelne requestAnimationFrame-Schleife treibt einen fortlaufenden Prozentwert über den Artikelbereich, mit null Geometrieabfragen innerhalb von Scroll-Frames. Telefone zeigen nur den Ring; Tablets und die Desktop-Schiene ergänzen einen ganzzahligen Prozentwert daneben.
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Use <Kbd keys={["Tab"]} /> and <Kbd keys={["Enter"]} /> to jump directly to any section.
+```
+
+## Lange Gliederungen mit tocCompact verdichten
+
+Referenzhandbücher und Fragenkataloge wiederholen Dutzende Überschriften gleicher Tiefe. Das Front-Matter-Tupel `tocCompact` `[level, step]` klappt aufeinanderfolgende Einträge der Zielebene zu kompakten Intervall-Pillen zusammen: `level` ist die Überschriftentiefe (0 bedeutet die tiefste vorhandene Ebene), und `step` ist die Anzahl aufeinanderfolgender Überschriften, die zusammengeklappt werden (mindestens 2). Ungültige Tupel werden stillschweigend ignoriert. Diese Seite setzt `[4, 2]`; beobachten Sie, wie die vier H4-Einträge unten in der Schiene zu Pillen zusammenklappen, während die H2- und H3-Marken schnell erfassbar bleiben.
+
+```mdx
+---
+title: API Reference
+tocCompact: [4, 2]
+---
+```
+
+### Live-Demo der Verdichtung
+
+Scrollen Sie die rechte Schiene: Die vier Einträge unten werden unter dieser H3 zu kompakten Intervall-Pillen zusammengeklappt.
+
+#### Eintrag A: Token-Benennung
+
+Alle CSS-Custom-Properties nutzen das Präfix `--folio-*`, um Kollisionen mit Starlight oder Consumer-Stylesheets zu vermeiden.
+
+#### Eintrag B: Storage-Schlüssel
+
+Leserpräferenzen bleiben unter `folio-*`-Schlüsseln in `localStorage` erhalten und werden vor dem ersten Zeichnen auf `<html>` gespiegelt.
+
+#### Eintrag C: Event-Bus
+
+Layout-, Typografie- und Theme-Updates lösen `folio:prefs-changed` aus, sodass sich TOC-Geometrie und gleitende Indikatoren automatisch neu kalibrieren.
+
+#### Eintrag D: Druckausschluss
+
+Druckexporte blenden die interaktive TOC-Oberfläche unter `@media print` aus und lassen nur Fließtext, Tabellen und Abbildungen übrig.
+
+## Stolperfallen
+
+- <strong>Zurücksetzen ist kein vollständiges Löschen.</strong> Es löscht Layout, Breite, Schriften, Größen, Code-Theme und Antwortstandards, aber nie die Papierpalette (`folio-theme`).
+- <strong>Die Prefs-Ready-Vorbedingung respektieren.</strong> Eigenes CSS, das Sidebars über `data-folio-columns` ohne die Vorbedingung `data-folio-prefs-ready` verbirgt, blendet sie bereits im nackten SSR-HTML vor dem JavaScript-Lauf aus und verursacht Layoutsprünge.
+- <strong>Grenzen von tocCompact.</strong> `level` akzeptiert 0–6 und `step` muss mindestens 2 sein; fehlerhafte Werte werden ohne Fehler verworfen, sodass ein Tippfehler die Verdichtung stillschweigend deaktiviert.
+- <strong>Breitenstufen sind bedingt.</strong> `wide` und `full` hängen von Breakpoint und Layout ab; Kombinationen mit ausgeblendeten Sidebars deaktivieren nicht verfügbare Stufen, statt überzulaufen.
+- <strong>Einklappen ist global.</strong> `folio-toc-folded` ist eine site-weite Präferenz, die sich alle Schienen der Seiten teilen, kein Zustand pro Seite.
+
+## Nächste Schritte
+
+- Die Palette hinter diesen Einstellungen in [Themes & Code-Hervorhebung](/de/reading/themes/) wählen.
+- Die Schriften wählen, die sie skaliert, in [Schriften & Typografie](/de/reading/fonts/).
+- Ihren Rhythmus in [Druck & Wasserzeichen](/de/reading/print-watermark/) ins PDF übernehmen.
+- Die umgebende Oberfläche in [Navigation & Kategorien](/de/features/navigation/) konfigurieren.

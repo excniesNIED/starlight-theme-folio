@@ -1,0 +1,40 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: de
+en: src/content/docs/reading/reader-settings.mdx
+sections:
+  s0:
+    de: "a3334badba5fcedd"
+    en: "070c81d221dd6fbe"
+  s1:
+    de: "277339fee59750eb"
+    en: "dd32530e9c6d88f0"
+  s2:
+    de: "34b59f21fd33fcea"
+    en: "3501221e26a50e3c"
+  s3:
+    de: "0c4fba82c5075fe7"
+    en: "868fdd81b464ecbc"
+  s4:
+    de: "fd5d42b8c2e15a6c"
+    en: "bcdd1439a05dfc1b"
+  s5:
+    de: "f390071083ffcecc"
+    en: "efe64cb3d7ba13ca"
+  s6:
+    de: "4198251b3f239f4e"
+    en: "2e8799027e82b5bd"
+  s7:
+    de: "b7550a1c56505bfa"
+    en: "e5f082bb78ba5612"
+  s8:
+    de: "85a33395ff93a49e"
+    en: "99d5b5e79a6159c6"
+  s9:
+    de: "26787848942c44ae"
+    en: "e9b9f09c0ef31682"
+  s10:
+    de: "21f829cd760afc2b"
+    en: "614565df3d320560"
+  s11:
+    de: "40f994110c402078"
+    en: "b24f56e31e640cb8"

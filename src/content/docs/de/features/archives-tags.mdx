@@ -1,0 +1,108 @@
+---
+title: Archiv & Tags
+description: "Opt-in-Routen /archives, /tags und /tags/[tag] mit Locale-Isolation, Sortierung nach pubDatetime und Fallback für undatierte Seiten, Tag-Front-Matter und Feed-Links, die in die Zeitleiste einfließen."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [Funktionen, Archiv, Tags]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Archiv und Tags sind zwei optionale Navigationsebenen über Ihrem vorhandenen Front Matter: `archives: true` injiziert eine chronologische `/archives`-Zeitleiste, und `tags: true` injiziert eine `/tags`-Übersicht plus eine Detailseite pro Tag. Beide lesen `pubDatetime` und `tags`, sodass keine zusätzlichen Inhaltsdateien nötig sind.
+
+## Routen aktivieren
+
+Beide Optionen sind standardmäßig `false`. Übergeben Sie `true` für die Standardwerte oder ein Objekt, um Mount-Präfix und Inhaltsbereich anzupassen:
+
+```js
+folio({
+  archives: true,
+  tags: true,
+});
+```
+
+```js
+folio({
+  archives: { basePath: "/archives", contentPrefix: "posts" },
+  tags: { basePath: "/tags", skipTopLevel: ["legal"] },
+});
+```
+
+`basePath` ist standardmäßig `/archives` bzw. `/tags`. `contentPrefix` und `skipTopLevel` fallen auf die entsprechenden `categories`-Werte zurück, wenn diese konfiguriert sind; eine Website, die ihre Kategorien bereits eingegrenzt hat, erhält hier also denselben Bereich. Die injizierten Routen sind:
+
+| URL | Inhalt |
+| --- | --- |
+| `/archives` | Alle Seiten nach Jahr gruppiert, neueste zuerst, mit einem Abschnitt für undatierte Seiten am Ende |
+| `/tags` | Tag-Übersicht sortiert nach Seitenanzahl, dann nach lokalisiertem Namen |
+| `/tags/[tag]` | Seiten und Feed-Links eines Tags, nach Datum zusammengeführt |
+
+Jede Route existiert auch unter jedem Locale-Präfix für Nicht-Root-Sprachen (`/zh/archives`, `/zh/tags`, …).
+
+## Datum im Front Matter und Sortierung
+
+`pubDatetime` ist der Sortierschlüssel. Einträge werden absteigend danach sortiert; fehlende oder ungültige Daten zählen als 0 und landen im Abschnitt für undatierte Seiten ganz unten, bei Gleichstand entscheidet die Dokument-ID. Jahresgruppen verwenden das UTC-Jahr und werden mit dem neuesten Jahr zuerst dargestellt.
+
+```mdx
+---
+title: Release Notes 1.2
+description: Changes in the 1.2 release, including the new tag detail layout.
+pubDatetime: 2026-12-01T00:00:00Z
+modDatetime: 2026-12-20T00:00:00Z
+tags: [release, changelog]
+---
+```
+
+`modDatetime` ist der Zeitstempel der letzten Aktualisierung, nicht der Sortierschlüssel des Archivs: Er speist das Meta-Tag `article:modified_time`, das unter dem Seitentitel angezeigte Datum (mit Rückfall auf `lastUpdated`, dann `pubDatetime`) und den Aktualitätsterm bei der Bewertung verwandter Seiten.
+
+## Tag-Seiten
+
+`tags` im Front Matter ist ein String-Array mit Standardwert `[]`. Jeder unterschiedliche Tag wird zu einem Bucket; Buckets werden absteigend nach Eintragsanzahl sortiert, dann nach lokalisiertem Tag-Namen (chinesische Namen werden mit `zh-Hans-CN` kollationiert). Tag-Routenparameter behalten Unicode-Buchstaben unverändert bei und ersetzen nur pfadunsichere Zeichen (`/ \ ? # %`) durch `-`, sodass chinesische Tags lesbare URLs erhalten.
+
+<Callout type="tip" title="Live-Beispiel">
+  Sehen Sie sich die [Archiv-Zeitleiste](/de/archives/) und die [Tag-Übersicht](/de/tags/) dieser Website an. Jeder Eintrag stammt aus demselben `pubDatetime`- und `tags`-Front-Matter, das Sie auf jeder Seite schreiben.
+</Callout>
+
+Detailseiten führen Dokumente und Feed-Links absteigend nach Datum zusammen; die Anzahl im Kopfbereich schließt beide ein. Tags speisen außerdem den Abgleich verwandter Seiten am Ende jedes Artikels.
+
+## Locale-Isolation
+
+Jedes Locale sieht nur seine eigenen Dokumente: Der Feed-Filter löst das Locale aus der Dokument-ID auf (`zh/…`-IDs gehören zum Locale `zh`) und verwirft alles andere, ebenso `draft`-, `unlisted`- und `template: "splash"`-Seiten. Root- und lokalisierte Tag-Detailrouten werden getrennt generiert, sodass ein Tag, der nur in chinesischen Inhalten vorkommt, eine `/zh/tags/…`-Seite ohne englisches Gegenstück erhält.
+
+Feed-Links sind locale-neutral: Sie erscheinen in der Zeitleiste jedes Locales, wobei die Titel über ihre `translations`-Map lokalisiert werden.
+
+## Feed-Links in der Zeitleiste
+
+`links`-Einträge mit aktiviertem `placement.feed` (Standard) werden sowohl in das Archiv als auch in Tag-Seiten eingefügt, sodass externe Ressourcen zu vollwertigen Zeitleistenzeilen ohne Platzhalterartikel werden. Datierte Links sortieren nach ihrem `pubDatetime`; undatierte externe Links sammeln sich im Abschnitt für undatierte Seiten unter einer lokalisierten Gruppenbeschriftung „Externer Link“. Die `tags` eines Links erzeugen oder erweitern Tag-Buckets genau wie Dokument-Tags.
+
+```js
+folio({
+  links: [
+    {
+      id: "release-feed",
+      title: "Release RSS",
+      href: "https://example.com/releases.xml",
+      category: "docs",
+      pubDatetime: "2026-12-01T00:00:00Z",
+      tags: ["release"],
+      placement: { sidebar: false, category: false, feed: true },
+    },
+  ],
+});
+```
+
+Die `category` muss auch bei reinen Feed-Links ein gültiger vollständiger Baumpfad sein; die Validierung läuft für jeden Eintrag gegen `categories.tree`.
+
+## Fallstricke
+
+- Archiv und Tags funktionieren auch ohne `categories`; die Kategorie-Spalte bleibt einfach ausgeblendet, wenn kein Baum konfiguriert ist.
+- Aggregatrouten setzen `pagefind: false`, sodass ihre Listen nie in Suchergebnissen erscheinen, ebenso wenig Entwurfs-, nicht gelistete oder Splash-Seiten.
+- Ein fehlendes `pubDatetime` bedeutet nicht „1970“: Undatierte Einträge bilden einen eigenen Abschnitt, statt ans Ende des ältesten Jahres sortiert zu werden.
+- Tags, die sich nur durch pfadunsichere Zeichen unterscheiden, fallen zu einem Routenparameter zusammen (`a/b` und `a?b` werden beide zu `a-b`); vermeiden Sie solche Kollisionen in Tag-Namen.
+- `seo.aggregateDescriptions` (Standard `true`) reichert `<title>` und Meta-Beschreibung dieser Seiten mit Anzahlen und Beispielnamen an, während die sichtbare `<h1>` kurz bleibt; duplizieren Sie diesen Text nicht in die Seitenkörper.
+
+## Nächste Schritte
+
+- [Navigation & Kategorien](/de/features/navigation/) behandelt den Baum, an dem Feed-Links ansetzen.
+- [Suche](/de/features/search/) erklärt die Indexgrenze, die diese Seiten teilen.
+- [Front Matter](/de/reference/frontmatter/) listet jedes Seitenfeld auf, darunter `pubDatetime` und `tags`.
+- [Internationalisierung](/de/features/i18n/) behandelt die Locale-Präfixe, die diese Routen verwenden.

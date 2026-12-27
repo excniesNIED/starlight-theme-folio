@@ -1,0 +1,228 @@
+---
+title: MindMap
+description: "Reine SVG-Mindmap-Einbettungen: Datenquellen, 14 Layouts, 7 Themes, Aufklappen, Wasserzeichen und Exportparameter für mehrere Formate."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, data, mindmap]
+printable: true
+---
+
+import { MindMap, PropsTable } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`MindMap` bettet eine interaktive reine SVG-Mindmap ohne Drittanbieter-Mindmap-Laufzeit ein: KaTeX-MathML zur Build-Zeit, Shiki-Code-Tokens, verschachtelte Untermaps und eine Toolbar für Layoutwechsel, Suche, Zoom, Vollbild und Export. Der [MindMap-Leitfaden](/de/writing/mindmap/) behandelt Autorenaufgaben: ```` ```mindmap ````-Fences und die Vollbild-Werkbank; diese Seite ist die Parameterreferenz der Komponente.
+
+## Grundlegende Verwendung
+
+Zeigen Sie `src` auf eine JSON-Datei unter `src/content/mindmaps/` (die `.json`-Erweiterung ist optional). Das Dokument wird zur Build-Zeit aufgelöst und hydratisiert; die Canvas hydratisiert zur Laufzeit asynchron aus `/mindmap-data/*.json`. Halten Sie Strg (oder ⌘) gedrückt und scrollen Sie, um zu zoomen, ohne das Seitenscrollen zu blockieren:
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    data: {
+      type: "MindMapDocument",
+      description: "Inline-JSON-Dokumentobjekt. Hat Vorrang vor src und markdown.",
+    },
+    src: {
+      type: "string",
+      description: "Dateiname unter src/content/mindmaps/ (mit oder ohne .json). Pfad-Traversal wird abgelehnt; eine fehlende Datei rendert ein Fehlerpanel, statt den Build abstürzen zu lassen.",
+    },
+    markdown: {
+      type: "string",
+      description: "Gliederungs-Markdown (#-Überschriften werden zu Knoten) oder ein JSON-String, der mit { beginnt. Wird verwendet, wenn data und src fehlen.",
+    },
+    structure: {
+      type: '"mindmap" | "logic-right" | "logic-left" | "org-down" | "org-up" | "tree-right" | "tree-left" | "timeline-h" | "timeline-v" | "fishbone-left" | "fishbone-right" | "brace-right" | "brace-left" | "radial"',
+      description: "Layout-Überschreibung; andernfalls wird die structure des Dokuments verwendet (Standard mindmap).",
+    },
+    theme: {
+      type: '"auto" | "classic" | "fresh" | "business" | "rainbow" | "sketch" | "night"',
+      description: "Theme-Überschreibung; andernfalls wird das theme des Dokuments verwendet (Standard auto, folgt der Site-Palette).",
+    },
+    expandLevel: {
+      type: "number",
+      description: "Anfängliche Aufklapptiefe, abgerundet auf eine Ganzzahl ≥ 0. Leser können über die Toolbar weiter aufklappen.",
+    },
+    height: {
+      type: "string",
+      default: "clamp(20rem, 56vh, 36rem)",
+      description: "CSS-Länge für den Canvas-Bereich, z. B. 540px.",
+    },
+    readonly: {
+      type: "boolean",
+      default: "false",
+      description: 'Blendet den Toolbar-Button „Im Werkbank-Editor öffnen“ aus und hält die Einbettung als Viewer.',
+    },
+    placeholder: {
+      type: "string",
+      default: '"Loading mind map…"',
+      description: "Ladetext, der angezeigt wird, bevor die Canvas hydratisiert.",
+    },
+  }}
+/>
+
+## Datenformat
+
+Dokumente nutzen das Format `folio-mindmap-v1`. `root` ist erforderlich; `structure` und `theme` fallen auf `mindmap` und `auto` zurück, wenn sie fehlen oder ungültig sind. Optionale Top-Level-Arrays ergänzen freie Knoten, Relationen zwischen Knoten, Summenklammern und Rahmen:
+
+```json
+{
+  "format": "folio-mindmap-v1",
+  "id": "release-plan",
+  "title": "Release plan",
+  "structure": "mindmap",
+  "theme": "auto",
+  "root": {
+    "id": "root",
+    "topic": "Release plan",
+    "children": [
+      {
+        "id": "docs",
+        "topic": "Docs",
+        "direction": "right",
+        "children": [{ "id": "docs-rewrite", "topic": "Rewrite" }]
+      },
+      { "id": "qa", "topic": "QA", "direction": "left" }
+    ]
+  }
+}
+```
+
+Jeder Knoten trägt `id` und `topic` sowie optionale Nutzlasten, die zur Build-Zeit hydratisiert werden:
+
+| Feld | Zweck |
+| --- | --- |
+| `children` | Unterknoten; `expanded` steuert den anfänglichen Einklappzustand |
+| `direction` | Primäre Zweigseite (`left` / `right`) im bidirektionalen `mindmap`-Layout |
+| `style` | Überschreibungen für Farbe, Hintergrund, Rahmen, Form, Schrift und Zweigfarbe |
+| `note` | Notiztext, der in einem Popover angezeigt wird |
+| `icons` | Tokens wie `priority:1`, `progress:50`, `flag:red`, `star:#eab308`, `emoji:🔥` |
+| `hyperlink` | Bereinigter Link, der vom Knoten aus geöffnet wird |
+| `image` | URL, Data-URL oder lokale `idb://`-Referenz mit optionaler Größe und Alt-Text |
+| `formula` | LaTeX-`tex`, zur Build-Zeit zu MathML gerendert |
+| `code` | Codeblock mit Sprache, Titel, Zeilennummern und Shiki-Tokens |
+| `nestedMap` | Untermap-Vorschau per `src` oder inline `doc` (Tiefe unter 2 begrenzt) |
+
+## Varianten
+
+### Inline-Gliederung
+
+Übergeben Sie `markdown`, um eine Map aus einer Überschriftengliederung ohne JSON-Datei zu bauen; nützlich für kleine Maps, die neben der Seite verfasst werden:
+
+<MindMap
+  structure="logic-right"
+  height="320px"
+  markdown={`# Schreib-Workflow
+## Verfassen
+### Markdown & MDX
+### MathML-Formeln
+## Verifikation
+### Struktur-Gates
+### Beschreibungs-Gate
+## Auslieferung
+### Druckexport
+### Offline-HTML`}
+/>
+
+```mdx
+<MindMap
+  structure="logic-right"
+  height="320px"
+  markdown={`# Writing workflow
+## Authoring
+### Markdown & MDX
+### MathML formulas
+## Verification
+### Structure gates
+### Description gate
+## Delivery
+### Print export
+### Offline HTML`}
+/>
+```
+
+### Struktur- und Theme-Überschreibungen
+
+`structure` und `theme` überschreiben die Werte des Dokuments selbst. Alle 14 Layouts und 7 Themes sind zur Laufzeit auch über die Toolbar verfügbar; Ansichtspräferenzen pro Leser bleiben pro Map erhalten:
+
+<MindMap src="folio-architecture" structure="logic-right" theme="fresh" height="360px" expandLevel={1} />
+
+```mdx
+<MindMap
+  src="folio-architecture"
+  structure="logic-right"
+  theme="fresh"
+  height="360px"
+  expandLevel={1}
+/>
+```
+
+### Schreibgeschützte Einbettungen
+
+Kombinieren Sie `readonly` mit einer flachen `expandLevel` für Referenz-Maps, die kompakt bleiben und nicht für den Editor werben sollen:
+
+<MindMap src="folio-architecture" height="300px" readonly expandLevel={0} placeholder="Architektur-Map wird geladen…" />
+
+```mdx
+<MindMap
+  src="folio-architecture"
+  height="300px"
+  readonly
+  expandLevel={0}
+  placeholder="Loading architecture map…"
+/>
+```
+
+## Wasserzeichen & Export
+
+Aktivieren Sie die Werkbank-Route mit `mindmap: true` und konfigurieren Sie das einheitliche Wasserzeichen einmal. Derselbe Kernel treibt die Live-Canvas, jeden Export unten und die `/print/`-Shell; `watermark: false` im Front Matter einer Seite nimmt diese vom Druck-Wasserzeichen aus:
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+Wasserzeichen-Optionen umfassen `layout` (`auto` / `center` / `tile`), `angle`, `color` / `darkColor`, `opacity` / `darkOpacity`, `titleFont` / `descriptionFont`, `titleSize` / `descriptionSize`, `gapX` / `gapY` und die `targets`-Schalter pro Ziel.
+
+Das Exportmenü der Toolbar erzeugt vorschautreue Ausgaben mit eingebetteten Schriften, MathML-CSS, Inline-Bildern und derselben Wasserzeichen-Geometrie:
+
+- <strong>Bild / Dokument</strong>: SVG, PNG (2×), transparentes PNG, JPG, Raster-PDF, Vektor-Druck-PDF und ein eigenständiger offline interaktiver HTML-Viewer (dessen eigener SVG-Export das Wasserzeichen behält).
+- <strong>Strukturierte Formate</strong>: JSON, Markdown, XMind, FreeMind, Freeplane, MindManager (`.mmap`), OPML und draw.io.
+
+Die Vollbild-Werkbank importiert zusätzlich JSON (`folio-mindmap-v1`, `brushup-mindmap-v1`, Mind Elixir), Markdown-Gliederungen, XMind, FreeMind / Freeplane, MindManager, OPML und draw.io. ZIP-Archive passieren eine Bomben-Sicherung von 32 MB / 2.000 Einträgen, und importierte Links, Bilder und MathML werden bereinigt.
+
+## Barrierefreiheit & Druck
+
+- Die Toolbar ist eine beschriftete `role="toolbar"`; Zoom-, Such-, Vollbild- und Exportsteuerung sind per Tastatur erreichbar, und die Canvas exponiert Knotennavigation.
+- Eingebettete Maps nutzen Strg/Meta + Mausrad-Zoom, sodass normales Scrollen nie blockiert wird; Vollbild fällt auf ein festes Overlay zurück, wenn die native API blockiert ist.
+- Im Druck wechselt die Einbettung auf eine statische, vollständig aufgeklappte SVG-Variante auf hellem Papier ohne Rahmen (`break-inside: avoid`), sodass die Map genau wie angelegt auf Papier landet.
+
+## Markdown-Export
+
+Für `/raw/*.md`, `llms.txt` und den MCP-Korpus degradiert `MindMap` je nach Quelle: Eine `markdown`-Prop wird zu einem ```` ```mindmap ````-Fence; `data` oder ein auflösbares `src` wird zu einer verschachtelten Themen-Gliederungsliste; ein nicht auflösbares `src` fällt auf einen Link zur Map zurück.
+
+## Verwandte Komponenten
+
+- [MindMap-Leitfaden](/de/writing/mindmap/): Fence-Autorenschaft, die Vollbild-Werkbank und Import-/Exportaufgaben.
+- [Druck & Wasserzeichen](/de/reading/print-watermark/): der einheitliche Wasserzeichen-Kernel und die Druck-Shell.
+- [Optionsreferenz](/de/getting-started/configuration/): die Konfiguration von `mindmap` und `watermark`.
+- [Timeline](/de/components/data/timeline/): Meilenstein-Achsen, wenn eine lineare Ansicht besser passt.

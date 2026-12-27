@@ -1,0 +1,116 @@
+---
+title: Schriften & Typografie
+description: Unabhängiges Wechseln von CJK- und Latein-Schriften mit unicode-range-Isolierung, 12 chinesische und 8 lateinische Kandidaten bei Bedarf geladen und Codeblöcke fest auf die gebündelte Monospace-Schrift.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [reading, fonts, typography]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Wechseln Sie die chinesischen und lateinischen Leseschriften unabhängig über die Schriftgruppe in den Leseeinstellungen (das Schieberegler-Icon im Header). Beide Wahlen bleiben über Seiten und die Druckhülle hinweg erhalten, während Codeblöcke unabhängig von Ihrer Wahl die gebündelte Monospace-Schrift behalten.
+
+## CJK und Latein unabhängig wechseln
+
+Die Leseeinstellungen bieten zwei Dropdowns, eines für Chinesisch und eines für Latein, beide auf dem Kit-`SelectDropdown` aufgebaut, sodass die Site nie ein natives `<select>` rendert. Die Auswahl bleibt unter `folio-font-cjk` und `folio-font-latin` in `localStorage` erhalten; die eigenständige Druckhülle liest dieselben Schlüssel. Ein Erstbesuch wendet die Standardwerte an, ohne etwas zu speichern; nur ein ausdrücklicher Wechsel speichert eine Wahl.
+
+Wechseln Sie die beiden Dropdowns und beobachten Sie dieses gemischtsprachige Muster: Die lateinischen Letterformen und die chinesische Kadenz ändern sich unabhängig voneinander, ohne sich gegenseitig zu stören.
+
+Typografie in Papier und Tinte verbindet klare lateinische Letterformen mit ausgewogener chinesischer Kadenz: 纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+
+Die Quelle des Musters:
+
+```mdx
+Paper-and-ink typography pairs crisp Latin letterforms with balanced Chinese cadence:
+纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+```
+
+## Wie unicode-range die Schriften trennt
+
+Der Prose-Stack setzt die lateinische Schrift vor die CJK-Schrift, mit Emoji-Stacks zuletzt: `var(--folio-font-latin), var(--folio-font-cjk), "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`. Lateinische Schriften deklarieren einen `unicode-range` von `U+0000-00FF, U+0100-024F, U+02B0-02FF, U+1E00-1EFF, U+20AC, U+2122, U+2190-21FF` und schließen den Block für allgemeine Satzzeichen `U+2000-206F` bewusst aus, sodass chinesische typografische Anführungszeichen in der chinesischen Schrift bleiben. Han-Zeichen fallen durch den lateinischen Bereich und landen im CJK-Stack.
+
+```ts
+const stack = "var(--folio-font-latin), var(--folio-font-cjk), sans-serif";
+const code = "var(--folio-font-mono)";
+```
+
+Code ist die Ausnahme, die sich nie bewegt: `code`, `pre`, `kbd` und `samp` sind auf `--folio-font-mono` festgelegt, angeführt von der gebündelten Schrift Folio Maple Mono. Die Wahl von Inter oder Source Serif für lateinischen Fließtext ändert nichts in Codeblöcken, und die Druckhülle legt ihre Code-Schrift auf dieselbe Weise fest.
+
+## Das Standardregister
+
+Zwölf chinesische Kandidaten werden standardmäßig ausgeliefert: zuerst vier reine System-Stacks (null Netzwerkanfragen), dann acht geschnittene entfernte Webfonts der zeoseven FontsAPI:
+
+| id | Schrift | Quelle |
+| --- | --- | --- |
+| `hei` | Heiti (Standard) | System-Stack |
+| `song` | Songti | System-Stack |
+| `kai` | Kaiti | System-Stack |
+| `fangsong` | FangSong | System-Stack |
+| `smiley` | Smiley Sans | zeoseven-Stylesheet |
+| `wen-kai` | LXGW WenKai | zeoseven-Stylesheet |
+| `sarasa` | Sarasa Gothic SC | zeoseven-Stylesheet |
+| `siyuanhei` | Noto Sans CJK | zeoseven-Stylesheet |
+| `siyuansong` | Noto Serif CJK | zeoseven-Stylesheet |
+| `zhi-song` | LXGW Neo ZhiSong | zeoseven-Stylesheet |
+| `xi-hei` | LXGW Neo XiHei | zeoseven-Stylesheet |
+| `maple-cn` | Maple CN | zeoseven-Stylesheet |
+
+Acht lateinische Kandidaten: drei eingebaute Einträge plus fünf entfernte Schriften.
+
+| id | Schrift | Quelle |
+| --- | --- | --- |
+| `mono` | Monospace (Standard) | Gebündeltes Maple Mono WOFF2 |
+| `sans` | Sans-serif | `local()`-Systemzuordnung |
+| `serif` | Serif | `local()`-Systemzuordnung |
+| `inter` | Inter | zeoseven, geschnittenes Stylesheet |
+| `geist` | Geist | Entferntes WOFF2 |
+| `jetbrains` | JetBrains Mono | Entferntes WOFF2 |
+| `firamono` | Fira Mono | Entferntes WOFF2 (statisch 400) |
+| `sourceserif` | Source Serif | Entferntes WOFF2 |
+
+<Callout type="note" title="Bedarfsgeladen per Vertrag">
+  Mit der Standardauswahl `hei` + `mono` stellt ein Erstbesuch null Anfragen an `fontsapi.zeoseven.com`; nur das same-origin Maple Mono WOFF2 wird geladen. Entfernte Schriften werden nur heruntergeladen, wenn ein Leser sie tatsächlich auswählt, und im npm-Paket werden keine Schriftbinärdateien mitgeliefert.
+</Callout>
+
+## Mitgelieferte und eigene Schriften
+
+`fonts.default` bestimmt die IDs beim Erstbesuch (`{ cjk, latin }`) und fällt auf `hei`/`mono` zurück, wenn eine ID in Ihren Arrays fehlt. `fonts.cjk` und `fonts.latin` <strong>ersetzen die Standardlisten vollständig</strong>, behalten Sie also alle eingebauten Einträge, die Sie noch wollen, in Ihren Arrays. Jeder Eintrag braucht `id`, `label` und einen vollständigen CSS-`stack`; optionale Felder sind `family`, `woff2`, `stylesheet`, `translations` (lokalisierte Beschriftungen wie `{ "zh-CN": "霞鹜新致宋" }`), `fallbackStack`, `weight` und `unicodeRange`.
+
+```js
+folio({
+  fonts: {
+    default: { cjk: "song", latin: "serif" },
+    cjk: [
+      { id: "song", label: "Songti (System)", stack: "'Songti SC', SimSun, 'Noto Serif CJK SC', serif" },
+      {
+        id: "zhi-song",
+        label: "LXGW Neo ZhiSong",
+        family: "Folio ZhiSong",
+        stack: "'Folio ZhiSong', 'Songti SC', serif",
+        woff2: "/fonts/zhi-song.woff2",
+      },
+    ],
+    latin: [
+      { id: "serif", label: "Serif", stack: "'Folio Latin Serif', Georgia, serif" },
+      { id: "mono", label: "Monospace", stack: "'Folio Maple Mono', ui-monospace, monospace" },
+    ],
+  },
+});
+```
+
+Die Startvalidierung erzwingt den Ressourcenvertrag: Jeder `woff2`-Pfad bzw. jede URL muss auf `.woff2` enden (Query und Hash entfernt), ein `stylesheet` muss eine `http(s)://`-URL oder ein root-relativer Pfad sein, und jede `family` außerhalb der drei eingebauten lateinischen Namen muss `woff2` oder `stylesheet` liefern. Reine System-Stacks lassen alle drei Ressourcenfelder weg. Statt zu bündeln können Sie `stylesheet` auf ein geschnittenes Webfont-CSS zeigen lassen (etwa eine `cn-font-split`-`result.css`) oder `woff2` auf eine entfernte URL; ein `fallbackStack` hält den Fließtext lesbar, wenn das entfernte Laden fehlschlägt.
+
+## Stolperfallen
+
+- <strong>Arrays ersetzen, sie führen nicht zusammen.</strong> Ein `fonts.cjk` mit einem Eintrag versteckt die anderen elf eingebauten; kopieren Sie die Einträge, die Sie behalten wollen, in Ihr Array.
+- <strong>Inter muss das geschnittene Stylesheet nutzen.</strong> Der Eintrag `inter` lädt `https://fontsapi.zeoseven.com/gh/main/result.css`; die Einzeldatei-Variante `/gh/main.woff2` liefert 404.
+- <strong>Ungültige Ressourcen scheitern beim Start.</strong> Eine Nicht-`.woff2`-Endung, ein unzulässiges Stylesheet-Protokoll oder eine eigene `family` ohne Ressourcen wirft während der Konfiguration, nicht zur Laufzeit.
+- <strong>Fehler fallen sichtbar zurück.</strong> Eine entfernte Schrift, die scheitert oder nach 8 s abläuft, markiert `data-folio-font-failed-*` auf `<html>`, protokolliert eine Diagnosewarnung und tauscht gegen den `fallbackStack`; eine erneute Auswahl nach Wiederherstellung des Netzwerks stellt die primäre Schrift wieder her.
+- <strong>Code folgt nie dem Fließtext.</strong> Ein Wechsel der lateinischen Leseschrift lässt `pre`, Inline-`code` und `kbd` auf Folio Maple Mono.
+
+## Nächste Schritte
+
+- Die Schriften mit einer Palette in [Themes & Code-Hervorhebung](/de/reading/themes/) abstimmen.
+- Größe und Abstände um die Schriften in [Leseeinstellungen & BlockTOC](/de/reading/reader-settings/) anpassen.
+- Nachsehen, wie die Druckhülle ihre Schriftrollen in [Druck & Wasserzeichen](/de/reading/print-watermark/) ableitet.
+- Jedes Feld in der [Optionsreferenz](/de/getting-started/configuration/) prüfen.

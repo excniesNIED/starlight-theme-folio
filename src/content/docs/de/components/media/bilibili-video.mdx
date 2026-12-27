@@ -1,0 +1,104 @@
+---
+title: BilibiliVideo
+description: "Klick-zum-Laden-Bilibili-Einbettungen mit Cover-Fassade, Cover- und cid-Auflösung zur Build-Zeit, Teilauswahl und optionalem Viewport-Preloading: null Iframes beim ersten Paint."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, bilibili, video]
+printable: true
+---
+
+import { BilibiliVideo, CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+Nutzen Sie `BilibiliVideo`, um einen Bilibili-Player einzubetten, ohne bei jedem Seitenladen die Drittanbieter-Kosten zu zahlen. Besucher sehen ein Cover und einen Abspielbutton; der echte Player wird erst eingebunden, wenn sie ihn anfordern.
+
+## Übersicht
+
+Der Server rendert eine Fassade (Coverbild, Abspielbutton und eine Beschriftung, die auf die Watch-Seite verlinkt) mit null Iframes oder Drittanbieter-Skripten. Zur Build-Zeit löst die Komponente die `aid` des Videos, die `cid` des passenden Teils und die Cover-URL auf. Bei Klick tauscht die Laufzeit einen `player.bilibili.com`-Iframe mit aktivierter hoher Qualität und deaktiviertem Danmaku ein. Mit `preload="auto"` bindet ein IntersectionObserver den Player still ein (kein Autoplay), sobald die Fassade innerhalb von 200 px des Viewports kommt.
+
+## Grundlegende Verwendung
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili-Fassaden-Player-Demo" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade player demo" />
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    bvid: {
+      type: "string",
+      required: true,
+      description: "BV-Video-ID, validiert gegen <code>^BV[1-9A-HJ-NP-Za-km-z]{10}$</code>. Ungültige Props werfen zur Build-Zeit.",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "Beschriftungstext und der barrierefreie Name sowohl des Abspielbuttons als auch des injizierten Iframes.",
+    },
+    p: {
+      type: "number",
+      default: "1",
+      description: "Teilnummer (positive Ganzzahl) für mehrteilige Videos; die cid des passenden Teils wird zur Build-Zeit aufgelöst.",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> wartet auf einen Klick; <code>auto</code> bindet den Player ohne Autoplay ein, sobald sich die Fassade dem Viewport nähert.",
+    },
+  }}
+/>
+
+## Varianten
+
+Viewport-Preloading für Langformseiten, auf denen das Video der Hauptinhalt ist:
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Vorgeladener Bilibili-Player" preload="auto" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Preloaded Bilibili player" preload="auto" />
+```
+
+Ein expliziter `CardGrid` paart zwei Fassaden nebeneinander, auch über Anbieter hinweg:
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili-Fassaden-Demo" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="YouTube-Fassaden-Demo" />
+</CardGrid>
+
+```mdx
+import { BilibiliVideo, CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade demo" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="YouTube facade demo" />
+</CardGrid>
+```
+
+Mehrteilige Videos zielen mit `p` auf einen bestimmten Teil, z. B. `<BilibiliVideo bvid="BV1GJ411x7h7" p={2} title="Teil 2" />`. Der Quelllink der Beschriftung öffnet die Watch-Seite beim selben Teil.
+
+## Barrierefreiheit & Druck
+
+Die Abspielsteuerung der Fassade ist ein echter `<button>` mit einem barrierefreien Namen aus `title`, per Tastatur erreichbar und aktivierbar. Der injizierte Iframe trägt denselben `title`, erlaubt Vollbild und Bild-in-Bild und setzt `referrerPolicy="strict-origin-when-cross-origin"`. Autoplay passiert nur nach einem expliziten Klick, und Viewport-Preloading startet nie von selbst Ton.
+
+Der Druck behält die statische Fassade (Cover und Beschriftung); der interaktive Player ist eine reine Browser-Anreicherung.
+
+## Markdown-Export
+
+Der Degradierer ersetzt die Fassade durch einen Listenpunkt-Link zur Watch-Seite, beschriftet mit `title`:
+
+```text
+- [Bilibili: Bilibili facade player demo](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## Verwandte Komponenten
+
+- [YouTubeVideo](/de/components/media/youtube-video/): das nocookie-Pendant.
+- [BilibiliCard](/de/components/media/bilibili-card/): Metadatenkarte für dieselben IDs.
+- [CardGrid](/de/components/cards/card-grid/): explizite Raster zum Paaren von Einbettungen.

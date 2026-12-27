@@ -1,0 +1,165 @@
+---
+title: McpExample
+description: "Eine interaktive Vorschaukarte für KI-Agenten-Prompts: höhengesperrte rotierende Beispielfragen, eine von der Animation entkoppelte Kopier-Nutzlast und Schutzklauseln für geschützte Seiten."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, mcp, ai]
+printable: true
+---
+
+import { McpExample, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`McpExample` zeigt, wie der KI-Agent eines Besuchers sich über MCP mit Ihrer Dokumentation verbindet. Es rendert eine Composer-artige Karte mit zwei Zeilen: ein Monospace-Kontext für Projekt/MCP-Endpunkt in Zeile eins und eine rotierende Showcase-Frage in Zeile zwei. Der Kopierknopf übergibt dem Agenten einen festen zweizeiligen Prompt, der auf die absolute MCP-Leitfaden-URL Ihrer Site zeigt; die Rotation ist reine Show und gelangt nie in die Zwischenablage. Platzieren Sie es auf der Startseite oder einer KI-Leitfadenseite, um den Verbindungsablauf greifbar zu machen; die vollständige Besucher-Tour finden Sie unter [KI-Agenten anbinden](/de/ai/connect/).
+
+Layout-Garantien sind eingebaut: Jede Prompt-Folie belegt dieselbe CSS-Grid-Zelle (`grid-area: 1 / 1`), sodass der Prompt-Viewport auf den höchsten Prompt gesperrt ist und die Toolbar nie springt; lange Fragen umbrechen mit `overflow-wrap: anywhere` in einer `minmax(0, 1fr)`-Spur und überstehen 320px-Viewports.
+
+## Grundlegende Verwendung
+
+<McpExample />
+
+```mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+```
+
+Ohne Props lokalisiert sich die Karte selbst: Badge, Titel, Standard-Prompts, Caption und Kopier-Labels folgen der Seiten-Locale, und `brand` wird aus `geo.mcp.siteName` oder dem Site-Titel aufgelöst. Die erste Zeile wird aus der MCP-Leitfaden-URL gebildet, die aus Astros `site`-Konfiguration abgeleitet ist (`<site>/raw/<docHref>.md`), sodass der kopierte Prompt immer auf eine absolute, erreichbare Adresse zeigt.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    badge: {
+      type: "string",
+      default: '"Example" / "示例"',
+      description: "Label oben links über der Karte.",
+    },
+    title: {
+      type: "string",
+      default: '"What should we explore in" / "在 Agent 中直接查询"',
+      description: "Einleitende Überschrift vor dem Markennamen. Ein Fragezeichen am Ende wird angehängt, sofern title + brand nicht bereits mit Satzzeichen endet.",
+    },
+    brand: {
+      type: "string",
+      default: "geo.mcp.siteName oder Site-Titel",
+      description: "Hervorgehobener Markenname in der Überschrift.",
+    },
+    docUrl: {
+      type: "string",
+      description: "Explizite Überschreibung der MCP-Leitfaden-URL. Standard ist die absolute <site>/raw/<docHref>.md aus Site-Konfiguration und geo.mcp.",
+    },
+    intro: {
+      type: "string",
+      description: "Monospace-Kontext für Projekt oder MCP-Dokumentation in der ersten Zeile. Standard ist die generierte Leitfaden-URL-Zeile.",
+    },
+    prompts: {
+      type: "string[]",
+      description: "Rotierende Showcase-Fragen in der zweiten Zeile. Nur Show; wird nie in die Zwischenablage kopiert. Leere Einträge werden herausgefiltert.",
+    },
+    caption: {
+      type: "string",
+      description: "Abbildungsbeschriftung unter dem Composer, die den zweistufigen Sendevorgang erklärt.",
+    },
+    copyText: {
+      type: "string",
+      description: "Explizite Überschreibung für die Zwischenablage. Wenn weggelassen, wird das feste zweizeilige Template kopiert: Site-MCP-Leitfaden-URL plus ein ersetzbarer Artikel-Platzhalter.",
+    },
+    protectedContent: {
+      type: "boolean",
+      description: "Erzwingt die KI-/MCP-Schutzklausel für geschützte Inhalte ein oder aus. Wenn weggelassen, wird sie automatisch aus copyable: false oder explizitem printable: false im Front Matter erkannt.",
+    },
+    copyLabel: {
+      type: "string",
+      default: '"Copy prompt" / "复制提示词"',
+      description: "Label des Kopierknopfs vor dem Kopieren.",
+    },
+    copiedLabel: {
+      type: "string",
+      default: '"Copied" / "已复制"',
+      description: "Label des Kopierknopfs nach dem Kopieren.",
+    },
+    modelLabel: {
+      type: "string",
+      default: '"DeepSeek-V4.1-Flash"',
+      description: "Modellbezeichner in der Composer-Toolbar.",
+    },
+    modelTier: {
+      type: "string",
+      default: '"Max"',
+      description: "Stufen-Badge neben dem Modell-Label.",
+    },
+    modelIcon: {
+      type: "FolioIconName",
+      default: '"ai-deepseek"',
+      description: "Modell-Icon der Toolbar aus dem Folio-Sprite (ai-claude, ai-openai, ai-mcp, …).",
+    },
+    intervalMs: {
+      type: "number",
+      default: "3200",
+      description: "Rotationsintervall in Millisekunden. Auf mindestens 1200 begrenzt; nicht-finite Werte fallen auf 3200 zurück.",
+    },
+  }}
+/>
+
+## Varianten
+
+### Eigene Marke und Prompts
+
+Richten Sie die Karte auf Ihr eigenes Projekt aus und füllen Sie die Rotation mit Fragen, die Ihre Doku tatsächlich beantwortet:
+
+<McpExample
+  brand="Folio Docs"
+  prompts={[
+    "Wie konfiguriere ich mehrstufige Kategorien?",
+    "Zeig das minimale astro.config.mjs-Setup.",
+  ]}
+/>
+
+```mdx
+<McpExample
+  brand="Folio Docs"
+  prompts={[
+    "How do I configure multi-level categories?",
+    "Show the minimal astro.config.mjs setup.",
+  ]}
+/>
+```
+
+### Schutz für geschützte Inhalte
+
+Auf Seiten mit `copyable: false` (oder explizit `printable: false`) hängt der kopierte Prompt automatisch die KI-/MCP-Schutzklausel an, die Agenten bittet, den Schutz zu respektieren. `protectedContent` überschreibt die Erkennung in beide Richtungen:
+
+```mdx
+---
+title: Protected chapter
+copyable: false
+---
+
+<McpExample />
+```
+
+Die Schutzklausel ist Teil der Kopier-Nutzlast und nicht der Show: Rotierende Fragen bleiben öffentlichkeitsfreundlich, während der Zwischenablageinhalt die Einschränkung trägt.
+
+<Callout type="tip" title="Rotation ist Show, Kopieren ist Vertrag">
+  Besucher kopieren das feste zweizeilige Template: zuerst die Leitfaden-URL, dann der ersetzbare Artikel-Platzhalter, unabhängig davon, welche Frage gerade zu sehen ist. Setzen Sie `copyText` nur, wenn Sie eine völlig andere Nutzlast brauchen.
+</Callout>
+
+## Barrierefreiheit & Druck
+
+- Der Kopierknopf sagt seinen Zustand über `aria-live="polite"` an; Rückmeldung tauscht sowohl Icon (`copy-alt` → `check-alt`) als auch Label in festen CSS-Grid-Zellen, sodass sich Breite und Höhe des Buttons nie verschieben.
+- `prefers-reduced-motion: reduce` friert die Rotation statisch auf dem ersten Prompt ohne Timer ein; die Karte bleibt vollständig lesbar und kopierbar.
+- Die intrinsische Höhensperre des Prompt-Viewports sorgt dafür, dass Bildschirmlupe und Schriftskalierung kein Toolbar-Zittern während Übergängen verursachen.
+- Druck: Die Karte ist interaktives Chrome; der Markdown-Export ersetzt sie durch eine statische Prompt-Liste (unten). Composer-Toolbar und Rotation haben kein Papier-Äquivalent.
+
+## Markdown-Export
+
+Die `/raw/*.md`-Degradierung verwandelt die Karte in einen fetten Titel (die Marke plus „MCP Prompt Examples“, oder die `label`-Prop, wenn vorhanden) gefolgt von einer Aufzählung der `prompts`. Ohne Prompts, aber mit `text`-Prop, gibt sie stattdessen einen Blockquote aus. Kopier-Nutzlast, Schutzklausel und Rotation sind nur interaktiv und exportieren nicht; Agenten, die das rohe Markdown lesen, erhalten die Showcase-Fragen weiterhin als Klartext.
+
+## Verwandte Komponenten
+
+- [KI-Agenten anbinden](/de/ai/connect/): der vollständige MCP-Verbindungsleitfaden für Besucher.
+- [Selbst hosten von /mcp](/de/ai/self-host/): den MCP-Endpunkt auf 12 Plattformen bereitstellen.
+- [CopyPrompt](/de/components/code/copy-prompt/): ein schlichter Kopier-in-die-Zwischenablage-Block für beliebigen Text.
+- [EncryptedContent](/de/components/containers/encrypted-content/): passwortgeschützte Passagen auf geschützten Seiten.

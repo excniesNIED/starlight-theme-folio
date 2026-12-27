@@ -1,0 +1,50 @@
+---
+title: Markdown & Front Matter
+description: Schalter für die Markdown-remark- und -rehype-Erweiterungen und die Front-Matter-Felder pro Seite, die folioSchema ermöglicht.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [getting-started, configuration, markdown]
+printable: true
+---
+
+## Markdown-Erweiterungen
+| Schlüssel | Standard | Zweck |
+| --- | --- | --- |
+| `includes` | `true` | Einbindung von Snippets per `<!-- @include: file{10-25} -->` und `#region` |
+| `marker` | `true` | `==highlight=={.variant}` über 8 Hervorhebungstöne plus semantische Aliasse (`info`, `tip`, `note` → Violett, `caution`/`warn`, `danger`; ohne Zusatz `orange`) |
+| `abbreviations` | `true` | `*[SSR]: Server-Side Rendering`, gerendert als per Touch, Tastatur und Hover zugängliches `<abbr>` |
+| `imageZoom` | `true` | Bild-Lightbox per Klick und Tastatur (überspringt automatisch winzige Inline-Icons) |
+| `figureMath` | `true` | Inline-Mathematik innerhalb von `<figcaption>` und `<svg><text>` |
+| `mermaid` | `true` | Mermaid-Fence-Transformation und interaktiver Pan-/Zoom-Renderer |
+| `mindmap` | `true` | Reine HAST-Transformation der ```` ```mindmap ````-Fence (funktioniert in `.md` und `.mdx`, lädt JSON bei Bedarf, ohne `public/` zu verschmutzen) |
+| `tableLayout` | `true` | Intelligenter Tabellen-Wrapper (`.folio-table-wrap`), Layout-Größen fit/fixed/dense und `<wbr>`-Umbruchhinweise, gepaart mit der dreistufigen Tabellenanzeige in ReaderPrefs |
+| `richTable` | `true` | Reine HAST-DSL für ```` ```table ```` auf Blockebene mit mehreren Spalten, Unterstützung für Codeblöcke, Mathematik, Listen und Zellverbund |
+| `prompt` | `true` | Kompiliert ```` ```prompt ````-Fences zu CopyPrompt-Markup (reines HAST-`<figure class="folio-copy-prompt folio-code not-content">` mit Kopierbutton, visuell identisch mit `CopyPrompt`; implementiert von `remarkPrompt` und eingebunden über `createFolioMarkdownPlugins`) |
+
+Zwei strukturelle Transformationen sind immer aktiv: die automatische CSS-Grid-Gruppierung für 2 oder mehr benachbarte Karten mit `layout="half"` (`rehypeCardGrid`) und mehrfach tabellierte Fenced-Codeblöcke per `<!-- folio-code-tabs -->` in reinem Markdown (`remarkCodeTabs`). `remarkPrompt` wird außerdem aus `markdown/index.ts` exportiert; setzen Sie `markdown: { prompt: false }`, um die Kompilierung von ```` ```prompt ```` abzuschalten. Für diese Markdown-Plugins muss der Host `unified()` aus `@astrojs/markdown-remark` verwenden (siehe die Einbindungsbedingung in `index.ts`).
+
+[Zurück zur Tabelle der obersten Optionen](/de/getting-started/configuration/index/#optionen-auf-oberster-ebene)
+
+## Front-Matter-Erweiterungen
+Binden Sie `docsSchema({ extend: folioSchema })` ein, um diese optionalen Felder zu aktivieren (Einrichtungs-Snippet in [Minimale Konfiguration](/de/getting-started/configuration/index/#minimale-konfiguration)):
+
+| Feld | Typ | Standard | Zweck |
+| --- | --- | --- | --- |
+| `tocCompact` | `[number, number]` | keiner | `[level, every N]` fasst aufeinanderfolgende TOC-Einträge gleicher Ebene zusammen (`0` = tiefste Ebene) |
+| `printable` | `boolean` | keiner | `true` erzeugt `/print/...` und zeigt den Druck-Button; explizites `false` hängt den Schutzvermerk für geschützte Inhalte an Ask-AI- und MCP-Prompts an (weggelassen bleibt eine gewöhnliche Doku-Seite) |
+| `watermark` | `boolean` | keiner | Auf `false` setzen, um das globale Wasserzeichen in der Druckansicht dieser Seite zu unterdrücken |
+| `copyable` | `boolean` | `true` | Erlaubt das Kopieren von Fließtext und den Export von Roh-Markdown (`false` aktiviert den Auswahl-/Kopierschutz und hängt den Schutzvermerk für geschützte Inhalte an Ask-AI- und MCP-Prompts an) |
+| `aiReadHref` | `string` | keiner | Überschreibt die URL, die an Ask-AI-Prompts übergeben wird |
+| `cover` | `image \| string` | keiner | Notion-artiges Titelbild über der Überschrift in voller Breite |
+| `contentPassword` | `string` | keiner | Aktiviert die Verschlüsselung der Inhalte zur Build-Zeit mit `encrypted: true` |
+| `foldQuestionHeadings` | `boolean` | `false` | Ermöglicht das Einklappen von Abschnitten unter passenden Frageüberschriften |
+| `tags` | `string[]` | `[]` | Seiten-Tags, auch für verwandte Empfehlungen genutzt |
+| `pubDatetime` | `Date` | keiner | Veröffentlichungsdatum für die Sortierung in Sidebar und Kategorien |
+| `modDatetime` | `Date \| null` | keiner | Zeitstempel der letzten Änderung |
+| `unlisted` | `boolean` | `false` | Blendet die Seite aus Sidebar, Kategorien, RSS und verwandten Beiträgen aus und setzt `noindex` |
+
+[Zurück zur Tabelle der obersten Optionen](/de/getting-started/configuration/index/#optionen-auf-oberster-ebene)
+
+## Nächste Schritte
+
+- Zurück zur [Konfigurationsübersicht und den Rezepten](/de/getting-started/configuration/) für fertige Profile und Standardwerte der obersten Optionen.
+- Weiter zu [Markdown & Syntax](/de/writing/markdown/) für Syntax und Build-Markdown-Funktionen im Zusammenhang.

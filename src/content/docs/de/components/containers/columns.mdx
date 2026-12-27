@@ -1,0 +1,190 @@
+---
+title: Columns
+description: "Responsives Nebeneinander-Layout für Fließtext, Code und Formeln, mit Verhältnis-Spuren, Abstands-Kurzformen, Viewport-Stapelung und isolierten Flächentönungen."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, columns, layout]
+printable: true
+---
+
+import { Columns, Column, Card, Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`Columns` platziert Inhalte nebeneinander in einem CSS-Grid, das auf schmalen Viewports automatisch stapelt: eine Formel neben ihrer Erklärung, zwei Vergleichskarten, ein Codebeispiel neben Notizen. Jede `Column` kehrt über `.folio-prose-slot` in die Fließtext-Typografie zurück und besitzt ein isoliertes `--folio-surface-bg`, sodass eine getönte Spalte nie in die darin verschachtelten Karten oder Callouts blutet. Nutzen Sie es für räumlichen Vergleich; nutzen Sie [RichTable](/de/components/data/rich-table/), wenn der Inhalt wirklich tabellarisch ist.
+
+## Grundlegende Verwendung
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Papier-und-Tinte-Flächen" subtitle="Vier kalibrierte Schemata" padding="compact">
+      Wechseln Sie zwischen Gray, Green, Cream und Dark, ohne verschachtelte Kontrastverhältnisse zu brechen.
+    </Card>
+    <Callout type="note" title="Hinweis-Callout">
+      Callouts verschachteln sich in Spalten mit voller Fließtext-Typografie.
+    </Callout>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Tipp-Callout">
+      Nutzen Sie `ratio="1:2"`, um eine Formel neben erklärenden Fließtext zu stellen.
+    </Callout>
+    <Callout type="caution" title="Vorsicht-Callout">
+      Schmale Viewports stapeln Spalten unterhalb von `48rem`, es sei denn, `stack="never"` ist gesetzt.
+    </Callout>
+  </Column>
+</Columns>
+
+```mdx
+import { Columns, Column, Card, Callout } from "starlight-theme-folio/kit";
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Paper-and-ink surfaces" padding="compact">
+      Four calibrated schemes keep nested contrast intact.
+    </Card>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Tip callout">
+      Use ratio="1:2" to pair a formula beside prose.
+    </Callout>
+  </Column>
+</Columns>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    cols: {
+      type: "number",
+      default: "2",
+      description: "Anzahl gleich breiter Spuren. Wird ignoriert, wenn ratio angegeben ist.",
+    },
+    ratio: {
+      type: "string | string[]",
+      description:
+        'Explizite Spurgrößen: "1:2" (fr-Verhältnis), "2fr 3fr" (nackte fr-Tokens werden in minmax(0, …) gehüllt), jede CSS-Grid-Vorlage wie "40% 60%" oder ein Array wie ["40%", "60%"].',
+    },
+    gap: {
+      type: "string",
+      default: '"1rem"',
+      description: 'Spaltenabstand. Kurzformen: sm = 0.65rem, md = 1rem, lg = 1.5rem; jede andere gültige CSS-Länge wird durchgereicht.',
+    },
+    valign: {
+      type: '"start" | "center" | "end" | "stretch"',
+      default: '"stretch"',
+      description: "Vertikale Ausrichtung der Spuren (grid align-items).",
+    },
+    stack: {
+      type: '"md" | "sm" | "never"',
+      default: '"md"',
+      description: "Stapel-Breakpoint für schmale Bildschirme: md stapelt unter 48rem, sm unter 36rem, never hält die Spuren bei allen Breiten nebeneinander.",
+    },
+    class: {
+      type: "string",
+      description: "Zusätzliche Klassennamen am Grid-Wrapper.",
+    },
+  }}
+/>
+
+Jede Spur basiert auf `minmax(0, …)` und Kinder erhalten `min-width: 0`, sodass lange Codezeilen und breite Tabellen innerhalb ihrer Spur schrumpfen, statt das Grid zu sprengen.
+
+## Column
+
+Eine Spur innerhalb von `Columns`. Der Body sitzt in einem `.folio-prose-slot`; das Setzen von `color` oder `bordered` macht die Spur zu einer gerahmten Fläche mit Innenabstand, Haarlinien-Rahmen und abgerundeten Ecken.
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    span: {
+      type: "number",
+      description: "Grid-Spalten-Span. Werte größer als 1 erzeugen grid-column: span N; der Standard belegt eine Spur.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        'Flächentönung. Semantische Namen (muted, accent, blue, green, orange, purple, red, yellow, cyan) passen sich allen vier Themes und dem Druck an; eigene Werte akzeptieren "#hex", "light:#… dark:#…" oder ein { light, dark }-Objekt. Das Setzen von color aktiviert automatisch den gerahmten Kasten.',
+    },
+    bordered: {
+      type: "boolean",
+      default: "false",
+      description: "Zeigt den gerahmten Kasten (Innenabstand, Rahmen, Radius, Flächenhintergrund) ohne Tönung.",
+    },
+    class: {
+      type: "string",
+      description: "Zusätzliche Klassennamen am Spurenelement.",
+    },
+    style: {
+      type: "string",
+      description: "Zusätzliches Inline-CSS, das an den generierten Stil der Spur angehängt wird.",
+    },
+  }}
+/>
+
+Die Tönung liegt in `--folio-surface-bg`, das bewusst getrennt vom `--folio-cell-bg` der Tabellenzellen ist; eine Karte in einer getönten Spalte behält ihre eigene Fläche, und umgekehrt.
+
+## Varianten
+
+### Ungleiche Spuren
+
+`ratio="1:2"` gibt der Erklärung die doppelte Breite der Formel. Mathe rendert nativ über MathML in jeder Spalte:
+
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    Das Basler Problem, 1734 von Euler gelöst. Die Reihe konvergiert langsam, was sie zu einem klassischen Testfall für Konvergenzbeschleunigung und zu einer bequemen Demo von Mathe neben Fließtext in ungleichen Spuren macht.
+  </Column>
+</Columns>
+
+```mdx
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    The Basel problem, solved by Euler in 1734.
+  </Column>
+</Columns>
+```
+
+### Drei Spalten und Spans
+
+`cols={3}` baut drei gleich breite Spuren; eine `Column` mit `span={2}` beansprucht zwei davon. Semantische Tönungen bleiben theme-bewusst:
+
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    Eine spannende, getönte Spur für das Hauptargument. Sie belegt zwei der drei Grid-Spalten.
+  </Column>
+  <Column bordered>
+    Eine Sidebar mit einer Spur für Randbemerkungen und Querverweise.
+  </Column>
+</Columns>
+
+```mdx
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    A spanning, tinted track for the main argument.
+  </Column>
+  <Column bordered>
+    A single-track sidebar for asides.
+  </Column>
+</Columns>
+```
+
+## Barrierefreiheit & Druck
+
+- Die Lesereihenfolge ist die DOM-Reihenfolge: Screenreader und Tastaturnavigation durchlaufen Spalten in Quellreihenfolge, und die Stapelung auf schmalen Bildschirmen bewahrt diese Reihenfolge.
+- Spuren sind schlichte `<div>`s; es werden keine Landmarken- oder Listensemantiken erfunden, sodass verschachtelte Überschriften und Listen ihre eigene Bedeutung behalten.
+- In der `/print/`-Shell werden semantische Flächentönungen auf papiersichere Farben abgebildet (einschließlich eines eigenen Dunkel-Tönungs-Fallbacks), und gerahmte Kästen behalten ihre Haarlinien. Sehr breite Layouts sind gestapelt oft leichter lesbar; `stack` reagiert nur auf die Viewport-Breite, daher wählen Sie Verhältnisse, die eine schmale Druckspalte überstehen.
+
+## Markdown-Export
+
+Die `/raw/*.md`-Degradierung flacht das Grid ab: Der Body jeder `Column` wird in Reihenfolge degradiert und mit Leerzeilen verbunden, und ein `Columns` ohne `Column`-Kinder degradiert seinen rohen Body. Tönungen, Spans und Abstände sind rein visuell und verschwinden; alle Inhalte überleben als aufeinanderfolgender Fließtext.
+
+## Verwandte Komponenten
+
+- [Card](/de/components/cards/card/): die gerahmte Fläche, die am häufigsten in Spalten platziert wird.
+- [Callout](/de/components/containers/callout/): semantische Hervorhebungen, die sich sauber in Spuren verschachteln.
+- [RichTable](/de/components/data/rich-table/): wenn Nebeneinander-Inhalte wirklich eine Tabelle mit Spans und Codezellen sind.

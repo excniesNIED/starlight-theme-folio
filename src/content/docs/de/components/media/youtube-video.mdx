@@ -1,0 +1,99 @@
+---
+title: YouTubeVideo
+description: "Klick-zum-Laden-YouTube-Einbettungen von youtube-nocookie.com, mit tastaturzugänglicher Abspiel-Fassade und optionalem Viewport-Preloading: null Iframes beim ersten Paint."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, media, youtube, video]
+printable: true
+---
+
+import { CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+Nutzen Sie `YouTubeVideo`, um einen YouTube-Player mit derselben Fassaden-Disziplin wie `BilibiliVideo` einzubetten: Nichts von Drittanbietern lädt, bis der Besucher auf Abspielen drückt, und der Player selbst stammt vom datenschutzfreundlichen nocookie-Host.
+
+## Übersicht
+
+Der Server rendert eine Bühne mit einem Abspielbutton und einer Beschriftung, die auf die Watch-Seite verlinkt: kein Iframe, keine Skripte, keine Cookies beim ersten Paint. Bei Klick bindet die Laufzeit einen `youtube-nocookie.com/embed/…`-Iframe mit `rel=0` und zurückhaltendem Branding ein. Mit `preload="auto"` bindet ein IntersectionObserver den Player still ein, sobald die Fassade innerhalb von 200 px des Viewports kommt; Ton wartet weiterhin auf ein explizites Abspielen im Player.
+
+## Grundlegende Verwendung
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube-nocookie-Fassaden-Player-Demo" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube nocookie facade player demo" />
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    id: {
+      type: "string",
+      required: true,
+      description: "11-stellige YouTube-Video-ID, validiert gegen <code>^[A-Za-z0-9_-]{11}$</code>. Ungültige Props werfen zur Build-Zeit.",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "Beschriftungstext und der barrierefreie Name sowohl des Abspielbuttons als auch des injizierten Iframes.",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> wartet auf einen Klick; <code>auto</code> bindet den Player ohne Autoplay ein, sobald sich die Fassade dem Viewport nähert.",
+    },
+  }}
+/>
+
+## Varianten
+
+Viewport-Preloading:
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Vorgeladener YouTube-Player" preload="auto" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Preloaded YouTube player" preload="auto" />
+```
+
+Ein expliziter `CardGrid` paart zwei Fassaden nebeneinander:
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="Erste Fassaden-Demo" />
+  <YouTubeVideo id="ladprn_jpHY" title="Zweite Fassaden-Demo" />
+</CardGrid>
+
+```mdx
+import { CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="First facade demo" />
+  <YouTubeVideo id="ladprn_jpHY" title="Second facade demo" />
+</CardGrid>
+```
+
+Dasselbe Raster akzeptiert auch `BilibiliVideo`-Fassaden, sodass ein zweisprachiges Tutorial beide Plattformen in einer Zeile paaren kann. Siehe [BilibiliVideo](/de/components/media/bilibili-video/).
+
+## Barrierefreiheit & Druck
+
+Die Abspielsteuerung ist ein echter `<button>`, benannt durch `title`, per Tastatur erreichbar und aktivierbar. Der injizierte Iframe trägt denselben `title`, erlaubt Vollbild und Bild-in-Bild und setzt `referrerPolicy="strict-origin-when-cross-origin"`. Das Einbetten über `youtube-nocookie.com` minimiert Drittanbieter-Cookies, bis sich der Besucher zum Zuschauen entscheidet.
+
+Der Druck behält die statische Fassade; der interaktive Player ist eine reine Browser-Anreicherung.
+
+## Markdown-Export
+
+Der Degradierer ersetzt die Fassade durch einen Listenpunkt-Link zur Watch-Seite, beschriftet mit `title`:
+
+```text
+- [YouTube: YouTube nocookie facade player demo](https://www.youtube.com/watch?v=dsTXcSeAZq8)
+```
+
+## Verwandte Komponenten
+
+- [BilibiliVideo](/de/components/media/bilibili-video/): das Bilibili-Pendant mit Cover-Fassaden.
+- [BilibiliCard](/de/components/media/bilibili-card/): Metadatenkarten für Bilibili-IDs.
+- [CardGrid](/de/components/cards/card-grid/): explizite Raster zum Paaren von Einbettungen.

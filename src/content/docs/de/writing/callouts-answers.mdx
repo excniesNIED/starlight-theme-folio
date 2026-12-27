@@ -1,0 +1,155 @@
+---
+title: Callouts & Antworten
+description: Starlight-Asides und die sechs Kit-Callout-Arten für kontextuelle Hinweise, dazu einklappbare data-answer-Blöcke mit dreistufigem Header-Schalter und Antwortanhang am Seitenende.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [writing, callouts, answers]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Heben Sie Kontext mit Asides und Callouts hervor und verstecken Sie Übungslösungen hinter einklappbaren Antwortblöcken. Folio gestaltet beides über alle vier Paletten hinweg einheitlich, und ein optionaler Header-Schalter lässt Leser alle Antworten der Seite auf einmal einklappen, ausklappen oder ausblenden.
+
+## Starlight-Asides
+
+Die nativen Container-Direktiven von Starlight bieten vier Aside-Typen (`note`, `tip`, `caution` und `danger`), jeweils mit optionalem `[Title]`. Sie brauchen keinen Import und funktionieren in `.md` und `.mdx`:
+
+:::note
+Standard-Notiz-Callouts heben kontextuelle Architekturhinweise und das Standardverhalten hervor.
+:::
+
+:::tip[Lesekomfort]
+Wechseln Sie im Palettenmenü des Headers zwischen Gray, Green, Cream und Dark; die Callout-Töne bleiben in jedem Schema ausgewogen.
+:::
+
+:::caution[Schema erforderlich]
+Binden Sie `folioSchema` über `docsSchema({ extend: folioSchema })` in `src/content.config.ts` ein, wenn Sie `cover`, `printable`, `tocCompact` oder `contentPassword` nutzen.
+:::
+
+:::danger[Routenkonflikte]
+Das Aktivieren von `print: true` oder `search: "page"` prüft `src/pages/` beim Start und wirft einen Fehler, wenn eine kollidierende Route bereits existiert.
+:::
+
+```md
+:::note
+Standard note callouts highlight contextual architecture notes and default behavior.
+:::
+
+:::tip[Reading comfort]
+Switch between Gray, Green, Cream, and Dark in the header palette menu.
+:::
+
+:::caution[Schema required]
+Attach `folioSchema` via `docsSchema({ extend: folioSchema })` in `src/content.config.ts`.
+:::
+
+:::danger[Route conflicts]
+Enabling `print: true` or `search: "page"` throws if a colliding route already exists.
+:::
+```
+
+## Kit-Callout-Varianten
+
+Der Kit-`Callout` ergänzt sechs semantische Arten (`note`, `tip`, `caution`, `danger`, `memory` und `accent`), wobei `info` ein Alias für `note` und `warning` ein Alias für `caution` ist. Jede Art bringt ein Standard-Icon und einen lokalisierten Standardtitel mit; überschreiben Sie `title`, `color` oder `icon` nach Bedarf. Mit `collapsible` (und optional `open`) rendert er ein natives `<details>`-Disclosure, das per Tastatur bedienbar bleibt und ohne versteckte Inhalte druckt. Nutzen Sie Kit-Callouts, wenn Sie Verschachtelung, Einklappbarkeit oder eigene Farben brauchen; für einfache einabsätzige Notizen reichen native Asides.
+
+<Callout type="tip" title="Live-Komponente">
+  Alles auf dieser Seite ist eine Kit-Komponente oder eine Markdown-Erweiterung, die zur Build-Zeit gerendert wird.
+</Callout>
+
+<Callout type="caution" title="Schmale Viewports">
+  Spalten stapeln sich unter 48rem, es sei denn, Sie deaktivieren dies, sodass Callouts darin sauber umbrechen.
+</Callout>
+
+<Callout type="memory" title="Einklappbarer Merkhinweis" collapsible open>
+  Einklappbare Callouts basieren auf nativen details und summary und drucken sauber, ohne Inhalte zu verstecken.
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this page is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+
+<Callout type="caution" title="Narrow viewports">
+  Columns stack below 48rem unless you opt out, so callouts inside them reflow cleanly.
+</Callout>
+
+<Callout type="memory" title="Collapsible memory" collapsible open>
+  Collapsible callouts build on native details and summary, and print cleanly without hiding content.
+</Callout>
+```
+
+## Einklappbare Antworten
+
+Mit `answers: true` umschließen Sie jede Lösung mit `<details data-answer>`. Das Attribut `data-answer` ist Pflicht: Ein bloßes `<details>` ist reserviert und wird vom Content-Gate abgelehnt, und der sichtbare Fragetext darf die Antwort niemals verraten. Probieren Sie die beiden Aufgaben unten aus und nutzen Sie danach den Header-Schalter aus dem nächsten Abschnitt.
+
+### F1. Welches `scopedStyleStrategy` empfiehlt Folio?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>Antwort anzeigen</summary>
+
+<strong>C</strong>. Mit `scopedStyleStrategy: "where"` bleiben Astros gescopte Regeln bei Spezifität null, und in großen Dokumenten werden keine pro Knoten injizierten Attribute nötig.
+
+</details>
+
+### F2. Welches Attribut steuert helle und dunkle Code-Hervorhebung?
+
+- A. `data-scheme`
+- B. `data-mode`
+- C. `data-color`
+- D. `data-contrast`
+
+<details data-answer>
+<summary>Antwort anzeigen</summary>
+
+<strong>B</strong>. Folio schreibt sowohl `data-theme` (`gray | green | cream | dark`) als auch `data-mode` (`light | dark`), sodass alle drei hellen Schemata helle abgeleitete Tokens und helle Code-Paletten erben.
+
+</details>
+
+```mdx
+### Q1. Which `scopedStyleStrategy` does Folio recommend?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>Show answer</summary>
+
+<strong>C</strong>. Setting `scopedStyleStrategy: "where"` keeps Astro's scoped rules at zero specificity.
+
+</details>
+```
+
+## Antwort-Steuerung und Standardwerte
+
+Seiten mit Antwortblöcken zeigen im Header einen dreistufigen Split-Button, der zwischen <strong>Eingeklappt</strong>, <strong>Ausgeklappt</strong> und <strong>Ausgeblendet</strong> wechselt. Er wirkt nur auf die aktuelle Seite und schreibt nie in den gespeicherten Standardwert. In den Leseeinstellungen bleibt die Einstellung mit vier Zuständen <strong>Standardmodus für Antworten</strong> (`expanded`, `collapsed`, `end`, `hidden`) in `localStorage["folio-answers-default"]` erhalten. Der Modus `end` blendet Inline-Blöcke aus und baut einen Referenzabschnitt `#folio-answers-appendix`, der objektive Fragen automatisch erkennt und in parallelen Spalten anordnet. Setzen Sie `foldQuestionHeadings: true` im Front Matter, um zusätzlich den Fragetext jeder Frage unter ihre Überschrift zu klappen.
+
+```js
+folio({
+  answers: true,
+});
+```
+
+## Stolperfallen
+
+- Eine Lösung ohne `data-answer` scheitert am Gate `check:answers` und lässt sich nicht über den Header-Button steuern.
+- Ein bloßes `<details>` ist für Antworten reserviert; nutzen Sie `Callout collapsible` oder `Accordion` für andere Aufklappbereiche.
+- Antworttext darf nicht im sichtbaren Fragetext erscheinen.
+- Der Header-Button ändert nur die aktuelle Seite; er überschreibt nie den gespeicherten Standardwert.
+- Im Modus `end` werden Inline-Blöcke ausgeblendet und ein Anhang gerendert; beim Zurückwechseln auf `expanded` verschwindet der Anhang.
+- Antworten überstehen den Druck: `content-visibility` gilt nur am Bildschirm, sodass Blöcke außerhalb des Viewports im PDF-Export nicht abgeschnitten werden.
+
+## Nächste Schritte
+
+- Alle Props auf der [Callout-Komponentenseite](/de/components/containers/callout/) ansehen.
+- Die grundlegende [Markdown-Syntax](/de/writing/markdown/) durchsehen.
+- Die leserorientierten [Standardwerte](/de/reading/reader-settings/) abstimmen.
+- Das Feld `foldQuestionHeadings` in der [Front-Matter-Referenz](/de/reference/frontmatter/) prüfen.

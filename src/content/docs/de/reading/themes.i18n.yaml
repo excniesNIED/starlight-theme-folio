@@ -1,0 +1,25 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: de
+en: src/content/docs/reading/themes.mdx
+sections:
+  s0:
+    de: "84668347513a6b1a"
+    en: "47727281687e224f"
+  s1:
+    de: "cd0f5d6e2b652143"
+    en: "be6aa880249709b6"
+  s2:
+    de: "2d61b03bbe167189"
+    en: "cff86ed69671edb1"
+  s3:
+    de: "2008f1c44b2d4e26"
+    en: "c7b56e02dca0e590"
+  s4:
+    de: "80f204939dd0bbc6"
+    en: "cfea3d268c028a3d"
+  s5:
+    de: "db2dd920081553c7"
+    en: "8755bf8a6f8bf064"
+  s6:
+    de: "d9c5d7822cf86b15"
+    en: "976047673329435f"

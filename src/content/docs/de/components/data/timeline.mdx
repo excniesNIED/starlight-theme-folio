@@ -1,0 +1,144 @@
+---
+title: Timeline
+description: "Horizontale und vertikale Meilenstein-Zeitleisten mit Einpass-/Scroll-Umschaltung, Vollbild-Inspektion, Markdown-Kopie und druckausgerichtetem Layout."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, data, timeline]
+printable: true
+---
+
+import { PropsTable, Timeline } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`Timeline` rendert geordnete Meilensteine entlang einer durchgehenden Achse: Jahres-Labels an der Achse, zentrierte Knoten und redaktionelle Karten. Nutzen Sie es für Release-Roadmaps, Kurspläne und Projekthistorie. Bildschirm-, Vollbild- und Druckansicht teilen einen Satz geometrischer Tokens, und die Toolbar lässt Leser die Ausrichtung wechseln, die Spur an den Container einpassen, im Vollbild inspizieren oder die ganze Zeitleiste als Markdown kopieren.
+
+## Grundlegende Verwendung
+
+Übergeben Sie ein geordnetes `items`-Array. Jedes Element braucht ein `year`-Label und ein `title`; `description` ist optional. Die Standardausrichtung ist horizontal mit einer weich scrollenden Spur auf schmalen Bildschirmen:
+
+<Timeline
+  label="Meilensteine der Folio-Architektur"
+  items={[
+    {
+      year: "Schritt 1",
+      title: "Palette & Schriften",
+      description: "Vier Papier-und-Tinte-Schemata plus unicode-range-isolierte CJK- und Latein-Schriftstapel.",
+    },
+    {
+      year: "Schritt 2",
+      title: "Chrome & TOC",
+      description: "Zero-Reflow-BlockToc, einheitliche 8px-Header-Steuerelemente und mobile Header-Pille.",
+    },
+    {
+      year: "Schritt 3",
+      title: "SEO & GEO",
+      description: "JSON-LD, rohe Markdown-Exporte, llms.txt-Korpora und Besucher-MCP-Leitfaden.",
+    },
+    {
+      year: "Schritt 4",
+      title: "Druck & Build",
+      description: "Eigene Druck-Typografie-Ebene, inhaltsgetriebene Antworten und Prosa-Perf-Patch.",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release milestones"
+  items={[
+    { year: "2026 Q1", title: "Core Theme", description: "Palettes, fonts, and reader settings." },
+    { year: "2026 Q2", title: "Print & Kit", description: "White-paper print shell and 37 Kit components." },
+  ]}
+/>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    items: {
+      type: "{ year: string; title: string; description?: string }[]",
+      required: true,
+      description: "Geordnete Meilenstein-Elemente, entlang der Zeitleisten-Achse gerendert.",
+    },
+    label: {
+      type: "string",
+      default: '"Timeline" / "时间线"',
+      description: "Barrierefreies Gruppen-Label (aria-label), standardmäßig lokalisiert. Beschreiben Sie, wofür die Zeitleiste steht.",
+    },
+    orientation: {
+      type: '"horizontal" | "vertical"',
+      default: '"horizontal"',
+      description: "Anfängliche Ausrichtung; Leser können sie jederzeit über die Toolbar umschalten.",
+    },
+    class: {
+      type: "string",
+      description: "Zusätzliche Klasse an der Zeitleisten-Wurzel.",
+    },
+  }}
+/>
+
+## Varianten
+
+### Vertikale Ausrichtung
+
+Setzen Sie `orientation="vertical"`, wenn Meilensteine längere Beschreibungen tragen oder die Zeitleiste in einer schmalen Spalte sitzt. Der vertikale Modus startet mit einer scrollbaren Spur fester Höhe; der zweite Toolbar-Button schaltet zwischen fester und voller Höhe um:
+
+<Timeline
+  label="Vertikaler Release-Verlauf"
+  orientation="vertical"
+  items={[
+    {
+      year: "0.1.0",
+      title: "Theme-Extraktion",
+      description: "starlight-theme-folio in ein veröffentlichbares Workspace-Paket mit null Demo-Kopplung getrennt.",
+    },
+    {
+      year: "0.1.1",
+      title: "Barrierefreiheit & Druck-Feinschliff",
+      description: "Touch-taugliche Abkürzungs-Popovers, Vollviewport-Lightbox-Größen und gemeinsame Druck-Typografie-Tokens hinzugefügt.",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release flow"
+  orientation="vertical"
+  items={[
+    { year: "0.1.0", title: "Extraction", description: "Standalone workspace package." },
+    { year: "0.1.1", title: "Polish", description: "Accessibility and print refinements." },
+  ]}
+/>
+```
+
+### Toolbar-Steuerung
+
+Jede Zeitleiste liefert eine Toolbar mit vier Buttons; der gesamte Zustand liegt beim Leser und ändert nie Ihre Quelle:
+
+- <strong>Ausrichtung</strong>: wechselt zwischen horizontal und vertikal. Der Wechsel auf vertikal aktiviert die Spur fester Höhe; der Rückwechsel stellt das horizontale Scroll-Layout wieder her.
+- <strong>Einpassen / Höhe</strong>: im horizontalen Modus schaltet dies zwischen Einpassen an die Breite (Spalten komprimieren in den Container, kein Scrollen) und natürlicher scrollbarer Breite um. Im vertikalen Modus schaltet derselbe Button zwischen fester und voller Höhe um.
+- <strong>Vollbild</strong>: nutzt die native Fullscreen-API; wenn die API blockiert ist (etwa iOS Safari), fällt es auf ein festes Viewport-Overlay zurück. `Escape` schließt das Fallback, und `aria-pressed` des Buttons bleibt synchron.
+- <strong>Kopieren</strong>: kopiert die Meilensteine als verschachtelte Markdown-Liste (`- **year**` mit eingerückten Titel- und Beschreibungszeilen) und zeigt etwa 1,2 Sekunden lang ein Häkchen.
+
+## Barrierefreiheit & Druck
+
+- Die Wurzel ist eine `role="group"`-Landmarke, beschriftet durch `label`; Meilensteine rendern als semantisches `<ol>`, sodass Hilfstechnologien Reihenfolge und Anzahl bewahren, wobei die Listenmarker visuell durch die Achse ersetzt werden.
+- Die Toolbar ist eine `role="toolbar"` mit lokalisiertem `aria-label` / `title`-Text und `aria-pressed`-Zustand an den Schaltern für Ausrichtung, Einpassen/Höhe und Vollbild.
+- Im Druck wird die Toolbar ausgeblendet, Scroll-Höhenbegrenzungen werden entfernt, und beide Ausrichtungen rendern als vertikale Achse mit einer Jahresspalte. Jeder Meilenstein erhält `break-inside: avoid`, sodass Karten nie über Seiten brechen.
+
+## Markdown-Export
+
+Für `/raw/*.md`, `llms.txt` und den MCP-Korpus degradiert `Timeline` zu einer fetten `label`-Zeile gefolgt von einem Listenpunkt pro Meilenstein: `- **year — title**: description` (der Beschreibungsteil entfällt, wenn er leer ist).
+
+## Verwandte Komponenten
+
+- [Steps](/de/components/containers/steps/): nummerierte Prozedurschritte für Aufgaben-Walkthroughs.
+- [MindMap](/de/components/data/mind-map/): enthält horizontale und vertikale Zeitleisten-Layouts für freie Maps.
+- [RichTable](/de/components/data/rich-table/): tabellarische Meilensteindaten mit Spans und Codezellen.
+- [Druck & Wasserzeichen](/de/reading/print-watermark/): die Druck-Shell, die die Papier-Zeitleistenansicht rendert.

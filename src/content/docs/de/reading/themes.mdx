@@ -1,0 +1,97 @@
+---
+title: Themes & Code-Hervorhebung
+description: Vier Papier-und-Tinte-Paletten mit Systemabgleich, ein unterbrechbarer 420-ms-Wischübergang und 12 Shiki-Code-Themes, die per CSS-Variablen ohne clientseitiges Neu-Highlighting wechseln.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [reading, themes, shiki]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Leser wechseln die ganze Site im Palettenmenü des Headers zwischen vier Papier-und-Tinte-Paletten, folgen dem Farbschema des Betriebssystems und gestalten jeden Codeblock ohne Neuladen neu. Seitenbetreiber bestimmen über die Option `accents`, welche Paletten erscheinen. Jeder hier beschriebene Wechsel ist auf dieser Site live. Probieren Sie sie beim Lesen aus.
+
+## Papierpaletten wechseln
+
+Das Palettenmenü ersetzt den Hell-/Dunkel-Umschalter von Starlight. `system` steht immer an erster Stelle; die übrigen Einträge stammen aus `accents`. Die Wahl einer Palette schreibt `data-theme` und `data-mode` auf `<html>`, aktualisiert `meta[name="theme-color"]` und speichert die Wahl unter `folio-theme` in `localStorage`.
+
+| Schema | Papierfläche | Primäre Tinte | Modus |
+| --- | --- | --- | --- |
+| Gray | `#f4f5f6` | `#191c1f` | `light` |
+| Green | `#eef5eb` | `#1b1f19` | `light` |
+| Cream | `#f7f4ed` | `#1e1d1a` | `light` |
+| Dark | `#222019` | `#eae9e6` | `dark` |
+
+Beschränken Sie das Menü, indem Sie nur die gewünschten Paletten auflisten. Ausgelassene Schemata verschwinden aus dem Menü, während `system` bleibt; standardmäßig sind alle vier aktiv:
+
+```js
+folio({
+  accents: ["gray", "green", "cream", "dark"],
+});
+```
+
+## Dem Systemschema folgen
+
+Ist `system` gewählt, ermittelt Folio die Palette aus `prefers-color-scheme`: hell wird zu Gray, dunkel zu Dark. Wechselt das Betriebssystem sein Schema, folgt die Seite sofort, aber nur solange die Wahl des Lesers noch `system` ist; eine manuell gewählte Palette wird nie überschrieben. Alte gespeicherte Werte `light` aus älteren Starlight-Setups werden beim ersten Laden auf Cream abgebildet.
+
+Die ermittelte Palette steuert außerdem die Farbe der Browser-Oberfläche über `meta[name="theme-color"]`:
+
+```ts title="reader-prefs.ts" collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+## Der 420-ms-Wischübergang
+
+Ein Palettenwechsel spielt einen diagonalen Wischübergang auf Basis der View Transitions API ab: Die neue Palette wird über 420 ms durch eine Verlaufsmaske von oben rechts aufgedeckt, während der alte Schnappschuss darunter eingefroren bleibt. Der Wisch ist vollständig unterbrechbar: Jeder Klick oder Tipp, Tastendruck oder clientseitige Navigationsvorgang bricht den laufenden Übergang ab, und die neueste Wahl gewinnt immer. Übergangsschnappschüsse blockieren nie Eingaben, sodass Klicks während des Wischs auf der echten Seite landen.
+
+<Callout type="tip" title="Versuchen Sie, es zu brechen">
+  Öffnen Sie das Palettenmenü und klicken Sie mitten im Wisch schnell zwischen Gray und Dark hin und her, oder drücken Sie eine Taste, während der Durchlauf läuft. Der alte Durchlauf endet sofort, die neueste Palette greift, und keine Überlagerung bleibt zurück.
+</Callout>
+
+Fehlt dem Browser `document.startViewTransition` oder wünscht der Leser reduzierte Bewegung, greift die Palette sofort ohne Maskenanimation. Code-Theme-Wechsel, Fenstergrößenänderungen und Schemawechsel des Betriebssystems spielen nie den Wisch ab; nur ausdrückliche Palettenwechsel tun das.
+
+## Code-Themes ohne erneutes Rendern
+
+Zwölf Code-Hervorhebungsthemes werden mit dem Theme ausgeliefert: die Standardpalette `folio`, gegen `palette.css` über alle vier Paletten kalibriert, plus elf kuratierte Shiki-Presets: `github`, `catppuccin`, `vitesse`, `one`, `rose-pine`, `everforest`, `gruvbox`, `solarized`, `nord`, `tokyo-night` und `dracula`. Wechseln Sie sie im einklappbaren Bereich für Code-Themes im Palettenmenü oder im Code-Theme-Dropdown in den [Leseeinstellungen](/de/reading/reader-settings/); beide Bedienelemente bleiben synchron.
+
+Der Wechsel ist ein reiner CSS-Variablentausch über `data-folio-code-theme` auf `<html>`: kein clientseitiges Neu-Highlighting-JavaScript, kein Neuladen und keine Wischanimation. Die Wahl bleibt unter `folio-code-theme` erhalten; die Auswahl des Standardthemas `folio` entfernt das Attribut vollständig. Beobachten Sie diesen Block beim Wechseln:
+
+```rust title="cache_policy.rs" showLineNumbers
+#[derive(Debug, Clone, Copy)]
+pub enum CacheTier {
+    ImmutableAsset, // /_astro/*, /fonts/*, /mindmap-data/*
+    DerivedCorpus,  // /llms*, /raw/*, /pagefind/*
+    HtmlDocument,   // /docs/*, /examples/*, /
+}
+
+pub fn header_value(tier: CacheTier) -> &'static str {
+    match tier {
+        CacheTier::ImmutableAsset => "public, max-age=31536000, immutable",
+        CacheTier::DerivedCorpus => "public, max-age=86400, stale-while-revalidate=604800",
+        CacheTier::HtmlDocument => "public, max-age=300, stale-while-revalidate=86400",
+    }
+}
+```
+
+## Stolperfallen
+
+- <strong>Bearbeiten Sie `data-theme` niemals von Hand allein.</strong> Helle Paletten müssen auch `data-mode="light"` und die hell abgeleiteten Variablen tragen, sonst erben Scrollbalken und Inline-Code dunkle Werte. Wechseln Sie immer über das Menü, damit `applyThemeOnly`/`applyAll` den vollständigen Attributsatz schreibt.
+- <strong>Zurücksetzen behält Ihre Palette.</strong> Das Zurücksetzen der Leseeinstellungen löscht Code-Theme, Layout, Breite, Schriften und Größen, aber `folio-theme` ist bewusst ausgenommen, sodass die Papierpalette überlebt.
+- <strong>Code-Themes wischen nicht.</strong> Nur Palettenwechsel spielen den 420-ms-Übergang ab; ein Code-Theme-Wechsel greift sofort über CSS-Variablen.
+- <strong>Gleichwertige Tastaturbedienung.</strong> Das Menü ist vollständig mit Pfeiltasten, `Home`/`End` und `Escape` bedienbar; `Escape` schließt es und gibt den Fokus an den Auslöser zurück.
+
+## Nächste Schritte
+
+- Die Palette mit gut lesbaren Schriften in [Schriften & Typografie](/de/reading/fonts/) kombinieren.
+- Breite, Abstände und Gliederung in [Leseeinstellungen & BlockTOC](/de/reading/reader-settings/) abstimmen.
+- Die Palette in [Druck & Wasserzeichen](/de/reading/print-watermark/) ins PDF übernehmen.
+- Jede Farbvariable in der [Referenz der Design-Tokens](/de/reference/tokens/) nachschlagen.

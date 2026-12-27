@@ -1,0 +1,25 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: de
+en: src/content/docs/getting-started/quickstart.mdx
+sections:
+  s0:
+    de: "74eedc9ce2085d21"
+    en: "2ccd0b7894b98321"
+  s1:
+    de: "eafbb7db9b238023"
+    en: "d53e6a385e5ff5f7"
+  s2:
+    de: "d05739f2af953a6c"
+    en: "f0a0246791496cd8"
+  s3:
+    de: "946e8594c0b649e1"
+    en: "bdc46483f4fed195"
+  s4:
+    de: "5ddf0d164248058e"
+    en: "948156d0792b6848"
+  s5:
+    de: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s6:
+    de: "a2c8a503275c3f39"
+    en: "0e4ce207dbbbbfbc"

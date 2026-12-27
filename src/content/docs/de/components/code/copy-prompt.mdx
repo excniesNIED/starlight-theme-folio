@@ -1,0 +1,115 @@
+---
+title: CopyPrompt
+description: "Prompt-Karten mit Kopfzeilen-Label und einem stets sichtbaren Kopierknopf für reinen Text, dazu der gleichwertige Prompt-Sprach-Fence, den remark-prompt kompiliert."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, code, ai]
+printable: true
+---
+
+import { CopyPrompt, PropsTable } from "starlight-theme-folio/kit";
+
+Nutzen Sie `CopyPrompt`, um wiederverwendbare KI-Prompts (Systemanweisungen, Review-Checklisten, MCP-Aufgabenvorlagen) als lesbare Karten zu veröffentlichen, die Besucher mit einem Klick als sauberen reinen Text kopieren.
+
+## Übersicht
+
+`CopyPrompt` rendert ein `<figure>` mit beschrifteter Kopfzeile (Prompt-Icon plus Label-Text) und einem Kopierknopf, der standardmäßig sichtbar ist und nicht hinter Hover versteckt liegt. Der Body ist reiner Text: Internes Markdown wird nie geparst, Leerzeilen trennen Absätze, und einzelne Zeilenumbrüche innerhalb eines Absatzes bleiben erhalten. Der begleitende ```` ```prompt ````-Fence kompiliert in `.md`- und `.mdx`-Seiten zum identischen DOM.
+
+## Grundlegende Verwendung
+
+<CopyPrompt
+  label="System-Prompt"
+  text={`Du bist ein Dokumentationsprüfer für eine statische Site, die mit Astro und Starlight gebaut wurde.\nPrüfe Terminologie, Linkziele und die Sprachen der Code-Fences.\n\nGib Befunde nach Schweregrad geordnet zurück, jeweils mit Dateipfad und vorgeschlagener Korrektur.`}
+/>
+
+```mdx
+import { CopyPrompt } from "starlight-theme-folio/kit";
+
+<CopyPrompt
+  label="System prompt"
+  text={`You are a documentation reviewer for a static site built with Astro and Starlight.\nCheck terminology, link targets, and code-fence languages.\n\nReturn findings ordered by severity, each with a file path and a suggested fix.`}
+/>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    text: {
+      type: "string",
+      required: true,
+      description:
+        "Prompt im Klartext. Leerzeilen teilen ihn in Absätze; internes Markdown wird nicht geparst.",
+    },
+    label: {
+      type: "string",
+      default: '"Prompt"',
+      description: "Kopfzeilen-Label, das neben dem Prompt-Icon angezeigt wird.",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "Rendert den Kopierknopf oben rechts. Der Knopf ist immer sichtbar, wenn aktiviert.",
+    },
+  }}
+/>
+
+## Varianten
+
+In jeder Markdown- oder MDX-Seite erzeugt ein `prompt`-Fence dieselbe Karte. Die Meta-Angabe `label="…"` (oder `title="…"`) überschreibt die Standard-Kopfzeile:
+
+```prompt label="Code review prompt"
+Review the following diff for correctness, edge cases, and missing tests.
+Return findings ordered by severity with file and line references.
+```
+
+````mdx
+```prompt label="Code review prompt"
+Review the following diff for correctness, edge cases, and missing tests.
+Return findings ordered by severity with file and line references.
+```
+````
+
+Die Fence-Route enthält immer den Kopierknopf. Um einen schreibgeschützten Prompt ohne Knopf zu veröffentlichen, verwenden Sie die Komponente mit `copyable={false}`:
+
+<CopyPrompt
+  label="Read-only prompt"
+  copyable={false}
+  text="Summarize the article in three bullet points."
+/>
+
+```mdx
+import { CopyPrompt } from "starlight-theme-folio/kit";
+
+<CopyPrompt
+  label="Read-only prompt"
+  copyable={false}
+  text="Summarize the article in three bullet points."
+/>
+```
+
+## Barrierefreiheit & Druck
+
+Der Kopierknopf trägt ein lokalisiertes `aria-label` und `title` („Prompt kopieren“), tauscht sein Kopier-/Haken-Icon an Ort und Stelle ohne Größenverschiebung und braucht weder Hover noch Fokus, um auffindbar zu sein. Schriftgröße der Karte und Absatzabstand sind an die Leseeinstellungen-Variablen `--folio-doc-font-size` und `--folio-doc-block-gap` gebunden, sodass Prompts mit dem Rest der Seite skalieren. Die Druck-Shell fixiert den Body auf weißen Hintergrund, die Papierschriftgröße und 1.65 Zeilenhöhe.
+
+Beim Kopieren werden die gerenderten Absätze über `extractPromptPlainText` mit `\n\n` verbunden, sodass der Zwischenablageinhalt exakt die sichtbare Absatzstruktur abbildet: kein HTML, keine Listen-Artefakte.
+
+## Markdown-Export
+
+Der Degradierer hüllt `text` wörtlich in einen `text`-Fence und bewahrt Absatzumbrüche. Die Karte der grundlegenden Verwendung oben exportiert als:
+
+````text
+```text
+You are a documentation reviewer for a static site built with Astro and Starlight.
+Check terminology, link targets, and code-fence languages.
+
+Return findings ordered by severity, each with a file path and a suggested fix.
+```
+````
+
+## Verwandte Komponenten
+
+- [CodeBlock](/de/components/code/code-block/): hervorgehobene Code-Rahmen mit geteiltem Kopierknopf.
+- [McpExample](/de/components/containers/mcp-example/): gebrandete Beispielkarten für MCP-Prompts.
+- [KI-Assistenten anbinden](/de/ai/connect/): die besucherseitige MCP-Einrichtung, in der Prompts verwendet werden.
+- [Codeblöcke](/de/writing/code-blocks/): Fence-Sprachen und Kopierpräferenzen.

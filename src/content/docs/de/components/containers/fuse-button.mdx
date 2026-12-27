@@ -1,0 +1,140 @@
+---
+title: FuseButton
+description: "Ein Aktionsbutton mit verzögerter Bestätigung, CSS-Countdown-Ring und echter Rückgängig-Semantik; zweiter Klick, Escape oder Navigation bricht ab, bevor etwas passiert."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, button]
+printable: true
+---
+
+import { FuseButton, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`FuseButton` macht zerstörerische Aktionen standardmäßig umkehrbar. Der erste Klick zündet eine Zündschnur: Ein reiner CSS-Countdown-Ring erscheint mit einer Ganzzahl-Sekundenanzeige, und das Label wechselt zu „Rückgängig“. Ein weiterer Klick während des Countdowns oder `Escape` bricht ab und stellt den Button exakt so wieder her, wie er war. Erst wenn der Countdown natürlich endet, löst der Button `folio:fuse-confirm` aus, und das Verlassen der Seite (`astro:before-swap`) bricht jede ausstehende Zündschnur ab. Probieren Sie es aus; auf dieser Seite wird nichts wirklich gelöscht:
+
+<FuseButton label="Entwurf löschen" seconds={5} doneLabel="Gelöscht" id="docs-fuse-demo" />
+
+Die Komponente ist die Hülle für Countdown und Rückgängig; die Aktion selbst liegt in Ihrem Event-Handler. Diese Trennung ist Absicht: Derselbe Button kann ein Löschen, ein Veröffentlichen oder ein Zurücksetzen absichern, ohne dass die Komponente etwas über Ihre Daten weiß.
+
+## Grundlegende Verwendung
+
+```mdx
+import { FuseButton } from "starlight-theme-folio/kit";
+
+<FuseButton label="Delete draft" seconds={5} doneLabel="Deleted" id="docs-fuse-demo" />
+```
+
+Lebenszyklus einer Interaktion:
+
+1. <strong>Leerlauf → scharfgeschaltet</strong>: Der erste Klick sperrt die Abmessungen des Buttons, tauscht Ring plus Rückgängig-Label ein und setzt `aria-label` auf „Rückgängig: Entwurf löschen“. Der Ring ist eine CSS-`stroke-dashoffset`-Animation; ein 250ms-Intervall aktualisiert nur den ganzzahligen Sekundentext.
+2. <strong>Scharfgeschaltet → abgebrochen</strong>: Ein zweiter Klick oder `Escape` reißt den Timer ab und stellt den ursprünglichen Inhalt und die Abmessungen wieder her. Ein deaktivierter oder getrennter Button bricht beim nächsten Tick ebenfalls automatisch ab.
+3. <strong>Scharfgeschaltet → bestätigt</strong>: Wenn der Timer endet, blubbert `folio:fuse-confirm` vom Button nach oben mit `detail: { id }`. Ist `doneLabel` gesetzt, blinkt es 1600ms, bevor das Leerlauf-Label zurückkehrt; ohne `doneLabel` stellt sich der Button sofort wieder her.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "Button-Text im Leerlauf.",
+    },
+    seconds: {
+      type: "number",
+      default: "5",
+      description: "Zündschnur-Dauer in Sekunden. Auf mindestens 1 begrenzt; nicht-numerische Werte fallen auf 5 zurück.",
+    },
+    variant: {
+      type: '"default" | "danger"',
+      default: '"danger"',
+      description: "Visuelle Variante. danger stylt den Button für zerstörerische Aktionen; default ist der neutrale Akzentstil.",
+    },
+    doneLabel: {
+      type: "string",
+      description: "Kurzes Label, das nach der Bestätigung 1600ms lang aufblinkt. Weglassen, um das Leerlauf-Label sofort wiederherzustellen.",
+    },
+    undoLabel: {
+      type: "string",
+      description: 'Label, das während der Scharfschaltung angezeigt wird. Standardmäßig das lokalisierte „Rückgängig“ / „Undo“.',
+    },
+    id: {
+      type: "string",
+      description: "Button-ID, die in folio:fuse-confirm's detail zurückgegeben wird, damit ein Listener viele Buttons routen kann.",
+    },
+    class: {
+      type: "string",
+      description: "Zusätzliche Klassennamen am Button.",
+    },
+    type: {
+      type: '"button" | "submit"',
+      default: '"button"',
+      description: "Natives type-Attribut des Buttons.",
+    },
+  }}
+/>
+
+<Callout type="note" title="Keine eingebaute Aktion">
+  Ein deklarativer FuseButton löscht, sendet oder navigiert nie von selbst. Die Bestätigung ist ein Event; verdrahten Sie Ihren eigenen Handler, der die Arbeit erledigt.
+</Callout>
+
+## Varianten
+
+### Auf Bestätigung hören
+
+`folio:fuse-confirm` blubbert, sodass ein einzelner Listener auf Dokumentebene jeden Fuse-Button über `detail.id` routen kann:
+
+```ts
+const status = document.querySelector("#fuse-status");
+
+document.addEventListener("folio:fuse-confirm", event => {
+  const { id } = (event as CustomEvent<{ id: string }>).detail;
+  if (id === "docs-fuse-demo" && status) {
+    status.textContent = "Draft deleted.";
+  }
+});
+```
+
+Für programmatische Buttons außerhalb von MDX exportiert die Laufzeit außerdem `bindFuseButton(button, onConfirm, options)` und `cancelFuse(button)` aus `starlight-theme-folio/lib/kit/fuse-button`, samt der Abfrage `isFuseArmed(button)`.
+
+### Nicht-Gefahr-Variante und eigenes Timing
+
+`variant="default"` mit kürzerer Zündschnur eignet sich für umkehrbare, aber folgenreiche Aktionen wie Veröffentlichen. Ein eigenes `undoLabel` hält den scharfgeschalteten Zustand ehrlich darüber, was ein erneuter Klick tut:
+
+<FuseButton
+  variant="default"
+  label="Seite veröffentlichen"
+  seconds={3}
+  undoLabel="Abbrechen"
+  doneLabel="Veröffentlicht"
+  id="docs-fuse-publish"
+/>
+
+```mdx
+<FuseButton
+  variant="default"
+  label="Publish page"
+  seconds={3}
+  undoLabel="Cancel"
+  doneLabel="Published"
+  id="docs-fuse-publish"
+/>
+```
+
+## Barrierefreiheit & Druck
+
+- Der scharfgeschaltete Zustand aktualisiert `aria-label` auf `Rückgängig: <label>`, sodass Screenreader die geänderte Bedeutung ansagen statt nur den visuellen Ring.
+- Abmessungen sind während scharfgeschaltet und erledigt gesperrt: Eine verborgene Kopie des ursprünglichen Inhalts hält Breite und Höhe, sodass der Countdown nie das umgebende Layout verschiebt.
+- `prefers-reduced-motion: reduce` deaktiviert die Ringanimation; Countdown- und Rückgängig-Semantik laufen weiterhin auf demselben Timer.
+- Navigationssicherheit: `astro:before-swap` bricht scharfgeschaltete Zündschnuren ab und löscht Erledigt-Zustände, sodass eine ausstehende Bestätigung nie in eine Seite feuert, die der Leser bereits verlassen hat.
+- Druck: Der Button degradiert zu seinem reinen Labeltext; Countdown-Chrome ist nur für den Bildschirm.
+
+## Markdown-Export
+
+Die `/raw/*.md`-Degradierung reduziert `FuseButton` auf seinen `label`-Text. Ein Countdown ist eine Interaktion und kein Inhalt; Markdown-Leser sehen den Namen der Aktion ohne irreführende Affordance.
+
+## Verwandte Komponenten
+
+- [ButtonGroup](/de/components/containers/button-group/): einen Fuse-Button zusammen mit verwandten Aktionen in konstanter 2rem-Höhe rahmen.
+- [SelectDropdown](/de/components/containers/select-dropdown/): die andere Hälfte von Folios Toolbar-Steuerelement-Vokabular.
+- [Callout](/de/components/containers/callout/): Leser im Fließtext warnen, bevor sie zu einem Gefahr-Button greifen.

@@ -1,0 +1,115 @@
+---
+title: ButtonGroup
+description: "Ein Außenrahmen mit festen Haarlinien-Trennern für zusammengehörige Aktionen: Jede Gruppe und jeder eigenständige Button teilt eine konstante Gesamthöhe von 2rem."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, button, toolbar]
+printable: true
+---
+
+import { ButtonGroup, FuseButton, PropsTable } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`ButtonGroup` rahmt zusammengehörige Aktionen, etwa Ansichtsumschalter, Weiter-/Zurück-Paare und ein Zurücksetzen neben einem Link, in einen einzigen Außenrahmen mit festen 1px-Haarlinien-Trennern zwischen den Kindern. Die Gruppe erzwingt Folios Button-Höhenvertrag: Die gesamte Außenhöhe beträgt genau `2rem`, wie bei einem eigenständigen `.folio-q-btn`, sodass Toolbars nie ausfransen, wenn Steuerelemente gemischt sind. Kinder geben eigene Rahmen, Radien, Schatten und Außenabstände auf; Hover-, Aktiv-, Scharfschaltungs- und Gefahr-Zustände ändern nie eine Außendimension.
+
+Buttons sind Steuerelemente und kein Fließtext: Die Gruppe wendet kein `.folio-prose-slot` an, und ihre Kinder sollten Buttons, Links oder andere Kit-Steuerelemente sein, nie Absätze.
+
+## Grundlegende Verwendung
+
+Jeder Button oder Link mit `.folio-q-btn` kann ein Kind sein. Hier teilen drei Dokumentations-Shortcuts einen Rahmen:
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/de/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/de/components/">Komponenten</a>
+  <a class="folio-q-btn" href="/de/getting-started/configuration/">Optionen</a>
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/components/">Components</a>
+  <a class="folio-q-btn" href="/getting-started/configuration/">Options</a>
+</ButtonGroup>
+```
+
+Der Wrapper rendert `role="group"`; jedes Kind behält seine eigene native Semantik (ein Link navigiert, ein Button löst aus). Das erste und letzte Kind erben die abgerundeten Ecken des Rahmens (`--folio-radius-md` minus dem 1px-Rahmen); mittlere Kinder sind eckig.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    class: {
+      type: "string",
+      description: "Zusätzliche Klassennamen am Gruppen-Wrapper. Die Gruppe selbst nimmt keine weiteren Props; ihr Vertrag ist struktureller und visueller Natur.",
+    },
+  }}
+/>
+
+Der Höhenvertrag, geteilt mit eigenständigen Buttons:
+
+- Gesamte Außenhöhe `2rem`; Kinder innerhalb einer Gruppe sind `calc(2rem - 2px)`, um die oberen und unteren Rahmen der Umrandung zu berücksichtigen.
+- Schrift `0.8125rem`, Zeilenhöhe `1.3`, Gewicht `400`, identisch innerhalb und außerhalb von Fließtext.
+- Außenrahmen: 1px `--sl-color-gray-5`-Rahmen, Radius `--folio-radius-md` (8px). Trenner: 1px `--sl-color-hairline`-linke Rahmen an jedem Kind außer dem ersten.
+- Zustandsänderungen (Hover, `is-active`, `is-fused`, Gefahr) ändern nur Farben; Rahmenbreiten und Außenmaße bewegen sich nie.
+
+## Varianten
+
+### Button-Zustände
+
+Die gemeinsame Primitive `.folio-q-btn` trägt die Zustandsklassen; innerhalb einer Gruppe halten sie den Rahmen intakt:
+
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Primär</button>
+  <button type="button" class="folio-q-btn is-active">Aktiv</button>
+  <button type="button" class="folio-q-btn has-dot">Updates</button>
+  <button type="button" class="folio-q-btn" disabled>Deaktiviert</button>
+</ButtonGroup>
+
+```mdx
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Primary</button>
+  <button type="button" class="folio-q-btn is-active">Active</button>
+  <button type="button" class="folio-q-btn has-dot">Updates</button>
+  <button type="button" class="folio-q-btn" disabled>Disabled</button>
+</ButtonGroup>
+```
+
+`is-primary` füllt mit der Akzentfarbe, `is-active` markiert die aktuelle Auswahl mit getöntem Hintergrund, `has-dot` hängt einen 6px-Akzentpunkt an, und `disabled` halbiert die Deckkraft. Dies sind visuelle Exemplare des Zustandsvertrags.
+
+### Einen FuseButton mit Links gruppieren
+
+Ein `FuseButton` trägt bereits `.folio-q-btn` und fügt sich daher in denselben Rahmen mit derselben Höhe ein; sein scharfgeschalteter Countdown dehnt die Gruppe nie:
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/de/components/containers/fuse-button/">Fuse-Docs</a>
+  <FuseButton label="Zurücksetzen" seconds={3} doneLabel="Erledigt" id="docs-fuse-group" />
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup, FuseButton } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/components/containers/fuse-button/">Fuse docs</a>
+  <FuseButton label="Reset" seconds={3} doneLabel="Done" id="docs-fuse-group" />
+</ButtonGroup>
+```
+
+## Barrierefreiheit & Druck
+
+- `role="group"` sagt die Steuerelemente als eine zusammengehörige Gruppe an; einzelne Buttons und Links behalten ihre nativen Rollen, Namen und ihr Tastaturverhalten.
+- Trenner und Rahmen sind dekorative Umrandungen; keine zusätzlichen Tab-Stopps, kein ARIA-Rauschen. Deaktivierte Kinder sind wirklich `disabled`, sodass Tastatur und Zeiger sie beide überspringen.
+- Die Gruppe bricht nicht um (`flex-wrap: nowrap`), begrenzt sich aber auf `max-width: 100%`; halten Sie Labels kurz, damit die Zeile schmale Viewports übersteht.
+- Druck: Der Rahmen ist Bildschirm-Chrome. Der Markdown-Export hüllt die Gruppe auf den degradierten Inhalt ihrer Kinder aus, und der Höhenvertrag hat kein Papier-Äquivalent.
+
+## Markdown-Export
+
+Die `/raw/*.md`-Degradierung hüllt `ButtonGroup` auf ihren degradierten Inneninhalt aus: Linktext, Button-Labels und beliebige verschachtelte Komponenten bleiben in Reihenfolge erhalten; Rahmen, Trenner und Zustandsklassen verschwinden. Ein `FuseButton` darin degradiert wie überall zu seinem Label.
+
+## Verwandte Komponenten
+
+- [FuseButton](/de/components/containers/fuse-button/): der verzögert bestätigende Button, der denselben Höhenvertrag teilt.
+- [SelectDropdown](/de/components/containers/select-dropdown/): aufgezählte Auswahlmöglichkeiten neben gruppierten Aktionen.
+- [Kbd](/de/components/cards/kbd/): Tastenkappen für Kürzelhinweise neben Toolbars.

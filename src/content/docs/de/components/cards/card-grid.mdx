@@ -1,0 +1,117 @@
+---
+title: CardGrid
+description: "Explizites Zwei- oder Drei-Spalten-Raster für Kit-Karten: zeilenweiser Ausgleich bei gleichen Abständen, mehrspaltiger Wasserfall-Fluss und automatische Gruppierung benachbarter Halbbreiten-Karten."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, cards, layout]
+printable: true
+---
+
+import { CardGrid, LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Übersicht
+
+`CardGrid` ordnet Karten nebeneinander in einem CSS-Grid an. Der Standard `flow="row"` wahrt die DOM-Reihenfolge von links nach rechts und oben nach unten und gleicht dabei die vertikalen Abstände aus, sodass Karten unterschiedlicher Höhe keine Lücken im Mauerwerk hinterlassen und die Lesereihenfolge intakt bleibt. Verwenden Sie es für Navigationskartenwände, Funktionsvergleiche oder jedes Paar aus [LinkCard](/de/components/cards/link-card/) und [Card](/de/components/cards/card/) als Kindern.
+
+## Grundlegende Verwendung
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/de/components/cards/card/"
+    icon="book-open"
+    description="Die Allzweck-Flächenkarte für Fließtext und verschachtelte Komponenten."
+  />
+  <LinkCard
+    title="Optionsreferenz"
+    href="/de/getting-started/configuration/"
+    icon="sliders"
+    description="Jede Folio-Option mit lauffähigen astro.config.mjs-Snippets."
+  />
+</CardGrid>
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/components/cards/card/"
+    icon="book-open"
+    description="The general-purpose surface container for prose and nested components."
+  />
+  <LinkCard
+    title="Options reference"
+    href="/getting-started/configuration/"
+    icon="sliders"
+    description="Every Folio option with runnable astro.config.mjs snippets."
+  />
+</CardGrid>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    columns: { type: "2 | 3", default: "2", description: "Spaltenzahl auf dem Desktop. Schmale Viewports klappen auf eine Spalte zusammen." },
+    flow: {
+      type: '"row" | "column"',
+      default: '"row"',
+      description: "row wahrt die DOM-Reihenfolge und gleicht Abstände pro Spalte über initCardGrids aus; column wechselt auf einen CSS-Multi-Column-Wasserfall.",
+    },
+    class: { type: "string", description: "Zusätzliche Klassennamen am Raster-Container." },
+  }}
+/>
+
+`CardGrid` erwartet Karten als direkte Kinder. Karten in zusätzliche Block-Container zu hüllen oder Fließtext-Absätze dazwischen zu mischen bricht die Ausrichtung gleicher Höhen.
+
+## Varianten
+
+Drei Spalten mit ungleichen Kartenhöhen; der Zeilenfluss hält jeden Spaltenabstand identisch:
+
+<CardGrid columns={3}>
+  <LinkCard title="Kurze Karte" href="/de/components/cards/card/" />
+  <LinkCard title="Höhere Karte" description="Mehr Detailzeilen hier erzeugen eine ungleiche Höhe." href="/de/components/cards/link-card/" />
+  <LinkCard title="Dritte Karte" href="/de/components/cards/layer-card/" />
+</CardGrid>
+
+```mdx
+<CardGrid columns={3}>
+  <LinkCard title="Short card" href="/components/cards/card/" />
+  <LinkCard title="Taller card" description="More detail lines here produce an uneven height." href="/components/cards/link-card/" />
+  <LinkCard title="Third card" href="/components/cards/layer-card/" />
+</CardGrid>
+```
+
+Benachbarte Karten mit `layout="half"` werden ebenfalls automatisch gruppiert; ein expliziter `CardGrid` ist dafür nicht nötig. Das Plugin `rehype-card-grid` hüllt aufeinanderfolgende Halbbreiten-Karten (`LinkCard`, `GitHubCard`, `BilibiliCard`) zur Build-Zeit in dasselbe Raster:
+
+<LinkCard layout="half" title="Automatisch links gruppiert" href="/de/components/cards/link-card/" />
+<LinkCard layout="half" title="Automatisch rechts gruppiert" href="/de/components/cards/card/" />
+
+```mdx
+<LinkCard layout="half" title="Auto-grouped left" href="/components/cards/link-card/" />
+<LinkCard layout="half" title="Auto-grouped right" href="/components/cards/card/" />
+```
+
+## Barrierefreiheit & Druck
+
+- Auf Content-Seiten führt `initFolioKitEnhancements()` automatisch `initCardGrids()` aus; eine manuelle Einrichtung ist nicht nötig. In eigenen `.astro`-Templates importieren Sie `initCardGrids` aus `starlight-theme-folio/lib/kit/card-grid.ts` und rufen es selbst auf.
+- Der Zeilenfluss setzt negative `margin-top`-Offsets, sodass jede Karte genau eine Zeilenlücke unter der Karte darüber sitzt, ohne das DOM umzusortieren; Screenreader und Tab-Reihenfolge folgen der visuellen Abfolge von links nach rechts.
+- Das Layout wird bei `ResizeObserver`-Änderungen, `folio:container-reveal` (wenn Container aufgehen), `astro:page-load` und `document.fonts.ready` neu berechnet.
+- In Druckkontexten werden negative Außenabstände entfernt, und Karten behalten `break-inside: avoid`, sodass eine Karte nie über Seiten getrennt wird.
+
+## Markdown-Export
+
+Der Raster-Wrapper wird entfernt, und die Kinder degradieren an Ort und Stelle in DOM-Reihenfolge. Das obige Beispiel der grundlegenden Verwendung exportiert als:
+
+```md
+- [Card](/components/cards/card/) — The general-purpose surface container for prose and nested components.
+- [Options reference](/getting-started/configuration/) — Every Folio option with runnable astro.config.mjs snippets.
+```
+
+## Verwandte Komponenten
+
+- [LinkCard](/de/components/cards/link-card/): die gestreckte Link-Karte, die für Raster gebaut ist.
+- [Card](/de/components/cards/card/): Flächenkarte ohne Link.
+- [GitHubCard](/de/components/media/github-card/): Repository-Karten, die an der Halbbreiten-Autogruppierung teilnehmen.
+- Alle Komponenten finden Sie in der [Kit-Referenz](/de/components/).

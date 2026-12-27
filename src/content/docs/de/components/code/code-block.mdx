@@ -1,0 +1,194 @@
+---
+title: CodeBlock
+description: "Shiki-hervorgehobene Code-Rahmen mit Multi-Tab-Snippets, einer kompakten Install-Leiste, Shell-Prompts und einem geteilten Kopierknopf für reinen oder gestylten Zwischenablageinhalt."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [components, kit, code]
+printable: true
+---
+
+import { Callout, CodeBlock, PropsTable } from "starlight-theme-folio/kit";
+
+Greifen Sie zu `CodeBlock`, wenn ein Snippet eine Dateinamen-Kopfzeile, Paketmanager-Tabs oder eine kompakte Install-Leiste braucht. Gewöhnlicher umzäunter Code in Markdown erhält bereits Folio-Hervorhebung und Kopiersteuerung. Den Fence-first-Workflow beschreibt [Codeblöcke](/de/writing/code-blocks/).
+
+## Übersicht
+
+`CodeBlock` hebt zur Build-Zeit mit Shiki-semantischen Tokens (`--fc-*` CSS-Variablen) hervor, sodass die Farben sofort dem aktiven Code-Theme aus der Kopfzeilen-Toolbar folgen. Ein strukturelles Whitespace-Modell setzt `<pre><code>` zu einem HTML-String zusammen: Template-Einrückung gelangt nie in die Ausgabe, und kopierter Text entspricht exakt den angezeigten Zeilenumbrüchen. Nicht-kompakte Blöcke tragen einen geteilten Kopierknopf; `compact` schrumpft den Rahmen auf Inhaltsbreite für Hero- und Install-Zeilen.
+
+## Grundlegende Verwendung
+
+Ein einzeiliger Shell-Befehl und eine mehrzeilige Datei mit Dateinamen-Kopfzeile:
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+```
+
+Shell-Sprachen (`bash`, `sh`, `zsh`, `fish`, `nu`, `console`, `shell-session`) malen auf jeder Zeile einen `$`-Prompt. Zeilennummern schalten sich bei mehrzeiligen Nicht-Shell-Blöcken automatisch ein.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Prop", type: "Typ", default: "Standard" }}
+  type={{
+    code: {
+      type: "string",
+      default: '""',
+      description: "Quellcode-Text. Wird ignoriert, wenn ein nicht-leeres <code>tabs</code>-Array übergeben wird.",
+    },
+    lang: {
+      type: "string",
+      description:
+        "Sprach-Slug für Shiki und das Kopfzeilen-Label. Hängen Sie <code>-root</code> für einen Root-Shell-Prompt an, z. B. <code>bash-root</code>.",
+    },
+    filename: {
+      type: "string",
+      description: "Dateiname in der Kopfzeile mit passendem Seti-Icon; ersetzt das Sprach-Label.",
+    },
+    tabs: {
+      type: "{ label: string; code: string; lang?: string }[]",
+      description:
+        "Multi-Tab-Modus. Überschreibt <code>code</code> und <code>filename</code>; jeder Tab fällt auf die übergeordnete <code>lang</code> zurück.",
+    },
+    lineNumbers: {
+      type: "boolean",
+      description:
+        "Bei mehrzeiligen Nicht-Shell-Blöcken automatisch aktiv. <code>false</code> erzwingt ausgeschaltete Nummern; <code>compact</code> blendet sie immer aus.",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "Variante, die auf Inhaltsbreite schrumpft, mit einem einzelnen Kopierknopf; geeignet für Install-Leisten.",
+    },
+    class: {
+      type: "string",
+      description: "Zusätzlicher Klassenname am Wurzel-<code>&lt;figure&gt;</code>.",
+    },
+  }}
+/>
+
+## Varianten
+
+Paketmanager-Tabs teilen einen gleitenden Indikator, und der Kopierknopf kopiert immer den <strong>aktiven</strong> Tab. Die `compact`-Variante rendert dieselben Tabs in Inhaltsbreite:
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+```
+
+Eine Root-Shell (`#`-Prompt plus Root-Badge) und ein nummerierter Block mit ausgeschalteten Nummern:
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+```
+
+Die Hauptaktion des geteilten Kopierknopfs kopiert mit der gespeicherten Präferenz; das Caret öffnet ein Menü mit zwei Einträgen:
+
+- <strong>Mit Formatierung kopieren</strong> (Standard) schreibt sowohl `text/plain`-Quelltext als auch eine papierhelle `text/html`-Fassung, die aus der hellen Palette des aktiven Code-Themes abgeleitet ist und in Word oder WPS auch dann lesbar bleibt, wenn im dunklen Modus kopiert wurde.
+- <strong>Als reinen Text kopieren</strong> schreibt ausschließlich `text/plain`, sodass Rich-Text-Editoren ungestylten Text erhalten.
+
+Die Auswahl bleibt in `localStorage["folio-code-copy"]` erhalten und wird von jeder Folio-Codefläche geteilt, einschließlich Fences und `RichTable`-Codezellen. Kompakte Blöcke behalten einen einzelnen Knopf, der dieselbe Präferenz respektiert.
+
+<Callout type="tip" title="Reine Markdown-Tabs">
+  Aufeinanderfolgende Fences, die in `<!-- folio-code-tabs -->` und `<!-- /folio-code-tabs -->` eingewickelt sind, kompilieren in `.md`-Seiten zum selben Tab-DOM, ohne MDX-Import. Fügen Sie `compact` nach dem öffnenden Kommentar hinzu für die Install-Leisten-Form.
+</Callout>
+
+## Barrierefreiheit & Druck
+
+Tab-Leisten exponieren `role="tablist"` und `role="tab"` mit synchronisiertem `aria-selected`. Der Zeilennummern-Schalter und die Kopierknöpfe tragen lokalisierte `aria-label`s, und der Kopierknopf tauscht sein Kopier-/Haken-SVG an Ort und Stelle ohne Größenverschiebung. Shell-Prompts sind CSS-Pseudoelemente, sodass Screenreader und Kopien in die Zwischenablage nie `$`- oder `#`-Glyphen enthalten.
+
+In der Druck-Shell sind Werkzeugknöpfe ausgeblendet, Blöcke behalten `break-inside: avoid`, und Code wechselt auf die Druck-Monospace-Schrift in reduzierter Größe mit aktiviertem Zeilenumbruch.
+
+## Markdown-Export
+
+Der Markdown-Degradierer flacht jeden Block zu einem schlichten Fence ab: Ein einzelner Block behält seine `lang` und druckt `filename` als fette Kopfzeile; jeder Tab wird zu einem eigenen fett beschrifteten Fence. Das obige Multi-Tab-Beispiel exportiert als:
+
+````text
+**bun**
+
+```bash
+bun add starlight-theme-folio
+```
+
+**pnpm**
+
+```bash
+pnpm add starlight-theme-folio
+```
+
+**npm**
+
+```bash
+npm install starlight-theme-folio
+```
+````
+
+## Verwandte Komponenten
+
+- [Codeblöcke](/de/writing/code-blocks/): Fence-Hervorhebung, Titel und Markdown-Tab-Gruppen.
+- [CopyPrompt](/de/components/code/copy-prompt/): Prompt-Karten mit Kopieren als reinen Text.
+- [FileTree](/de/components/code/file-tree/): Verzeichnisbäume mit Seti-Icons.
+- [RichTable](/de/components/data/rich-table/): Datentabellen, deren Codezellen dieselbe Kopier-Laufzeit teilen.
