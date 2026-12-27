@@ -561,6 +561,7 @@
   block-size: 1.5rem;
   inline-size: 1.5rem;
   margin: 0 !important;
+  border: 1px solid var(--sl-color-gray-5);
   background: var(--sl-color-bg);
   border-start-start-radius: var(--folio-radius-sm, 6px);
   border-end-start-radius: var(--folio-radius-sm, 6px);
@@ -607,6 +608,21 @@
 .expressive-code:focus-within .copy > .folio-copy-caret,
 .expressive-code .copy > .folio-copy-caret[aria-expanded="true"] {
   opacity: 1;
+}
+
+.expressive-code .copy > .folio-copy-caret:hover,
+.expressive-code .copy > .folio-copy-caret[aria-expanded="true"] {
+  background: var(--sl-color-gray-6);
+  color: var(--sl-color-fg);
+}
+
+/* Expressive Code paints its copy icon on every `.copy button::after`;
+   the caret must show only its own chevron. */
+.expressive-code .copy > .folio-copy-caret::before,
+.expressive-code .copy > .folio-copy-caret::after {
+  content: none;
+  mask-image: none;
+  -webkit-mask-image: none;
 }
 
 @media (hover: none) {
