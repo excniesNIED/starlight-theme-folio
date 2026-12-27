@@ -1,0 +1,64 @@
+---
+/**
+ * TocProgressRing — pure presentational SVG ring (zero client script of its own).
+ * Progress is written centrally by lib/toc-progress.ts.
+ *
+ * Compatibility notes:
+ * - Writes the real circumference 2πr ≈ 50.265 to stroke-dasharray / stroke-dashoffset
+ *   instead of pathLength (which has scaling bugs in older WebKit); rotation uses the
+ *   SVG transform attribute rather than CSS rotate.
+ * - Explicit width/height attributes plus CSS sizing guard against flex containers
+ *   collapsing the ring to 0×0.
+ * - Track uses currentColor + stroke-opacity (no color-mix()); the arc uses
+ *   --sl-color-accent for contrast across both dark and light themes.
+ * - Callers override size via --folio-ring-size (defaults to 16px).
+ */
+---
+
+<svg
+  class="folio-progress-ring"
+  width="16"
+  height="16"
+  viewBox="0 0 20 20"
+  aria-hidden="true"
+  focusable="false"
+>
+  <circle
+    class="folio-ring-track"
+    cx="10"
+    cy="10"
+    r="8"
+    fill="none"
+    stroke="currentColor"
+    stroke-opacity="0.22"
+    stroke-width="2"></circle>
+  <circle
+    class="folio-ring-bar"
+    cx="10"
+    cy="10"
+    r="8"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-dasharray="50.265"
+    stroke-dashoffset="50.265"
+    stroke-linecap="round"
+    transform="rotate(-90 10 10)"></circle>
+</svg>
+
+<style>
+  .folio-progress-ring {
+    display: block;
+    flex: 0 0 auto;
+    inline-size: var(--folio-ring-size, 16px);
+    block-size: var(--folio-ring-size, 16px);
+    width: var(--folio-ring-size, 16px);
+    height: var(--folio-ring-size, 16px);
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .folio-progress-ring .folio-ring-bar {
+    stroke: var(--sl-color-accent, #5064a5);
+  }
+</style>

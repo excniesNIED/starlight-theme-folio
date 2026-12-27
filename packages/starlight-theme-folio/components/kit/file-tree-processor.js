@@ -22,6 +22,7 @@ const DEFAULT_LABELS = {
   copyCode: "Copy extraction code",
   extractCodePrefix: "Code: ",
   downloadFrom: "Download from {provider}",
+  download: "Download",
   downloads: "Cloud downloads",
 };
 
@@ -32,6 +33,7 @@ function resolveLabels(options) {
     copyCode: incoming.copyCode || DEFAULT_LABELS.copyCode,
     extractCodePrefix: incoming.extractCodePrefix || DEFAULT_LABELS.extractCodePrefix,
     downloadFrom: incoming.downloadFrom || DEFAULT_LABELS.downloadFrom,
+    download: incoming.download || DEFAULT_LABELS.download,
     downloads: incoming.downloads || DEFAULT_LABELS.downloads,
   };
 }
@@ -74,11 +76,11 @@ function makeActionButton({ href, target, isDownload, providerName, labels }) {
       "button",
       {
         ...sharedProps,
-        class: "folio-ft-link-btn folio-ft-download-btn",
+        class: "folio-ft-download-badge",
         "aria-label": downloadLabel,
         title: downloadLabel,
       },
-      [makeUseIcon(iconHref("download"), "folio-ft-link-icon")]
+      labels.download
     );
   }
   return h(
@@ -161,6 +163,11 @@ function processFileTree(html, directoryLabel, options = {}) {
       child => child.type !== "text" || !/^\n+$/.test(child.value)
     );
     if (node.tagName !== "li") return CONTINUE;
+    // MDX wraps classic row content in a paragraph; hoist its children so the
+    // filename, action anchor, and extraction code stay direct li children.
+    if (node.children[0]?.type === "element" && node.children[0].tagName === "p") {
+      node.children = [...node.children[0].children, ...node.children.slice(1)];
+    }
     const [rawFirstChild, ...restChildren] = node.children;
     let firstChild = rawFirstChild;
     let linkHref = "";
@@ -305,7 +312,7 @@ function processStructuredFileTree(html, options = {}) {
         const itemProvider = resolveCloudProvider(meta.provider) ?? inheritedProvider;
         const itemLinks = meta.links ?? inheritedLinks;
         const linkOverride = resolveFileTreeDownloadLink(itemProvider, itemLinks);
-        const resolvedHref = linkOverride ? (linkOverride.href ?? "") : meta.href || "";
+        const resolvedHref = (linkOverride?.href ?? meta.href) || "";
         const resolvedCode = linkOverride?.extractionCode ?? meta.extractionCode ?? "";
         const resolvedSize = linkOverride?.size ?? meta.size ?? "";
         const resolvedBadge = meta.badge ?? "";
