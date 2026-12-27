@@ -403,9 +403,28 @@ export function buildFontsCss(config: ResolvedFontsConfig): string {
 
   const defCjk = config.cjk.find(f => f.id === config.default.cjk) ?? config.cjk[0];
   const defLatin = config.latin.find(f => f.id === config.default.latin) ?? config.latin[0];
+  const defCjkStack =
+    defCjk?.stack ??
+    '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
   if (defCjk || defLatin) {
     lines.push(
-      `:root {\n  --folio-font-cjk: ${defCjk?.stack ?? '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'};\n  --folio-font-latin: ${defLatin?.stack ?? '"Folio Maple Mono"'};\n}`
+      `:root {\n  --folio-font-cjk: ${defCjkStack};\n  --folio-font-latin: ${defLatin?.stack ?? '"Folio Maple Mono"'};\n}`
+    );
+  }
+
+  // Script-specific system fallbacks for locales the bundled SC-oriented CJK faces cover poorly.
+  const LANG_CJK_FALLBACKS: Record<string, string> = {
+    ja: '"Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", "Meiryo"',
+    ko: '"Apple SD Gothic Neo", "Noto Sans CJK KR", "Malgun Gothic", "Source Han Sans KR"',
+    "zh-TW":
+      '"PingFang TC", "Hiragino Sans CNS", "Noto Sans CJK TC", "Source Han Sans TC", "Microsoft JhengHei"',
+  };
+  const withLangFallback = (stack: string, lang: string): string =>
+    stack.replace(/,\s*(sans-serif|serif)\s*$/, `, ${LANG_CJK_FALLBACKS[lang]}, $1`);
+  for (const [lang, fallback] of Object.entries(LANG_CJK_FALLBACKS)) {
+    if (!fallback) continue;
+    lines.push(
+      `:root[lang=${JSON.stringify(lang)}] {\n  --folio-font-cjk: ${withLangFallback(defCjkStack, lang)};\n}`
     );
   }
 
@@ -413,10 +432,20 @@ export function buildFontsCss(config: ResolvedFontsConfig): string {
     lines.push(
       `:root[data-folio-font-cjk=${JSON.stringify(entry.id)}] {\n  --folio-font-cjk: ${entry.stack};\n}`
     );
+    for (const lang of Object.keys(LANG_CJK_FALLBACKS)) {
+      lines.push(
+        `:root[lang=${JSON.stringify(lang)}][data-folio-font-cjk=${JSON.stringify(entry.id)}] {\n  --folio-font-cjk: ${withLangFallback(entry.stack, lang)};\n}`
+      );
+    }
     if (entry.fallbackStack) {
       lines.push(
         `:root[data-folio-font-cjk=${JSON.stringify(entry.id)}][data-folio-font-failed-cjk=${JSON.stringify(entry.id)}] {\n  --folio-font-cjk: ${entry.fallbackStack};\n}`
       );
+      for (const lang of Object.keys(LANG_CJK_FALLBACKS)) {
+        lines.push(
+          `:root[lang=${JSON.stringify(lang)}][data-folio-font-cjk=${JSON.stringify(entry.id)}][data-folio-font-failed-cjk=${JSON.stringify(entry.id)}] {\n  --folio-font-cjk: ${withLangFallback(entry.fallbackStack, lang)};\n}`
+        );
+      }
     }
   }
   for (const entry of config.latin) {
