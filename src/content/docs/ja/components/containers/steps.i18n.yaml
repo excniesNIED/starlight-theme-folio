@@ -1,0 +1,34 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ja
+en: src/content/docs/components/containers/steps.mdx
+sections:
+  s0:
+    ja: "3442dd11a7b6ea14"
+    en: "3442dd11a7b6ea14"
+  s1:
+    ja: "b58363553b36fb78"
+    en: "a17f50a89676bd6f"
+  s2:
+    ja: "827ed55db2ea3962"
+    en: "56cda87f292a135a"
+  s3:
+    ja: "a00f7d4c9449f9a1"
+    en: "4570e7c5af1e4c04"
+  s4:
+    ja: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s5:
+    ja: "b394752f03ae0630"
+    en: "0e8fca327f292aab"
+  s6:
+    ja: "e91c3f31d21afd67"
+    en: "e382e7a863e5a64f"
+  s7:
+    ja: "e26e43a4b3db5ea2"
+    en: "d87a02f3d2c7be82"
+  s8:
+    ja: "7491414522146dd4"
+    en: "5989c5fb255c57fe"
+  s9:
+    ja: "07a0140104ab6d1a"
+    en: "d03be41c4623ddb0"

@@ -1,0 +1,80 @@
+---
+title: LayerCard
+description: "Card を土台にした二層サーフェスカード。色付きの外枠が枠付きの内側の本文を包み、ヘッダーの向きを縦・横から選べます。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, カード]
+printable: true
+---
+
+import { Badge, LayerCard, PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+`LayerCard` は二層のサーフェスです。色付きの外枠（小さなインセット付き）が、枠付きでページ背景の内側の本文を包みます。直接 [Card](/ja/components/cards/card/) の上に構築され、ヘッダーの向きを切り替える機能を追加します。素のカードにもう少し視覚的な重みを持たせたいときに使ってください。目立たせたい手順、特集の抜粋、プロンプト風のブロックなどに適しています。
+
+## 基本的な使い方
+
+<LayerCard title="クイックスタート">
+  内側の本文はページ背景とくっきりした枠を保ち、外枠が色合いを担います。本文のコンテンツは組版スロットなので、Markdown とネストしたコンポーネントはいつもどおり使えます。
+</LayerCard>
+
+```mdx
+import { LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Quick start">
+  The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+</LayerCard>
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    title: { type: "string", description: "ヘッダーのタイトル。土台の Card に転送されます。" },
+    orientation: { type: '"vertical" | "horizontal"', default: '"vertical"', description: "ヘッダーの配置。vertical はヘッダーを本文の上に積み、horizontal はカードの幅が 28rem 以上あるときにヘッダーを本文の横に置きます（ヘッダーは幅の 35% が上限）。" },
+    class: { type: "string", description: "layer-card のルートに追加するクラス名。" },
+  }}
+/>
+
+スロットは `Card` と同じです。既定のスロットが内側の本文を満たし、`<Fragment slot="header">…</Fragment>` がヘッダーバーの右側にある Card の header スロットへ転送されます。
+
+## バリアント
+
+ヘッダースロットにバッジを添えた横向きレイアウトです。幅の広いカードではタイトルが本文の左に置かれ、狭いコンテナでは積み重ねに戻ります：
+
+<LayerCard title="デプロイチェックリスト" orientation="horizontal">
+  <Fragment slot="header"><Badge text="必須" variant="caution" /></Fragment>
+  ビルドを実行し、印刷スタイルシートを確認してから公開します。横向きのヘッダーはコンテナ幅が 28rem を下回ると縦向きに組み替わります。
+</LayerCard>
+
+```mdx
+import { Badge, LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Deploy checklist" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Required" variant="caution" /></Fragment>
+  Run the build, verify the print stylesheet, then publish. The horizontal header reflows to vertical below the 28rem container breakpoint.
+</LayerCard>
+```
+
+## アクセシビリティと印刷
+
+- 構造とセマンティクスは `Card` から継承します。見出しではないタイトルを持つ `<section>` ルートなので、文書のアウトラインは汚れません。
+- 横向きのレイアウトはビューポートではなくコンテナクエリ（`container: folio-layer / inline-size`）で決まります。メディアクエリなしで、狭い列の中でもカードが適応します。
+- `break-inside: avoid` により、二層のカード全体が 1 ページの紙面に収まります。枠の色合いは `Card` と同じ color-adjust ルールで印刷されます。
+
+## Markdown エクスポート
+
+`LayerCard` は `Card` とまったく同じ劣化を使います。タイトルがレベル 4 の見出しになり、本文は再帰的に劣化します。二層のスタイルと header スロットは痕跡を残しません：
+
+```md
+#### Quick start
+
+The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+```
+
+## 関連ページ
+
+- [Card](/ja/components/cards/card/)：単層のベースコンテナ。
+- [CopyPrompt](/ja/components/code/copy-prompt/)：プレーンテキストのコピーボタンを備えたプロンプトカード。
+- [Callout](/ja/components/containers/callout/)：より軽い意味付き注意喚起。
+- すべてのコンポーネントは [Kit リファレンス](/ja/components/) にあります。

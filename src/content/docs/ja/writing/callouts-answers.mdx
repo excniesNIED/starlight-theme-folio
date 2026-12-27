@@ -1,0 +1,155 @@
+---
+title: コールアウトと解答
+description: 文脈に応じた注記のための Starlight アサイドと 6 種類の Kit Callout、さらに 3 状態のヘッダー操作と文末の解答付録を備えた折りたたみ式 data-answer ブロック。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [執筆, コールアウト, 解答]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+アサイドとコールアウトで文脈を際立たせ、演習の解答は折りたたみ式の解答ブロックに隠せます。Folio は 4 つのパレットすべてで両者のスタイルを統一し、任意のヘッダー操作でページ内のすべての解答を一度に折りたたみ、展開、または非表示にできます。
+
+## Starlight のアサイド
+
+Starlight 標準のコンテナディレクティブには 4 種類のアサイド（`note`、`tip`、`caution`、`danger`）があり、それぞれ任意の `[タイトル]` を付けられます。インポートは不要で、`.md` と `.mdx` の両方で描画されます：
+
+:::note
+標準的な note コールアウトは、文脈に応じたアーキテクチャの注記や既定の挙動を際立たせます。
+:::
+
+:::tip[読書の快適さ]
+ヘッダーのパレットメニューで Gray、Green、Cream、Dark を切り替えられます。コールアウトの色味はどの配色でもバランスを保ちます。
+:::
+
+:::caution[schema が必要]
+`cover`、`printable`、`tocCompact`、`contentPassword` を使うときは、`src/content.config.ts` で `docsSchema({ extend: folioSchema })` により `folioSchema` を付けてください。
+:::
+
+:::danger[ルートの衝突]
+`print: true` や `search: "page"` を有効にすると、起動時に `src/pages/` を確認し、衝突するルートがすでにあれば例外を投げます。
+:::
+
+```md
+:::note
+Standard note callouts highlight contextual architecture notes and default behavior.
+:::
+
+:::tip[Reading comfort]
+Switch between Gray, Green, Cream, and Dark in the header palette menu.
+:::
+
+:::caution[Schema required]
+Attach `folioSchema` via `docsSchema({ extend: folioSchema })` in `src/content.config.ts`.
+:::
+
+:::danger[Route conflicts]
+Enabling `print: true` or `search: "page"` throws if a colliding route already exists.
+:::
+```
+
+## Kit Callout のバリアント
+
+Kit の `Callout` は 6 種類の意味別タイプ（`note`、`tip`、`caution`、`danger`、`memory`、`accent`）を追加し、`info` は `note`、`warning` は `caution` の別名です。各タイプは既定のアイコンとローカライズされた既定タイトルを持ち、必要に応じて `title`、`color`、`icon` を上書きできます。`collapsible`（任意で `open`）を設定すると、ネイティブの `<details>` 開閉として描画され、キーボードから操作でき、印刷時にも内容を隠しません。ネスト、折りたたみ、カスタム色が必要なときは Kit の Callout を、単純な 1 段落の注記にはネイティブのアサイドを使ってください。
+
+<Callout type="tip" title="実コンポーネント">
+  このページにあるものは、すべてビルド時に描画される Kit コンポーネントか Markdown 拡張です。
+</Callout>
+
+<Callout type="caution" title="狭いビューポート">
+  オプトアウトしない限り、段は 48rem 未満で積み重なるため、その中のコールアウトもきれいに再配置されます。
+</Callout>
+
+<Callout type="memory" title="折りたたみ可能なメモ" collapsible open>
+  折りたたみ式のコールアウトはネイティブの details と summary の上に作られ、内容を隠さずに印刷できます。
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this page is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+
+<Callout type="caution" title="Narrow viewports">
+  Columns stack below 48rem unless you opt out, so callouts inside them reflow cleanly.
+</Callout>
+
+<Callout type="memory" title="Collapsible memory" collapsible open>
+  Collapsible callouts build on native details and summary, and print cleanly without hiding content.
+</Callout>
+```
+
+## 折りたたみ式の解答
+
+`answers: true` の場合、各解答を `<details data-answer>` で包みます。`data-answer` 属性は必須です。素の `<details>` は予約済みでコンテンツゲートに拒否されます。また、表示される問題文に解答が漏れてはなりません。下の 2 つの演習を試してから、次のセクションで説明するヘッダー操作を使ってください。
+
+### Q1. Folio が推奨する `scopedStyleStrategy` はどれか？
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>解答を表示</summary>
+
+<strong>C</strong>。`scopedStyleStrategy: "where"` を設定すると、Astro のスコープ付きルールが詳細度ゼロに保たれ、大規模ドキュメントでノードごとの属性を注入せずに済みます。
+
+</details>
+
+### Q2. ライトとダークのコードハイライトを切り替える属性はどれか？
+
+- A. `data-scheme`
+- B. `data-mode`
+- C. `data-color`
+- D. `data-contrast`
+
+<details data-answer>
+<summary>解答を表示</summary>
+
+<strong>B</strong>。Folio は `data-theme`（`gray | green | cream | dark`）と `data-mode`（`light | dark`）の両方を書き込むため、3 つのライト配色はすべてライト用の派生トークンとライト用のコードパレットを継承します。
+
+</details>
+
+```mdx
+### Q1. Which `scopedStyleStrategy` does Folio recommend?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>Show answer</summary>
+
+<strong>C</strong>. Setting `scopedStyleStrategy: "where"` keeps Astro's scoped rules at zero specificity.
+
+</details>
+```
+
+## 解答の操作と既定値
+
+解答ブロックを含むページでは、ヘッダーに 3 状態の分割ボタンが表示され、<strong>折りたたみ</strong>、<strong>展開</strong>、<strong>非表示</strong>を循環します。これは現在のページにだけ作用し、保存される既定値を書き換えることはありません。読書設定では、4 状態の<strong>既定の解答</strong>設定（`expanded`、`collapsed`、`end`、`hidden`）が `localStorage["folio-answers-default"]` に保存されます。`end` モードではインラインのブロックを隠し、客観式の問題を自動判定して並列の列にレイアウトする `#folio-answers-appendix` の参考セクションを構築します。さらに各問題文を見出しの下で折りたたむには、front matter で `foldQuestionHeadings: true` を設定します。
+
+```js
+folio({
+  answers: true,
+});
+```
+
+## 注意点
+
+- `data-answer` を欠いた解答は `check:answers` ゲートで失敗し、ヘッダーのボタンで操作できません。
+- 素の `<details>` は解答用に予約されています。その他の開閉には `Callout collapsible` か `Accordion` を使ってください。
+- 解答のテキストを表示される問題文に含めてはなりません。
+- ヘッダーのボタンは現在のページだけを変更し、保存された既定値を上書きすることはありません。
+- `end` モードではインラインのブロックが隠れて付録が描画され、`expanded` に戻すと付録は取り除かれます。
+- 解答は印刷でも残ります。`content-visibility` は画面表示にだけ適用されるので、画面外のブロックが PDF エクスポートで切り取られることはありません。
+
+## 次のステップ
+
+- [Callout コンポーネントのページ](/ja/components/containers/callout/)で全プロパティを確認します。
+- 基本の [Markdown 構文](/ja/writing/markdown/)を見直します。
+- 読者向けの[既定値](/ja/reading/reader-settings/)を調整します。
+- [front matter リファレンス](/ja/reference/frontmatter/)で `foldQuestionHeadings` フィールドを確認します。

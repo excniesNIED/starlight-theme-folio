@@ -1,0 +1,94 @@
+---
+title: クイックスタート
+description: "最初の Folio ページを公開します。front matter、サイドバー項目、実コンポーネント、カテゴリ整理、そして開発とビルドのループ。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [はじめに, クイックスタート]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+このチュートリアルは Folio が[インストール済み](/ja/getting-started/installation/)であることを前提としています。5 つの手順で、公開ページ、サイドバー項目、動作するコンポーネント、カテゴリツリーが揃います。
+
+## 最初のページを作成する
+
+`src/content/docs/guides/hello.mdx` を追加します。`description` はサブタイトル、Open Graph カード、RSS、`llms.txt` の概要に使われるので、内容そのものについて書いてください：
+
+```mdx
+---
+title: Hello Folio
+description: "First page of the handbook, covering setup notes and reading conventions."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [handbook]
+---
+
+Welcome to the handbook. Switch palettes and fonts from the header toolbar.
+```
+
+## サイドバー項目を追加する
+
+`astro.config.mjs` で、ページを slug（拡張子を除いたファイルパス）で参照します：
+
+```js
+starlight({
+  sidebar: [
+    {
+      label: "Handbook",
+      items: [{ label: "Hello Folio", slug: "guides/hello" }],
+    },
+  ],
+});
+```
+
+## Kit コンポーネントを使う
+
+MDX ページは `starlight-theme-folio/kit` からコンポーネントをインポートします。このコールアウトはこのページ上で実際に描画されています：
+
+<Callout type="tip" title="実コンポーネント">
+  このサイトにあるものは、このコールアウトも含めて、すべて Kit コンポーネントかビルド時に描画される Markdown 拡張です。
+</Callout>
+
+上のコールアウトのソース：
+
+````mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this site, including this callout, is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+````
+
+37 個すべてのコンポーネントは [Kit リファレンス](/ja/components/) にあります。
+
+## カテゴリで整理する
+
+カテゴリツリーは一度宣言するだけで、カテゴリページとサイドバーが同じ定義を使います。`onUncategorized: "error"` を設定すると、すべてのページが宣言済みのパス配下に収まる必要があります：
+
+```ts
+import type { FolioCategoryNode } from "starlight-theme-folio";
+
+export const categories: FolioCategoryNode[] = [
+  { path: "guides", name: "Handbook" },
+];
+```
+
+```js
+folio({
+  categories: { tree: categories, onUncategorized: "error" },
+});
+```
+
+多階層ツリー、グループ、リダイレクトについては[ナビゲーションとカテゴリ](/ja/features/navigation/)を参照してください。
+
+## 開発とビルド
+
+```bash
+npx astro dev      # localhost:4321 でライブプレビュー
+npx astro build    # dist/ に静的出力
+```
+
+## 次のステップ
+
+- [設定レシピ](/ja/getting-started/configuration/)を選んで育てます。
+- どのページでも使える [Markdown 拡張](/ja/writing/markdown/)を学びます。
+- 読者向けに[検索](/ja/features/search/)と[印刷エクスポート](/ja/reading/print-watermark/)を設定します。

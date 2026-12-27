@@ -1,0 +1,77 @@
+---
+title: 数式と図
+description: 同梱の Latin Modern Math を使うゼロ JS のネイティブ MathML 数式、設定可能な KaTeX 出力とレガシーフォールバック、そして遅延読み込みのインタラクティブな Mermaid 図。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [執筆, 数学, mermaid]
+printable: true
+---
+
+インライン数式は `$...$`、ディスプレイ数式は `$$...$$` の間に LaTeX を書きます。Folio はビルド時に数式をコンパイルし、既定では同梱の数式フォントでスタイル付けしたネイティブのブラウザー MathML を出力するので、クライアント側の KaTeX ランタイムは読み込まれません。Mermaid の図は遅延読み込みされ、有効なパレットに合わせて色を変えます。
+
+## インライン数式とディスプレイ数式
+
+オイラーの恒等式 $e^{i\pi} + 1 = 0$ はインラインで描画され、ガウス積分はディスプレイブロックで描画されます：
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+
+既定の `perf.katexOutput: "mathml"` では、`remark-math` と `rehype-katex` がビルド時にネイティブの `<math>` MathML を生成します。同梱の `Latin Modern Math` WOFF2 は数式を含むページでだけ読み込まれ、`katex.min.css` のオーバーヘッドはゼロです。
+
+```md
+Euler's identity $e^{i\pi} + 1 = 0$ renders inline.
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+```
+
+## 数式の出力とレガシーフォールバック
+
+`perf.katexOutput` は `"mathml"`（既定）、`"html"`、`"htmlAndMathml"` を受け付けます。ゼロ JS の経路を保つには `"mathml"` のままにしてください。MathML Core を持たないブラウザー向けに、`compat.mathmlFallback`（既定は `compat.legacyBrowsers` の値）が自己ゲートのフォールバックを有効にします。出力が MathML で、ブラウザーに `MathMLElement` がなく、ページに TeX のアノテーション付きの `<math>` が実際に存在するときだけ、Folio は KaTeX を動的インポートして HTML 出力に差し替えます。モダンブラウザーは KaTeX のクライアント JS をゼロバイトもダウンロードしません。
+
+```js
+folio({
+  perf: { katexOutput: "mathml" },
+  compat: { mathmlFallback: true },
+});
+```
+
+## Mermaid 図を描く
+
+`mermaid` とタグ付けされたフェンスはインタラクティブな図を描画します。Mermaid は図があるときだけ遅延読み込みされ、4 つの Folio テーマすべてに合わせてパレットを変え、ズームイン / ズームアウト、フィット、リセット、フルスクリーン、コピーの各コントロールを備えます。隠れたタブパネル内の図は、パネルが表示されたときに自動で再描画されます。
+
+```mermaid
+flowchart LR
+  A["Markdown / MDX"] --> B["Folio Plugins"]
+  B --> C["KaTeX + Mermaid"]
+  B --> D["Starlight Static HTML"]
+  D --> E["Screen Reading"]
+  D --> F["White-Paper Print PDF"]
+```
+
+````md
+```mermaid
+flowchart LR
+  A["Markdown / MDX"] --> B["Folio Plugins"]
+  B --> C["KaTeX + Mermaid"]
+  B --> D["Starlight Static HTML"]
+  D --> E["Screen Reading"]
+  D --> F["White-Paper Print PDF"]
+```
+````
+
+## 注意点
+
+- リテラルのドル記号は `\$` とエスケープし、数式の区切り記号として解析されないようにしてください。
+- ディスプレイの `$$` ブロックは独自の行に置き、本文とは空行で区切ってください。
+- MathML にはモダンなブラウザーが必要です。レガシーエンジン向けには、`katexOutput` をサイト全体で `"html"` に切り替えるのではなく `compat.mathmlFallback` を有効にしてください。
+- 非アクティブなタブの Mermaid は、`folio:container-reveal` で表示時に描画されます。パネルが隠れている間に無理に初期化しないでください。
+- KaTeX が対応するのは LaTeX の一部です。未対応のマクロはコンパイルされません。
+
+## 次のステップ
+
+- [テーブルのセル](/ja/writing/tables/)や図注の中に数式を入れます。
+- 数式対応の `<figcaption>` を含む [Markdown 拡張](/ja/writing/markdown/)を確認します。
+- 数式が[印刷と透かし](/ja/reading/print-watermark/)のエクスポートをどう乗り切るかを見ます。
+- 数式ノードを含む構造化された[マインドマップ](/ja/components/data/mind-map/)を組みます。

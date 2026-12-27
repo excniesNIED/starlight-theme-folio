@@ -1,0 +1,108 @@
+---
+title: アーカイブとタグ
+description: "オプトインの /archives、/tags、/tags/[tag] ルート：ロケール分離、pubDatetime による並び順と日付なしのフォールバック、tags front matter、タイムラインに統合されるフィードリンク。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [機能, アーカイブ, タグ]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+アーカイブとタグは、既存の front matter の上に乗る 2 つのオプトインのナビゲーション層です。`archives: true` は時系列の `/archives` タイムラインを注入し、`tags: true` は `/tags` の索引とタグごとの詳細ページを注入します。どちらも `pubDatetime` と `tags` を読むので、追加のコンテンツファイルは不要です。
+
+## ルートを有効にする
+
+どちらのオプションも既定値は `false` です。既定値のまま使うなら `true` を渡し、マウント接頭辞やコンテンツの範囲を調整するならオブジェクトを渡します：
+
+```js
+folio({
+  archives: true,
+  tags: true,
+});
+```
+
+```js
+folio({
+  archives: { basePath: "/archives", contentPrefix: "posts" },
+  tags: { basePath: "/tags", skipTopLevel: ["legal"] },
+});
+```
+
+`basePath` の既定値は `/archives` と `/tags` です。`contentPrefix` と `skipTopLevel` は、`categories` の対応する値が設定されていればそれにフォールバックします。すでにカテゴリの範囲を絞っているサイトは、ここでも同じ範囲になります。注入されるルートは次のとおりです：
+
+| URL | 内容 |
+| --- | --- |
+| `/archives` | すべてのページを年ごとにまとめ、新しい順に表示。末尾に日付なしのセクションあり |
+| `/tags` | ページ数、次にローカライズ名で並べたタグ索引 |
+| `/tags/[tag]` | 1 つのタグのページとフィードリンクを日付で統合 |
+
+各ルートは、ルート以外のロケール接頭辞の下にも存在します（`/zh/archives`、`/zh/tags`、…）。
+
+## 日付の front matter と並び順
+
+並び替えのキーは `pubDatetime` です。エントリはこの値の降順で並び、日付が欠けているか無効なものは 0 として扱われ、末尾の日付なしセクションに入ります。同値の場合はドキュメント ID で順序を決めます。年グループには UTC の年を使い、新しい年から順に表示します。
+
+```mdx
+---
+title: Release Notes 1.2
+description: Changes in the 1.2 release, including the new tag detail layout.
+pubDatetime: 2026-12-01T00:00:00Z
+modDatetime: 2026-12-20T00:00:00Z
+tags: [release, changelog]
+---
+```
+
+`modDatetime` は最終更新のタイムスタンプであり、アーカイブの並び替えキーではありません。`article:modified_time` のメタタグ、ページタイトルの下に表示する日付（`lastUpdated`、次に `pubDatetime` へフォールバック）、関連記事のスコアにおける新しさの項に使われます。
+
+## タグページ
+
+`tags` front matter は文字列の配列で、既定値は `[]` です。異なるタグはそれぞれバケットになり、バケットはエントリ数の降順、次にローカライズされたタグ名の順で並びます（中国語名は `zh-Hans-CN` で照合します）。タグルートのパラメーターは Unicode の文字をそのまま残し、パスに安全でない文字（`/ \ ? # %`）だけを `-` に置き換えるので、中国語のタグも読める URL になります。
+
+<Callout type="tip" title="実際の例">
+  このサイトの [アーカイブタイムライン](/ja/archives/) と [タグ索引](/ja/tags/) をご覧ください。すべてのエントリは、どのページにも書くのと同じ `pubDatetime` と `tags` の front matter から作られています。
+</Callout>
+
+詳細ページはドキュメントとフィードリンクを日付の降順で統合し、ヘッダーの件数には両方が含まれます。タグは各記事の末尾にある関連記事のマッチングにも使われます。
+
+## ロケールの分離
+
+各ロケールは自分のドキュメントだけを表示します。フィードのフィルターはドキュメント ID からロケールを解決し（`zh/…` の ID は `zh` ロケールに属する）、それ以外は `draft`、`unlisted`、`template: "splash"` のページとともに除外します。ルートとローカライズされたタグ詳細ルートは別々に生成されるので、中国語コンテンツにしかないタグは `/zh/tags/…` ページを持ち、英語の対応ページはありません。
+
+フィードリンクはロケール中立です。すべてのロケールのタイムラインに表示され、タイトルは `translations` マップでローカライズされます。
+
+## フィードリンクをタイムラインに統合する
+
+`placement.feed` が有効な（既定の）`links` エントリは、アーカイブとタグページの両方に統合されます。外部リソースはプレースホルダー記事なしで、一級のタイムライン行になります。日付付きのリンクは `pubDatetime` で並び、日付のない外部リンクはローカライズされた「外部リンク」のグループラベルの下で日付なしセクションにまとまります。リンクの `tags` はドキュメントのタグと同じようにタグバケットを作成または拡大します。
+
+```js
+folio({
+  links: [
+    {
+      id: "release-feed",
+      title: "Release RSS",
+      href: "https://example.com/releases.xml",
+      category: "docs",
+      pubDatetime: "2026-12-01T00:00:00Z",
+      tags: ["release"],
+      placement: { sidebar: false, category: false, feed: true },
+    },
+  ],
+});
+```
+
+フィード専用のリンクであっても、`category` は有効な完全なツリーパスでなければなりません。検証はすべてのエントリについて `categories.tree` に対して実行されます。
+
+## 注意点
+
+- アーカイブとタグは `categories` なしでも機能します。ツリーが設定されていなければ、カテゴリ列は表示されないだけです。
+- 集約ルートは `pagefind: false` を設定するので、その一覧が検索結果に出ることはなく、下書き、unlisted、スプラッシュのページも同様です。
+- `pubDatetime` がないからといって「1970 年」になるわけではありません。日付なしのエントリは、最も古い年の末尾に並ぶのではなく、独自のセクションを形成します。
+- パスに安全でない文字だけが異なるタグは、1 つのルートパラメーターに統合されます（`a/b` と `a?b` はどちらも `a-b` になります）。タグ名でこのような衝突を避けてください。
+- `seo.aggregateDescriptions`（既定値 `true`）は、これらのページの `<title>` とメタディスクリプションに件数とサンプル名を加えますが、表示される `<h1>` は短いままです。そのテキストをページ本文に重複させないでください。
+
+## 次のステップ
+
+- [ナビゲーションとカテゴリ](/ja/features/navigation/) は、フィードリンクが乗るツリーを扱います。
+- [検索](/ja/features/search/) は、これらのページが共有するインデックスの境界を説明します。
+- [Front Matter](/ja/reference/frontmatter/) は、`pubDatetime` と `tags` を含むすべてのページ単位のフィールドを列挙します。
+- [国際化](/ja/features/i18n/) は、これらのルートが使うロケール接頭辞を扱います。

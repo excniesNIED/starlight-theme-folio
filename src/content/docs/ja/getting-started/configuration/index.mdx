@@ -1,0 +1,297 @@
+---
+title: 設定レシピ
+description: 最小構成のドキュメント、ハンドブック、製品ドキュメントのフル構成、AI ネイティブ向けの folio() プロファイル 4 種に、成長マップ、トップレベルオプションの既定値、設定リファレンスを添えた一覧。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [はじめに, 設定, レシピ]
+printable: true
+---
+
+`folio()` は 20 を超えるオプショングループを公開しており、機能はすべてオプトインです。ツリー全体を最初から読む代わりに、自分のサイトに最も近いレシピから始めて `astro.config.mjs` にコピーし、下の[成長マップ](#成長マップ)で少しずつ足していくのがおすすめです。既定値とそのまま貼り付けられるスニペットは下の[トップレベルオプション](#トップレベルオプション)と[参考ページ](#参考ページ)に挙げた 6 つのトピックページにあります。
+
+## レシピ 1：最小構成のドキュメント
+
+設定ゼロのベースラインです。紙とインクのパレット、読書設定、Kit コンポーネント、Markdown 拡張はすでに有効です。必要になるまで何も足しません。
+
+```js
+folio({});
+```
+
+得られるもの：システム同期付きの 4 パレット、読書設定パネル、12 種類のコードテーマ、ネイティブ MathML、37 個すべての Kit コンポーネント。得られないもの：検索ページ、カテゴリ、アーカイブ、タグ、印刷ルート、MindMap ワークベンチ。
+
+## レシピ 2：ハンドブックまたはコース
+
+折りたたみ式の解答、白紙印刷、充実したナビゲーションを備えた長文読書向けです：
+
+```js
+folio({
+  prefs: true,
+  answers: true,
+  print: true,
+  search: "page",
+  archives: true,
+  tags: true,
+  categories: {
+    tree: [
+      { path: "guides", name: "Handbook" },
+      { path: "exercises", name: "Exercises" },
+    ],
+    onUncategorized: "error",
+  },
+});
+```
+
+得られるもの：独立した `/search` ページ、`/archives`、`/tags`、サイドバーと同じツリーから生成されるカテゴリページ、3 状態のヘッダートグル付きの `<details data-answer>` 折りたたみ、そして `/print/[...slug]` の白紙エクスポート。解答の書き方は[コールアウトと解答](/ja/writing/callouts-answers/)をご覧ください。
+
+## レシピ 3：製品ドキュメントのフル構成
+
+レシピ 2 のすべてに加えて、MindMap ワークベンチ、暗号化セクション、統合透かし、OG カード、構造化データを有効にします：
+
+```js
+folio({
+  accents: ["gray", "green", "cream", "dark"],
+  prefs: true,
+  answers: true,
+  print: true,
+  search: "page",
+  archives: true,
+  tags: true,
+  mindmap: true,
+  encrypted: true,
+  langPref: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+  },
+  categories: { tree: categories, onUncategorized: "error" },
+  seo: {
+    jsonLd: {
+      organizationName: "My Org",
+      authorName: "Docs Team",
+      sameAs: ["https://github.com/my-org/my-docs"],
+    },
+  },
+  build: {
+    og: { outDir: "dist/og", scale: 0.75, concurrency: 4 },
+    optimizeSvg: true,
+  },
+});
+```
+
+`build.og` にはオプションのピア依存 `satori`、`sharp`、`@resvg/resvg-js` が必要です。`watermark` は単一のカーネルで印刷、MindMap プレビュー、すべてのエクスポート形式をカバーします。[印刷と透かし](/ja/reading/print-watermark/) と [SEO と GEO](/ja/features/seo-geo/) を参照してください。
+
+## レシピ 4：AI ネイティブなドキュメント
+
+すべてのページをコーディングエージェントから読めるようにします。生 Markdown ミラー、`llms.txt` インデックス、MCP エンドポイントです：
+
+```js
+folio({
+  geo: {
+    rawMarkdown: true,
+    llms: {
+      siteName: "My Docs",
+      summary: "What this documentation covers and when an agent should use it.",
+      whenToUse: ["Installing and configuring the product"],
+    },
+    mcp: {
+      endpoint: "https://docs.example.com/mcp",
+      docHref: "/ai/connect",
+    },
+  },
+});
+```
+
+`rawMarkdown` と `llms` は任意の静的ホストで動作します。ライブな `/mcp` エンドポイントにはサーバー関数が必要なので、`geo.mcp.serve` は SSR アダプターがある場合だけ設定し、その後は 12 プラットフォームのデプロイガイド [セルフホスト /mcp](/ja/ai/self-host/) に従ってください。読者は[エージェントを接続する](/ja/ai/connect/)から接続します。
+
+## 成長マップ
+
+| やりたいこと | オプション | ガイド |
+| --- | --- | --- |
+| 同梱フォントのカスタマイズ | `fonts.default`, `fonts.cjk`, `fonts.latin` | [フォントとタイポグラフィ](/ja/reading/fonts/) |
+| フッターの分析カウンター | `footer.analytics` | [分析](/ja/features/analytics/) |
+| 大規模ドキュメントのスクロール | `perf.prosePatch`, `perf.contentVisibility` | [ビルドとパフォーマンス](/ja/getting-started/configuration/performance-build/#大規模ドキュメントの性能) |
+| ゼロ JS 数式出力の制御 | `perf.katexOutput` | [数式と図](/ja/writing/math/) |
+| サイドバー JSON の遅延読み込み | `perf.sidebarLazy` | [ビルドとパフォーマンス](/ja/getting-started/configuration/performance-build/#大規模ドキュメントの性能) |
+| レガシーブラウザ向けフォールバック | `compat.colorMixFallback`, `compat.legacyBrowsers` | [ビルドとパフォーマンス](/ja/getting-started/configuration/performance-build/#レガシーブラウザ互換性) |
+| ヘッダーとフッターのスロット | `nav`, `footer.links`, `footer.socials` | [ナビゲーションとカテゴリ](/ja/features/navigation/) |
+| 外部のクイックリンク | `links` | [ナビゲーションとカテゴリ](/ja/features/navigation/) |
+
+## 次のステップ
+
+- [トップレベルオプション](#トップレベルオプション)と[参考ページ](#参考ページ)で既定値と型を確認します。
+- ページ単位のフィールドは [Front Matter](/ja/reference/frontmatter/) を確認します。
+- 読者が多言語にまたがる場合は[国際化](/ja/features/i18n/)を接続します。
+
+## トップレベルオプション
+| オプション | 型 | 既定値 | 用途と例 |
+| --- | --- | --- | --- |
+| `accents` | `Array<'gray' \| 'green' \| 'cream' \| 'dark'>` | 4 種すべて | ThemeSelect に表示する紙とインクの配色。[例](/ja/getting-started/configuration/appearance/#外観と読書設定) |
+| `prefs` | `boolean` | `true` | 読書設定パネル（幅、段数、ヘッダー、フォント、サイズ、行間）。[例](/ja/getting-started/configuration/appearance/#外観と読書設定) |
+| `answers` | `boolean` | `false` | 解答の折りたたみスタイル、ヘッダーの 3 状態トグル、巻末の解答表。[例](/ja/getting-started/configuration/reading-output/#解答の折りたたみと印刷) |
+| `print` | `boolean` | `false` | 独立した白紙 `/print/[...slug]` ルートを注入。[例](/ja/getting-started/configuration/reading-output/#解答の折りたたみと印刷) |
+| `watermark` | `false \| FolioWatermarkOptions` | `false` | 統一された設定可能な透かし（タイトル、説明、色、フォント、不透明度、角度、タイル、対象別トグル）を印刷、MindMap プレビュー、すべてのエクスポートで共有。[例](/ja/getting-started/configuration/reading-output/#透かしと-mindmap) |
+| `encrypted` | `boolean` | `false` | `EncryptedContent` 用のクライアント側 AES-256-GCM ロック解除ランタイムを有効化。[例](#フル構成) |
+| `search` | `'page' \| 'native'` | `'page'` | カテゴリツリーフィルター付きの独立 `/search` ページ、またはネイティブ検索。[例](/ja/getting-started/configuration/navigation/#検索) |
+| `categories` | `false \| FolioCategoriesOptions` | `false` | 多階層カテゴリページ、サイドバーグルーピング、ビルド時検証。[例](/ja/getting-started/configuration/navigation/#カテゴリ) |
+| `archives` | `boolean \| FolioArchivesOptions` | `false` | 年と月でグループ化したオプトインの `/archives` ルート。[例](/ja/getting-started/configuration/navigation/#カテゴリ) |
+| `tags` | `boolean \| FolioTagsOptions` | `false` | オプトインの `/tags` インデックスクラウドと `/tags/[tag]` 詳細ページ。[例](/ja/getting-started/configuration/navigation/#カテゴリ) |
+| `mindmap` | `boolean \| FolioMindmapOptions` | `false` | `FullscreenShell` 上に構築した、オプトインの独立 `/mindmap` 純 SVG MindMap ワークベンチ。[例](/ja/getting-started/configuration/reading-output/#透かしと-mindmap) |
+| `fonts` | `FontsUserConfig` | Heiti + Latin 等幅 | 独立した CJK/Latin レジストリ（スライス済み CDN またはローカル woff2）。[例](/ja/getting-started/configuration/appearance/#フォント) |
+| `nav` | `FolioNavItem[]` | `[]` | ロケール別 `translations` 付きのトップバーリンク。[例](/ja/getting-started/configuration/navigation/#ナビゲーションとフッター) |
+| `links` | `FolioLinkEntry[]` | `[]` | カテゴリツリーに付ける外部リンクとショートカットリンクのエントリ（プレースホルダーの Markdown ファイル不要）。[例](/ja/getting-started/configuration/navigation/#外部リンクとショートカットリンク) |
+| `footer` | `FolioFooterOptions` | 下記参照 | 2×2 フッター（リンク、著作権、SNS、遅延 Umami 統計、関連記事）。[例](/ja/getting-started/configuration/navigation/#ナビゲーションとフッター) |
+| `langPref` | `boolean` | `false` | ユーザーが言語を明示的に選択した場合のみリダイレクト。[例](/ja/getting-started/configuration/appearance/#言語の優先設定) |
+| `markdown` | `FolioMarkdownOptions` | すべて有効 | Markdown の remark/rehype 拡張のスイッチ。[例](/ja/getting-started/configuration/content/#markdown-拡張) |
+| `build` | `FolioBuildOptions` | 下記参照 | OG カード、データストアの外部化、SVGO パス。[例](/ja/getting-started/configuration/performance-build/#ビルド強化) |
+| `perf` | `FolioPerfOptions` | 下記参照 | 大規模ドキュメントのレンダリング最適化。[例](/ja/getting-started/configuration/performance-build/#大規模ドキュメントの性能) |
+| `seo` | `FolioSeoOptions` | 基本は有効 | Head SEO、JSON-LD、`/robots.txt`、`/rss.xml`。[例](/ja/getting-started/configuration/discoverability/#seo) |
+| `geo` | `FolioGeoOptions` | オプトイン | `/raw/*.md`、Ask AI 分割メニュー、`llms.txt`、MCP コーパス、任意の SSR `/mcp`。[例](/ja/getting-started/configuration/discoverability/#geo) |
+| `adsense` | `false \| FolioAdsenseOptions` | `false` | Google AdSense アカウントの meta タグと遅延スクリプト注入。[例](/ja/getting-started/configuration/discoverability/#adsense) |
+| `compat` | `FolioCompatOptions` | [レガシーブラウザ互換性](/ja/getting-started/configuration/performance-build/#レガシーブラウザ互換性)を参照 | `color-mix()` とビューポート単位の CSS フォールバック、レガシーレイヤーの平坦化、MathML フォールバック、ブラウザー更新通知。[例](/ja/getting-started/configuration/performance-build/#レガシーブラウザ互換性) |
+
+## 最小構成
+テーマを有効にするにはファイル 2 つで足ります。`astro.config.mjs` で `starlight({ plugins })` に `folio()` を付け、`src/content.config.ts` で `docsSchema` を `folioSchema` で拡張します。
+
+`astro.config.mjs`:
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [folio()],
+    }),
+  ],
+});
+```
+
+`src/content.config.ts`（`schema` 拡張。[Front matter 拡張](/ja/getting-started/configuration/content/#front-matter-拡張)を参照）:
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+[トップレベル表に戻る](#トップレベルオプション)
+
+## フル構成
+すべてのオプトインサブシステムを組み合わせた本番ドキュメントサイト：
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import { unified } from "@astrojs/markdown-remark";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  markdown: {
+    processor: unified({}),
+  },
+  integrations: [
+    starlight({
+      title: "My Docs",
+      defaultLocale: "root",
+      locales: {
+        root: { label: "English", lang: "en" },
+        zh: { label: "简体中文", lang: "zh-CN" },
+      },
+      plugins: [
+        folio({
+          accents: ["gray", "green", "cream", "dark"],
+          prefs: true,
+          answers: true,
+          print: true,
+          watermark: {
+            title: "My Docs",
+            description: "https://docs.example.com",
+          },
+          encrypted: true,
+          search: "page",
+          archives: true,
+          tags: true,
+          mindmap: true,
+          langPref: true,
+          nav: [
+            { href: "/docs/", label: "Docs", translations: { "zh-CN": "文档" } },
+            { href: "/categories/", label: "Categories", translations: { "zh-CN": "分类" } },
+          ],
+          categories: {
+            basePath: "/categories",
+            onUncategorized: "error",
+            tree: [
+              {
+                name: "Guides",
+                translations: { "zh-CN": "指南" },
+                path: "guides",
+              },
+            ],
+          },
+          footer: {
+            copyright: "Copyright © 2026 My Docs. All rights reserved.",
+            links: [
+              { href: "/", label: "Home", translations: { "zh-CN": "首页" }, icon: "home" },
+              {
+                href: "/categories/",
+                label: "Categories",
+                translations: { "zh-CN": "分类" },
+                icon: "categories",
+              },
+            ],
+            socials: [
+              { href: "https://github.com/example/docs", label: "GitHub", icon: "github" },
+              { href: "mailto:hello@example.com", label: "Email", icon: "mail", external: false },
+            ],
+            relatedPosts: { limit: 6 },
+            rss: true,
+            sitemap: true,
+            analytics: {
+              websiteId: "00000000-0000-0000-0000-000000000000",
+              shareUrl: "https://analytics.example.com/share/your-share-slug",
+              scripts: ["https://analytics.example.com/script.js"],
+            },
+          },
+          seo: {
+            dedupTitle: true,
+            ogMeta: true,
+            jsonLd: { organizationName: "My Docs" },
+            robots: true,
+            rss: true,
+          },
+          geo: {
+            rawMarkdown: true,
+            llms: { siteName: "My Docs" },
+            mcp: { docHref: "/use-mcp" },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[トップレベル表に戻る](#トップレベルオプション)
+
+## 参考ページ
+
+- [外観とフォント](/ja/getting-started/configuration/appearance/)：パレット、読書設定、CJK/Latin フォントレジストリ、言語の優先設定。
+- [解答、印刷、透かし](/ja/getting-started/configuration/reading-output/)：解答の折りたたみ、白紙印刷、透かし、MindMap ワークベンチ。
+- [ナビゲーションと検索](/ja/getting-started/configuration/navigation/)：検索、カテゴリ、外部リンクとショートカットリンク、トップバーナビゲーション、フッター。
+- [Markdown と Front Matter](/ja/getting-started/configuration/content/)：Markdown 拡張のスイッチとページ単位の front matter フィールド。
+- [ビルドとパフォーマンス](/ja/getting-started/configuration/performance-build/)：OG カード、データストアの外部化、SVG 最適化、パフォーマンス、レガシーブラウザ。
+- [SEO、GEO、AdSense](/ja/getting-started/configuration/discoverability/)：SEO メタデータ、JSON-LD、RSS、生 Markdown、MCP エンドポイント、AdSense。

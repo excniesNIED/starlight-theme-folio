@@ -1,0 +1,108 @@
+---
+title: MindMap
+description: Markdown フェンスや MindMap コンポーネントから作る純 SVG のマインドマップ、14 レイアウトを備えたフルスクリーンの作成ワークベンチ、統一透かしの下でプレビューどおりに出力するエクスポート。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [執筆, マインドマップ, エクスポート]
+printable: true
+---
+
+import { Callout, LinkCard, MindMap } from "starlight-theme-folio/kit";
+
+Folio はサードパーティのランタイムを使わない純 SVG のマインドマップエンジンを備えています。Markdown フェンスか `MindMap` コンポーネントからマップを埋め込み、フルスクリーンのワークベンチで作成し、画像、ドキュメント、構造化形式にエクスポートできます。どれも同じレイアウトエンジンとサイトの統一透かしを共有します。
+
+## フェンスからマップを埋め込む
+
+`mindmap` とタグ付けされたフェンスは、Markdown のアウトライン（`#`、`##`、`###` が階層を決めます）からインタラクティブなマップにコンパイルされます。インポートなしで `.md` と `.mdx` の両方で動作します。メタ属性で埋め込みを設定します：`structure`、`theme`、`expand`（初期の展開階層）、`height`、`readonly`、そしてインラインのアウトラインの代わりに保存済みドキュメントを読み込む `src` です。
+
+```mindmap structure="logic-right" height="320px"
+# Writing Workflow
+## Authoring
+### Markdown & MDX
+### RichTable & table DSL
+### MathML Formulas
+## Verification
+### i18n & CJK checks
+### answers & icons checks
+### select & description checks
+## Delivery
+### Tiered CDN headers
+### White-paper print + watermark
+### Offline HTML export
+```
+
+マップのペイロードは `/mindmap-data/*.json` から配信されます。`astro dev` 中は開発用ミドルウェアがメモリに保持し、ビルド時は `dist/mindmap-data/` に直接書き出されるので、`public/` は汚れません。
+
+## MindMap コンポーネントで埋め込む
+
+`<MindMap src="..." />` は `src/content/mindmaps/` から保存済みドキュメントを読み込みます。下のマップは、ビルド時の MathML、Shiki でハイライトしたコード、インライン画像のノード、ネストしたサブマップを描画します。インラインでの拡大は Ctrl + ホイール、またはツールバーからフルスクリーン / エクスポートを開きます。インラインのドキュメントは `data` または `markdown` プロパティでも渡せます。`structure`、`theme`、`expandLevel`、`height`、`readonly`、`placeholder` はフェンスのメタ属性に対応します。
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+全プロパティとドキュメントスキーマは [MindMap コンポーネントのページ](/ja/components/data/mind-map/)を参照してください。
+
+## フルスクリーンのワークベンチで作成する
+
+<LinkCard
+  title="フルスクリーンの MindMap ワークベンチを開く"
+  description="ノードをインラインで編集し、14 レイアウトを切り替え、既存のマップをインポートし、統一透かし付きでエクスポートします。"
+  href="/ja/mindmap/"
+  icon="columns"
+/>
+
+ワークベンチはノードをインラインで編集でき、JSON（`folio-mindmap-v1`）、Markdown のアウトライン、XMind（`.xmind`）、FreeMind / Freeplane（`.mm`）、MindManager（`.mmap`）、OPML、draw.io（`.drawio`）をインポートします。ZIP アーカイブは爆弾ガードを通り、インポートしたハイパーリンク、画像ソース、数式は無害化されます。
+
+## レイアウト、エクスポート、透かし
+
+14 のレイアウトはフェンス、コンポーネント、ワークベンチで共有されます：
+
+| 構造 | レイアウト |
+| --- | --- |
+| `mindmap` | 両側のマインドマップ |
+| `logic-right` / `logic-left` | ロジックチャート |
+| `org-down` / `org-up` | 組織図 |
+| `tree-right` / `tree-left` | ツリーチャート |
+| `timeline-h` / `timeline-v` | タイムライン |
+| `fishbone-left` / `fishbone-right` | フィッシュボーン |
+| `brace-right` / `brace-left` | ブレースマップ |
+| `radial` | 放射状マップ |
+
+ビジュアル系のエクスポートは SVG、PNG（2× DPR）、透明 PNG、JPG、ラスター PDF、ベクター印刷 PDF、そして自己完結したオフラインのインタラクティブ HTML をカバーします。構造化系のエクスポートは JSON、Markdown、XMind、FreeMind、Freeplane、MindManager、OPML、draw.io をカバーします。
+
+<Callout type="tip" title="プレビューとエクスポートは同一">
+  エクスポートには Latin Modern Math と Folio Maple Mono のフォント、MathML の CSS ルール、コードブロックのクリップフレーム、インライン化した data 画像、そして画面上で表示されるのとまったく同じ透かしのジオメトリが埋め込まれます。オフライン HTML 自身の Export SVG ボタンでもそれが保たれます。
+</Callout>
+
+透かしは一度設定すれば `/print/` と共有されます：
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+## 注意点
+
+- `src` は `src/content/mindmaps/` 配下のファイルに解決される必要があります。ファイルが存在しない場合や未対応の `structure` / `theme` はビルド時に例外になります。
+- ZIP のインポートはガードされ（32 MB / 2,000 エントリ）、再帰の悪用を防ぐためにネストしたサブマップの深さに上限があります。
+- 透かしの設定は印刷と共有されます。そのページで無効にするには、front matter で `watermark: false` を設定します。
+- `readonly`（コンポーネントのプロパティまたはフェンスのメタ属性）は、公開ページ向けの編集不可な埋め込みを描画します。
+
+## 次のステップ
+
+- [MindMap コンポーネント](/ja/components/data/mind-map/)のプロパティとドキュメントスキーマを読みます。
+- 共有透かしが[印刷と透かし](/ja/reading/print-watermark/)のエクスポートでどう振る舞うかを見ます。
+- マップを[テーブル](/ja/writing/tables/)や[数式](/ja/writing/math/)と組み合わせます。

@@ -1,0 +1,116 @@
+---
+title: CardGrid
+description: Kit カードのための明示的な 2 列または 3 列グリッド。行優先で等間隔に揃えるレイアウト、複数列のウォーターフォール、隣接する半幅カードの自動グループ化を備えます。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, カード, レイアウト]
+printable: true
+---
+
+import { CardGrid, LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+`CardGrid` はカードを CSS グリッドで横に並べます。既定の `flow="row"` は左から右、上から下という DOM 順を保ちながら縦の間隔を揃えるので、高さの異なるカードが並んでもメイソンリー風の穴ができず、読み順も崩れません。ナビゲーションカードの壁、機能の比較、あるいは [LinkCard](/ja/components/cards/link-card/) / [Card](/ja/components/cards/card/) の子を並べる場面に使ってください。
+
+## 基本的な使い方
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/ja/components/cards/card/"
+    icon="book-open"
+    description="prose とネストしたコンポーネントのための汎用サーフェスコンテナ。"
+  />
+  <LinkCard
+    title="オプションリファレンス"
+    href="/ja/getting-started/configuration/"
+    icon="sliders"
+    description="実行できる astro.config.mjs のスニペット付きで、Folio のすべてのオプションを解説。"
+  />
+</CardGrid>
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/components/cards/card/"
+    icon="book-open"
+    description="The general-purpose surface container for prose and nested components."
+  />
+  <LinkCard
+    title="Options reference"
+    href="/getting-started/configuration/"
+    icon="sliders"
+    description="Every Folio option with runnable astro.config.mjs snippets."
+  />
+</CardGrid>
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    columns: { type: "2 | 3", default: "2", description: "デスクトップでの列数。狭いビューポートでは 1 列に折り返します。" },
+    flow: {
+      type: '"row" | "column"',
+      default: '"row"',
+      description: "row は DOM 順を保ち、initCardGrids によって列ごとの間隔を揃えます。column は CSS の複数列ウォーターフォールに切り替えます。",
+    },
+    class: { type: "string", description: "グリッドコンテナに追加するクラス名。" },
+  }}
+/>
+
+`CardGrid` はカードの子を直接受け取る前提です。カードを余分なブロックコンテナで包んだり、prose の段落を混ぜたりすると、高さを揃える整列が崩れます。
+
+## バリアント
+
+高さの不揃いなカードを 3 列に並べます。row フローなら列ごとの間隔はすべて同じに保たれます：
+
+<CardGrid columns={3}>
+  <LinkCard title="短いカード" href="/ja/components/cards/card/" />
+  <LinkCard title="高めのカード" description="説明行が増えると高さが不揃いになります。" href="/ja/components/cards/link-card/" />
+  <LinkCard title="3 枚目のカード" href="/ja/components/cards/layer-card/" />
+</CardGrid>
+
+```mdx
+<CardGrid columns={3}>
+  <LinkCard title="Short card" href="/components/cards/card/" />
+  <LinkCard title="Taller card" description="More detail lines here produce an uneven height." href="/components/cards/link-card/" />
+  <LinkCard title="Third card" href="/components/cards/layer-card/" />
+</CardGrid>
+```
+
+隣り合う `layout="half"` のカードも自動でグループ化されるので、`CardGrid` を明示する必要はありません。`rehype-card-grid` プラグインが、連続する半幅カード（`LinkCard`、`GitHubCard`、`BilibiliCard`）をビルド時に同じグリッドへ包みます：
+
+<LinkCard layout="half" title="自動グループ化の左" href="/ja/components/cards/link-card/" />
+<LinkCard layout="half" title="自動グループ化の右" href="/ja/components/cards/card/" />
+
+```mdx
+<LinkCard layout="half" title="Auto-grouped left" href="/components/cards/link-card/" />
+<LinkCard layout="half" title="Auto-grouped right" href="/components/cards/card/" />
+```
+
+## アクセシビリティと印刷
+
+- コンテンツページでは `initFolioKitEnhancements()` が `initCardGrids()` を自動で実行するので、手動のセットアップは不要です。独自の `.astro` テンプレートでは、`starlight-theme-folio/lib/kit/card-grid.ts` から `initCardGrids` をインポートして自分で呼び出してください。
+- row フローは負の `margin-top` オフセットを割り当て、DOM を並べ替えずに各カードを上のカードからちょうど 1 行分の間隔だけ下に置きます。スクリーンリーダーと Tab 順は、見た目の左から右の順に従います。
+- レイアウトは `ResizeObserver` の変化、`folio:container-reveal`（コンテナが開いたとき）、`astro:page-load`、`document.fonts.ready` で再計算されます。
+- 印刷時は負のマージンが解除され、カードは `break-inside: avoid` を保つので、カードがページをまたいで分割されることはありません。
+
+## Markdown エクスポート
+
+グリッドのラッパーは取り除かれ、子は DOM 順のままその場で劣化します。上の基本的な例は次のようにエクスポートされます：
+
+```md
+- [Card](/components/cards/card/) — The general-purpose surface container for prose and nested components.
+- [Options reference](/getting-started/configuration/) — Every Folio option with runnable astro.config.mjs snippets.
+```
+
+## 関連ページ
+
+- [LinkCard](/ja/components/cards/link-card/)：グリッド向けに作られた、カード全体がリンクになるカード。
+- [Card](/ja/components/cards/card/)：リンクではないサーフェスコンテナ。
+- [GitHubCard](/ja/components/media/github-card/)：半幅の自動グループ化に加わるリポジトリカード。
+- すべてのコンポーネントは [Kit リファレンス](/ja/components/) にあります。

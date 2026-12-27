@@ -1,0 +1,46 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ja
+en: src/content/docs/components/data/rich-table.mdx
+sections:
+  s0:
+    ja: "90697b29935ea41a"
+    en: "90697b29935ea41a"
+  s1:
+    ja: "d8a1feea09783800"
+    en: "8e219c298f653541"
+  s2:
+    ja: "305856cef22cfde0"
+    en: "196d7a14dad9c00e"
+  s3:
+    ja: "9a46ee26ab97fc35"
+    en: "25b7f71dd9bd5066"
+  s4:
+    ja: "baefc4628a286458"
+    en: "ec884d59794698f5"
+  s5:
+    ja: "a452fb14935cad3a"
+    en: "a799e84854eb0a73"
+  s6:
+    ja: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s7:
+    ja: "7ffd7bd234e93063"
+    en: "6bd9def33ec2bddb"
+  s8:
+    ja: "513bde973cffacab"
+    en: "317e13aa6895b396"
+  s9:
+    ja: "b5a461ce4ef33993"
+    en: "6eaa4b15af7f2c60"
+  s10:
+    ja: "e486c15175b2d655"
+    en: "dd074ac12ae3ea5f"
+  s11:
+    ja: "83ef13497baa9d5c"
+    en: "fd5c1e1f868ac454"
+  s12:
+    ja: "1074e59fe02f71e2"
+    en: "0ae21d0c1796d47a"
+  s13:
+    ja: "71f3f47507c83146"
+    en: "641002b4f022837c"

@@ -1,0 +1,122 @@
+---
+title: エージェントを接続する
+description: "MCP 対応のエージェントをこのサイトの読み取り専用 /mcp エンドポイントに向ける：Ask AI の分割メニュー、4 つの読み取り専用ツール、Claude Code、Cursor、VS Code などのクライアントテンプレート。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [AI, MCP]
+printable: true
+---
+
+import { Callout, CodeBlock, McpExample } from "starlight-theme-folio/kit";
+
+MCP 対応の任意のエージェントを、このドキュメントサイトに接続できます。読み取り専用の `/mcp` エンドポイントにより、エージェントは投稿の検索、クリーンな Markdown の取得、カテゴリの一覧、サイト索引の読み取りができます。スクレイピングも API キーも不要です。下のカードはライブです。プロンプトをコピーし、1 行目をエージェントに送り、2 行目の記事のプレースホルダーを質問したいページに置き換えてください。
+
+<McpExample />
+
+このカードは Kit コンポーネントの `<McpExample />` です。任意の MDX ページに埋め込めます。バッジ、タイトル、キャプション、サンプルのプロンプトは自動的にローカライズされ、保護ページではコピーしたプロンプトにコンテンツ保護のガードが追記されます：
+
+````mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+````
+
+`prompts={[…]}` を渡すと独自のサンプル質問をローテーションできます。すべてのプロパティは [McpExample](/ja/components/containers/mcp-example/) を参照してください。
+
+## Ask AI の分割メニュー
+
+すべてのドキュメントページで、タイトルの隣のアクションボタンを押すと、Markdown のコピー／ダウンロードと 2 つのスライドタブを備えた分割メニューが開きます。<strong>Read in AI</strong>（ChatGPT、Claude、Grok、DeepSeek）と <strong>Open in Agent</strong>（Codex、Claude Desktop、Claude Code、Cursor、Devin、GitHub Copilot、OpenCode、Qoder）です。上のこのページのタイトルで試してください。
+
+サイトが `geo.rawMarkdown: true` と `geo.mcp` を有効にすると、Agent タブの末尾に `geo.mcp.docHref` を指す <strong>Don't see your Agent? Use MCP</strong> リンクが表示されます。このサイトは `docHref: "/ai/connect"` に設定しており、それは今読んでいるページです（中国語：`/zh/ai/connect`）。MCP Streamable HTTP エンドポイントは純粋な静的ファイルではなくサーバー関数または HTTP コンテナーを必要とするため、テーマはビルド時のクリーンなコーパス（`catalog.js` と `bodies.js`）を生成し、実行時のホスティングはサイトのプラットフォームに委ねます。
+
+<Callout type="tip" title="自分のサイトを運用していますか？">
+  [セルフホスト /mcp](/ja/ai/self-host/) で、`/mcp` を 12 のプラットフォーム（Cloudflare、Vercel、Netlify、Tencent EdgeOne、DigitalOcean App Platform、Render、Fly.io、Railway、AWS Amplify、Coolify、Dokku、GitHub Pages との組み合わせ）にデプロイできます。
+</Callout>
+
+## 4 つの読み取り専用ツール
+
+このエンドポイントはちょうど 4 つのツールを登録し、すべて読み取り専用かつ冪等として注釈されています：
+
+| ツール | 目的 | パラメーター |
+| --- | --- | --- |
+| `search_posts` | タイトル、説明、タグ、Markdown 本文を対象にした全文キーワード検索。スペース区切りの単語はすべて一致する必要がある | `query`（必須）、`category`、`limit`（1〜30、既定値 10） |
+| `get_post` | 1 つのドキュメントのクリーンな生 Markdown。制限付きページはアクセスポリシーだけを返す | `id`（`docId`、パス名、またはスラッグ） |
+| `list_categories` | 宣言されたカテゴリツリーとカテゴリごとのドキュメント件数 | `category`（任意のサブツリーフィルター） |
+| `get_llms_index` | 完全な `/llms.txt` サイト索引 | なし |
+
+## クライアントの設定
+
+`https://docs.example.com/mcp` を、デプロイした MCP エンドポイントの URL に置き換えてください。
+
+### Claude Code
+
+<CodeBlock
+  lang="bash"
+  filename="Terminal"
+  code={`claude mcp add --transport http folio-docs https://docs.example.com/mcp\nclaude mcp list`}
+/>
+
+### Cursor / Trae / Cline
+
+<CodeBlock
+  lang="json"
+  filename="~/.cursor/mcp.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### VS Code
+
+<CodeBlock
+  lang="json"
+  filename=".vscode/mcp.json"
+  code={`{\n  "servers": {\n    "folio-docs": {\n      "type": "http",\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Antigravity (IDE / `agy` CLI)
+
+<CodeBlock
+  lang="json"
+  filename="~/.gemini/config/mcp_config.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "disabled": false,\n      "serverUrl": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Codex / opencode / Copilot CLI
+
+<CodeBlock
+  tabs={[
+    {
+      label: "Codex",
+      lang: "bash",
+      code: "codex mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "opencode",
+      lang: "bash",
+      code: "opencode mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "Copilot CLI",
+      lang: "bash",
+      code: "copilot mcp add --transport http folio-docs https://docs.example.com/mcp",
+    },
+  ]}
+/>
+
+## このサイトの静的 GEO エンドポイント
+
+- サイト索引：[`/llms.txt`](/llms.txt)
+- 全文エクスポート：[`/llms-full.txt`](/llms-full.txt)
+- このページの生 Markdown：[`/raw/ja/ai/connect.md`](/raw/ja/ai/connect.md)
+
+## 注意点
+
+- <strong>制限付きページは制限されたままです。</strong>ページが `copyable: false` を設定し、`printable: true` でない場合、`get_post` はアクセスポリシーだけを返し、本文は返しません。下書き、パスワードで暗号化されたページ、将来の公開を予約した投稿は、コーパスから完全に除外されます。
+- <strong>静的ホストは `/mcp` を提供できません。</strong>GitHub Pages などの純粋な静的ホストにはサーバー側の計算能力がありません。[セルフホスト /mcp](/ja/ai/self-host/) の説明に従って、外部の HTTPS エンドポイントと組み合わせてください。
+- <strong>stdio のみのクライアントにはブリッジが必要です。</strong>stdio しか話せないレガシークライアントは `mcp-remote` 経由で接続します：`command: "npx"`、`args: ["-y", "mcp-remote", "https://docs.example.com/mcp"]`。
+- <strong>このエンドポイントは公開されており、認証はありません。</strong>`Access-Control-Allow-Origin: *` を備え、組み込みの認証はありません。非公開のコーパスはゲートウェイまたはリバースプロキシのアクセスルールの背後に置いてください。
+- <strong>メニューの表示は制御されています。</strong>分割メニューはパスワードで暗号化されたページには表示されません。`geo.rawMarkdown` がオフのときは、印刷対応ページに単独の印刷ボタンだけが表示されます。
+
+## 次のステップ
+
+- [12 プラットフォームのセルフホストガイド](/ja/ai/self-host/) で独自のエンドポイントをデプロイします。
+- [SEO と GEO](/ja/features/seo-geo/) で、コーパス、`llms.txt`、生 Markdown のパイプラインを理解します。
+- [McpExample リファレンス](/ja/components/containers/mcp-example/) でプロンプトカードをカスタマイズします。

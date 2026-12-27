@@ -1,0 +1,36 @@
+---
+title: はじめに
+description: "紙とインクの長文読書と高性能な Starlight ドキュメントフレームワークを両立する Starlight Folio。4 つのパレット、ゼロ JS の MathML、37 個の MDX Kit コンポーネント、エージェント対応のコンテンツ基盤を備えます。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [はじめに, 概要]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+Starlight Folio は Astro 7 と Starlight 0.43+ 向けの、読書を第一に考えたテーマ兼ドキュメントフレームワークです。数百ページに及ぶハンドブック、コースリポジトリ、技術仕様書を想定して作られています。表層は落ち着いた紙とインクのタイポグラフィ、その下はほぼゼロのクライアント JavaScript、そして人にもコーディングエージェントにも届く Markdown コンテンツパイプラインです。
+
+## ドキュメントを見る
+
+<CardGrid>
+  <LinkCard title="スタートガイド" description="パッケージをインストールし、コンテンツスキーマを接続して、数分で最初のページを公開します。" href="/ja/getting-started/installation/" icon="book-open" />
+  <LinkCard title="コンテンツの執筆" description="Markdown 拡張、ゼロ JS の MathML、コードテーマ、テーブル、コールアウト、解答、MindMap。" href="/ja/writing/markdown/" icon="keyboard" />
+  <LinkCard title="読書体験" description="4 つの紙パレット、分離された CJK と Latin フォント、読書設定、目次、印刷、透かし。" href="/ja/reading/themes/" icon="sparkle" />
+  <LinkCard title="サイト機能" description="カテゴリ、Pagefind 検索、アーカイブ、タグ、i18n、分析、SEO/GEO の各基盤。" href="/ja/features/navigation/" icon="categories" />
+  <LinkCard title="Kit コンポーネント" description="プロパティリファレンスと実例付きの、フレームワーク非依存 MDX コンポーネント 37 種。" href="/ja/components/" icon="list" />
+  <LinkCard title="AI と MCP" description="llms.txt、生 Markdown ミラー、Ask AI メニュー、セルフホスト可能な MCP エンドポイント。" href="/ja/ai/connect/" icon="ai-mcp" />
+  <LinkCard title="リファレンス" description="すべての設定オプション、front matter フィールド、デザイントークン。" href="/ja/getting-started/configuration/" icon="bookmark" />
+</CardGrid>
+
+## 設計原則
+
+- <strong>ほぼゼロのクライアント JavaScript。</strong>数式はビルド時にネイティブ MathML として出力され、コードテーマは CSS 変数で切り替わり、フォントは unicode-range で分離された WOFF2 スライスから読み込まれます。インタラクティブな部分は使うときだけハイドレートします。
+- <strong>紙とインクの読書。</strong>低グレアの 4 パレット（Gray、Green、Cream、Dark）とシステム同期、既定の行間 2.05、そして幅・段数・文字サイズは読者の手に委ねます。
+- <strong>Markdown が唯一の情報源。</strong>すべてのページは読者向けに HTML として、エージェント向けには `/raw/*.md`、`llms.txt`、任意の MCP コーパス経由でクリーンな Markdown として提供されます。
+- <strong>ひとつのテーマでサイト全体を。</strong>検索、カテゴリ、アーカイブ、タグ、印刷エクスポート、透かし、MindMap ワークベンチが同じパレット、フォント、設定を共有します。
+
+## 次のステップ
+
+- 既存の Astro Starlight プロジェクトに [Folio をインストール](/ja/getting-started/installation/)します。
+- [クイックスタート](/ja/getting-started/quickstart/) に沿って最初のページを公開します。
+- サイトに合う [設定レシピ](/ja/getting-started/configuration/) を選び、オプションをひとつずつ足していきます。

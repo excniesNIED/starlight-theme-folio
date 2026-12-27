@@ -1,0 +1,159 @@
+---
+title: SEO と GEO
+description: "head のメタデータと JSON-LD、ビルド時の OG シェアカード、MDX 劣化を備えた生 Markdown ミラー、llms.txt のエクスポート、MCP コーパスのオプション、robots/RSS/sitemap の配線、階層化された CDN キャッシュヘッダー。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [機能, seo, geo]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio は発見可能性を 2 つの層に分けます。従来の SEO（`seo.*`）は既定で有効で（タイトルの重複排除、構造化データ、ソーシャルメタ、robots、RSS）、GEO（`geo.*`、生成エンジン最適化）はオプトインの仕組みで、すべてのページをコーディングエージェントから読めるようにします。生 Markdown ミラー、`llms.txt` のエクスポート、MCP コーパスまたはエンドポイントです。
+
+## タイトルと構造化データ
+
+既定値でほとんどのサイトをカバーします。`dedupTitle` は `Site | Site` の接尾辞の重複を取り除き、`ogMeta` は Open Graph の画像タグを補完し、`chinaSocialMeta` は `qq:*` / `weibo:*` / `bdapp:*` の共有タグを追加し、`noindexUnlisted` は `unlisted: true` のページに `noindex, nofollow` を出力し、`jsonLd` は Schema.org のデータを出力します。ホームページには `Organization` + `WebSite`（`SearchAction` 付き）+ `Blog`、ドキュメントページには `BlogPosting` + ツリーから導出した `BreadcrumbList` です。
+
+```js
+folio({
+  seo: {
+    homeTitle: "My Docs: Product Handbook",
+    titleTemplate: "{title} | {category} | {site}",
+    jsonLd: {
+      organizationName: "My Org",
+      authorName: "Docs Team",
+      sameAs: ["https://github.com/my-org/my-docs"],
+    },
+  },
+});
+```
+
+`titleTemplate` は `{title}`、`{category}`（最も近いカテゴリ名）、`{rootCategory}`、`{site}` に対応します。テンプレートが `{category}` を使っていてページにカテゴリの連鎖がない場合、Folio は壊れた区切り文字を描画せず既定のタイトルを維持します。テンプレートが `og:title` や表示される `<h1>` に触れることはありません。`aggregateDescriptions`（既定値 `true`）はカテゴリ、タグ、アーカイブページの `<title>` とメタディスクリプションに件数とサンプル名を加えますが、表示される見出しは短いままです。
+
+## シェアカードとソーシャルメタ
+
+ページ単位の `ogImage` front matter が優先され、`seo.defaultOgImage` がサイト全体のフォールバックです。生成するカードについては、`build.og` が `astro:build:done` でワーカースレッド内にプログレッシブ JPEG のシェア画像を描画します。1200×630 のデザインキャンバスを `scale`（既定値 `0.75`、900×473 を生成）で拡縮し、`concurrency` 個のワーカー（既定値 4、1〜8 に制限）で処理し、`outDir`（既定値 `dist/og`）に書き出します。
+
+```js
+folio({
+  build: {
+    og: {
+      outDir: "dist/og",
+      scale: 0.75,
+      concurrency: 4,
+      brand: "My Docs",
+      fonts: [{ name: "Inter", path: "assets/fonts/inter.ttf", weight: 400 }],
+    },
+  },
+});
+```
+
+生成には任意のピア依存関係 `satori`、`sharp`、`@resvg/resvg-js` と、`build.og.fonts` に少なくとも 1 つの TTF/OTF フォントが必要です。ピア依存関係やフォントが足りない場合は明確な警告を出して生成をスキップし、ビルドを妨げることはありません。
+
+## エージェント向けの生 Markdown
+
+`geo.rawMarkdown`（既定値 `false`）は `/raw/[...id].md` を注入します。ロケール接頭辞を含むドキュメント ID でアクセスする、すべてのページのプレーン Markdown ミラーです。
+
+```text
+/features/search/        → /raw/features/search.md
+/zh/features/search/     → /raw/zh/features/search.md
+```
+
+`.mdx` のソースは依存ゼロの劣化処理（`build/mdx-degrade.ts`）を通ります。Kit コンポーネントはプレーン Markdown になり、フェンスコード、インラインコード、数式はそのまま残ります。front matter は保持され、`<details data-answer>` ブロックは折りたたみ構造を保ちます。ルートは ETag を計算し、`<link rel="alternate" type="text/markdown">` を出力し、PageTitle の分割ボタンを有効にします。Markdown のコピー／ダウンロードに加え、「Ask AI」の web と agent のタブです。`rawMarkdown` がなければ、`printable: true` のページにだけ単独の印刷ボタンが表示されます。下書き、スプラッシュ、パスワードで暗号化されたページにはミラーが作られません。
+
+<Callout type="tip" title="実際の例">
+  このサイトは `rawMarkdown` を有効にして動いています。[/raw/ja/features/seo-geo.md](/raw/ja/features/seo-geo.md) を開くと、今見ているページをプレーン Markdown で読めます。タイトルの隣の分割ボタンを使うこともできます。
+</Callout>
+
+## llms.txt のエクスポート
+
+`geo.llms`（既定値 `false`）はビルド完了時にエージェント向けのエクスポートを生成します。`dist/llms.txt`（索引）、`dist/llms-full.txt`（全文。`full` で制御し、既定値 `true`）、カテゴリごとのスライス `dist/llms/{category}.txt` です。本文は同じ MDX 劣化処理を再利用し、折りたたまれた解答を展開するので、エージェントは完全なコンテンツを読めます。
+
+```js
+folio({
+  geo: {
+    llms: {
+      siteName: "My Docs",
+      summary: "What this documentation covers and when an agent should use it.",
+      whenToUse: ["Installing and configuring the product"],
+      notFor: ["Private internal runbooks"],
+      maxSliceBytes: 200000,
+      full: true,
+    },
+  },
+});
+```
+
+`siteName`、`tagline`、`summary`、`whenToUse`、`notFor` に加えて、オプションには `navLinks`、`recentLimit`（既定値 15）、`contentPrefix`、外部ドキュメントディレクトリ用の `extraSources` があります。`maxSliceBytes` の既定値は `0`（トップレベルカテゴリごとに再帰なしのスライス 1 つ）です。正の予算を設定すると、大きすぎるスライスを重複のないサブツリーファイルに再帰的に分割し（各記事はちょうど 1 回現れる）、古い `.txt` スライスは自動的に削除されます。`full: false` にすると `llms-full.txt` が削除され、索引は代わりにスライスを指します。
+
+## MCP コーパスとエンドポイント
+
+`geo.mcp`（既定値 `false`）は PageTitle のエージェントメニューに MCP のエントリを追加し（`docHref`、既定値 `/use-mcp`）、`outDir` を指定すると、自作のサーバーレス関数向けに名前付きエクスポートの静的コーパス（`catalog.js` と `bodies.js`）を出力します。`maxBodyChunkBytes` は本文を `bodies-N.js` のチャンクに分割し、`bodies.js` がそれらを集約します。`import { bodies }` の契約は変わりません。
+
+```js
+folio({
+  geo: {
+    mcp: {
+      endpoint: "https://docs.example.com/mcp",
+      docHref: "/ai/connect",
+      outDir: "dist/mcp",
+    },
+  },
+});
+```
+
+代わりに `serve: true` にすると、組み込みの読み取り専用 SSR `/mcp` Streamable HTTP エンドポイントを注入します（ツールは 4 つ：`search_posts`、`get_post`、`list_categories`、`get_llms_index`）。`output: "server"` または SSR アダプターが必要で、`rawMarkdown` を自動的に有効にし、任意のピア依存関係 `@modelcontextprotocol/server` を遅延インポートします。`llms.txt` が接続可能な `/mcp` URL を示すのは、`endpoint` が明示的に設定されているか、`serve` が実際にルートを注入した場合だけです。コーパスファイルを生成しただけでは、エンドポイントが存在すると主張することはありません。
+
+読者は [エージェントを接続する](/ja/ai/connect/) から接続します。12 プラットフォームへのデプロイは [セルフホスト /mcp](/ja/ai/self-host/) で扱っています。
+
+## robots、RSS、sitemap
+
+`seo.robots`（既定値 `true`）は `Sitemap:` 行を含む `/robots.txt` を注入します。`perf.sidebarLazy` はサイドバー JSON 用の `Disallow` を追加します。`seo.rss`（既定値 `true`）は依存ゼロの `/rss.xml` を注入し、head に RSS オートディスカバリーを入れます。サイトがすでにファイルやルートを定義している場合は、どちらも注入をスキップします。`footer.rss` と `footer.sitemap` は対応するリンクをフッターナビゲーションに追加します。sitemap のリンクは `sitemap-index.xml` を指し、これは `@astrojs/sitemap` 統合が生成します：
+
+```js
+import sitemap from "@astrojs/sitemap";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  integrations: [
+    sitemap(),
+    starlight({ plugins: [folio({ footer: { rss: true, sitemap: true } })] }),
+  ],
+});
+```
+
+## 階層化された CDN キャッシュヘッダー
+
+Cloudflare Pages / Workers、Netlify、その他の CDN への静的デプロイでは、`public/_headers`（そのまま `dist/` にコピーされる）に階層化した `Cache-Control` ルールを宣言します。ハッシュ付きアセットは 1 年間イミュータブル、派生コーパスは 1 日と 1 週間の stale-while-revalidate、HTML ルートは 5 分と 1 日の SWR です。
+
+```text
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/pagefind/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/raw/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+```
+
+`stale-while-revalidate` はオリジンでの再検証を非ブロッキングに保ちます。`/sidebar-data.json` はすでに独自の `Cache-Control` と `ETag` を備えているので、競合するルールを重ねないでください。
+
+## 注意点
+
+- Cloudflare Pages / Workers は一致する `_headers` ルールを上書きせず、すべて<strong>追記</strong>します。先頭に広い `/*` + `Cache-Control` ルールを置くと、`/_astro/*` と `/pagefind/*` に重複して競合するヘッダーが生成されます。実際のコンテンツ接頭辞だけを宣言してください。
+- 下書きとパスワードで暗号化されたページは、RSS、`/raw`、`llms*.txt`、MCP コーパスのいずれにも入りません。制限付きページ（`printable` が `true` でない `copyable: false`）はアクセスポリシーだけを返し、本文は返しません。
+- 純粋な静的サイトで `geo.mcp.serve` を有効にすると、警告をログに出力してルートの注入をスキップします。リクエスト時に黙って失敗することはありません。
+- OG のピア依存関係やフォントが欠けている場合は警告してスキップします。シェア画像なしで「成功」したビルドは想定どおりの劣化であり、黙った不具合ではありません。
+- 自前の `robots.txt` / `rss.xml` ファイルが優先されます。プラグインは `public/` と `src/pages/` でそれらを検出し、注入をスキップします。一方、競合する `/mcp` ルートはビルド時のハードエラーです。
+- `{category}` を含む `titleTemplate` は、カテゴリの連鎖がないページでは既定のタイトルにフォールバックします。ドキュメント以外のルートにテンプレートを期待しないでください。
+
+## 次のステップ
+
+- [エージェントを接続する](/ja/ai/connect/) は、読者向けの MCP ガイドです。
+- [セルフホスト /mcp](/ja/ai/self-host/) は、12 プラットフォームでエンドポイントをデプロイします。
+- [ナビゲーションとカテゴリ](/ja/features/navigation/) は、JSON-LD が使うパンくずとカテゴリのデータを供給します。
+- [オプションリファレンス](/ja/getting-started/configuration/) に `seo.*`、`geo.*`、`build.*` のすべての既定値があります。

@@ -1,0 +1,119 @@
+---
+title: Card
+description: 任意のヘッダーバー、意味付きまたはカスタムの色付け、3 段階のパディングを備えた汎用サーフェスコンテナ。本文、コード、ネストしたコンポーネントをまとめます。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, カード]
+printable: true
+---
+
+import { Badge, Card, CardGrid, PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+`Card` は素のサーフェスコンテナです。任意のヘッダーバーを備えた枠付きの `<section>` で、本文には任意の Markdown とネストした Kit コンポーネントを書けます。関連する prose をまとめたり、補足を目立たせたり、デモを囲ったりするのに使ってください。クリックはできません。カード全体をリンクにしたい場合は [LinkCard](/ja/components/cards/link-card/) を使ってください。
+
+## 基本的な使い方
+
+下のカードはこのページ上でライブに描画されます。`title` と `subtitle` がヘッダーバーを作り、既定のスロットが本文になります：
+
+<Card title="リリースノート" subtitle="バージョン 2.4">
+  カードの本文は組版スロットです。Markdown、コードフェンス、その他の Kit コンポーネントを、カードの色合いを引き継がずにここへネストできます。
+</Card>
+
+```mdx
+import { Card } from "starlight-theme-folio/kit";
+
+<Card title="Release notes" subtitle="Version 2.4">
+  Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+</Card>
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    title: { type: "string", description: "ヘッダーバーのタイトル。title、subtitle、または header スロットがあるときにヘッダーが描画されます。" },
+    subtitle: { type: "string", description: "ヘッダーバーでタイトルの下に置く副次的な行。" },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "サーフェスの色合い。意味付きの名前（<code>muted</code>、<code>accent</code>、<code>blue</code>、<code>green</code>、<code>orange</code>、<code>purple</code>、<code>red</code>、<code>yellow</code>、<code>cyan</code>）、任意の CSS 色、<code>light:… dark:…</code> の組、または light/dark の値を別々に持つオブジェクトを指定します。色付けは <code>--folio-surface-bg</code> によって隔離され、ネストしたコンポーネントへは染み出しません。",
+    },
+    padding: { type: '"compact" | "normal" | "comfortable"', default: '"normal"', description: "本文のパディング段階。" },
+    bordered: { type: "boolean", default: "true", description: "false にすると枠と影を外します（色合いは残ります）。" },
+    class: { type: "string", description: "ルートの section に追加するクラス名。" },
+  }}
+/>
+
+スロットは 2 つあります。既定のスロットが本文を満たし、`<Fragment slot="header">…</Fragment>` がヘッダーバーの右側へコンテンツ（バッジ、ボタン、アイコン）を差し込みます。
+
+## バリアント
+
+パディングの段階と枠なしスタイル：
+
+<CardGrid columns={3}>
+  <Card title="コンパクト" padding="compact">密なノート向けの詰まったパディング。</Card>
+  <Card title="標準">既定の本文パディング。</Card>
+  <Card title="ゆったり" padding="comfortable" bordered={false}>広めのパディングで、枠なし。</Card>
+</CardGrid>
+
+```mdx
+import { Card, CardGrid } from "starlight-theme-folio/kit";
+
+<CardGrid columns={3}>
+  <Card title="Compact" padding="compact">Tight padding for dense notes.</Card>
+  <Card title="Normal">The default body padding.</Card>
+  <Card title="Comfortable" padding="comfortable" bordered={false}>Roomy padding, no border.</Card>
+</CardGrid>
+```
+
+意味付きの色合い、スキーム別の色、ヘッダースロット：
+
+<Card color="green" title="意味付きの色合い">
+  緑のサーフェスは 4 つの配色スキームすべてに適応します。
+</Card>
+
+<Card title="カスタムのライト/ダーク色" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="新着" variant="ink" /></Fragment>
+  オブジェクトの色はライトとダークのスキーム値をそれぞれ設定します。
+</Card>
+
+```mdx
+import { Badge, Card } from "starlight-theme-folio/kit";
+
+<Card color="green" title="Semantic tint">
+  The green surface adapts to all four color schemes.
+</Card>
+
+<Card title="Custom light/dark tint" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="New" variant="ink" /></Fragment>
+  Object colors set the light and dark scheme values independently.
+</Card>
+```
+
+## アクセシビリティと印刷
+
+- ルートは `<section>` ランドマークです。タイトルは見出しではなくスタイル付きの `<div>` なので、文書のアウトラインや目次を汚しません。
+- `print-color-adjust: exact` が紙面でもサーフェスの色合いを保ちます。印刷ではボックスシャドウが取り除かれ、ダーク専用の色合い（`--folio-surface-bg-dark`）はライト用の値にフォールバックするので、印刷も読みやすく保たれます。
+- ネストしたインタラクティブコンポーネント内のキーボードフォーカスには影響しません。カード自体はフォーカスできません。
+
+## Markdown エクスポート
+
+プレーン Markdown のエクスポート（`llms.txt`、Markdown としてコピー）では、`Card` はレベル 4 の見出しと斜体のサブタイトルに劣化し、本文は再帰的に劣化します：
+
+```md
+#### Release notes
+
+*Version 2.4*
+
+Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+```
+
+`header` スロットの内容は取り除かれます。必須の情報は本文に置いてください。
+
+## 関連ページ
+
+- [LinkCard](/ja/components/cards/link-card/)：カード全体が 1 つのリンクになるカード。
+- [LayerCard](/ja/components/cards/layer-card/)：色付きの外枠と枠付きの内側の本文。
+- [CardGrid](/ja/components/cards/card-grid/)：カードを横に並べるレイアウト。
+- [Callout](/ja/components/containers/callout/)：アイコン付きの意味付き注意喚起。
+- すべてのコンポーネントは [Kit リファレンス](/ja/components/) にあります。

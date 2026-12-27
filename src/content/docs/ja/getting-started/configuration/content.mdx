@@ -1,0 +1,50 @@
+---
+title: Markdown と Front Matter
+description: Markdown の remark / rehype 拡張のスイッチと、folioSchema が有効にするページ単位の front matter フィールド。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [はじめに, 設定, markdown]
+printable: true
+---
+
+## Markdown 拡張
+| キー | 既定値 | 用途 |
+| --- | --- | --- |
+| `includes` | `true` | `<!-- @include: file{10-25} -->` と `#region` スニペットの取り込み |
+| `marker` | `true` | 8 色のハイライト色と意味別エイリアス（`info`、`tip`、`note` → 紫、`caution`/`warn`、`danger`。素の記法は `orange` が既定）による `==highlight=={.variant}` |
+| `abbreviations` | `true` | `*[SSR]: Server-Side Rendering` をタッチ・キーボード・ホバーでアクセス可能な `<abbr>` として描画 |
+| `imageZoom` | `true` | クリックとキーボード操作の画像ライトボックス（小さなインラインアイコンは自動的にスキップ） |
+| `figureMath` | `true` | `<figcaption>` と `<svg><text>` 内のインライン数式 |
+| `mermaid` | `true` | Mermaid フェンスの変換と、パン/ズーム対応のインタラクティブ描画 |
+| `mindmap` | `true` | 純 HAST の ```` ```mindmap ```` フェンス変換（`.md` と `.mdx` で動作し、JSON をオンデマンドで読み込み、`public/` を汚しません） |
+| `tableLayout` | `true` | スマートなテーブルラッパー（`.folio-table-wrap`）、fit/fixed/dense のレイアウト調整、ReaderPrefs の 3 状態テーブル表示と連動する `<wbr>` 改行ヒント |
+| `richTable` | `true` | コードブロック、数式、リスト、セル結合に対応する、純 HAST の ```` ```table ```` ブロックレベル多列 DSL |
+| `prompt` | `true` | ```` ```prompt ```` フェンスを CopyPrompt のマークアップにコンパイル（コピーボタン付きの純 HAST `<figure class="folio-copy-prompt folio-code not-content">` で、見た目は `CopyPrompt` と同じ。`remarkPrompt` が実装し、`createFolioMarkdownPlugins` 経由でマウント） |
+
+2 つの構造変換は常に有効です：隣接する 2 つ以上の `layout="half"` カードを自動で CSS Grid にグループ化する処理（`rehypeCardGrid`）と、素の Markdown での `<!-- folio-code-tabs -->` 複数タブのコードフェンス（`remarkCodeTabs`）です。`remarkPrompt` は `markdown/index.ts` からもエクスポートされており、`markdown: { prompt: false }` で ```` ```prompt ```` のコンパイルを無効にできます。これらの Markdown プラグインをマウントするには、ホストが `@astrojs/markdown-remark` の `unified()` を使っている必要があります（マウント条件は `index.ts` を参照）。
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## Front matter 拡張
+次の任意フィールドを有効にするには `docsSchema({ extend: folioSchema })` を設定します（セットアップのスニペットは[最小構成](/ja/getting-started/configuration/index/#最小構成)を参照）：
+
+| フィールド | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `tocCompact` | `[number, number]` | なし | `[level, every N]` で同階層の連続した TOC 項目を畳み込む（`0` = 最も深い階層） |
+| `printable` | `boolean` | なし | `true` で `/print/...` を出力し印刷トリガーを表示。明示的な `false` は Ask AI と MCP のプロンプトに保護コンテンツのガードを追加（省略時は通常のドキュメントのまま） |
+| `watermark` | `boolean` | なし | `false` にすると、このページの印刷ビューでグローバル透かしを抑制 |
+| `copyable` | `boolean` | `true` | 本文のコピーと生 Markdown のエクスポートを許可（`false` は選択/コピーガードを有効にし、Ask AI と MCP のプロンプトに保護コンテンツのガードを追加） |
+| `aiReadHref` | `string` | なし | Ask AI のプロンプトに渡す URL を上書き |
+| `cover` | `image \| string` | なし | タイトル上の全幅 Notion 風カバーバナー |
+| `contentPassword` | `string` | なし | `encrypted: true` と組み合わせてビルド時のコンテンツ暗号化を有効化 |
+| `foldQuestionHeadings` | `boolean` | `false` | 問題見出しに一致するセクションを折りたたみ可能にする |
+| `tags` | `string[]` | `[]` | ページのタグ。関連記事の推薦にも使われる |
+| `pubDatetime` | `Date` | なし | サイドバーとカテゴリの並び替え用の公開日 |
+| `modDatetime` | `Date \| null` | なし | 最終更新日時 |
+| `unlisted` | `boolean` | `false` | ページをサイドバー、カテゴリ、RSS、関連記事から隠し、`noindex` を出力 |
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## 次のステップ
+
+- [設定の概要とレシピ](/ja/getting-started/configuration/)に戻り、すぐ使えるプロファイルとトップレベルの既定値を確認します。
+- [Markdown と構文](/ja/writing/markdown/)へ進み、実際の文脈で構文とビルド時の Markdown 機能を学びます。

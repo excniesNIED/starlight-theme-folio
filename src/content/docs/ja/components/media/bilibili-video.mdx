@@ -1,0 +1,103 @@
+---
+title: BilibiliVideo
+description: "クリックで読み込む Bilibili の埋め込み。カバーのファサード、ビルド時のカバーと cid の解決、複数パートの指定、任意のビューポートプリロードを備え、初回描画時の iframe はゼロです。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, メディア, bilibili, 動画]
+printable: true
+---
+
+import { BilibiliVideo, CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+`BilibiliVideo` は、ページを読み込むたびにサードパーティのコストを払わずに Bilibili のプレーヤーを埋め込むのに使います。訪問者にはカバーと再生ボタンが見え、実際のプレーヤーは求められたときにだけマウントされます。
+
+## 概要
+
+サーバーはファサード（カバー画像、再生ボタン、視聴ページへのリンクを添えたキャプション）を描画し、iframe もサードパーティのスクリプトもゼロです。ビルド時にコンポーネントは動画の `aid`、一致するパートの `cid`、カバーの URL を解決します。クリックすると、ランタイムは高画質を有効にし弾幕をオフにした `player.bilibili.com` の iframe に差し替えます。`preload="auto"` では、IntersectionObserver がファサードをビューポートの 200 px 以内に入ったときに、音を出さずに（自動再生なしで）プレーヤーをマウントします。
+
+## 基本的な使い方
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili ファサードプレーヤーのデモ" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade player demo" />
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    bvid: {
+      type: "string",
+      required: true,
+      description: "BV の動画 id。<code>^BV[1-9A-HJ-NP-Za-km-z]{10}$</code> に照らして検証されます。無効なプロパティはビルド時に例外を投げます。",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "キャプションのテキストであり、再生ボタンと注入される iframe の両方のアクセシブル名。",
+    },
+    p: {
+      type: "number",
+      default: "1",
+      description: "複数パートの動画のパート番号（正の整数）。一致するパートの cid がビルド時に解決されます。",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> はクリックを待ちます。<code>auto</code> はファサードがビューポートに近づいたときに、自動再生なしでプレーヤーをマウントします。",
+    },
+  }}
+/>
+
+## バリアント
+
+動画が主なコンテンツである長文のページ向けの、ビューポートのプリロード：
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="プリロードする Bilibili プレーヤー" preload="auto" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Preloaded Bilibili player" preload="auto" />
+```
+
+明示的な `CardGrid` は 2 つのファサードを横に並べます。プロバイダーをまたぐこともできます：
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili ファサードのデモ" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="YouTube ファサードのデモ" />
+</CardGrid>
+
+```mdx
+import { BilibiliVideo, CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade demo" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="YouTube facade demo" />
+</CardGrid>
+```
+
+複数パートの動画では `p` で特定のパートを指定します。例：`<BilibiliVideo bvid="BV1GJ411x7h7" p={2} title="パート 2" />`。キャプションのソースのリンクは、同じパートの視聴ページを開きます。
+
+## アクセシビリティと印刷
+
+ファサードの再生コントロールは本物の `<button>` で、`title` から導かれるアクセシブル名を持ち、キーボードで到達して起動できます。注入される iframe は同じ `title` を持ち、全画面とピクチャーインピクチャーを許可し、`referrerPolicy="strict-origin-when-cross-origin"` を設定します。自動再生は明示的なクリックの後にだけ起き、ビューポートのプリロードが自分から音を出すことはありません。
+
+印刷では静的なファサード（カバーとキャプション）を保ちます。インタラクティブなプレーヤーはブラウザーだけの強化です。
+
+## Markdown エクスポート
+
+劣化処理はファサードを視聴ページへの箇条書きリンクに置き換え、`title` をラベルにします：
+
+```text
+- [Bilibili: Bilibili facade player demo](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## 関連ページ
+
+- [YouTubeVideo](/ja/components/media/youtube-video/)：nocookie の対応物。
+- [BilibiliCard](/ja/components/media/bilibili-card/)：同じ id のメタデータカード。
+- [CardGrid](/ja/components/cards/card-grid/)：埋め込みを組にする明示的なグリッド。

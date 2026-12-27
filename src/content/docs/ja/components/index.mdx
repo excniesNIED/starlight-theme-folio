@@ -1,0 +1,107 @@
+---
+title: Kit コンポーネント
+description: 5 つのファミリー（カード、コンテナ、コードとファイル、メディア、データ）にまたがる Folio Kit の全 37 コンポーネント。統一されたインポート規約、Markdown 劣化、共通のアクセシビリティ保証を備えます。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, リファレンス]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+このサイトのインタラクティブな要素は、すべて Kit コンポーネントか Markdown 拡張です。下からファミリーを選んでコンポーネントのページを開き、ライブ例をそのまま自分の MDX にコピーしてください。
+
+## 概要
+
+Kit は 5 つのファミリーにわたる<strong>37 個のコンポーネント</strong>を提供し、30 ページのリファレンスで解説しています。7 つのサブコンポーネント（`TabItem`、`AccordionItem`、`Row`、`Cell`、`Column`、`FileTreeFolder`、`FileTreeFile`）は、親コンポーネントのページ内に置かれています。すべてビルド時に描画され、本当にインタラクティブな部分（コピーボタン、プレーヤー、折りたたみ）だけがクライアント側で強化されます。また、どのコンポーネントも非 HTML の出力先向けにプレーン Markdown へ劣化します。
+
+## インポート規約
+
+すべてのコンポーネントは 1 つのバレルエントリから提供され、深いパスもコンポーネントごとのパッケージもありません：
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard title="First page" href="/guides/hello/" icon="book-open" />
+  <LinkCard title="Second page" href="/guides/next/" icon="book-open" />
+</CardGrid>
+```
+
+サブコンポーネントも同じようにインポートします（`import { Tabs, TabItem } from "starlight-theme-folio/kit";`）。各コンポーネントのルートには `not-content` が付くので、Starlight の prose ルールが内部のボタン、ラベル、見出しを崩すことはありません。
+
+## カード
+
+サーフェスとインラインの手がかり：紙のカード、ナビゲーションリンク、バッジ、キーキャップ、アイコン、プレビューフレーム。
+
+<CardGrid>
+  <LinkCard title="Card" href="/ja/components/cards/card/" icon="categories" description="ノート、引用、グループ化したコンテンツのための統一された紙面カード。" />
+  <LinkCard title="CardGrid" href="/ja/components/cards/card-grid/" icon="columns" description="行優先で等間隔に揃えるグリッドまたはウォーターフォール。2 列または 3 列。" />
+  <LinkCard title="LinkCard" href="/ja/components/cards/link-card/" icon="link" description="内蔵アイコンまたはアイコンスロットを備えた、カード全体がリンクになるカード。" />
+  <LinkCard title="LayerCard" href="/ja/components/cards/layer-card/" icon="expand" description="縦または横のヘッダーを選べる二層カード。" />
+  <LinkCard title="Badge" href="/ja/components/cards/badge/" icon="tag" description="高コントラストの ink バリアントを含む意味付きバッジ。" />
+  <LinkCard title="Icon" href="/ja/components/cards/icon/" icon="sparkle" description="prose 内にインラインで置く Starlight と Seti のアイコン。" />
+  <LinkCard title="Kbd" href="/ja/components/cards/kbd/" icon="keyboard" description="キーボードショートカットのための、プラットフォームに応じたキーキャップ。" />
+  <LinkCard title="Preview" href="/ja/components/cards/preview/" icon="monitor" description="HTML のライブ例を収めるプレビューフレーム。" />
+</CardGrid>
+
+## コンテナ
+
+構造と流れ：タブ、折りたたみ、ステップ、段組み、コールアウト、ドロップダウン、ゲート付きコンテンツ、アクションボタン。
+
+<CardGrid>
+  <LinkCard title="Tabs" href="/ja/components/containers/tabs/" icon="swap-horizontal" description="スライドするインジケーターと URL ハッシュのディープリンクを備えたタブパネル。" />
+  <LinkCard title="Accordion" href="/ja/components/containers/accordion/" icon="chevrons-up" description="キーボード操作に対応した、排他的に開閉する折りたたみセクション。" />
+  <LinkCard title="Steps" href="/ja/components/containers/steps/" icon="list" description="手順のための番号付きステップ列。" />
+  <LinkCard title="Columns" href="/ja/components/containers/columns/" icon="columns" description="並べて配置する段組みレイアウト。" />
+  <LinkCard title="Callout" href="/ja/components/containers/callout/" icon="info" description="アイコンとタイトルを備えた意味付きコールアウト。" />
+  <LinkCard title="SelectDropdown" href="/ja/components/containers/select-dropdown/" icon="chevron-down" description="ビューポートに収まるドロップダウンと、完全なキーボード操作。" />
+  <LinkCard title="EncryptedContent" href="/ja/components/containers/encrypted-content/" icon="archive" description="保護されたセクションのための AES-256-GCM パスワードゲート。" />
+  <LinkCard title="FuseButton" href="/ja/components/containers/fuse-button/" icon="alert-triangle" description="元に戻せる、カウントダウン付きの確認ボタン。" />
+  <LinkCard title="ButtonGroup" href="/ja/components/containers/button-group/" icon="dots" description="つなげて並べるボタン行。" />
+  <LinkCard title="McpExample" href="/ja/components/containers/mcp-example/" icon="ai-mcp" description="ブランド付きの MCP プロンプト例カード。" />
+</CardGrid>
+
+## コードとファイル
+
+技術的なコンテンツ：ハイライト付きのスニペット、プロンプトカード、ディレクトリツリー、API 契約テーブル。
+
+<CardGrid>
+  <LinkCard title="CodeBlock" href="/ja/components/code/code-block/" icon="caret-right" description="タブ、コンパクトバー、分割コピーを備えた Shiki コードフレーム。" />
+  <LinkCard title="CopyPrompt" href="/ja/components/code/copy-prompt/" icon="prompt" description="ワンクリックでプレーンテキストをコピーできるプロンプトカード。" />
+  <LinkCard title="FileTree" href="/ja/components/code/file-tree/" icon="folder" description="Seti アイコン、ダウンロード、抽出コードを備えたディレクトリツリー。" />
+  <LinkCard title="PropsTable" href="/ja/components/code/props-table/" icon="list" description="クライアント JS ゼロで動く、展開可能な API 契約テーブル。" />
+</CardGrid>
+
+## メディア
+
+初回描画時にサードパーティのコストをかけずに外部コンテンツを表示：リポジトリカード、動画のファサード、本格的なオーディオプレーヤー。
+
+<CardGrid>
+  <LinkCard title="GitHubCard" href="/ja/components/media/github-card/" icon="github" description="ビルド時に説明、言語、統計を取得するリポジトリカード。" />
+  <LinkCard title="BilibiliCard" href="/ja/components/media/bilibili-card/" icon="bilibili" description="Bilibili の動画、番組、コースのカード。" />
+  <LinkCard title="BilibiliVideo" href="/ja/components/media/bilibili-video/" icon="bilibili" description="クリックで読み込む Bilibili プレーヤーのファサード。" />
+  <LinkCard title="YouTubeVideo" href="/ja/components/media/youtube-video/" icon="audio-play" description="クリックで読み込む nocookie の YouTube ファサード。" />
+  <LinkCard title="AudioPlayer" href="/ja/components/media/audio-player/" icon="audio-music" description="プレイリスト、再生速度ポップオーバー、LRC 歌詞同期。" />
+</CardGrid>
+
+## データと可視化
+
+構造化データと図：ブロックレベルのテーブル、年表、マインドマップ。
+
+<CardGrid>
+  <LinkCard title="RichTable" href="/ja/components/data/rich-table/" icon="columns" description="結合セル、コードセル、数式セルに対応するブロックレベルのテーブル。" />
+  <LinkCard title="Timeline" href="/ja/components/data/timeline/" icon="chart-line" description="年と説明を添えた時系列のイベントカード。" />
+  <LinkCard title="MindMap" href="/ja/components/data/mind-map/" icon="sitemap" description="レイアウト切替とエクスポートを備えた、インタラクティブな SVG マインドマップ。" />
+</CardGrid>
+
+## 劣化とアクセシビリティ
+
+すべてのコンポーネントには、ビルド時の劣化処理が生成するプレーン Markdown のフォールバックがあります。カードはリンクに、コードはフェンスに、テーブルはパイプテーブルに、プレーヤーはトラックリンクに、暗号化されたセクションは元のページを指す案内になります。これらのフォールバックは `llms.txt` と Markdown エクスポートに供給されるため、AI アシスタントやオフラインの読者も、装飾なしで同じコンテンツを受け取れます。[SEO と GEO](/ja/features/seo-geo/) もご覧ください。
+
+インタラクティブな部分は 1 つのキーボード規約に従います。`aria-selected` を持つタブリスト、折りたたみにはネイティブの `<details>`、スクラバーには `role="slider"`、そして全体を通してローカライズされた `aria-label` です。カードグリッド、コードフレーム、カードは[印刷シェル](/ja/reading/print-watermark/)でも `break-inside: avoid` を保ち、テキスト主体のコンポーネントはフォントサイズを読者の設定に結び付けます。
+
+## 次のステップ
+
+- [クイックスタート](/ja/getting-started/quickstart/)で最初のコンポーネントを描画します。
+- [Markdown 拡張](/ja/writing/markdown/)でフェンスとリストの構文を学びます。
+- [オプションリファレンス](/ja/getting-started/configuration/)でコンポーネントまわりのテーマを調整します。

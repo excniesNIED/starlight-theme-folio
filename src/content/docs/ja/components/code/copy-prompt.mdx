@@ -1,0 +1,114 @@
+---
+title: CopyPrompt
+description: ヘッダーラベルと常時表示のプレーンテキストコピーボタンを備えたプロンプトカード。remark-prompt がコンパイルする同等の prompt 言語の Markdown フェンスも扱います。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, コード, AI]
+printable: true
+---
+
+import { CopyPrompt, PropsTable } from "starlight-theme-folio/kit";
+
+`CopyPrompt` は、再利用できる AI プロンプト（システム指示、レビューチェックリスト、MCP タスクテンプレート）を読みやすいカードとして公開するためのコンポーネントです。訪問者はワンクリックできれいなプレーンテキストとしてコピーできます。
+
+## 概要
+
+`CopyPrompt` は `<figure>` を描画します。ヘッダーにはラベル（プロンプトアイコンとラベルテキスト）、コピーボタンはホバーの裏に隠れず既定で表示されます。本文はプレーンテキストです。内部の Markdown は解析されず、空行が段落を分け、段落内の単一の改行は保持されます。配套の ```` ```prompt ```` フェンスは、`.md` と `.mdx` の両方のページで同じ DOM にコンパイルされます。
+
+## 基本的な使い方
+
+<CopyPrompt
+  label="システムプロンプト"
+  text={`あなたは Astro と Starlight で構築された静的サイトのドキュメントレビュアーです。\n用語、リンク先、コードフェンスの言語を確認してください。\n\n重要度順に指摘を返し、それぞれにファイルパスと修正案を添えてください。`}
+/>
+
+```mdx
+import { CopyPrompt } from "starlight-theme-folio/kit";
+
+<CopyPrompt
+  label="System prompt"
+  text={`You are a documentation reviewer for a static site built with Astro and Starlight.\nCheck terminology, link targets, and code-fence languages.\n\nReturn findings ordered by severity, each with a file path and a suggested fix.`}
+/>
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    text: {
+      type: "string",
+      required: true,
+      description:
+        "プロンプトのプレーンテキスト。空行が段落を分けます。内部の Markdown は解析されません。",
+    },
+    label: {
+      type: "string",
+      default: '"Prompt"',
+      description: "プロンプトアイコンの横に表示するヘッダーラベル。",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "右上のコピーボタンを描画します。有効なとき、ボタンは常に表示されます。",
+    },
+  }}
+/>
+
+## バリアント
+
+Markdown や MDX のページでは、`prompt` フェンスが同じカードを生成します。`label="…"`（または `title="…"`）のメタが既定のヘッダーを上書きします：
+
+```prompt label="コードレビューのプロンプト"
+次の diff を正しさ、エッジケース、不足しているテストの観点でレビューしてください。
+重要度順に、ファイルと行の参照を添えて指摘を返してください。
+```
+
+````mdx
+```prompt label="Code review prompt"
+Review the following diff for correctness, edge cases, and missing tests.
+Return findings ordered by severity with file and line references.
+```
+````
+
+フェンスの経路は常にコピーボタンを含みます。ボタンのない読み取り専用のプロンプトを公開するには、コンポーネントで `copyable={false}` を指定します：
+
+<CopyPrompt
+  label="読み取り専用プロンプト"
+  copyable={false}
+  text="記事を 3 つの箇条書きに要約してください。"
+/>
+
+```mdx
+import { CopyPrompt } from "starlight-theme-folio/kit";
+
+<CopyPrompt
+  label="Read-only prompt"
+  copyable={false}
+  text="Summarize the article in three bullet points."
+/>
+```
+
+## アクセシビリティと印刷
+
+コピーボタンはローカライズされた `aria-label` と `title`（「プロンプトをコピー」）を持ち、サイズが変わらずにコピー/チェックのアイコンをその場で入れ替え、ホバーやフォーカスなしでも見つけられます。カードのフォントサイズと段落の間隔は読者の設定変数 `--folio-doc-font-size` と `--folio-doc-block-gap` に結び付くので、プロンプトもページの残りに合わせて拡縮します。印刷シェルは本文を白背景、紙面のフォントサイズ、1.65 の行間の高さに固定します。
+
+コピーは `extractPromptPlainText` を通して描画済みの段落を `\n\n` で連結するので、クリップボードのテキストは見えている段落構造を正確に写します。HTML も箇条書きの痕跡も入りません。
+
+## Markdown エクスポート
+
+劣化処理は `text` をそのまま `text` フェンスで包み、段落の区切りを保ちます。上の基本的な使い方のカードは次のようにエクスポートされます：
+
+````text
+```text
+あなたは Astro と Starlight で構築された静的サイトのドキュメントレビュアーです。
+用語、リンク先、コードフェンスの言語を確認してください。
+
+重要度順に指摘を返し、それぞれにファイルパスと修正案を添えてください。
+```
+````
+
+## 関連ページ
+
+- [CodeBlock](/ja/components/code/code-block/)：分割コピーを備えたハイライト付きコードフレーム。
+- [McpExample](/ja/components/containers/mcp-example/)：ブランド付きの MCP プロンプト例カード。
+- [AI アシスタントに接続する](/ja/ai/connect/)：プロンプトを使う訪問者向けの MCP セットアップ。
+- [コードブロック](/ja/writing/code-blocks/)：フェンスの言語とコピーの設定。

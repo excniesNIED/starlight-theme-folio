@@ -1,0 +1,332 @@
+---
+title: FileTree
+description: Seti ファイルアイコン、折りたたみ可能な構造化ノード、クラウドダウンロードのヘッダー、プロバイダー別のリンク、ワンクリックでコピーできる抽出コードバッジを備えたディレクトリツリー。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, コード, filetree]
+printable: true
+---
+
+import { FileTree, FileTreeFile, FileTreeFolder, PropsTable } from "starlight-theme-folio/kit";
+
+`FileTree` は、プロジェクトのレイアウト、コースのリソースパック、ダウンロードのまとめを表示するのに使います。古典的な Starlight の Markdown リスト構文と、リンク、サイズ、バッジ、抽出コードを備えた構造化された `FileTreeFolder` / `FileTreeFile` の子要素の両方を受け付けます。
+
+## 概要
+
+スロットに構造化ノード（`data-folio-ft-node`）を含むツリーは構造化パイプラインを通り、そうでなければ古典的パイプラインが `<ul><li>` リストを強化して `<starlight-file-tree>` 要素を保ちます。ファイルは名前から Seti アイコンが選ばれ、フォルダーには開閉アイコンが付き、領域全体が Pagefind のインデックスから除外されます。認識されたクラウドの `provider` を渡すと、ツリーはヘッダーバーとインラインのアクションボタンを備えたダウンロードバリアントに格上げされます。ダウンロード行は右揃えのローカライズされたテキストピル（既定は「Download」、`labels.download` で上書き）を描画し、外部リンクは右揃えの丸いアイコンボタンを保ちます。説明と抽出コードのバッジは、ファイル名の下にそれぞれの行で積み重なります。
+
+## 基本的な使い方
+
+古典的な構文はネストした Markdown リストで、フォルダーは `/` で終わります：
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+```
+
+古典的パイプラインでは、ノード内の先頭の `<a href>`（または Markdown リンク）がインラインの開く/ダウンロードのアクションボタンになり、コメント内のリテラルマーカー `提取码：abcd` または `[提取码: abcd]` は、可視の注記テキストに漏れずコピー可能なコードバッジとして抽出されます。
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    label: {
+      type: "string",
+      description: "ツリーのリストに付けるアクセシブルな <code>aria-label</code>。",
+    },
+    dirLabel: {
+      type: "string",
+      description:
+        "ディレクトリ用のスクリーンリーダー向けラベル。既定は Starlight の <code>fileTree.directory</code> の翻訳です。",
+    },
+    variant: {
+      type: '"default" | "download"',
+      default: '"default"',
+      description:
+        "ダウンロードモードはアクションボタンとヘッダーを描画します。認識された <code>provider</code> は自動で格上げされます。",
+    },
+    provider: {
+      type: "string",
+      default: '""',
+      description:
+        "クラウドプロバイダーの ID または別名：<code>baidu</code>、<code>quark</code>、<code>123pan</code>、<code>aliyundrive</code>、<code>115</code>、<code>gdrive</code>、<code>icloud</code>、<code>mega</code>、<code>onedrive</code>、<code>github</code> など。",
+    },
+    providerName: {
+      type: "string",
+      description: "プロバイダーのカスタム表示名。",
+    },
+    providerIcon: {
+      type: "string",
+      description: "プロバイダーのカスタムアイコン：組み込みの Folio アイコン名または SVG フラグメント URL。",
+    },
+    showHeader: {
+      type: "boolean",
+      default: "true",
+      description: "ダウンロードモードでダウンロードのヘッダーバーを表示します。",
+    },
+    title: {
+      type: "string",
+      description: "ヘッダーのタイトル。既定はローカライズされた「Downloads」ラベルです。",
+    },
+    description: {
+      type: "string",
+      description:
+        "ヘッダーのサブタイトル。認識されたプロバイダーでは、代わりにその名前と別名が表示されます。",
+    },
+    links: {
+      type: "Record<string, string | null | false | { href?, target?, extractionCode?, description?, size? }>",
+      description:
+        "プロバイダーの別名をキーにしたリンクの上書き。構造化された子に継承され、子自身の同名フィールドを上書きします。<code>null</code>/<code>false</code> で上書きを隠します。",
+    },
+    labels: {
+      type: "{ openLink?: string; copyCode?: string; downloadFrom?: string; download?: string }",
+      description: "インラインのアクションラベルの上書き：開くボタン、コピーバッジ、ダウンロード元のツールチップ、ダウンロードピルのテキスト。",
+    },
+    class: {
+      type: "string",
+      description: "ルートの <code>&lt;section&gt;</code> に追加するクラス。",
+    },
+  }}
+/>
+
+## FileTreeFolder
+
+ネイティブの `<details>` の上に構築された折りたたみ可能なフォルダーノードです。その中にファイルやさらにフォルダーをネストします。`open`（`defaultOpen` の別名）が初期状態を制御し、どちらも既定で開きます。
+
+<FileTree>
+  <FileTreeFolder name="src" defaultOpen description="アプリケーションのソース">
+    <FileTreeFile name="index.ts" />
+    <FileTreeFolder name="components" open={false}>
+      <FileTreeFile name="Button.astro" />
+    </FileTreeFolder>
+  </FileTreeFolder>
+  <FileTreeFile name="package.json" />
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile, FileTreeFolder } from "starlight-theme-folio/kit";
+
+<FileTree>
+  <FileTreeFolder name="src" defaultOpen description="Application source">
+    <FileTreeFile name="index.ts" />
+    <FileTreeFolder name="components" open={false}>
+      <FileTreeFile name="Button.astro" />
+    </FileTreeFolder>
+  </FileTreeFolder>
+  <FileTreeFile name="package.json" />
+</FileTree>
+```
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    name: { type: "string", required: true, description: "サマリー行に表示するフォルダー名。" },
+    icon: {
+      type: "string",
+      description: "両方の状態で使うカスタムアイコン（組み込み名または SVG フラグメント URL）。",
+    },
+    openIcon: {
+      type: "string",
+      description: "展開状態のアイコン。<code>icon</code>、次に既定の開いたフォルダーにフォールバックします。",
+    },
+    closedIcon: {
+      type: "string",
+      description: "折りたたみ状態のアイコン。<code>icon</code>、次に既定のフォルダーにフォールバックします。",
+    },
+    href: { type: "string", description: "インラインのアクションボタンとして描画する外部リンク。" },
+    target: { type: "string", description: "<code>href</code> のリンクターゲット。" },
+    defaultOpen: {
+      type: "boolean",
+      default: "true",
+      description: "初期の展開状態。",
+    },
+    open: {
+      type: "boolean",
+      description: "<code>defaultOpen</code> の別名。<code>open ?? defaultOpen ?? true</code> として解決されます。",
+    },
+    size: { type: "string", description: "名前の横に表示するサイズのテキスト。例：<code>42 MB</code>。" },
+    badge: { type: "string", description: "短いバッジのラベル。" },
+    description: { type: "string", description: "名前の下に表示する注記のテキスト。" },
+    comment: { type: "string", description: "<code>description</code> の別名。" },
+    provider: {
+      type: "string",
+      description: "このノードのダウンロードアクションに使うクラウドプロバイダー。",
+    },
+    extractionCode: {
+      type: "string",
+      description: "ワンクリックのコピーバッジとして描画する抽出コード。",
+    },
+    links: {
+      type: "FileTreeDownloadLinks",
+      description: "このノードのプロバイダー別リンクの上書き。",
+    },
+  }}
+/>
+
+## FileTreeFile
+
+末端のファイルノードです。カスタムの `icon` がなければ、Seti アイコンがファイル名から自動で選ばれます。
+
+<FileTree>
+  <FileTreeFile
+    name="report.pdf"
+    href="https://docs.example.com/files/report.pdf"
+    badge="PDF"
+    size="2.4 MB"
+    description="四半期の要約"
+  />
+  <FileTreeFile name="data.csv" size="180 KB" comment="生の測定値" />
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile } from "starlight-theme-folio/kit";
+
+<FileTree>
+  <FileTreeFile
+    name="report.pdf"
+    href="https://docs.example.com/files/report.pdf"
+    badge="PDF"
+    size="2.4 MB"
+    description="Quarterly summary"
+  />
+  <FileTreeFile name="data.csv" size="180 KB" comment="Raw measurements" />
+</FileTree>
+```
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    name: { type: "string", required: true, description: "ファイル名。自動の Seti アイコンの選択にも使われます。" },
+    icon: {
+      type: "string",
+      description: "カスタムアイコン：組み込みの Folio アイコン名または SVG フラグメント URL。省略すると Seti アイコンになります。",
+    },
+    href: { type: "string", description: "インラインのアクションボタンとして描画する外部リンク。" },
+    target: { type: "string", description: "<code>href</code> のリンクターゲット。" },
+    size: { type: "string", description: "名前の横に表示するサイズのテキスト。" },
+    badge: { type: "string", description: "短いバッジのラベル。例：<code>PDF</code>。" },
+    description: { type: "string", description: "名前の下に表示する注記のテキスト。" },
+    comment: { type: "string", description: "<code>description</code> の別名。" },
+    provider: { type: "string", description: "このファイルのダウンロードアクションに使うクラウドプロバイダー。" },
+    extractionCode: {
+      type: "string",
+      description: "ワンクリックのコピーバッジとして描画する抽出コード。",
+    },
+    links: {
+      type: "FileTreeDownloadLinks",
+      description: "このノードのプロバイダー別リンクの上書き。",
+    },
+  }}
+/>
+
+## バリアント
+
+ダウンロードのまとめ：`provider="quark"` がバリアントを格上げしてヘッダーを描画します。ルートの `links` は子に継承され、ノードごとのコードはコピーバッジとして描画されます：
+
+<FileTree
+  provider="quark"
+  title="コースのリソース"
+  links={{ quark: { extractionCode: "xy12" } }}
+>
+  <FileTreeFolder name="week-01" defaultOpen description="スライドとデータセット" size="42 MB">
+    <FileTreeFile
+      name="slides.pdf"
+      href="https://pan.example.com/s/abc"
+      extractionCode="abcd"
+      badge="PDF"
+    />
+    <FileTreeFile name="notes.zip" provider="quark" extractionCode="q7k9" />
+  </FileTreeFolder>
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile, FileTreeFolder } from "starlight-theme-folio/kit";
+
+<FileTree
+  provider="quark"
+  title="Course resources"
+  links={{ quark: { extractionCode: "xy12" } }}
+>
+  <FileTreeFolder name="week-01" defaultOpen description="Slides and datasets" size="42 MB">
+    <FileTreeFile
+      name="slides.pdf"
+      href="https://pan.example.com/s/abc"
+      extractionCode="abcd"
+      badge="PDF"
+    />
+    <FileTreeFile name="notes.zip" provider="quark" extractionCode="q7k9" />
+  </FileTreeFolder>
+</FileTree>
+```
+
+古典的なリスト構文もダウンロードモードをサポートします。最初のリンクがアクションボタンになり、`提取码：` のマーカーがバッジになります：
+
+<FileTree variant="download" provider="baidu">
+  <ul>
+    <li>
+      dataset.zip
+      <a href="https://pan.example.com/s/example">Download</a> 提取码：abcd
+      <ul>
+        <li>readme.md</li>
+      </ul>
+    </li>
+  </ul>
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree variant="download" provider="baidu">
+  <ul>
+    <li>
+      dataset.zip
+      <a href="https://pan.example.com/s/example">Download</a> 提取码：abcd
+      <ul>
+        <li>readme.md</li>
+      </ul>
+    </li>
+  </ul>
+</FileTree>
+```
+
+## アクセシビリティと印刷
+
+ツリーのリストは `aria-label` を持ちます（`label` から取り、なければローカライズされたディレクトリラベルにフォールバックします）。構造化されたフォルダーはネイティブの `<details>`/`<summary>` で折りたたまれ、クライアント JS なしで完全にキーボード操作できます。抽出コードのバッジをクリックするとコピーされ、ローカライズされたトースト（成功または失敗）が 3600 ms のタイムアウト付きで表示されます。領域全体に `data-pagefind-ignore` が付くので、ツリーのノイズは検索に入りません。
+
+印刷シェルはツリーをビルド時の静的な HTML のまま保ち、ヘッダーとツリーの影を取り除きます。コピーバッジにはクライアント JS が必要ですが、独立した印刷シェルはそれを読み込みません。リンクとコードのプレーンテキストの一覧には、下の Markdown エクスポートを使ってください。
+
+## Markdown エクスポート
+
+劣化処理はツリーを `├──` の枝プレフィックス付きの `text` フェンスとして組み立て直し、集めたダウンロード/外部リンクを抽出コード付きの Markdown の箇条書きとして後に続けます。上の構造化の例は次のようにエクスポートされます：
+
+````text
+```text
+week-01
+├── slides.pdf
+├── notes.zip
+```
+
+- [slides.pdf](https://pan.example.com/s/abc) (code: abcd)
+````
+
+古典的なリストも同じ枝プレフィックス付きのフェンスに劣化します。`data:` と `blob:` の href はスキップされます。
+
+## 関連ページ
+
+- [CodeBlock](/ja/components/code/code-block/)：コピー操作を備えたフレーム付きスニペット。
+- [LinkCard](/ja/components/cards/link-card/)：ダウンロードページ用の単一のナビゲーションカード。
+- [Markdown 拡張](/ja/writing/markdown/)：ツリーまわりのフェンスとリストの構文。

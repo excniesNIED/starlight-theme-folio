@@ -1,0 +1,105 @@
+---
+title: ビルドとパフォーマンス
+description: OG 画像の生成、データストアの外部化、SVG 最適化、大規模ドキュメントのレンダリング、サイドバーの遅延ハイドレーション、レガシーブラウザ向けフォールバック。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [はじめに, 設定, パフォーマンス]
+printable: true
+---
+
+## ビルド強化
+| キー | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `og` | `false \| FolioOgOptions` | `false` | ビルド後に OG カードを並列レンダリング（`scale` の既定は `0.75`） |
+| `dataStore` | `'auto' \| 'externalize' \| 'off'` | `'auto'` | 肥大化したデータストアの外部化戦略 |
+| `optimizeSvg` | `boolean` | `false` | ビルド後にインラインコンテンツ SVG へ SVGO を実行 |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          build: {
+            og: { outDir: "dist/og", scale: 0.75, concurrency: 4, fonts: [] },
+            dataStore: "auto",
+            optimizeSvg: false,
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+`og` にはオプションのピア依存 `satori`、`sharp`、`@resvg/resvg-js` が必要です。`optimizeSvg` には `svgo` が必要です。足りないパッケージがあれば明確な警告を出し、ビルドを壊さずにスキップします。
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## 大規模ドキュメントの性能
+| キー | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `prosePatch` | `'off' \| 'warn' \| 'apply'` | `'warn'` | 高コストな Starlight の prose セレクター 3 つを置き換える。CSS を書き換えるのは `'apply'` のときだけ |
+| `contentVisibility` | `boolean` | `true` | 画面外のブロックに `content-visibility` を有効化（画面表示のみ） |
+| `headingLinks` | `boolean` | `false` | 見出しアンカーの SVG |
+| `katexOutput` | `'mathml' \| 'html' \| 'htmlAndMathml'` | `'mathml'` | 数式の出力レイヤー。既定は同梱の Latin Modern Math WOFF2 を使うネイティブ MathML（KaTeX CSS のオーバーヘッドはゼロ） |
+| `imageAttrs` | `boolean` | `true` | `decoding` と `loading` 属性を注入 |
+| `prefetchStrategy` | `"tap" \| "hover" \| "viewport"` | `undefined` | Astro の `prefetch.defaultStrategy` を任意で上書き。既定の `undefined` はホストの `prefetch` 設定に一切触れません。設定すると `index.ts` が `updateConfig` 経由で `prefetch.defaultStrategy` を書き込みます。Folio の共有要素 `transition:name` とは独立しており、そちらは有効のまま |
+| `sidebarLazy` | `boolean` | `false` | サイドバーツリー全体を `/sidebar-data.json` へ外部化し、折りたたまれたグループをクライアントで遅延ハイドレーション。有効時は `styles/sidebar-lazy.css` を `customCss` に自動追加 |
+
+### サイドバーの遅延ハイドレーション（`perf.sidebarLazy`）
+
+`perf.sidebarLazy: true` の場合、サイドバーの SSR とクライアントの挙動は次のとおりです（ビルドとキャッシュのコストは [`build-perf.en.md`](https://github.com/excniesNIED/starlight-theme-folio/blob/main/docs/subsystems/build-perf.en.md) を参照）：
+
+- **事前生成される JSON エンドポイント**：`/sidebar-data.json`（`routes/sidebar-data.json.ts`、`export const prerender = true`）を注入し、Starlight の `getSidebar` が組み立てたコンパクトな完全サイドバーを配信します。レスポンスには `ETag`（ペイロードの SHA-256 16 進ダイジェスト）と `Cache-Control: public, max-age=3600, stale-while-revalidate=86400` が付き、一致する `If-None-Match` には `304` を返します。ホストが `src/pages/` に `sidebar-data.json` ページ（または `.ts` / `.js` / `.mjs` エンドポイント）を定義している場合や、`public/sidebar-data.json` ファイルがある場合は注入を自動でスキップします。プラグインが生成する `robots.txt` にも `Disallow: <base>/sidebar-data.json` が自動で追記されます。
+- **SSR の枝刈りと JS なしフォールバック**：`Sidebar.astro` は `pruneSidebarForSSR` を使い、現在のページの祖先チェーンと既定で開くグループを完全に描画し、それ以外の折りたたまれた非現在グループはフォールバックリンク付きの軽量プレースホルダーへ枝刈りします（`fallbackHref` / `categoryHref`）。そのため JavaScript が無効でもナビゲーションは機能します。
+- **クライアントのハイドレーションとガード**：`<details>` を展開すると JSON を遅延読み込みします。**6 秒の `AbortController` タイムアウト**、アイドル時の先読み（`requestIdleCallback`）、ポインターホバーとキーボードフォーカスでのウォームアップ、バージョンキーごとの進行中 Promise の重複排除を備えます。ハイドレーションはグループラベルを検証し、インデックスのずれには兄弟ラベルのフォールバック照合を試み、ラベルがやはり一致しなければ SSR のフォールバックリンクをそのまま残します。`<SidebarPersister>` のスクロールと開閉状態の永続化と連動し、開いた状態で復元されたグループは自動でハイドレーションされます。ミラーショートカットリンク（`data-folio-mirror`）は `fixMirrorCurrent` のおかげで `aria-current="page"` を奪いません。
+- **ロケールの注意点**：`/sidebar-data.json` は非ルートロケールごとの JSON ではなく、ルート/既定ロケールの単一ペイロードです。非ルートロケールのページでは、クライアントのラベル不一致が安全に既存の SSR リンクへフォールバックします（ナビゲーションは機能し、そのグループは遅延置換をスキップするだけです）。
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## レガシーブラウザ互換性
+`compat`（`FolioCompatOptions`）は CSS フォールバックとレガシーエンジン向けのランタイム通知をまとめたもので、既定値は次のとおりです：
+
+| キー | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `colorMixFallback` | `boolean` | `true` | `color-mix()` と動的ビューポート単位のビルド時 Vite/PostCSS フォールバック |
+| `legacyBrowsers` | `boolean` | `false` | ビルドターゲットの引き下げ、レイヤーを平坦化した CSS 成果物、Chrome 90 / Safari 14 などの旧エンジン向けインラインローダー |
+| `mathmlFallback` | `boolean` | `legacyBrowsers` の値 | `MathMLElement` を持たないブラウザで KaTeX の HTML 描画をオンデマンド読み込み |
+| `browserNotice` | `boolean` | `false` | アプリ内 WebView や古いブラウザに、ダウンロード先を提案する更新用 `<dialog>` を表示 |
+
+### `colorMixFallback`
+
+- `colorMixFallback` か `legacyBrowsers` が有効なとき、テーマは `createFolioCompatCssPlugin`（`build/compat-vite.ts`、`enforce: "pre"`）を登録し、`color-mix()` 宣言のための静的な色フォールバックとチャンネル別の補助カスタムプロパティ（`-r`、`-g`、`-b` と `-a`）を、`@supports (color: color-mix(in srgb, red, red))` のクローンブロックと並べて出力します。チャンネル変数は、`var()` の計算値無効化で `color-mix()` 宣言全体が黙って落ちるのを防ぎます。モダンブラウザーでは `@supports` 経由で元の `color-mix()` の値がそのまま同一に描画されます。
+- また `dvh` / `svh` / `lvh` / `dvw` 単位の前に `vh` / `vw` 宣言を挿入しますが、同等のフォールバックがすでに前にあれば挿入をスキップします。Mermaid のテーマ色は `color-mix` のプローブではなく純粋な JS の sRGB `mixColors` を使い、Expressive Code のタブとタイトルの枠線はチャンネル形式の `rgba(var(--sl-color-fg-r), ...)` を使います。
+
+### `legacyBrowsers`
+
+- **ビルド設定**：クライアントビルドのターゲットを `chrome90`、`edge90`、`firefox90`、`safari14`、`ios14` に追加で設定し（`build.target` は `configEnvironment` 経由で `client` 環境だけ変更）、Vite の `cssTarget` も同じリストに設定して `(width >= 768px)` のようなメディア範囲構文を避けます。
+- **独立した平坦化スタイルシート**：`astro:build:done` で `emitFolioLegacyLayersCss` が、Starlight のレイヤー順で平坦化した `@layer` ルールだけを含む `dist/folio-legacy-layers.css` を書き出します。元のモダン CSS バンドルからレイヤーが取り除かれたり変更されたりすることはありません。
+- **インラインローダースクリプト**：`Head.astro` が `legacyLayerInlineLoaderScript(baseUrl)` を注入します。モダンブラウザーは `CSSLayerBlockRule` をネイティブに定義しているのでスクリプトは即座に戻り、**追加リクエストは 0** です。レイヤーを持たないレガシーブラウザーだけが、`Object.hasOwn`、`Array.prototype.at`、`String.prototype.at`、`findLast`、`findLastIndex` をポリフィルし、最初のスタイルシートの前にレガシースタイルシートの `<link>` を挿入して非レイヤールールが勝つようにし（モダンのカスケードに一致）、インライン `<style>` タグ内の `@layer` を `MutationObserver` と `astro:after-swap` で平坦化します。パッケージ内部では `lib/locale.ts` と `lib/font-loader.ts` も `Object.hasOwn` を安全な `Object.prototype.hasOwnProperty.call` に置き換えています。
+- **制限**：これはプログレッシブエンハンスメントです。`:has()` と `@container` はポリフィルされず、Pagefind の WASM 検索は Chrome 90 のような非常に古いエンジンでは対応しない場合があります。KaTeX の出力は `"mathml"` のままで、`"html"` に切り替わることはありません。
+
+### `mathmlFallback`
+
+- 有効にすると、`MarkdownContent.astro` が `initFolioMathFallback()`（`lib/kit/mathml-fallback.ts`）を呼び出します。これは 3 つの条件で自己ゲートします：`perf.katexOutput === "mathml"`、`typeof MathMLElement === "undefined"`、そしてページに TeX の `<annotation>` を持つ `<math>` 要素が実際に存在すること。
+- 3 つすべてを満たすレガシーブラウザーだけが `katex` を動的インポートし、`katex.min.css` を一度だけ注入して、`<math>` を `.folio-math-fallback` コンテナで包んだ KaTeX HTML に置き換えます。MathML に対応したモダンブラウザーは **KaTeX のクライアント JS をゼロバイトもダウンロードしません**。`astro:after-swap` で自動的に再実行されます。
+
+### `browserNotice`
+
+- 有効にすると `styles/browser-notice.css` を `customCss` に追加し、`PageFrame.astro` に `<BrowserNotice />` をマウントします。
+- 純粋な UA エンジン判定（`lib/browser-detector.ts`）と `lib/browser-notice.ts` の `detectUaRisk`、`initFolioBrowserNotice` を組み合わせ、アプリ内ブラウザー（WeChat、QQ、Weibo、DingTalk、Feishu など）と古いブラウザーに `<dialog>` プロンプトを開きます。
+- ダウンロードの提案は `lib/browser-downloads.ts` から来ます。中国で使いやすい公式ブラウザーのダウンロードリンクに加え、Windows XP / 古い Windows 向けの Supermium とバイリンガルの注記を用意しています。ページ URL をコピーするボタン（クリップボードのフォールバック付き）、セッション限りの非表示、`localStorage` の `folio-ua-risk-ignored:<kind>`（`kind` はリスク区分）に保存される「今後表示しない」の選択も含みます。
+- `color-mix()` に対応しない非常に古いブラウザー向けに、`@supports not (color: color-mix(...))` 配下の CSS だけでクリック可能なフォールバックバッジを描画します。`/print/` のパスと iframe はスキップし、ワードアトラスとの結合はゼロです。
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## 次のステップ
+
+- [設定の概要とレシピ](/ja/getting-started/configuration/)に戻り、すぐ使えるプロファイルとトップレベルの既定値を確認します。
+- [SEO と GEO](/ja/features/seo-geo/)へ進み、`build.og` による共有カード生成を実際の文脈で学びます。

@@ -1,0 +1,109 @@
+---
+title: 外観とフォント
+description: カラーパレット、読書設定パネル、CJK と Latin のフォントレジストリ、明示的な言語の優先設定によるリダイレクト。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [はじめに, 設定, 外観]
+printable: true
+---
+
+## 外観と読書設定
+- `accents` は `ThemeSelect` に表示する紙とインクの配色を選びます（`system` は常に先頭）。メニューには 12 種類のゼロ JS Shiki コードテーマも並び（パレットに合わせた `folio` テーマと厳選された Shiki プリセット 11 種が既定）、ReaderPrefs と同期します。サイト全体のポップオーバーは滑らかな位置・サイズ遷移を使います。カラートークンは[デザイントークン](/ja/reference/tokens/)にあります。
+- `prefs` はヘッダーの読書設定ポップオーバーを有効にします（幅、表示段数、ヘッダー領域、テーブル表示の 3 状態、CJK/Latin フォント、コードハイライトテーマ、文字サイズ、段落間隔）。設定は `localStorage` に保存されます。
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          accents: ["gray", "cream", "dark"],
+          prefs: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## フォント
+CJK と Latin の選択肢は厳密な `unicode-range` 記述子で分離されています。Latin を切り替えても CJK の字形や CJK の約物は変わらず、CJK を切り替えても Latin の文字は変わりません（`FontChoice` のフィールド：`{ id, label, translations?, stack, family?, woff2?, stylesheet?, fallbackStack?, weight?, unicodeRange? }`、`FontsUserConfig` の形：`{ default?: { cjk?: string; latin?: string }; cjk?: FontChoice[]; latin?: FontChoice[] }`）。組み込みの既定には **12 種の CJK フォント**と **8 種の Latin フォント**があり、既定の選択は今も `{ cjk: "hei", latin: "mono" }` です（明示的な `default` フィールドで解決され、配列のインデックスでは決まりません）。初回表示時の外部フォントリクエストはゼロです。組み込みの CJK WebFont（`smiley`、`wen-kai`、`sarasa`、`siyuanhei`、`siyuansong`、`zhi-song`、`xi-hei`、`maple-cn`）は、選択されたときだけオンデマンドで `cn-font-split` のスライス済みスタイルシート（`font-display: swap`）を注入し、失敗時は各 `fallbackStack` にフォールバックします。リモートの Latin フォント（`inter`、`geist`、`jetbrains`、`firamono`、`sourceserif`）は、スライス済みの `stylesheet` URL または単一の `.woff2` ファイルをオンデマンドで読み込みます。
+
+| グループ | `id` | 既定のソース（パネルの並び順） |
+| --- | --- | --- |
+| 中国語 | `hei` | システムの Heiti（`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`）、既定、リクエストなし |
+| 中国語 | `song` | システムの Songti（`Songti SC` / `SimSun` / `Noto Serif CJK SC`）、リクエストなし |
+| 中国語 | `kai` | システムの Kaiti（`Kaiti SC` / `KaiTi` / `STKaiti`）、リクエストなし |
+| 中国語 | `fangsong` | システムの FangSong（`FangSong` / `STFangsong` / `FangSong_GB2312`）、リクエストなし |
+| 中国語 | `smiley` | Smiley Sans のスライス済み CDN + システムの Heiti フォールバック |
+| 中国語 | `wen-kai` | LXGW WenKai のスライス済み CDN + Kaiti フォールバック |
+| 中国語 | `sarasa` | Sarasa Gothic SC のスライス済み CDN + システムの Heiti フォールバック |
+| 中国語 | `siyuanhei` | Noto Sans CJK（可変ウェイト `250 900`）のスライス済み CDN + Heiti フォールバック |
+| 中国語 | `siyuansong` | Noto Serif CJK のスライス済み CDN + Songti フォールバック |
+| 中国語 | `zhi-song` | LXGW Neo ZhiSong のスライス済み CDN + Songti フォールバック |
+| 中国語 | `xi-hei` | LXGW Neo XiHei のスライス済み CDN + Heiti フォールバック |
+| 中国語 | `maple-cn` | Maple CN（`Maple Mono NF CN`）のスライス済み CDN + 等幅/Heiti フォールバック |
+| 欧文 | `mono` | `Folio Maple Mono`（同梱 woff2、厳密な Latin `unicode-range`）、既定 |
+| 欧文 | `sans` | `Folio Latin Sans`（厳密な Latin `unicode-range`） |
+| 欧文 | `serif` | `Folio Latin Serif`（厳密な Latin `unicode-range`） |
+| 欧文 | `inter` | Inter（スライス済み `stylesheet`、可変ウェイト `100 900`）+ `Folio Latin Sans` フォールバック |
+| 欧文 | `geist` | Geist（オンデマンド `.woff2`、可変ウェイト `100 900`）+ `Folio Latin Sans` フォールバック |
+| 欧文 | `jetbrains` | JetBrains Mono（オンデマンド `.woff2`、ウェイト `100 800`）+ `Folio Maple Mono` フォールバック |
+| 欧文 | `firamono` | Fira Mono（オンデマンド `.woff2`、ウェイト `400`）+ `Folio Maple Mono` フォールバック |
+| 欧文 | `sourceserif` | Source Serif（オンデマンド `.woff2`、可変ウェイト `200 900`）+ `Folio Latin Serif` フォールバック |
+
+ローカルの `.woff2` ファイルやリモートのスライス済み `stylesheet` URL を登録できます：
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          fonts: {
+            default: { cjk: "hei", latin: "mono" },
+            cjk: [
+              { id: "hei", label: "Heiti", stack: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" },
+              {
+                id: "xi-hei",
+                label: "LXGW Neo XiHei",
+                family: "LXGW Neo XiHei",
+                stylesheet: "https://fontsapi.zeoseven.com/19/main/result.css",
+                stack: "'LXGW Neo XiHei', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+- カスタム WebFont の `family` には、有効な `.woff2` ファイルか `stylesheet` URL のいずれかを必ず指定してください。ない場合は起動時に即座に失敗します。
+- コードブロックと `<kbd>` は、欧文本文の選択に関係なく `--folio-font-mono` のままです。
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## 言語の優先設定
+`langPref: true` の場合、リダイレクトが起きるのは、訪問者が以前にスイッチャーで言語を選び（`localStorage["folio-lang"]`）、別のロケール接頭辞のページに来たときだけです。初回訪問で IP や `Accept-Language` によってリダイレクトされることはありません。
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## 次のステップ
+
+- [設定の概要とレシピ](/ja/getting-started/configuration/)に戻り、すぐ使えるプロファイルとトップレベルの既定値を確認します。
+- [フォントとタイポグラフィ](/ja/reading/fonts/)へ進み、フォントスタック、unicode-range による分離、タイポグラフィの使い方を学びます。

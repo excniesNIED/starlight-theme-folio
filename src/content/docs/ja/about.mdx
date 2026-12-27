@@ -1,0 +1,126 @@
+---
+title: 概要と FAQ
+description: "Starlight Folio とは何か、読みやすさを支える設計と実装、そしてパレット、フォント、数式、印刷、MCP、コントリビュートに関するよくある質問。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [概要, FAQ]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+## Folio とは
+
+<strong>Starlight Folio</strong> は、Astro 7 と Starlight 0.43+ 向けの紙とインクの読書テーマ兼高性能ドキュメントフレームワークです。落ち着いた長文タイポグラフィと高いドキュメント処理性能を両立します。4 つの低グレア紙パレット、unicode-range で分離したフォント、37 個のゼロフレームワーク Kit コンポーネント、純粋な SVG マインドマップ、白紙印刷エクスポートを 1 つのパッケージにまとめ、クライアント JavaScript はほぼゼロです。
+
+数百ページ規模のハンドブック、コースリポジトリ、技術仕様書のために作られています。どの画面も、何時間も読み続けた後でも読みやすいように設計されています。[はじめに](/ja/getting-started/introduction/) から始めるか、[インストール](/ja/getting-started/installation/) へ直接進んでください。
+
+## 技術的なハイライト
+
+| 項目 | エンジニアリング手法 | 実際の効果 |
+| --- | --- | --- |
+| ゼロ JS の MathML 数式 | `perf.katexOutput` は既定で `"mathml"`、Latin Modern Math WOFF2 を同梱 | `katex.min.css` もクライアント側の数式 JS も不要。Pagefind は注釈のノイズを読み飛ばす |
+| 12 種類のゼロ JS コードテーマ | ビルド時の意味付き Shiki トークンを `styles/code-themes.css` でマッピング | クライアント側の再ハイライトなしでテーマを即時切り替え |
+| 大規模文書向け CSS と目次 | `perf.prosePatch: "apply"`、画面専用の `content-visibility: auto`、リフローなしの BlockToc、`tocCompact` | 1,000 見出し超の文書もスタイル再計算のスパイクなしで滑らかにスクロール |
+| Unicode で分離したフォント | CJK 12 種 + Latin 8 種。既定はシステム Heiti と同梱 Maple Mono、`cn-font-split` で分割した WebFont | 初回描画で外部フォントリクエストなし。CJK と Latin の字形が互いに干渉しない |
+| 純粋な SVG の MindMap エンジン | 非同期の `/mindmap-data/*.json` ハイドレーション、エクスポーターの動的インポート、メモリ内の開発ミドルウェア | `public/` を一切汚さず、統一透かし付きでプレビューどおりのベクター、ラスター、オフライン HTML をエクスポート |
+| 階層化した CDN キャッシュヘッダー | `public/_headers` がイミュータブルな `/_astro/*`、`/fonts/*`、`/mindmap-data/*` と短 TTL の HTML を分離 | デプロイ後にドキュメントページを古いままにせず、高い CDN ヒット率を維持 |
+| 単発取得のアクセス解析 | Umami のカウンターはページ表示時に 1 回だけ取得（`cacheTtlMs: 0`）、バックグラウンドのポーリングなし。全画面ワークベンチには仮想ページビューを送信 | 繰り返しのタイマーなしで閲覧数とオンライン数を表示 |
+
+この核となる機能の周囲には、4 つの紙とインクの配色（Gray、Green、Cream、暖かみのあるチャコールの Dark）と、対角線の View Transition スイープで OS に追従する `system` があります。また、`/print/`、ライブのマインドマップキャンバス、すべてのエクスポートで共有する設定可能な統一透かし、そして AI ネイティブな GEO があります。GEO は、依存ゼロの MDX 劣化を備えた `/raw/*.md`、Ask AI メニュー、`llms.txt` コーパス、MCP コーパスの出力です。
+
+## よくある質問
+
+### カラーパレットはどう切り替えますか？
+
+ヘッダーのパレットメニューを使います。Gray、Green、Cream、暖かみのあるチャコールの Dark があり、OS に追従する `system` も選べます。切り替えは対角線の View Transition スイープで行われ、読者ごとに保存されます。[テーマ](/ja/reading/themes/) を参照してください。
+
+### フォントはどう切り替えますか？
+
+読書設定を開き、CJK と Latin のフォントスタックを別々に選びます。CJK 12 種と Latin 8 種があり、`unicode-range` で分離されているので 2 つの文字体系が干渉しません。既定はシステム Heiti と同梱の Maple Mono で、外部リクエストはありません。[フォントとタイポグラフィ](/ja/reading/fonts/) を参照してください。
+
+### 数式はどう描画されますか？
+
+KaTeX はビルド時に実行され、ネイティブ MathML を出力します。表示には同梱の Latin Modern Math フォントを使います。モダンブラウザーならクライアント側の数式 JS は不要です。オプトインのフォールバックは、MathML をサポートしないブラウザーに限って KaTeX を読み込みます。[数式](/ja/writing/math/) を参照してください。
+
+### 読者はどう印刷または PDF 出力しますか？
+
+ページの front matter で `printable: true` を設定すると、そのページの `/print/` ルートが生成されます。白紙のシェルには、印刷専用のタイポグラフィ、解答の処理、統一透かしが備わります。読者はそこから印刷するか PDF として保存します。[印刷と透かし](/ja/reading/print-watermark/) と [front matter リファレンス](/ja/reference/frontmatter/) を参照してください。
+
+### AI アシスタントや MCP はどう接続しますか？
+
+訪問者は Ask AI メニュー、生 Markdown のエクスポート、`llms.txt` コーパスをすぐに使えます。手順は[訪問者向けガイド](/ja/ai/connect/) にまとめています。コーパスを自分で MCP 経由で配信する場合は、[セルフホストガイド](/ja/ai/self-host/) が 12 プラットフォームを扱っています。
+
+### コントリビュートするには？
+
+Folio は MIT ライセンスです。[GitHub](https://github.com/excniesNIED/starlight-theme-folio) で Issue とプルリクエストを歓迎します。コントリビューター向けドキュメントはリポジトリの `docs/` ディレクトリにあります。[サブシステム契約](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/subsystems) が各アーキテクチャ境界を説明し、[develop](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/develop) がリポジトリ構成とテストを扱い、[i18n](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/i18n) に翻訳ルールと用語集があります。
+
+## ドキュメントを探す
+
+<CardGrid>
+  <LinkCard
+    href="/ja/getting-started/introduction/"
+    title="はじめに"
+    description="Folio の機能、設計の柱、次に読むべきページ。"
+    icon="book-open"
+  />
+  <LinkCard
+    href="/ja/components/"
+    title="Kit リファレンス"
+    description="全 37 コンポーネントの実例、プロパティ、エクスポート時の挙動。"
+    icon="sparkle"
+  />
+  <LinkCard
+    href="/ja/mindmap/"
+    title="MindMap ワークベンチ"
+    description="14 レイアウトと多形式エクスポートを備えた全画面の純粋 SVG エディター。"
+    icon="columns"
+  />
+  <LinkCard
+    href="/ja/features/archives-tags/"
+    title="アーカイブとタグ"
+    description="コンテンツのメタデータから生成される時系列タイムラインとトピック索引。"
+    icon="categories"
+  />
+</CardGrid>
+
+## プロジェクトとコミュニティ
+
+<CardGrid>
+  <LinkCard
+    href="https://github.com/excniesNIED/starlight-theme-folio"
+    title="GitHub リポジトリ"
+    description="ソースコード、Issue トラッカー、MIT ライセンスのテーマパッケージ。"
+    icon="github"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="https://x.com/excniesHXCN"
+    title="X"
+    description="リリース情報、デザインノート、Starlight のエンジニアリングのヒント。"
+    icon="x"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="https://space.bilibili.com/3494377156511978"
+    title="Bilibili"
+    description="機能解説と技術デモ。"
+    icon="bilibili"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="mailto:hxcn@cnies.org"
+    title="メール"
+    description="不具合報告、ライセンスに関する質問、コラボレーション。"
+    icon="mail"
+  />
+</CardGrid>
+
+リリース履歴は [変更履歴](/ja/changelog/) に、サイト全体の設定は [オプションリファレンス](/ja/getting-started/configuration/) にあります。
+
+## プライバシーとライセンス
+
+- <strong>ライセンス</strong>：`starlight-theme-folio` は MIT License のオープンソースです。同梱フォント（Maple Mono NL、Latin Modern Math）、アイコン（Lucide、LobeHub）、サードパーティ依存関係は `THIRD-PARTY-LICENSES.md` に記載しています。
+- <strong>アクセス解析</strong>：このデモではセルフホストの Umami を使い、ページ表示時の 1 回のリクエストで集計値の Views と Online（過去 1 時間の訪問者）を表示します。広告トラッカーや個人データの収集はありません。`localStorage["umami.disabled"] = "1"` を設定すると、トラッキングスクリプトと仮想ページビューの送信を即座に無効にできます。[アクセス解析](/ja/features/analytics/) を参照してください。

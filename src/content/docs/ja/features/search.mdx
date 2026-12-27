@@ -1,0 +1,88 @@
+---
+title: 検索
+description: "独立した Pagefind 1.6 の /search ページと Starlight ネイティブ検索の比較、OR セマンティクスのカテゴリツリーフィルター、リクエストトークンによる古い結果の保護、ロケールごとに分離されたインデックス。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [機能, 検索, pagefind]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio は本格的な検索ページを備えています。`search: "page"` は Pagefind 1.6 を使う独立した `/search` ルートを注入し、再帰的なカテゴリフィルターツリー、サブセクションのヒット、古い結果からの保護を提供します。読者はヘッダーのボタンか `⌘K` / `Ctrl+K` から開けます。
+
+## ページ検索とネイティブ検索を選ぶ
+
+`search` の既定値は `"page"` です。`"native"` にすると Starlight の組み込み検索モーダルにフォールバックします。独立したルートとヘッダーのエントリは一緒に公開されるので、ページのないボタンが残ることはありません。
+
+```js
+folio({
+  search: "page", // or "native" for Starlight's built-in modal
+});
+```
+
+## 独立した /search ページ
+
+このページは、既定の Pagefind UI バンドルを使わずに Pagefind 1.6 のインデックスと直接やり取りします（`createInstance({ basePath, noWorker: true })`）。表示されるタイトルとリード文、検索フォーム、フィルターパネル、1 ページあたり最大 3 つのサブセクションヒットを表示する結果リストを描画します。URL は同期されたままです。空でないクエリは `history.replaceState` で `?q=…` を書き込み、ヘッダーのエントリは最後の検索アドレスを `sessionStorage` に記憶するので、すぐに戻れます。
+
+<Callout type="tip" title="実際の例">
+  [ライブ検索ページ](/ja/search/) を試すか、[/ja/search/?q=math](/ja/search/?q=math) のようにクエリを入れて開いてください。<strong>Esc</strong> でクリアし、ヘッダーのボタンで最後の検索に戻れます。
+</Callout>
+
+ヘッダーのエントリは `72rem` 未満ではアイコンだけの正方形ボタンで、タイトルや目次カプセルを圧迫しません。デスクトップ幅では `11.5rem` のフィールドに広がり、プラットフォームに合った `⌘K` または `Ctrl+K` のヒントを表示します。ショートカットのリスナーは 1 回だけバインドされ、押すたびに現在の DOM を再検索するので、View Transition で重複したり取り残されたりしません。
+
+## カテゴリツリーで絞り込む
+
+フィルターパネルは、[ナビゲーション](/ja/features/navigation/) を駆動するものと同じ `categories.tree` から作られる再帰ツリーです。すべてのドキュメントは<strong>完全な祖先チェーン</strong>を Pagefind の `category` フィルター値として持ち、1 つの親パスを選べばそのサブツリー全体に一致します。キャレットボタンは分岐の展開と折りたたみだけを行います。チップボタンは 3 つの状態で選択を切り替えます。`all`（パス自体が選択済み）、`some`（厳密な子孫が選択済み）、`none` です。件数は `inst.filters()` のサブツリー合計からそのまま取得し、子ノードから合算することはありません。
+
+1 つのグループ内の選択は OR セマンティクスで結合されます。Pagefind に渡すクエリオブジェクトは、値を `any` で包みます：
+
+```js
+// Multi-select within one group is OR ("any"), never a raw array (AND).
+inst.search(trimmed || null, {
+  filters: { category: { any: ["docs", "docs/user"] } },
+});
+```
+
+フィルターが有効で入力が空のときは、フィルターだけのブラウズ（`null` クエリ）を実行し、選択したサブツリー全体を返します。有効なフィルターは結果の上に削除可能なチップとして表示され、ワンクリックで全部をクリアできます。
+
+## 古い結果からの保護
+
+`runSearch` のたびにリクエストトークンが加算され、非同期のインスタンス取得の後と結果データの各バッチの後にトークンを再確認し、一致しないレスポンスを破棄します。速くタイプしても、古くて遅いレスポンスに上書きされることはありません。View Transition でもトークンが加算され、処理中のものは無効になります。
+
+```text
+type "a"   → token 1 in flight
+type "ab"  → token 2 in flight
+token 1 response arrives → discarded (token ≠ 2)
+token 2 response arrives → rendered
+```
+
+入力は 220 ms でデバウンスされ、フォームを送信すると即座に検索します。結果は 1 ページ 10 件でページネーションされ、「もっと読み込む」ボタンが現在のトークンの下で次のスライスを追加します。
+
+## ロケールの分離とインデックスの境界
+
+ルート以外の各ロケールは独自のルートを持ちます（`/search`、`/zh/search`、…）。Pagefind インスタンスは言語ごとにキャッシュされ、言語が変わると破棄・再構築されます。`init()` の前に `document.documentElement.lang` が合わせられます。ルートコンテナーはロケールをキーにして View Transition をまたいで存続する（`folio-search-<code>`）ので、言語を切り替えると古いものを再利用せず正しいインデックスを再構築します。
+
+集約ページ（検索ページ自体、カテゴリページ、アーカイブ、タグ）はすべて `pagefind: false` を設定し、ルートに `data-pagefind-ignore` を付けます。ナビゲーションの UI 部品が結果を汚すことはありません。Folio は既定の除外セレクター（フッター、目次、関連記事、数式の注釈など）を、Starlight の `pagefind` 設定とマージします：
+
+```js
+starlight({
+  // Folio merges its default excludes with yours; false opts out entirely.
+  pagefind: { index: { excludeSelectors: [".my-private-widget"] } },
+});
+```
+
+## 注意点
+
+- フィルター値として生の文字列配列を渡すと、Pagefind では AND の積集合になります。そのためカテゴリを複数選択するとほとんど何も返りません。値は常に `{ any: [...] }` で包んでください。
+- 親の件数を計算するために子の件数を合算しないでください。すべてのドキュメントはすでにすべての祖先パスを持つので、合算すると記事が祖先の階層ごとに 1 回ずつ数えられます。`inst.filters()` の値を直接読んでください。
+- ヘッダーのボタンと `/search` ルートは一緒に提供しなければなりません。ボタンだけを移すと 404 になります。
+- クエリが空でフィルターもないときは、Pagefind を一切呼ばずに結果をクリアします。これは意図的な動作で、インデックスの故障ではありません。
+- 開発モードでは、インデックスが利用できないときに専用のヒントを表示します。本番でインデックスがない場合は、代わりにローカライズされた「利用不可」のステータスが表示されます。
+- メモリの少ない CI では、Starlight の Pagefind を無効にし（`pagefind: false`）、`astro build` の後に外部の Pagefind CLI を実行できます。CLI コマンドに Folio の除外セレクターを残さないと、インデックスが UI 部品を再び取り込みます。[オプションリファレンス](/ja/getting-started/configuration/) を参照してください。
+
+## 次のステップ
+
+- [ナビゲーションとカテゴリ](/ja/features/navigation/) は、フィルターパネルに供給するツリーを宣言します。
+- [アーカイブとタグ](/ja/features/archives-tags/) は、他の集約ルートとそのインデックスの境界を扱います。
+- [SEO と GEO](/ja/features/seo-geo/) は、他に何がインデックスから外れるかを説明します。
+- [オプションリファレンス](/ja/getting-started/configuration/) に `search` と `perf.sidebarLazy` の既定値があります。

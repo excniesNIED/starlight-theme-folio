@@ -1,0 +1,188 @@
+---
+title: Columns
+description: 本文、コード、数式のためのレスポンシブな並列レイアウト。比率トラック、間隔の省略形、ビューポートに応じた積み重ね、隔離されたサーフェスの色合いを備えます。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, 段組み, レイアウト]
+printable: true
+---
+
+import { Columns, Column, Card, Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+`Columns` はコンテンツを CSS グリッドで横に並べ、狭いビューポートでは自動的に積み重ねます。数式の隣に説明、2 つの比較カード、コード例の隣に注記、といった配置に使います。各 `Column` は `.folio-prose-slot` で prose のタイポグラフィに戻り、隔離された `--folio-surface-bg` を持つので、色付きの列が内側のカードやコールアウトに染み出すことはありません。空間的な比較に使い、内容が本当に表形式なら [RichTable](/ja/components/data/rich-table/) を使ってください。
+
+## 基本的な使い方
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="紙とインクのサーフェス" subtitle="4 つの調整された配色" padding="compact">
+      グレー、グリーン、クリーム、ダークを切り替えても、ネストしたコントラスト比を崩しません。
+    </Card>
+    <Callout type="note" title="注記のコールアウト">
+      コールアウトは完全な本文の組版で列の中にネストします。
+    </Callout>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="ヒントのコールアウト">
+      数式の隣に説明の本文を置くには `ratio="1:2"` を使います。
+    </Callout>
+    <Callout type="caution" title="注意のコールアウト">
+      `stack="never"` を設定しない限り、狭いビューポートは `48rem` を下回ると列を積み重ねます。
+    </Callout>
+  </Column>
+</Columns>
+
+```mdx
+import { Columns, Column, Card, Callout } from "starlight-theme-folio/kit";
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="Paper-and-ink surfaces" padding="compact">
+      Four calibrated schemes keep nested contrast intact.
+    </Card>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="Tip callout">
+      Use ratio="1:2" to pair a formula beside prose.
+    </Callout>
+  </Column>
+</Columns>
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    cols: {
+      type: "number",
+      default: "2",
+      description: "等幅のトラックの数。ratio を指定した場合は無視されます。",
+    },
+    ratio: {
+      type: "string | string[]",
+      description:
+        '明示的なトラックのサイズ："1:2"（fr 比）、"2fr 3fr"（素の fr トークンは minmax(0, …) で包まれます）、"40% 60%" などの任意の CSS グリッドテンプレート、または ["40%", "60%"] のような配列。',
+    },
+    gap: {
+      type: "string",
+      default: '"1rem"',
+      description: '列の間隔。省略形：sm = 0.65rem、md = 1rem、lg = 1.5rem。その他の有効な CSS 長さはそのまま通ります。',
+    },
+    valign: {
+      type: '"start" | "center" | "end" | "stretch"',
+      default: '"stretch"',
+      description: "トラックの縦方向の揃え（グリッドの align-items）。",
+    },
+    stack: {
+      type: '"md" | "sm" | "never"',
+      default: '"md"',
+      description: "狭い画面での積み重ねのブレークポイント：md は 48rem 未満、sm は 36rem 未満で積み重ね、never はすべての幅で横に並べたままにします。",
+    },
+    class: {
+      type: "string",
+      description: "グリッドのラッパーに追加するクラス名。",
+    },
+  }}
+/>
+
+すべてのトラックは `minmax(0, …)` ベースで、子には `min-width: 0` が付くので、長いコード行や幅の広いテーブルはトラックの中で縮み、グリッドを突き破りません。
+
+## Column
+
+`Columns` の中の 1 つのトラックです。本文は `.folio-prose-slot` に置かれます。`color` または `bordered` を設定すると、トラックはパディング、細い枠、角丸を備えた箱状のサーフェスになります。
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    span: {
+      type: "number",
+      description: "グリッドの列スパン。1 より大きい値は grid-column: span N を出力します。既定は 1 トラックを占有します。",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        'サーフェスの色合い。意味付きの名前（muted、accent、blue、green、orange、purple、red、yellow、cyan）は 4 つのテーマと印刷すべてに適応します。カスタム値は "#hex"、"light:#… dark:#…"、または { light, dark } オブジェクトを受け付けます。color を設定すると箱状の枠も自動で有効になります。',
+    },
+    bordered: {
+      type: "boolean",
+      default: "false",
+      description: "色合いなしで箱状の枠（パディング、枠、角丸、サーフェスの背景）を表示します。",
+    },
+    class: {
+      type: "string",
+      description: "トラック要素に追加するクラス名。",
+    },
+    style: {
+      type: "string",
+      description: "トラックに生成されるスタイルに追加するインライン CSS。",
+    },
+  }}
+/>
+
+色合いは `--folio-surface-bg` にあり、テーブルのセルが使う `--folio-cell-bg` とは意図的に分けられています。色付きの列の中のカードは自分のサーフェスを保ち、その逆も同じです。
+
+## バリアント
+
+### 不均等なトラック
+
+`ratio="1:2"` は数式の 2 倍の幅を説明に与えます。数式はどの列でも MathML でネイティブに描画されます：
+
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    バーゼル問題は 1734 年にオイラーが解きました。この級数は収束が遅いので、収束の加速の古典的なテストケースになり、不均等なトラックで数式の隣に本文を置く便利なデモにもなります。
+  </Column>
+</Columns>
+
+```mdx
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    The Basel problem, solved by Euler in 1734.
+  </Column>
+</Columns>
+```
+
+### 3 列とスパン
+
+`cols={3}` は 3 つの等しいトラックを作ります。`span={2}` を持つ `Column` がそのうち 2 つを占有します。意味付きの色合いはテーマに追従します：
+
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    主要な論点のための、スパンして色付いたトラック。3 つのグリッド列のうち 2 つを占めます。
+  </Column>
+  <Column bordered>
+    補足と相互参照のための 1 トラックのサイドバー。
+  </Column>
+</Columns>
+
+```mdx
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    A spanning, tinted track for the main argument.
+  </Column>
+  <Column bordered>
+    A single-track sidebar for asides.
+  </Column>
+</Columns>
+```
+
+## アクセシビリティと印刷
+
+- 読み順は DOM 順です。スクリーンリーダーとキーボードの移動は列をソースの順にたどり、狭い画面での積み重ねもその順を保ちます。
+- トラックは単なる `<div>` です。ランドマークやリストのセマンティクスは作らないので、ネストした見出しやリストは自分の意味を保ちます。
+- `/print/` シェルでは、意味付きのサーフェスの色合いが紙面で安全な色にマッピングされ（ダーク用の色合いの専用フォールバックを含む）、箱状の枠は細い線を保ちます。非常に幅の広いレイアウトは積み重ねた方が読みやすいこともあります。`stack` はビューポートの幅にしか反応しないので、狭い印刷の段でも耐えられる比率を選んでください。
+
+## Markdown エクスポート
+
+`/raw/*.md` の劣化はグリッドを平坦化します。各 `Column` の本文は順に劣化して空行でつながれ、`Column` の子を持たない `Columns` は生の本文を劣化します。色合い、スパン、間隔は見た目だけのもので消え、すべてのコンテンツが連続する prose として残ります。
+
+## 関連ページ
+
+- [Card](/ja/components/cards/card/)：列の中に置かれることの多い、箱状のサーフェス。
+- [Callout](/ja/components/containers/callout/)：トラックの中にきれいにネストする意味付きのハイライト。
+- [RichTable](/ja/components/data/rich-table/)：横に並べる内容が本当にスパンとコードセルを持つ表である場合に。

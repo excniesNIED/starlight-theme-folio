@@ -1,0 +1,114 @@
+---
+title: ButtonGroup
+description: "関連するアクションを 1 つの外枠と固定の細い区切り線でまとめます。すべてのグループと単独のボタンが一定の 2rem の合計高さを共有します。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, ボタン, ツールバー]
+printable: true
+---
+
+import { ButtonGroup, FuseButton, PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+`ButtonGroup` は、ビューの切り替え、前へ/次の組、リンクの隣のリセットなど、関連するアクションを 1 つの外枠に収め、子の間に固定の 1px の細い区切り線を引きます。Folio のボタンの高さの契約を強制します。グループの合計の外高はちょうど `2rem` で、単独の `.folio-q-btn` と同じなので、コントロールが混在してもツールバーがガタつきません。子は自分の枠、角丸、影、マージンを手放し、ホバー、アクティブ、armed、危険の各状態でも外の寸法は変わりません。
+
+ボタンは本文ではなくコントロールです。グループは `.folio-prose-slot` を適用せず、子はボタン、リンク、その他の Kit のコントロールであるべきで、段落は入れません。
+
+## 基本的な使い方
+
+`.folio-q-btn` のボタンまたはリンクなら何でも子にできます。ここでは 3 つのドキュメントへのショートカットが 1 つの枠を共有します：
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/ja/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/ja/components/">コンポーネント</a>
+  <a class="folio-q-btn" href="/ja/getting-started/configuration/">オプション</a>
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/writing/markdown/">Markdown</a>
+  <a class="folio-q-btn" href="/components/">Components</a>
+  <a class="folio-q-btn" href="/getting-started/configuration/">Options</a>
+</ButtonGroup>
+```
+
+ラッパーは `role="group"` を描画します。各子はネイティブのセマンティクスを保ちます（リンクは移動し、ボタンは起動します）。最初と最後の子は枠の角丸（`--folio-radius-md` から 1px の枠を引いたもの）を継承し、中間の子は角が直角です。
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    class: {
+      type: "string",
+      description: "グループのラッパーに追加するクラス名。グループ自体はほかのプロパティを取らず、その契約は構造と見た目にあります。",
+    },
+  }}
+/>
+
+高さの契約は単独のボタンと共有します：
+
+- 合計の外高は `2rem`。グループ内の子は枠の上下のボーダーを考慮して `calc(2rem - 2px)`。
+- フォントは `0.8125rem`、行間 `1.3`、ウェイト `400` で、本文の内外で同じ。
+- 外枠：1px の `--sl-color-gray-5` ボーダー、`--folio-radius-md`（8px）の角丸。区切り線：最初の子以外のすべての子に 1px の `--sl-color-hairline` の左ボーダー。
+- 状態の変化（ホバー、`is-active`、`is-fused`、危険）は色だけを変え、ボーダーの幅と外の寸法は動きません。
+
+## バリアント
+
+### ボタンの状態
+
+共有の `.folio-q-btn` プリミティブが状態クラスを持ち、グループ内でも枠を崩しません：
+
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">プライマリ</button>
+  <button type="button" class="folio-q-btn is-active">アクティブ</button>
+  <button type="button" class="folio-q-btn has-dot">更新</button>
+  <button type="button" class="folio-q-btn" disabled>無効</button>
+</ButtonGroup>
+
+```mdx
+<ButtonGroup>
+  <button type="button" class="folio-q-btn is-primary">Primary</button>
+  <button type="button" class="folio-q-btn is-active">Active</button>
+  <button type="button" class="folio-q-btn has-dot">Updates</button>
+  <button type="button" class="folio-q-btn" disabled>Disabled</button>
+</ButtonGroup>
+```
+
+`is-primary` はアクセント色で塗り、`is-active` は現在の選択を薄い背景で示し、`has-dot` は 6px のアクセントのドットを付け、`disabled` は不透明度を半分にします。これらは状態契約の見本です。
+
+### FuseButton とリンクをまとめる
+
+`FuseButton` はすでに `.folio-q-btn` を持つので、同じ枠に同じ高さで収まります。armed のカウントダウンがグループを引き伸ばすことはありません：
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/ja/components/containers/fuse-button/">Fuse のドキュメント</a>
+  <FuseButton label="リセット" seconds={3} doneLabel="完了" id="docs-fuse-group" />
+</ButtonGroup>
+
+```mdx
+import { ButtonGroup, FuseButton } from "starlight-theme-folio/kit";
+
+<ButtonGroup>
+  <a class="folio-q-btn" href="/components/containers/fuse-button/">Fuse docs</a>
+  <FuseButton label="Reset" seconds={3} doneLabel="Done" id="docs-fuse-group" />
+</ButtonGroup>
+```
+
+## アクセシビリティと印刷
+
+- `role="group"` がコントロールを 1 つの関連するセットとして読み上げます。個々のボタンとリンクはネイティブのロール、名前、キーボードの振る舞いを保ちます。
+- 区切り線と枠は装飾的なボーダーです。余分なタブストップも ARIA のノイズもありません。無効な子は本当に `disabled` なので、キーボードとポインターの両方がスキップします。
+- グループは折り返しません（`flex-wrap: nowrap`）が、`max-width: 100%` が上限です。ラベルは短くして、狭いビューポートでも行が保てるようにしてください。
+- 印刷：枠は画面の装飾です。Markdown エクスポートはグループを子の劣化したコンテンツに展開し、高さの契約に紙面の相当物はありません。
+
+## Markdown エクスポート
+
+`/raw/*.md` の劣化は `ButtonGroup` を劣化した内側のコンテンツに展開します。リンクのテキスト、ボタンのラベル、ネストしたコンポーネントは順に残り、枠、区切り線、状態クラスは消えます。内側の `FuseButton` はほかの場所と同じくラベルに劣化します。
+
+## 関連ページ
+
+- [FuseButton](/ja/components/containers/fuse-button/)：高さの契約を共有する、遅延確認のボタン。
+- [SelectDropdown](/ja/components/containers/select-dropdown/)：グループ化したアクションの隣に置く列挙型の選択肢。
+- [Kbd](/ja/components/cards/kbd/)：ツールバーの隣に添えるショートカットヒント用のキーボードキーキャップ。

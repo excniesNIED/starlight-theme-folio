@@ -1,0 +1,208 @@
+---
+title: PropsTable
+description: 必須の星印、非推奨バッジ、展開できる型シグネチャと既定値を備えた Fumadocs 風の API 契約テーブル。ネイティブの details 行として描画され、クライアント JS はゼロです。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, コード, API]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+`PropsTable` は、コンポーネントのプロパティ、REST のパラメーター、設定キーを、緩い Markdown テーブルの代わりに構造化された契約テーブルとして記述するのに使います。各行は展開して説明、完全な型シグネチャ、既定値を表示できます。
+
+## 概要
+
+`PropsTable` は純粋な TS の `typeTable` ビルダーに被せた薄い Astro ラッパーで、Fumadocs の `TypeTable` をフレームワーク非依存に移植したものです。プロパティ名は太字の等幅で描画され、必須なら `*` の星印、非推奨なら取り消し線とバッジが付きます。型はインラインの等幅タグとして描画されます。詳細はネイティブの `<details>` を使うので、クライアント JavaScript ゼロで動作します。
+
+## 基本的な使い方
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    title: { type: "string", required: true, description: "ヘッダーに表示するページタイトル。" },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "ページを本番ビルドから除外します。",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    title: { type: "string", required: true, description: "Page title shown in the header." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclude the page from production builds.",
+    },
+  }}
+/>
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    type: {
+      type: "Record<string, TypeNode>",
+      required: true,
+      description: "プロパティ名から <code>TypeNode</code> 仕様へのマップ（形は下記）。",
+    },
+    labels: {
+      type: "{ prop?: string; type?: string; default?: string }",
+      description:
+        "ヘッダーとキー行のラベルを上書きします。既定：<code>Prop</code>、<code>Type</code>、<code>Default</code>。中国語のページでは <code>{ prop: '参数', type: '类型', default: '默认值' }</code> を渡します。",
+    },
+  }}
+/>
+
+## TypeNode の形
+
+`type` の各エントリは次のフィールドを受け付けます。下の表はコンポーネント自身を使ってそれらを記録しています：
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    type: {
+      type: "string",
+      required: true,
+      description: "サマリー行にインラインの等幅タグとして表示する短い型シグネチャ。",
+    },
+    description: {
+      type: "string",
+      description: "展開すると表示されるフィールドの説明。<code>&lt;code&gt;</code> などのインライン HTML を使えます。",
+    },
+    typeDescription: {
+      type: "string",
+      description: "複数行や複雑な型のための完全な型シグネチャ。展開すると表示されます。",
+    },
+    typeDescriptionLink: {
+      type: "string",
+      description: "完全なシグネチャに付けるリンク。正規の定義を指します。",
+    },
+    default: {
+      type: "string",
+      description: "展開するとキーと値の行として描画される既定値。",
+    },
+    required: {
+      type: "boolean",
+      description: "プロパティ名の後に <code>*</code> の星印を付けます。",
+    },
+    deprecated: {
+      type: "boolean",
+      description: "名前に取り消し線を引き、非推奨バッジを付けます。",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode.",
+    },
+  }}
+/>
+```
+
+## バリアント
+
+必須の星印、展開できる既定値、リンク付きの完全なシグネチャ、非推奨の行を 1 つの表に：
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    src: { type: "string", required: true, description: "音声ソースの URL。" },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/ja/components/media/audio-player/",
+      description: "初期のループモード。完全なシグネチャは AudioPlayer のページにあります。",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "削除済み。<code>loop</code> を使ってください。",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    src: { type: "string", required: true, description: "Audio source URL." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode; the full signature lives on the AudioPlayer page.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Removed; use <code>loop</code> instead.",
+    },
+  }}
+/>
+```
+
+`labels` はヘッダーと展開時のキー行をローカライズします。中国語のページではすべての表で使っています：
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "アクティブな紙とインクの配色。",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Active paper-and-ink scheme.",
+    },
+  }}
+/>
+```
+
+## アクセシビリティと印刷
+
+各行は `<summary>` 付きのネイティブの `<details>` です。Enter か Space で展開でき、クライアント JS は不要です。装飾用のヘッダー行は `aria-hidden`、必須の星印は `title="required"` を持ち、非推奨の名前は取り消し線の下でもテキストが読めます。行は読者が残した状態のまま印刷されます。独立した印刷シェルは解答ブロックだけを自動で展開するので、完全に展開した紙面のコピーが必要なときは Markdown エクスポートで平坦化してください。
+
+## Markdown エクスポート
+
+劣化処理は契約を Prop、Type、Required、Default、Description の列を持つプレーンな Markdown テーブルに平坦化します（`labels` とページのロケールでローカライズされます）。型シグネチャ内のパイプはエスケープされ、説明の改行は `<br>` になります。基本的な使い方の表は次のようにエクスポートされます：
+
+```text
+| Prop | Type | Required | Default | Description |
+| :--- | :--- | :---: | :--- | :--- |
+| `title` | `string` | Yes | — | ヘッダーに表示するページタイトル。 |
+| `draft` | `boolean` | No | `false` | ページを本番ビルドから除外します。 |
+```
+
+## 関連ページ
+
+- [RichTable](/ja/components/data/rich-table/)：コードセルを備えた汎用のデータテーブル。
+- [オプションリファレンス](/ja/getting-started/configuration/)：契約形式のすべての Folio オプション。
+- [Frontmatter リファレンス](/ja/reference/frontmatter/)：ページレベルのフィールド。
+- [CodeBlock](/ja/components/code/code-block/)：シグネチャの例のためのフレーム付きスニペット。

@@ -1,0 +1,106 @@
+---
+title: GitHubCard
+description: ビルド時に説明、言語の色、スター数とフォーク数を取得するリポジトリカード。半幅の自動グリッドの組と、API に到達できないときのプレーンなリンクへのフォールバックを備えます。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, メディア, github]
+printable: true
+---
+
+import { CardGrid, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+`GitHubCard` は、リポジトリをインラインで参照するのに使います（このサイトが土台にしているテーマ、スターターテンプレート、おすすめのツール）。訪問者を README を読むために外へ送り出すことはありません。
+
+## 概要
+
+ビルド時にカードはリポジトリの説明、主要な言語（linguist の色付き）、スター数、フォーク数を GitHub の API から取得します。カード全体が 1 つのクリックできるリンクです。取得に失敗した場合（レート制限、ネットワークエラー、非公開または存在しないリポジトリ）は、ビルドを壊さずにプレーンなリンクカードに劣化します。
+
+## 基本的な使い方
+
+<GitHubCard owner="withastro" repo="starlight" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" />
+```
+
+既定の `layout="center"` は単一のカードを読みやすい幅で中央に置きます。
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    owner: { type: "string", required: true, description: "GitHub のユーザーまたは組織のログイン。" },
+    repo: { type: "string", required: true, description: "リポジトリ名。" },
+    target: {
+      type: "string",
+      default: '"_blank"',
+      description: "リンクターゲット。<code>_blank</code> は <code>rel=&quot;noopener noreferrer&quot;</code> を追加します。",
+    },
+    auth: {
+      type: "string",
+      description:
+        "ビルド時のリクエストに使う任意の GitHub トークン。API のレート制限を引き上げます。本物のトークンをコミットしないでください。環境変数から渡してください。",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description:
+        "幅のモード。連続する <code>half</code> のカードは自動で 2 列のグリッドにグループ化されます。",
+    },
+  }}
+/>
+
+## バリアント
+
+隣り合う 2 つの `half` カードは 1 行の組になります。間の空行は関係ありません。`rehypeCardGrid` はどちらでも兄弟をグループ化するからです：
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+```
+
+`full` はカードをコンテンツの幅いっぱいに広げます。明示的な `CardGrid` は、全幅のものも含め、任意のカードを列に並べます：
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+
+```mdx
+import { CardGrid, GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+```
+
+奇数個の半幅カードは、最後の行を引き伸ばさずにきれいに折り返します（2 + 1）。半幅カードを余分な `<div>` 要素で包まないでください。グループ化のプラグインは兄弟で動作します。独自のラッパーが必要なときは明示的な `CardGrid` を使ってください。
+
+## アクセシビリティと印刷
+
+カード全体が 1 つの `<a>` で、リポジトリ名がアクセシブルなテキストになるので、キーボードの利用者はカードごとに 1 回タブ移動します。`_blank` で開く外部リンクには `rel="noopener noreferrer"` が付きます。印刷では各カードが無傷に保たれ（`break-inside: avoid`）、カードの影が取り除かれ、カードのグリッドはバランスの取れた列に組み替わります。
+
+## Markdown エクスポート
+
+劣化処理はカードをプレーンな箇条書きリンクに置き換え、取得した統計を落とします：
+
+```text
+- [GitHub: withastro/starlight](https://github.com/withastro/starlight)
+```
+
+## 関連ページ
+
+- [BilibiliCard](/ja/components/media/bilibili-card/)：Bilibili の動画向けの同じレイアウトの仕組み。
+- [CardGrid](/ja/components/cards/card-grid/)：明示的な列とウォーターフォールのグリッド。
+- [LinkCard](/ja/components/cards/link-card/)：アイコン付きの軽量なナビゲーションカード。

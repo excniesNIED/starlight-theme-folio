@@ -1,0 +1,168 @@
+---
+title: Callout
+description: ローカライズされた既定の見出し、折りたたみ式の開閉モード、カスタムのアイコンと色合い、任意のネストしたコンテンツを備えた、6 種類の視覚的な意味付きハイライトボックス。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, コールアウト]
+printable: true
+---
+
+import { Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## 概要
+
+`Callout` は Folio のアサイドの視覚文法に沿った意味付きのハイライトボックスを描画します。note、tip、caution、danger、暗記の手がかり、accent の強調です。8 つの `type` 値が 6 種類の視覚的な種類に対応し（`info` は note の種類を共有し、`warning` は caution の種類を共有します）、それぞれに同梱の SVG アイコンとローカライズされた既定の見出しがあります。本文は `.folio-prose-slot` で prose のタイポグラフィに戻るので、リスト、コードフェンス、テーブル、数式、その他の Kit コンポーネントを任意にネストできます。単純な 1 段落のヒントには Starlight のネイティブな `:::note[Title]` ディレクティブも使えます。折りたたみモード、カスタムアイコン、色合い、リッチなネストが必要なときは `Callout` を使ってください。
+
+## 基本的な使い方
+
+<Callout type="tip" title="ライブコンポーネント">
+  このコールアウトを含め、このサイトにあるものはすべて、ビルド時に描画される Kit コンポーネントか Markdown 拡張です。
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this site is a Kit component or a Markdown extension.
+</Callout>
+```
+
+`title` を省略すると、そのタイプのローカライズされた既定の見出しになります（例：「Tip」/「ヒント」）。見出しはビルド時に Folio の i18n レイヤーを通して解決されます。
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    type: {
+      type: '"note" | "info" | "tip" | "caution" | "warning" | "danger" | "memory" | "accent"',
+      default: '"note"',
+      description:
+        "意味付きの種類。note/info は note のスタイル、tip は tip のスタイル、caution/warning は caution のスタイルを描画し、さらに danger、memory、accent があります。未知の値は note にフォールバックします。",
+    },
+    title: {
+      type: "string",
+      description: "見出しのテキスト。既定はローカライズされた種類の見出しです。名前付きの title スロットでリッチなコンテンツを追加できます。",
+    },
+    collapsible: {
+      type: "boolean",
+      default: "false",
+      description: "静的なアサイドの代わりに、ネイティブの details/summary の開閉として描画します。",
+    },
+    open: {
+      type: "boolean",
+      default: "false",
+      description: "collapsible が true のときの初期の展開状態。",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        'サーフェスの色合いを上書きします：意味付きの名前（muted、accent、blue、green、orange、purple、red、yellow、cyan）、"#hex"、"light:#… dark:#…"、または { light, dark } オブジェクト。種類のアクセントには触れずに --folio-surface-bg を設定します。',
+    },
+    icon: {
+      type: "FolioIconName | string | boolean",
+      default: "true",
+      description:
+        'true は種類の既定のアイコン（info、sparkle、alert-triangle、book-open、bookmark）を使います。"bookmark" などの Folio スプライト名や外部 SVG の "#i" URL が上書きし、false はアイコンを隠します。',
+    },
+    class: {
+      type: "string",
+      description: "aside または details 要素に追加するクラス名。",
+    },
+  }}
+/>
+
+## バリアント
+
+### 6 種類
+
+<Callout type="note">
+  ニュートラルな注記：文脈、規約、知っておくとよいこと。
+</Callout>
+
+<Callout type="tip">
+  ヒント：より速い道や、ちょっとした良い技。
+</Callout>
+
+<Callout type="caution">
+  注意：慎重に進むべきこと。`warning` はこの種類の別名です。
+</Callout>
+
+<Callout type="danger">
+  危険：破壊的または取り返しのつかない領域。
+</Callout>
+
+<Callout type="memory">
+  暗記の手がかり：学習コンテンツのためのニーモニックや想起のきっかけ。
+</Callout>
+
+<Callout type="accent">
+  accent の強調：読者が見逃してはいけない一文。
+</Callout>
+
+```mdx
+<Callout type="note">A neutral note.</Callout>
+<Callout type="tip">A tip.</Callout>
+<Callout type="caution">A caution; warning is an alias.</Callout>
+<Callout type="danger">A danger.</Callout>
+<Callout type="memory">A memory aid.</Callout>
+<Callout type="accent">An accent highlight.</Callout>
+```
+
+`info` は「Info」の見出しで note のように描画され、`warning` は「Warning」の見出しで caution のように描画されます。種類ごとの既定のアイコン：`info`（note/info）、`sparkle`（tip）、`alert-triangle`（caution/warning/danger）、`book-open`（memory）、`bookmark`（accent）。
+
+### 折りたたみ式のコールアウト
+
+`collapsible` はボックスをネイティブの `<details>` の開閉に変えます。開閉アニメーションはアコーディオンの項目と同じ 280ms です。1 つを開くと `folio:container-reveal` がディスパッチされるので、サイズに敏感な内側のコンテンツが正しく初期化されます：
+
+<Callout type="memory" title="折りたたみ式の暗記コールアウト" collapsible open>
+  折りたたみ式のコールアウトはネイティブの `details` / `summary` の上に構築されています。キーボードで操作でき、JavaScript の前から機能し、現在の状態のまま印刷されます。
+</Callout>
+
+```mdx
+<Callout type="memory" title="Collapsible memory callout" collapsible open>
+  Native details/summary under the hood.
+</Callout>
+```
+
+### 任意のコンテンツをネストする
+
+`.folio-prose-slot` の本文は prose が受け付けるものなら何でも受け付けます。ここでは 1 つのコールアウトの中にリストとコードフェンスを置き、カスタムアイコンを付けています：
+
+<Callout type="note" title="リリースチェックリスト" icon="bookmark">
+  リリースにタグを付ける前に：
+
+  - 説明と i18n のゲートを実行する。
+  - 変更したすべてのページの生の Markdown エクスポートを確認する：
+
+    ```bash
+    curl -s https://docs.example.com/raw/components/containers/callout.md
+    ```
+</Callout>
+
+````mdx
+<Callout type="note" title="Release checklist" icon="bookmark">
+  Before tagging a release:
+
+  - Run the description and i18n gates.
+  - Verify the raw Markdown export:
+
+    ```bash
+    curl -s https://docs.example.com/raw/components/containers/callout.md
+    ```
+</Callout>
+````
+
+## アクセシビリティと印刷
+
+- 静的なコールアウトは `<aside>` として描画され、折りたたみ式は `<details>` / `<summary>` として描画されるので、`Enter` / `Space` で切り替えられ、スクリーンリーダーは展開状態をネイティブに読み上げます。
+- アイコンは `aria-hidden` の装飾です。見出しのテキストが意味を担います。色だけが合図になることはありません。各種類に専用のアイコンと見出しがあります。
+- 印刷スタイルはボックスシャドウを取り除き、アクセントのボーダーと色合いを保ち（`/print/` シェルでは紙面で安全な色にマッピング）、コールアウトをページをまたいで分割しないブロックとともにグループ化します。折りたたみ式のコールアウトは現在の開閉状態で印刷されます。
+
+## Markdown エクスポート
+
+`/raw/*.md` の劣化はコールアウトを Starlight のディレクティブに変換します：`:::note`、`:::tip`、`:::caution`、`:::danger` で、タイトルは角括弧に入ります。別名は正規化されます：`info` は `:::note[Info]`、`warning` は `:::caution[Warning]`、`memory` は `:::note[Memory aid]`、`accent` は `:::note[Highlight]` になります（zh ページではローカライズされた相当物）。ネストしたコンテンツは再帰的に劣化し、折りたたみ状態は捨てられ、本文は常に完全にエクスポートされます。
+
+## 関連ページ
+
+- [Accordion](/ja/components/containers/accordion/)：長めの FAQ 形式のコンテンツのためのグループ化した開閉。
+- [Columns](/ja/components/containers/columns/)：コールアウトをカードや数式と横に並べる段組み。
+- [コールアウトと解答](/ja/writing/callouts-answers/)：ネイティブのディレクティブと、別系統のクイズ解答システム。

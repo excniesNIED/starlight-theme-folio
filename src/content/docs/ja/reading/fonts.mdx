@@ -1,0 +1,116 @@
+---
+title: フォントとタイポグラフィ
+description: unicode-range による分離で CJK と Latin を独立に切り替え、12 種の中国語フォントと 8 種の Latin フォントをオンデマンドで読み込み、コードブロックは同梱の等幅フェイスに固定。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [読書, フォント, タイポグラフィ]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+中国語と Latin の本文用フェイスは、読書設定（ヘッダーのスライダーアイコン）のフォントグループから個別に変更できます。どちらの選択もページと印刷シェルをまたいで保存され、コードブロックは何を選んでも同梱の等幅フェイスのままです。
+
+## CJK と Latin を独立に切り替える
+
+読書設定には中国語用と Latin 用の 2 つのドロップダウンがあり、どちらもキットの `SelectDropdown` で作られているので、サイトがネイティブの `<select>` を描画することはありません。選択は `localStorage` の `folio-font-cjk` と `folio-font-latin` に保存され、独立した印刷シェルも同じキーを読みます。初回訪問では既定値が適用され、ストレージには書き込みません。明示的に切り替えたときだけ選択が保存されます。
+
+2 つのドロップダウンを切り替えて、この混在スクリプトの見本を見てください。Latin の字形と中国語のリズムは、互いを乱さずに独立して変わります。
+
+紙とインクのタイポグラフィは、シャープな Latin の字形と釣り合いの取れた中国語のリズムを組み合わせます：纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+
+見本のソース：
+
+```mdx
+Paper-and-ink typography pairs crisp Latin letterforms with balanced Chinese cadence:
+纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+```
+
+## unicode-range が文字体系を分ける仕組み
+
+本文のフォントスタックは Latin フェイスを CJK フェイスの前に置き、絵文字のスタックを最後に置きます：`var(--folio-font-latin), var(--folio-font-cjk), "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`。Latin フェイスは `U+0000-00FF, U+0100-024F, U+02B0-02FF, U+1E00-1EFF, U+20AC, U+2122, U+2190-21FF` の `unicode-range` を宣言し、一般句読点ブロック `U+2000-206F` を意図的に除外しているので、中国語の曲がった引用符は中国語フェイスのままです。漢字は Latin の範囲を通り抜けて CJK のスタックに落ちます。
+
+```ts
+const stack = "var(--folio-font-latin), var(--folio-font-cjk), sans-serif";
+const code = "var(--folio-font-mono)";
+```
+
+コードは動かない例外です：`code`、`pre`、`kbd`、`samp` は `--folio-font-mono` に固定され、先頭は同梱の Folio Maple Mono です。本文用に Inter や Source Serif を選んでもコードブロックの中は何も変わらず、印刷シェルも同じようにコード用フェイスを固定します。
+
+## デフォルトのレジストリ
+
+中国語の候補は 12 種が既定で同梱されます。まず純粋なシステムスタック 4 種（ネットワークリクエストなし）、続いて zeoseven FontsAPI が配信するスライス済みリモート WebFont 8 種です：
+
+| id | フェイス | ソース |
+| --- | --- | --- |
+| `hei` | Heiti（既定） | システムスタック |
+| `song` | Songti | システムスタック |
+| `kai` | Kaiti | システムスタック |
+| `fangsong` | FangSong | システムスタック |
+| `smiley` | Smiley Sans | zeoseven のスタイルシート |
+| `wen-kai` | LXGW WenKai | zeoseven のスタイルシート |
+| `sarasa` | Sarasa Gothic SC | zeoseven のスタイルシート |
+| `siyuanhei` | Noto Sans CJK | zeoseven のスタイルシート |
+| `siyuansong` | Noto Serif CJK | zeoseven のスタイルシート |
+| `zhi-song` | LXGW Neo ZhiSong | zeoseven のスタイルシート |
+| `xi-hei` | LXGW Neo XiHei | zeoseven のスタイルシート |
+| `maple-cn` | Maple CN | zeoseven のスタイルシート |
+
+Latin の候補は 8 種：組み込み 3 種とリモート 5 種です。
+
+| id | フェイス | ソース |
+| --- | --- | --- |
+| `mono` | 等幅（既定） | 同梱の Maple Mono WOFF2 |
+| `sans` | サンセリフ | `local()` のシステムマッピング |
+| `serif` | セリフ | `local()` のシステムマッピング |
+| `inter` | Inter | zeoseven のスライス済みスタイルシート |
+| `geist` | Geist | リモート WOFF2 |
+| `jetbrains` | JetBrains Mono | リモート WOFF2 |
+| `firamono` | Fira Mono | リモート WOFF2（静的 400） |
+| `sourceserif` | Source Serif | リモート WOFF2 |
+
+<Callout type="note" title="契約によるオンデマンド読み込み">
+  既定の `hei` + `mono` の選択では、初回訪問で `fontsapi.zeoseven.com` へのリクエストはゼロです。読み込まれるのは同一オリジンの Maple Mono WOFF2 だけです。リモートのフェイスは読者が実際に選択したときだけダウンロードされ、フォントのバイナリは npm パッケージに含まれません。
+</Callout>
+
+## バンドルとカスタムフォント
+
+`fonts.default` は初回訪問時の id（`{ cjk, latin }`）を選び、配列にない id は `hei` / `mono` にフォールバックします。`fonts.cjk` と `fonts.latin` は<strong>既定のリストを丸ごと置き換える</strong>ので、残したい組み込みエントリは自分の配列に入れてください。各エントリには `id`、`label`、完全な CSS の `stack` が必要です。任意のフィールドは `family`、`woff2`、`stylesheet`、`translations`（`{ "zh-CN": "霞鹜新致宋" }` のようなローカライズ済みラベル）、`fallbackStack`、`weight`、`unicodeRange` です。
+
+```js
+folio({
+  fonts: {
+    default: { cjk: "song", latin: "serif" },
+    cjk: [
+      { id: "song", label: "Songti (System)", stack: "'Songti SC', SimSun, 'Noto Serif CJK SC', serif" },
+      {
+        id: "zhi-song",
+        label: "LXGW Neo ZhiSong",
+        family: "Folio ZhiSong",
+        stack: "'Folio ZhiSong', 'Songti SC', serif",
+        woff2: "/fonts/zhi-song.woff2",
+      },
+    ],
+    latin: [
+      { id: "serif", label: "Serif", stack: "'Folio Latin Serif', Georgia, serif" },
+      { id: "mono", label: "Monospace", stack: "'Folio Maple Mono', ui-monospace, monospace" },
+    ],
+  },
+});
+```
+
+起動時の検証がリソースの契約を守ります：`woff2` のパスや URL は必ず `.woff2` で終わり（クエリとハッシュは除いて判定）、`stylesheet` は `http(s)://` の URL かルート相対パスでなければならず、組み込みの Latin 名 3 つ以外の `family` は `woff2` か `stylesheet` を提供する必要があります。純粋なシステムスタックはリソースのフィールドを 3 つとも省略します。バンドルする代わりに、`stylesheet` をスライス済みの WebFont CSS（`cn-font-split` の `result.css` など）に向けたり、`woff2` をリモート URL に向けたりできます。`fallbackStack` があれば、リモートの読み込みに失敗しても本文は読めるままです。
+
+## 注意点
+
+- <strong>配列は置き換えであり、マージではありません。</strong>1 エントリだけの `fonts.cjk` は他の 11 種の組み込みを隠します。残したいエントリを配列にコピーしてください。
+- <strong>Inter はスライス済みスタイルシートを使う必要があります。</strong>`inter` エントリは `https://fontsapi.zeoseven.com/gh/main/result.css` を読み込みます。単一ファイルの `/gh/main.woff2` 版は 404 を返します。
+- <strong>不正なリソースは起動時に失敗します。</strong>`.woff2` 以外の拡張子、不正なスタイルシートのプロトコル、リソースのないカスタム `family` は、ランタイムではなく設定時に例外になります。
+- <strong>失敗は見える形でフォールバックします。</strong>失敗またはタイムアウト（8 秒）したリモートフォントは `<html>` に `data-folio-font-failed-*` を付け、診断警告を 1 回記録し、`fallbackStack` に差し替えます。ネットワーク復旧後に選び直すと元のフェイスが戻ります。
+- <strong>コードは本文に従いません。</strong>Latin の本文用フェイスを切り替えても、`pre`、インラインの `code`、`kbd` は Folio Maple Mono のままです。
+
+## 次のステップ
+
+- [テーマとコードハイライト](/ja/reading/themes/)でフェイスを紙面に合わせます。
+- [読書設定と BlockTOC](/ja/reading/reader-settings/)でフェイスの周りのサイズと間隔を調整します。
+- [印刷と透かし](/ja/reading/print-watermark/)で印刷シェルがフォントの役割をどう決めるかを見ます。
+- [オプションリファレンス](/ja/getting-started/configuration/)ですべてのフィールドを確認します。

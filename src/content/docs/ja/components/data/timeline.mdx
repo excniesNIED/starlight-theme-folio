@@ -1,0 +1,143 @@
+---
+title: Timeline
+description: 水平・垂直のマイルストーンのタイムライン。fit とスクロールの切り替え、全画面での確認、Markdown のコピー、印刷に揃ったレイアウトを備えます。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, データ, タイムライン]
+printable: true
+---
+
+import { PropsTable, Timeline } from "starlight-theme-folio/kit";
+
+## 概要
+
+`Timeline` は連続する背骨に沿って順序付きのマイルストーンを描画します。軸の年のラベル、中央に置くノード、編集的なカードです。リリースのロードマップ、コースの日程、プロジェクトの履歴に使います。画面、全画面、印刷のビューは 1 つの幾何トークンの組を共有し、ツールバーで読者は向きの切り替え、トラックのコンテナへのフィット、全画面での確認、タイムライン全体の Markdown としてのコピーができます。
+
+## 基本的な使い方
+
+順序付きの `items` 配列を渡します。各項目には `year` のラベルと `title` が必要で、`description` は任意です。既定の向きは水平で、狭い画面では滑らかにスクロールするトラックになります：
+
+<Timeline
+  label="Folio のアーキテクチャのマイルストーン"
+  items={[
+    {
+      year: "ステップ 1",
+      title: "パレットとフォント",
+      description: "4 つの紙とインクの配色に加え、unicode-range で分離した CJK と欧文のフォントスタック。",
+    },
+    {
+      year: "ステップ 2",
+      title: "クロームと目次",
+      description: "リフローのない BlockToc、統一された 8px のヘッダーのコントロール、モバイルのヘッダーピル。",
+    },
+    {
+      year: "ステップ 3",
+      title: "SEO と GEO",
+      description: "JSON-LD、生の Markdown エクスポート、llms.txt コーパス、訪問者向けの MCP ガイド。",
+    },
+    {
+      year: "ステップ 4",
+      title: "印刷とビルド",
+      description: "専用の印刷タイポグラフィ層、コンテンツ駆動の解答、本文の性能パッチ。",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release milestones"
+  items={[
+    { year: "2026 Q1", title: "Core Theme", description: "Palettes, fonts, and reader settings." },
+    { year: "2026 Q2", title: "Print & Kit", description: "White-paper print shell and 37 Kit components." },
+  ]}
+/>
+```
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    items: {
+      type: "{ year: string; title: string; description?: string }[]",
+      required: true,
+      description: "タイムラインの背骨に沿って描画する、順序付きのマイルストーンの項目。",
+    },
+    label: {
+      type: "string",
+      default: '"Timeline" / "时间线"',
+      description: "アクセシブルなグループのラベル（aria-label）。既定でローカライズされます。タイムラインが何を表すかを記述してください。",
+    },
+    orientation: {
+      type: '"horizontal" | "vertical"',
+      default: '"horizontal"',
+      description: "初期の向き。読者はツールバーからいつでも切り替えられます。",
+    },
+    class: {
+      type: "string",
+      description: "タイムラインのルートに追加するクラス。",
+    },
+  }}
+/>
+
+## バリアント
+
+### 垂直の向き
+
+マイルストーンに長い説明があるときや、タイムラインが狭い列にあるときは `orientation="vertical"` を設定します。垂直モードは固定高さのスクロールするトラックで始まり、ツールバーの 2 番目のボタンが固定の高さと全高を切り替えます：
+
+<Timeline
+  label="垂直のリリースの流れ"
+  orientation="vertical"
+  items={[
+    {
+      year: "0.1.0",
+      title: "テーマの抽出",
+      description: "starlight-theme-folio を、デモとの結合を一切持たない公開可能なワークスペースパッケージとして分離しました。",
+    },
+    {
+      year: "0.1.1",
+      title: "アクセシビリティと印刷の磨き込み",
+      description: "タッチ対応の略語のポップオーバー、ビューポート全体を使うライトボックスのサイズ、共有の印刷タイポグラフィトークンを追加しました。",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release flow"
+  orientation="vertical"
+  items={[
+    { year: "0.1.0", title: "Extraction", description: "Standalone workspace package." },
+    { year: "0.1.1", title: "Polish", description: "Accessibility and print refinements." },
+  ]}
+/>
+```
+
+### ツールバーのコントロール
+
+どのタイムラインにも 4 つのボタンのツールバーが付きます。状態はすべて読者側にあり、ソースを変えることはありません：
+
+- <strong>向き</strong>：水平と垂直を切り替えます。垂直に切り替えると固定高さのトラックが有効になり、戻すと水平のスクロールレイアウトが復元されます。
+- <strong>フィット / 高さ</strong>：水平モードでは幅へのフィット（列がコンテナに縮み、スクロールなし）と自然なスクロール幅を切り替えます。垂直モードでは、同じボタンが固定の高さと全高を切り替えます。
+- <strong>全画面</strong>：ネイティブの Fullscreen API を使います。API がブロックされたとき（例：iOS の Safari）は、ビューポートを覆う固定のオーバーレイにフォールバックします。`Escape` がフォールバックを閉じ、ボタンの `aria-pressed` は同期したままです。
+- <strong>コピー</strong>：マイルストーンをネストした Markdown のリスト（`- **year**` とインデントしたタイトルと説明の行）としてコピーし、約 1.2 秒間チェックマークを表示します。
+
+## アクセシビリティと印刷
+
+- ルートは `label` でラベル付けされた `role="group"` のランドマークです。マイルストーンは意味付きの `<ol>` として描画されるので、支援技術が順序と数を保ち、リストのマーカーは背骨に見た目上置き換えられます。
+- ツールバーは `role="toolbar"` で、ローカライズされた `aria-label` / `title` のテキストと、向き、フィット/高さ、全画面のトグルに `aria-pressed` の状態を持ちます。
+- 印刷ではツールバーが隠れ、スクロールの高さの制限が取り除かれ、どちらの向きも年の列を持つ垂直の背骨として描画されます。各マイルストーンには `break-inside: avoid` が付くので、カードがページをまたいで分割されることはありません。
+
+## Markdown エクスポート
+
+`/raw/*.md`、`llms.txt`、MCP コーパス向けに、`Timeline` は太字の `label` の行と、マイルストーンごとに 1 つの箇条書き（`- **year — title**: description`、説明が空ならその部分は省略）に劣化します。
+
+## 関連ページ
+
+- [Steps](/ja/components/containers/steps/)：タスクのウォークスルー用の、番号付きの手順ステップ。
+- [MindMap](/ja/components/data/mind-map/)：自由なマップのための水平・垂直のタイムラインレイアウトを含みます。
+- [RichTable](/ja/components/data/rich-table/)：スパンとコードセルを備えた表形式のマイルストーンのデータ。
+- [印刷と透かし](/ja/reading/print-watermark/)：紙面のタイムラインのビューを描画する印刷シェル。

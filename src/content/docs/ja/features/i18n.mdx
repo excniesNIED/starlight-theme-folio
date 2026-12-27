@@ -1,0 +1,100 @@
+---
+title: 国際化
+description: "英語をルートに置き zh/ をミラーする Starlight ロケール、明示的な選択による langPref リダイレクト、サイドバーとカテゴリの翻訳、同梱の 10 言語 UI ラベル（en、zh-CN、zh-TW、fr、es、pt、ru、de、ja、ko）、ロケールごとに分離された機能ルート。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [機能, 国際化, ロケール]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio は Starlight のロケールシステムの上に成り立っています。テーマが用意するのは UI の仕組み（同梱ラベル、アイコンだけの言語スイッチャー、ロケールごとに分離された機能ルート、明示的な選択によるリダイレクト）で、コンテンツのミラーと翻訳マップはサイト側が持ちます。このページでは、英語をルートに置き簡体字中国語のミラーを持つサイト向けに、そのすべてを配線します。
+
+## Starlight のロケールを設定する
+
+ロケールは Starlight の設定で宣言します。`defaultLocale: "root"` にすると英語がサイトのルートに残り、`zh` ロケールは `/zh/` の下に置かれます。`lang` タグは、Folio のラベル解決、フォント選択、検索インスタンスを駆動します：
+
+```js
+starlight({
+  defaultLocale: "root",
+  locales: {
+    root: { label: "English", lang: "en" },
+    zh: { label: "简体中文", lang: "zh-CN" },
+  },
+  plugins: [folio({ langPref: true })],
+});
+```
+
+## ロケールごとにコンテンツをミラーする
+
+コンテンツのミラーはテーマの機能ではなく、サイト側の規約です。英語のページをドキュメントのルートに書き、同じ相対スラッグで `zh/` の下にミラーします。対になるページは同じセクション構成を保ち、どちらの言語でも同じドキュメントが読めるようにします。
+
+```text
+src/content/docs/
+├── getting-started/quickstart.mdx      # English (root locale)
+├── features/search.mdx
+└── zh/
+    ├── getting-started/quickstart.mdx  # zh-CN mirror
+    └── features/search.mdx
+```
+
+カテゴリの照合は解決の前にロケール接頭辞を取り除くので、両言語は 1 つの `categories.tree` と 1 組のインデックスキーを共有します。サイドバーのラベルとカテゴリの表示名は、言語タグをキーにした `translations` マップでローカライズされます：
+
+```js
+{
+  label: "Search",
+  translations: { "zh-CN": "搜索" },
+  slug: "features/search",
+}
+```
+
+カテゴリノードも同じマップを使います（`translations: { "zh-CN": "搜索" }`）。名前の解決は、完全一致する言語キー、小文字の完全なタグ、ベースタグの順に試し、最後は `name`、次に `path` にフォールバックします。
+
+## 明示的な選択による言語リダイレクト
+
+`langPref` の既定値は `false` です。有効にすると、言語スイッチャーは読者の明示的な選択を `localStorage["folio-lang"]` に保存し、描画前のブートストラップが、保存された接頭辞と現在のパスが異なるときに<strong>サイトのルートでのみ</strong>リダイレクトします。初回訪問者が IP や `Accept-Language` でリダイレクトされることはなく、選択は常に読者自身のものです。
+
+```js
+folio({ langPref: true });
+```
+
+<Callout type="note" title="実際の例">
+  このサイトのヘッダーにあるアイコンだけの言語ドロップダウンは、Folio が上書きした LanguageSelect です。简体中文 に切り替えてから戻ると、選択が記憶され、サイトのルートに戻ると保存された言語に移動します。
+</Callout>
+
+## 同梱の UI ラベル
+
+テーマは、注入するすべての UI 部品（検索ページ、カテゴリページ、アーカイブ、タグ、印刷シェル、フッター、読書設定）について、10 言語（`en`、`zh-CN`、`zh-TW`、`fr`、`es`、`pt`、`ru`、`de`、`ja`、`ko`）の完全なラベルテーブルを同梱しています。注入されたルートは Starlight の通常のミドルウェアの外で `getFolioLabels(lang)` を通じてラベルを解決するので、`/zh/search` ページはサイト側の文字列なしで完全に中国語になります。
+
+スイッチャー自体はカスタムのアイコンだけのドロップダウンです（Folio のどこにもネイティブの `<select>` はありません）。`Header` コンポーネントを上書きする場合は、その中に `LanguageSelect` を残してください。削除すると、多言語サイトで唯一の言語切り替えの入口が失われます。
+
+## ロケールごとに分離された機能ルート
+
+注入されるすべての機能ルートはロケールごとに存在し、各ロケールのデータは分離されたままです：
+
+- 検索は言語ごとに Pagefind インスタンスを再構築します。アーカイブ、タグ、カテゴリの一覧は、ID から解決したロケールでドキュメントを絞り込みます。
+- カテゴリの `redirectTo` マッピングは、ルート以外のロケールごとに `/zh/...` のバリアントを自動的に得ます。
+- リンクの `aliases` は対象外です。文字どおりのパスだけを作るので、多言語のエイリアスはホスト側の `redirects` に置きます。
+
+```text
+/categories/old        → /categories/docs        (root)
+/zh/categories/old     → /zh/categories/docs     (auto-added)
+/astro                 → https://docs.astro.build (alias, literal only)
+```
+
+`perf.sidebarLazy` を有効にすると、外部の `/sidebar-data.json` ペイロードはルートロケールだけをカバーします。ルート以外のページは、グループラベルが一致しないときにサーバー描画のサイドバーリンクへ安全にフォールバックするので、遅延ハイドレーションなしでもナビゲーションは機能し続けます。
+
+## 注意点
+
+- `LanguageSelect` を外したカスタム `Header` は、言語スイッチャーを黙って取り除きます。テーマがそれを付け直すことはできません。
+- テーマが同梱するのは UI ラベルだけです。コンテンツのミラー、サイドバーの `translations`、カテゴリの `translations` はサイト側の責任です。マップが欠けていると、中国語のサイドバーに英語のラベルが漏れます。
+- 対になるページは構造を同型に保ちます（見出しの順序とコードフェンスの数が同じ）。このデモでは `scripts/i18n-check.mjs` でそれを強制しています。
+- `langPref` のリダイレクトはサイトのルートでしか発火しません。ディープリンクは常に URL 自身のロケールに従うので、共有リンクが安定します。
+- 中国語の文章は全角の句読点と CJK/Latin のスペーシング規則に従います。ミラーもサイトの他の部分と同じタイポグラフィ基準で書いてください。
+
+## 次のステップ
+
+- [ナビゲーションとカテゴリ](/ja/features/navigation/) は、ツリーとサイドバーの `translations` を扱います。
+- [検索](/ja/features/search/) は、言語ごとのインデックス分離を詳しく説明します。
+- [アーカイブとタグ](/ja/features/archives-tags/) は、ロケール単位の一覧を示します。
+- [Markdown と構文](/ja/writing/markdown/) は、両言語で使う執筆規約を扱います。

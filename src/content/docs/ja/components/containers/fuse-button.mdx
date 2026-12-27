@@ -1,0 +1,139 @@
+---
+title: FuseButton
+description: CSS のカウントダウンリングと本物の取り消しのセマンティクスを備えた、遅延確認のアクションボタン。2 回目のクリック、Esc、または移動で、何かが起きる前にキャンセルします。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, ボタン]
+printable: true
+---
+
+import { FuseButton, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概要
+
+`FuseButton` は破壊的なアクションを既定で取り消し可能にします。最初のクリックで導火線に火が付きます。純粋な CSS のカウントダウンリングが整数秒の読み取りとともに現れ、ラベルが「元に戻す」に切り替わります。カウントダウンの間にもう一度クリックするか `Escape` を押すと、キャンセルしてボタンを元のとおりに戻します。カウントダウンが自然に完了したときだけ、ボタンは `folio:fuse-confirm` をディスパッチします。ページから移動すると（`astro:before-swap`）、待機中の導火線はキャンセルされます。試してみてください。このページで実際に削除されるものはありません：
+
+<FuseButton label="下書きを削除" seconds={5} doneLabel="削除しました" id="docs-fuse-demo" />
+
+コンポーネントはカウントダウンと取り消しの外殻です。アクション自体はイベントハンドラーの中にあります。この分離は意図的です。同じボタンが、コンポーネントがデータについて何も知らないまま、削除、公開、リセットを守ることができます。
+
+## 基本的な使い方
+
+```mdx
+import { FuseButton } from "starlight-theme-folio/kit";
+
+<FuseButton label="Delete draft" seconds={5} doneLabel="Deleted" id="docs-fuse-demo" />
+```
+
+1 回の操作のライフサイクル：
+
+1. <strong>待機 → armed</strong>：最初のクリックがボタンの寸法をロックし、リングと取り消しのラベルに差し替え、`aria-label` を「元に戻す：下書きを削除」に設定します。リングは CSS の `stroke-dashoffset` アニメーションで、250ms の間隔が整数秒のテキストだけを更新します。
+2. <strong>armed → キャンセル</strong>：2 回目のクリックか `Escape` がタイマーを解体し、元のコンテンツと寸法を復元します。無効化された、または DOM から切り離されたボタンも次のティックで自動的にキャンセルします。
+3. <strong>armed → 確定</strong>：タイマーが完了すると、`folio:fuse-confirm` が `detail: { id }` とともにボタンからバブルします。`doneLabel` が設定されていれば 1600ms 表示してから待機時のラベルに戻り、`doneLabel` がなければボタンはすぐに元に戻ります。
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "待機時のボタンのテキスト。",
+    },
+    seconds: {
+      type: "number",
+      default: "5",
+      description: "導火線の長さ（秒）。最小 1 に丸められ、数値でない値は 5 にフォールバックします。",
+    },
+    variant: {
+      type: '"default" | "danger"',
+      default: '"danger"',
+      description: "見た目のバリアント。danger は破壊的なアクション向けにボタンを装飾し、default はニュートラルなアクセントのスタイルです。",
+    },
+    doneLabel: {
+      type: "string",
+      description: "確定後に 1600ms だけ表示する短いラベル。省略すると待機時のラベルにすぐ戻ります。",
+    },
+    undoLabel: {
+      type: "string",
+      description: 'armed の間に表示するラベル。既定はローカライズされた "Undo" / "撤销" です。',
+    },
+    id: {
+      type: "string",
+      description: "ボタンの id。folio:fuse-confirm の detail にそのまま入るので、1 つのリスナーで多数のボタンを振り分けられます。",
+    },
+    class: {
+      type: "string",
+      description: "ボタンに追加するクラス名。",
+    },
+    type: {
+      type: '"button" | "submit"',
+      default: '"button"',
+      description: "ネイティブの button の type 属性。",
+    },
+  }}
+/>
+
+<Callout type="note" title="組み込みのアクションはありません">
+  宣言的な FuseButton は、自分で削除、送信、移動を行うことはありません。確認はイベントであり、実際の処理は自分のハンドラーをつないで行います。
+</Callout>
+
+## バリアント
+
+### 確認を待ち受ける
+
+`folio:fuse-confirm` はバブルするので、document レベルの 1 つのリスナーが `detail.id` でどの fuse ボタンにも振り分けられます：
+
+```ts
+const status = document.querySelector("#fuse-status");
+
+document.addEventListener("folio:fuse-confirm", event => {
+  const { id } = (event as CustomEvent<{ id: string }>).detail;
+  if (id === "docs-fuse-demo" && status) {
+    status.textContent = "Draft deleted.";
+  }
+});
+```
+
+MDX の外にあるプログラム的なボタン向けに、ランタイムは `bindFuseButton(button, onConfirm, options)` と `cancelFuse(button)` を `starlight-theme-folio/lib/kit/fuse-button` からエクスポートし、`isFuseArmed(button)` の照会も提供します。
+
+### 危険でないバリアントとカスタムのタイミング
+
+`variant="default"` と短めの導火線は、公開のような取り消せるが結果の重いアクションに適しています。カスタムの `undoLabel` は、もう一度クリックすると何が起きるかを armed の状態に正直に示します：
+
+<FuseButton
+  variant="default"
+  label="ページを公開"
+  seconds={3}
+  undoLabel="キャンセル"
+  doneLabel="公開しました"
+  id="docs-fuse-publish"
+/>
+
+```mdx
+<FuseButton
+  variant="default"
+  label="Publish page"
+  seconds={3}
+  undoLabel="Cancel"
+  doneLabel="Published"
+  id="docs-fuse-publish"
+/>
+```
+
+## アクセシビリティと印刷
+
+- armed の状態は `aria-label` を `元に戻す：<label>` に更新するので、スクリーンリーダーは見た目のリングだけでなく変わった意味を読み上げます。
+- armed と done の間は寸法がロックされます。元のコンテンツの隠されたコピーが幅と高さを保つので、カウントダウンで周囲のレイアウトがずれません。
+- `prefers-reduced-motion: reduce` はリングのアニメーションを無効にします。カウントダウンと取り消しのセマンティクスは同じタイマーで動き続けます。
+- 移動の安全性：`astro:before-swap` が armed の fuse をキャンセルし、done の状態を消すので、待機中の確認が読者のすでに離れたページへ発火することはありません。
+- 印刷：ボタンはプレーンなラベルのテキストに劣化します。カウントダウンの装飾は画面専用です。
+
+## Markdown エクスポート
+
+`/raw/*.md` の劣化は `FuseButton` を `label` のテキストに還元します。カウントダウンはコンテンツではなくインタラクションであり、Markdown の読者は誤解を招く見た目の手がかりなしにアクションの名前を見ます。
+
+## 関連ページ
+
+- [ButtonGroup](/ja/components/containers/button-group/)：fuse ボタンを関連するアクションとともに一定の 2rem の高さでまとめる枠。
+- [SelectDropdown](/ja/components/containers/select-dropdown/)：Folio のツールバーのコントロール語彙のもう片方。
+- [Callout](/ja/components/containers/callout/)：危険なボタンに手を伸ばす前に、本文で読者に警告します。

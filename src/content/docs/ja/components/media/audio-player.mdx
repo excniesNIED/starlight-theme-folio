@@ -1,0 +1,229 @@
+---
+title: AudioPlayer
+description: プレイリスト、シークとスクラブ、0.1–3.0x の再生速度ポップオーバー、保存される音量とミュート、LRC 歌詞同期、再生前キャッシュとストリーミングへのフォールバックを備えた本格的なオーディオプレーヤー。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, メディア, 音声]
+printable: true
+---
+
+import { AudioPlayer, PropsTable } from "starlight-theme-folio/kit";
+
+ポッドキャストのエピソード、コースの音声、音楽のサンプル、音がコンテンツの一部であるページには `AudioPlayer` を使ってください。1 つのコンポーネントが単一トラックとプレイリストの両方を扱い、インラインで使うためのコンパクトな 1 行の形もあります。
+
+## 概要
+
+トラックの最初の再生の前に、ランタイムは進行表示とともに音声をメモリ内の Blob URL のキャッシュ（同じ `src` のインスタンス間で共有）に取得します。CORS やネットワークが取得をブロックした場合は、再生は直接のストリーミングにフォールバックします。カバーと同名の `.lrc` の歌詞は、サイト内のローカルパスならビルド時に発見され、それ以外はランタイムに探索されます。このページのデモは SoundHelix の公開テストトラックをストリーミングします。
+
+## 基本的な使い方
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="SoundHelix Song 1"
+  artist="SoundHelix"
+  album="Test songs"
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="SoundHelix Song 1"
+  artist="SoundHelix"
+  album="Test songs"
+/>
+```
+
+`src` か、空でない `tracks` 配列のどちらかが必要です。どちらもなければビルド時に例外を投げます。`title` がない場合は、ファイル名（拡張子を除く）がトラックのタイトルになります。
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    src: {
+      type: "string",
+      description: "単一トラックの URL。<code>tracks</code> がないか空のときに使います。",
+    },
+    title: { type: "string", description: "トラックのタイトル。ファイル名、次にローカライズされた既定値にフォールバックします。" },
+    artist: { type: "string", description: "アーティストのサブタイトル。" },
+    album: { type: "string", description: "アルバムのサブタイトル。アーティストとつないで表示されます。" },
+    duration: {
+      type: "string",
+      description: "初期の長さのテキスト。メタデータが読み込まれると実際の長さに置き換わります。",
+    },
+    cover: {
+      type: "string | false",
+      default: '"auto"',
+      description:
+        "カバーの URL、<code>&quot;auto&quot;</code>（同名の探索）、または <code>&quot;none&quot;</code>/<code>false</code>（音符のアイコン）。",
+    },
+    lyrics: {
+      type: "string | false",
+      description:
+        "インラインの LRC テキスト（<code>[mm:ss</code> を含む）、<code>.lrc</code> の URL、<code>&quot;auto&quot;</code>、または <code>false</code>。",
+    },
+    lrc: { type: "string | false", description: "<code>lyrics</code> を渡さないときに使う別名。" },
+    tracks: {
+      type: "AudioTrackInput[]",
+      description:
+        "プレイリスト。各項目は <code>src</code> と、任意で <code>title</code>、<code>artist</code>、<code>album</code>、<code>duration</code>、<code>cover</code>、<code>lyrics</code>/<code>lrc</code> を取ります。2 つ以上のトラックで前へ/次へとプレイリストパネル（full バリアント）が有効になります。",
+    },
+    variant: {
+      type: '"full" | "compact"',
+      default: '"full"',
+      description: "compact はプレイリストパネルのない 1 行の形です。",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"full"',
+      description: "外側の幅のモード。半幅カードのグリッドの組と互換です。",
+    },
+    seekStep: {
+      type: "number",
+      default: "10",
+      description: "戻る/進むのステップ（秒）。compact バリアントでは既定が 5 になります。",
+    },
+    defaultLyricsOpen: {
+      type: "boolean",
+      default: "false",
+      description: "歌詞のパネルを最初から開きます。歌詞がないときはトグル自体が隠れます。",
+    },
+    defaultPlaylistOpen: {
+      type: "boolean",
+      default: "false",
+      description: "プレイリストのパネルを最初から開きます。",
+    },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      description: "初期のループモード。ループボタンは実行時に循環し続けます。",
+    },
+    class: { type: "string", description: "ルートの <code>&lt;figure&gt;</code> に追加するクラス。" },
+  }}
+/>
+
+## バリアント
+
+単一トラックのループでカバーなしの、コンパクトな 1 行の形：
+
+<AudioPlayer
+  variant="compact"
+  loop="one"
+  cover={false}
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  title="コンパクトループのデモ"
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  variant="compact"
+  loop="one"
+  cover={false}
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  title="Compact loop demo"
+/>
+```
+
+3 トラックのプレイリストで、既定で開きます：
+
+<AudioPlayer
+  defaultPlaylistOpen
+  tracks={[
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      title: "Song 1",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      title: "Song 2",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      title: "Song 3",
+      artist: "SoundHelix",
+    },
+  ]}
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  defaultPlaylistOpen
+  tracks={[
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      title: "Song 1",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      title: "Song 2",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      title: "Song 3",
+      artist: "SoundHelix",
+    },
+  ]}
+/>
+```
+
+時間付きのデモ行を含むインラインの LRC 歌詞（トラックはインストゥルメンタルで、各行が同期、クリックでのシーク、スクロールの保護を示します）：
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="歌詞同期のデモ"
+  cover={false}
+  defaultLyricsOpen
+  lyrics={`[00:00.00]インストゥルメンタルのテストトラック\n[00:08.00]行が再生に合わせてハイライトされます\n[00:16.00]任意の行をクリックするとその時刻へシークします\n[00:24.00]スクロールすると自動追従が一時停止します\n[00:32.00]同期のピルが元の位置へ戻します`}
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="Lyrics sync demo"
+  cover={false}
+  defaultLyricsOpen
+  lyrics={`[00:00.00]Instrumental test track\n[00:08.00]Lines highlight in sync with playback\n[00:16.00]Click any line to seek to its time\n[00:24.00]Scrolling pauses the auto-follow\n[00:32.00]The sync pill brings you back`}
+/>
+```
+
+サイト内の音声では、ファイルを `public/` の下に置き、`/audio/episode.mp3` として参照します。同名のカバー（`.webp`、`.avif`、`.jpg`、`.jpeg`、`.png`、`.svg`）と同名の `.lrc`/`.txt` がビルド時に拾われ、64 KiB までの歌詞が HTML にインライン化されます。同じタイムスタンプを共有する行は、バイリンガル表示のために原文と翻訳に統合されます。
+
+## ループ、再生速度、音量
+
+ループボタンは <strong>list → one → none</strong> を循環し、`aria-pressed` と単一トラック用のアイコンのバリアントで状態を表します。`loop` は初期のモードだけを設定します。list ループはプレイリストを折り返し、single ループは現在のトラックを繰り返し、none は最後のトラックの後で停止します。
+
+再生速度のボタンは、ビューポートに収まるポップオーバーを開きます。0.1x–3.0x の連続的なスライダー（0.01 刻み）と、0.5 / 1.0 / 1.5 / 2.0 / 2.5 / 3.0 のプリセットのチップを備えます。再生速度、音量、ミュートはページとセッションをまたいで `localStorage` に保存されます：`folio-audio-rate`（既定 1）、`folio-audio-vol`（0–1、既定 0.8）、`folio-audio-muted`。音量のスライダーは 0.02 刻みで、ミュートのボタンは高/低/ミュートのアイコンを切り替えます。
+
+外部のスクリプトは、`<figure data-folio-audio>` の要素に `CustomEvent` をディスパッチしてプレーヤーを操作できます（`window` ではありません）：`folio:audio-select` に `{ index, autoPlay? }`、`folio:audio-seek` に `{ time, autoPlay? }`。トラックの変更は `folio:audio-track` として `{ index, track }` とともにバブルします。
+
+## アクセシビリティと印刷
+
+スクラバーはフォーカス可能な `role="slider"` で、`aria-valuenow` の追跡とホバー時の時間プレビューを持ちます。再生、ループ、再生速度、ミュート、歌詞のコントロールはラベルの付いたボタンで、音量のレンジには `aria-label` が付きます。歌詞のないトラックでは歌詞のコントロールが完全に消えます。`prefers-reduced-motion` はカバーのバッジのアニメーションと歌詞の自動スクロールの滑らかさを無効にします。
+
+印刷では、プレーヤーの装飾（コントロール、進行の行、再生速度のポップオーバー）が隠れます。full バリアントはカバー、タイトル、サブタイトルを保ち、compact バリアントはテキストのメタの行を表示し、歌詞とプレイリストのパネルは白背景で全高に展開します。
+
+## Markdown エクスポート
+
+劣化処理はすべてのトラックを箇条書きのリンク（タイトルまたはファイル名と URL）として並べ、`src` で重複を取り除き、`data:` と `blob:` のソースをスキップします。上のプレイリストの例は次のようにエクスポートされます：
+
+```text
+- [Song 1](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3)
+- [Song 2](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3)
+- [Song 3](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3)
+```
+
+## 関連ページ
+
+- [BilibiliVideo](/ja/components/media/bilibili-video/)：同じ遅延の作法を持つ動画の埋め込み。
+- [YouTubeVideo](/ja/components/media/youtube-video/)：nocookie の動画のファサード。
+- [Tabs](/ja/components/containers/tabs/)：複数のプレーヤーやエピソードを整理します。

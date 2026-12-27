@@ -1,0 +1,127 @@
+---
+title: SEO、GEO、AdSense
+description: メタデータ、JSON-LD、robots.txt と RSS フィード、AI が読める生 Markdown と MCP エンドポイント、Google AdSense の読み込み。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [はじめに, 設定, seo]
+printable: true
+---
+
+## SEO
+| キー | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `dedupTitle` | `boolean` | `true` | ページタイトルがサイトタイトルと一致するとき、冗長な `\| SiteTitle` の接尾辞を取り除く |
+| `homeTitle` | `string` | なし | ホームページ用の任意のカスタム `<title>` |
+| `titleTemplate` | `string` | `undefined` | ドキュメントの `<title>` テンプレート文字列（トリムされ、空でないときだけ使用）。`{title}`、`{category}`、`{rootCategory}`、`{site}` のプレースホルダーに対応 |
+| `aggregateDescriptions` | `boolean` | `true` | カテゴリ、タグ、アーカイブのルートで、より豊かな SEO 用の `<title>` と `description` タグを出力しつつ、表示される `<h1>` は簡潔なままに保つ |
+| `ogMeta` | `boolean` | `true` | `og:image:type`、`alt`、`secure_url`、`twitter:image:alt` を出力 |
+| `defaultOgImage` | `string` | なし | `ogImage` も生成カードもないときの、サイトのフォールバック OG 画像 |
+| `jsonLd` | `boolean \| FolioJsonLdOptions` | `true` | ホームに `Organization + WebSite + Blog`、ドキュメントに `BlogPosting + BreadcrumbList` を出力 |
+| `chinaSocialMeta` | `boolean` | `true` | `itemprop`、`qq:*`、`weibo:*`、`bdapp:*` の共有タグを出力 |
+| `robots` | `boolean \| { extraRules?: string[] }` | `true` | `/robots.txt` を注入（サイトが自前で定義していれば自動的にスキップ） |
+| `rss` | `boolean \| FolioRssOptions` | `true` | 依存ゼロの `/rss.xml` と RSS オートディスカバリーを注入（定義済みならスキップ） |
+| `noindexUnlisted` | `boolean` | `true` | `unlisted: true` のページに `noindex, nofollow` を出力 |
+| `keywords` | `string \| string[]` | なし | 任意の `<meta name="keywords">` |
+| `verification` | `{ google?, baidu?, bing?, yandex? }` | `{}` | 検索エンジンのサイト検証タグ |
+
+- **`titleTemplate` の挙動**：`Head.astro` で `{title}`（ページタイトル）、`{category}`（最も近いカテゴリ名）、`{rootCategory}`（トップレベルカテゴリ名）、`{site}`（現在のロケールのサイトタイトル）を置換します。テンプレートが `{category}` を使っていて、ページにカテゴリチェーンがない（または `categories` が無効、あるいはルートがドキュメントページでない）場合は、既定のタイトルにフォールバックします。空でない結果は `dedupTitle` フィルターの経路で元の `<title>` をきれいに取り除き、置き換えの `<title>` を 1 つだけ出力します。**`og:title` や表示される `<h1>` には影響しません**。
+- **`aggregateDescriptions` の挙動**：既定で有効です。`lib/seo-meta.ts` のビルダーが、カテゴリ、タグ、アーカイブのルート向けに、件数とサンプル名を加えた `<title>` と `description` の文字列を生成します。表示される `<h1>` の見出しは、これらの SEO 文字列を付けずに短いタイトルのままです。テンプレートとルールの全文は [`seo-geo.en.md`](https://github.com/excniesNIED/starlight-theme-folio/blob/main/docs/subsystems/seo-geo.en.md) にあります。
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## GEO
+| キー | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `rawMarkdown` | `boolean` | `false` | オプトインの `/raw/[...id].md`、`rel="alternate" type="text/markdown"`、PageTitle の Copy Markdown / Ask AI 分割ボタン。`geo.mcp.serve` が SSR ルートの注入に成功すると自動的に `true` になる |
+| `llms` | `boolean \| FolioLlmsOptions` | `false` | ビルド時の `dist/llms.txt`、任意の `dist/llms-full.txt`、`dist/llms/{category}.txt` スライスの生成 |
+| `mcp` | `boolean \| FolioMcpOptions` | `false` | オプトインの Agent タブの MCP リンク（`docHref` の既定は `/use-mcp`）、`outDir` 設定時の静的な `catalog.js` / `bodies.js` の出力、`serve: true` による SSR `/mcp`（[MCP デプロイ](/ja/ai/self-host/)を参照） |
+| `author` | `{ name?, email?, url?, github? }` | `{}` | 制限付き通知と `llms.txt` 用の作者連絡先メタデータ |
+| `restrictedPolicy` | `string` | なし | `copyable: false && printable: false` のページ向けのカスタムポリシー通知 |
+| `restrictedPolicySummary` | `string[]` | なし | `llms.txt` 出力用のトップレベルポリシーの箇条書き |
+
+### `geo.llms` のサブオプション
+
+`siteName`、`tagline`、`summary`、`whenToUse`、`notFor`、`navLinks`、`recentLimit`（既定 `15`）、`contentPrefix`（既定 `''`）、`extraSources`（既定 `[]`）に加えて、次を追加します：
+
+| キー | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `maxSliceBytes` | `number` | `0` | カテゴリごとの `.txt` スライスのバイト予算。既定の `0` は無制限で、非再帰のトップレベルスライスをそのまま保ちます。`> 0` のとき、子を持つ予算超過スライスは互いに素なサブツリーのシャードに再帰的に分割され（親の直接の記事は独自のシャードに入り、予算超過の葉スライスは警告）、古い `.txt` シャードは掃除されます |
+| `full` | `boolean` | `true` | `false` のとき `llms-full.txt` を省略し、出力ディレクトリに残った `llms-full.txt` を削除し、`llms.txt` の全文エクスポートリンク一覧からも取り除きます |
+
+**MCP URL の告知ルールの修正**：`llms.txt` が `/mcp` の接続 URL を告知するのは、`geo.mcp.endpoint` が明示的に設定されている場合か、SSR 対応サイトで `geo.mcp.serve` が有効になり、6 番目の引数 `mcpServedUrl` として `generateLlmsFiles` に渡された場合だけになりました。MCP データファイルが生成されたというだけで `/mcp` を誤って告知することはなくなりました。
+
+### `geo.mcp` のサブオプション
+
+| キー | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `endpoint` | `string` | なし | 明示的な外部 MCP エンドポイント URL（`llms.txt` の接続手順で優先される） |
+| `docHref` | `string` | `'/use-mcp'` | Agent メニューの「Use MCP」ガイドリンクのパス |
+| `outDir` | `string` | なし | 設定すると、ビルド時に `catalog.js` と `bodies` モジュールをこのディレクトリへ出力 |
+| `siteName` / `alias` / `description` | `string` | なし | MCP コーパスと SSR サーバー用のサイト名、サーバーエイリアス、説明 |
+| `contentPrefix` / `extraSources` | `string` / `FolioGeoContentSource[]` | `''` / `[]` | ドキュメント ID の接頭辞フィルターと追加の静的コーパスディレクトリ（`contentPrefix` は SSR カタログもフィルターする） |
+| `maxBodyChunkBytes` | `number` | `0` | 既定の `0` は単一の `bodies.js`（`export const bodies = {...}`）を書き出します。`> 0` のときは、それぞれ `export const bodies = {...}` をエクスポートする `bodies-N.js` ES モジュールに分割し、加えて静的インポートの集約ファイル `bodies.js`（`export const bodies = Object.assign({}, ...)`）を生成します。`import { bodies }` の契約は変わりません。どちらのモードでも書き込み前に古い `bodies-*.js` を掃除し、上限を超える単一エントリは警告付きで独自のチャンクに入ります |
+| `serve` | `boolean` | `false` | `output: "server"` または `config.adapter` があるとき、SSR `/mcp` ルート（`prerender = false`）を注入。純粋な静的サイトでは `logger.warn` を記録して注入をスキップ |
+
+### `geo.mcp.serve`（SSR MCP エンドポイント）
+
+`geo.mcp.serve: true` は `routes/mcp.ts`（`export const prerender = false`）を Streamable HTTP エンドポイントとして注入します。`get_post` がリクエスト時に `/raw/{docId}.md` の本文を読むため、SSR ルートが注入されると `geo.rawMarkdown` も自動的に有効になります（`logger.info` 付き）。`/mcp` ルート自体も `serve` を再確認し、無効なら 404 を返します。
+
+- **コーパスとセキュリティ**：カタログは `getCollection("docs")` から作り、`draft`、`unlisted`、`splash`（`template: "splash"`）、`contentPassword` 付きドキュメント、未来の予約投稿（15 分の猶予付き）、`contentPrefix` 外のドキュメントを除外し、`/raw` の ID と一致させます。取得した本文は YAML front matter を取り除き、`<details data-answer>` を折りたたんだままにします。制限付きドキュメント（`copyable: false` かつ `printable !== true`）は `getBody` が走る**前に** `restricted` として印を付け、ポリシー通知だけを返します。それらの本文は取得されません。`getBody` はまず共有の `loadRawMarkdownText` ヘルパーでプロセス内のドキュメントソースを読み込み（`degradeMdxDocument` で `.mdx` を劣化させ、`<details data-answer>` は折りたたんだまま）、HTTP のループバックは行いません。見つからない場合は `/raw` にフォールバックします（`routes/raw-md.ts` は `export const prerender = true` を設定しているので、静的ビルドと SSR ビルドのどちらも静的な `/raw` ファイルを事前生成します）。Cloudflare の `context.locals.runtime.env.ASSETS.fetch` があればそれを優先し、なければ `import.meta.env.BASE_URL` を付けた同一オリジンの `fetch` にフォールバックします（別オリジンなら非 2xx 時に `site.origin` で再試行）。
+- **4 つの読み取り専用ツール**：`search_posts`（`title` / `description` / `tags` に対するメタデータのみのスコアリング。`query: string` は必須で、空白区切りの各語がすべて一致する必要があります。任意の `category?: string` でサブツリーを絞り込み、`limit?: number` は `1`–`30` の整数で既定 `10`）、`get_post`（`id: string`：`docId`、URL パス、または slug）、`list_categories`（任意の `category?: string`）、`get_llms_index`（パラメーターなし。`/llms.txt` を読む）。すべて読み取り専用かつ冪等です。
+- **トランスポートと CORS**：`createMcpHandler(..., { legacy: "stateless" })` による Streamable HTTP で、オープンな CORS ヘッダーと `204` を返す `OPTIONS` プリフライトを備えます（組み込みの認証がない公開読み取り専用コーパス向けの設計です。非公開で運用する場合はゲートウェイで `/mcp` を保護してください）。
+- **オプションのピア依存**：`@modelcontextprotocol/server`（`^2.4.0`、Apache-2.0、オプションのピア依存として宣言）は最初の `/mcp` リクエスト時だけ動的インポートされます。ない場合、エンドポイントはインストール方法のヒントを含む `503` の JSON ペイロードを返し、ビルドや他のページには影響しません。`zod`（`zod/v4` 経由でインポート）は必須で、Astro の依存ツリーにすでに含まれています。
+
+ホスト側の最小セットアップ例（アダプターパッケージは自分でインストールしてください）：
+
+```js
+import { defineConfig } from "astro/config";
+import node from "@astrojs/node";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  output: "server",
+  adapter: node({ mode: "standalone" }),
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          categories: {
+            tree: [{ name: "Guides", path: "guides" }],
+          },
+          geo: {
+            rawMarkdown: true,
+            llms: true,
+            mcp: { serve: true },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## AdSense
+`adsense`（`false | FolioAdsenseOptions`、既定 `false`）は、広告スロットのコンテナを自動作成せずに、Google AdSense の基本的な接続を有効にします：
+
+| キー | 型 | 既定値 | 用途 |
+| --- | --- | --- | --- |
+| `client` | `string` | 必須（空でないこと） | AdSense のパブリッシャー ID（例：`'ca-pub-1234567890123456'`）。空文字列は起動時に例外になる |
+| `scriptSrc` | `string` | `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<client>` | カスタムのローダースクリプト URL（既定は上の URL にエンコードした `client` を付けたもの） |
+
+有効にすると：
+
+- `Head.astro` が `<meta name="google-adsense-account" content={client}>` を出力します；
+- `Footer.astro` が `scheduleFolioAdSense(adsense)` を呼び出します。スクリプトは `window.load` の後、ブラウザーのアイドル時間にだけ注入されます（`requestIdleCallback` と 2 秒のタイムアウト、フォールバックは `1.2s` の `setTimeout`）；
+- 注入される `<script>` は `async` で `crossorigin="anonymous"` 付きです。DOM のスクリプトチェックと `window` のシングルトンフラグが ClientRouter のナビゲーションをまたぐ二重マウントを防ぎます。読み込みに失敗するとタグを外してフラグをリセットし、**自動リトライループは行いません**。`/print/` を含むパスは完全にスキップされます。
+
+[トップレベル表に戻る](/ja/getting-started/configuration/index/#トップレベルオプション)
+
+## 次のステップ
+
+- [設定の概要とレシピ](/ja/getting-started/configuration/)に戻り、すぐ使えるプロファイルとトップレベルの既定値を確認します。
+- [SEO と GEO](/ja/features/seo-geo/)へ進み、SEO メタデータと AI 向けの発見しやすさの挙動を学びます。

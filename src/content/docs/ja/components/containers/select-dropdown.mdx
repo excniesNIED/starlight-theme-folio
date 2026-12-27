@@ -1,0 +1,232 @@
+---
+title: SelectDropdown
+description: "全サイトでネイティブの select を置き換えるカスタムのドロップダウン。ビューポートに収まって上に反転する role=listbox のポップオーバーと、スライドする選択インジケーターを備えます。"
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [コンポーネント, kit, ドロップダウン]
+printable: true
+---
+
+import { SelectDropdown, Columns, Column, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概要
+
+`SelectDropdown` は Folio の統一されたドロップダウンコントロールです。ネイティブの `<select>` 要素はサイト全体で禁止されています。OS が描画するメニューは、テーマを当てたり、クリップしたり、一貫してアニメーションしたりできないからです。このコンポーネントはボタンのトリガーと、`position: fixed` で配置された `role="listbox"` のメニューを描画します。メニューはビューポートに収まり、下の空間がなくなると上に反転し、`overflow: hidden` の祖先に切り取られることもありません。選択中の項目は、チェックマークではなく、タブと同じ共有の `.tab-glider` スライドインジケーターで示されます。
+
+表示プリセット、ツールバーの選択肢、その他の小さな列挙型の設定に使います。コンテンツコンテナではなくコントロールです。値はルート要素の `data-value` にあり、変化するとバブルする `change` イベントが発火します。
+
+## 基本的な使い方
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="テーブルの表示プリセット"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "幅に合わせて折り返し" },
+    { value: "full", label: "全幅に広げる" },
+    { value: "scroll", label: "横スクロール" },
+  ]}
+/>
+
+```mdx
+import { SelectDropdown } from "starlight-theme-folio/kit";
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="Table display preset"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Fit & wrap" },
+    { value: "full", label: "Stretch full width" },
+    { value: "scroll", label: "Horizontal scroll" },
+  ]}
+/>
+```
+
+`value` を省略すると、最初の非表示でも無効でもない項目が初期の選択になります。トリガーのラベルは常に選択中の項目の `label` を写します。
+
+## プロパティ
+
+<PropsTable labels={{ prop: "プロパティ", type: "型", default: "既定値" }}
+  type={{
+    options: {
+      type: "DropdownOption[]",
+      default: "[]",
+      description: "メニューの選択肢：{ value, label, disabled?, hidden? }。無効な項目はキーボード操作で飛ばされ、隠れた項目はそこから完全に取り除かれます。",
+    },
+    value: {
+      type: "string",
+      description: "初期の選択値。既定は最初の利用可能な項目です。",
+    },
+    placeholder: {
+      type: "string",
+      default: '""',
+      description: "初期値に一致する項目がないときのトリガーのテキスト。",
+    },
+    ariaLabel: {
+      type: "string",
+      description: "トリガーボタンのアクセシブル名。アイコンのみのモードでは、同期される title のツールチップの接頭辞にもなります。",
+    },
+    ariaLabelledby: {
+      type: "string",
+      description: "トリガーにラベルを付ける外部要素の id。",
+    },
+    align: {
+      type: '"start" | "end"',
+      default: '"start"',
+      description: "トリガーに対する fixed 配置のメニューの横方向の揃え。",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "密なツールバー向けのコンパクトな高さ。",
+    },
+    fullWidth: {
+      type: "boolean",
+      default: "false",
+      description: "コントロールをコンテナの全幅に広げます。",
+    },
+    icon: {
+      type: "FolioIconName",
+      description: '正方形のアイコンのみのトリガーを描画します（"columns" などの Folio スプライト名）。title 属性はアクティブな項目と同期したままです。',
+    },
+    disabled: {
+      type: "boolean",
+      default: "false",
+      description: "トリガーとメニューを無効にします。",
+    },
+    id: {
+      type: "string",
+      description: "ルート要素の id。スクリプトと change リスナーの取っ手です。",
+    },
+    class: {
+      type: "string",
+      description: "ルート要素に追加するクラス名。",
+    },
+    attrs: {
+      type: "Record<string, string | number | boolean | undefined>",
+      default: "{}",
+      description: "ルート要素に展開する追加の属性（data フックなど）。",
+    },
+  }}
+/>
+
+<Callout type="danger" title="ネイティブの select はどこにも使わない">
+  Folio のコンテンツでは `<select>` / `<option>` を決して書かないでください。カスタムのドロップダウンが、すべてのページとすべてのツールバーで唯一認められた列挙型の選択の形です。
+</Callout>
+
+## バリアント
+
+### コンパクトと全幅
+
+<Columns ratio="1:1" gap="md">
+  <Column>
+    <SelectDropdown
+      compact
+      ariaLabel="密度"
+      value="cozy"
+      options={[
+        { value: "cozy", label: "ゆったり" },
+        { value: "compact", label: "コンパクト" },
+      ]}
+    />
+  </Column>
+  <Column>
+    <SelectDropdown
+      fullWidth
+      ariaLabel="読書幅"
+      value="normal"
+      options={[
+        { value: "normal", label: "標準の行長" },
+        { value: "wide", label: "広い行長" },
+      ]}
+    />
+  </Column>
+</Columns>
+
+```mdx
+<SelectDropdown
+  compact
+  ariaLabel="Density"
+  value="cozy"
+  options={[
+    { value: "cozy", label: "Cozy" },
+    { value: "compact", label: "Compact" },
+  ]}
+/>
+
+<SelectDropdown
+  fullWidth
+  ariaLabel="Reading width"
+  value="normal"
+  options={[
+    { value: "normal", label: "Normal measure" },
+    { value: "wide", label: "Wide measure" },
+  ]}
+/>
+```
+
+### アイコンのみのトリガー
+
+Folio スプライトの `icon` を渡すと、ツールチップが `ariaLabel` とアクティブな項目のラベルを組み合わせた正方形のボタンを描画します：
+
+<SelectDropdown
+  icon="columns"
+  ariaLabel="レイアウト"
+  value="single"
+  options={[
+    { value: "single", label: "1 列" },
+    { value: "double", label: "2 列" },
+  ]}
+/>
+
+```mdx
+<SelectDropdown
+  icon="columns"
+  ariaLabel="Layout"
+  value="single"
+  options={[
+    { value: "single", label: "Single column" },
+    { value: "double", label: "Two columns" },
+  ]}
+/>
+```
+
+### プログラムによる制御
+
+ルート要素が API の表面です。`data-value` を読み、バブルする `change` イベントを待ち受けるか、`starlight-theme-folio/lib/select-dropdown` からエクスポートされるヘルパーでコントロールを操作します：
+
+```ts
+import {
+  getSelectValue,
+  setSelectValue,
+  setSelectOptions,
+} from "starlight-theme-folio/lib/select-dropdown";
+
+const preset = document.querySelector("#docs-select-demo");
+
+preset.addEventListener("change", () => {
+  console.log(getSelectValue(preset)); // "wrap" | "full" | "scroll"
+});
+
+setSelectValue(preset, "scroll", true); // update + emit change
+setSelectOptions(preset, [{ value: "auto", label: "Auto" }], "auto");
+```
+
+`setSelectValue(el, value, emitChange)` はトリガーと選択状態を更新し、`setSelectOptions` はメニューを置き換え、`setSelectDisabled` と `setSelectOptionHidden` は利用可否を切り替えます。どれもグライダー、ツールチップ、`aria-selected` を同期させます。
+
+## アクセシビリティと印刷
+
+- トリガー：本物の `<button>` で、`aria-haspopup="listbox"` とライブの `aria-expanded` の状態を持ちます。メニュー：`role="listbox"` で、`aria-selected` を持つ `role="option"` のボタンです。
+- トリガー上のキーボード：`ArrowDown` / `Enter` / `Space` は選択中の項目で開き、`ArrowUp` / `End` は最後、`Home` は最初で開きます。メニューの中では、`ArrowUp` / `ArrowDown` が可視の項目を循環し、`Home` / `End` が先頭と末尾へ飛び、`Enter` / `Space` が選択し、`Escape` が閉じてフォーカスをトリガーに戻し、`Tab` はフォーカスを奪わずに閉じます。
+- メニューは共有の PopoverManager と協調します。1 つのドロップダウンを開くとほかが閉じ、外側のクリックやスクロールで位置を変えたり閉じたりし、fixed の配置は変換された祖先の中でも保たれます。
+- 印刷：コントロールは本文ではなく画面の装飾です。Markdown エクスポートは完全に取り除きます。紙面では、コントロールが決める設定をコンテンツ自体に反映させてください。
+
+## Markdown エクスポート
+
+`/raw/*.md` の劣化は `SelectDropdown` を完全に取り除きます。prose のペイロードを持たないコントロールであり、その選択肢はコンテンツではなく設定だからです。代わりに何も出力されません。選択が読者にとって重要なら、prose でも述べてください。
+
+## 関連ページ
+
+- [Tabs](/ja/components/containers/tabs/)：`.tab-glider` のスライドインジケーターの契約を共有します。
+- [ButtonGroup](/ja/components/containers/button-group/)：ドロップダウンを含む関連するツールバーのコントロールを 1 つの細い枠にまとめます。
+- [読者の設定](/ja/reading/reader-settings/)：サイト自身のドロップダウン駆動の読書設定。

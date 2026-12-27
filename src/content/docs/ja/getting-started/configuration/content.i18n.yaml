@@ -1,0 +1,16 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: ja
+en: src/content/docs/getting-started/configuration/content.mdx
+sections:
+  s0:
+    ja: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    ja: "356b401003c5bc34"
+    en: "da6ee1430c8a8b37"
+  s2:
+    ja: "ef4339d630d638e1"
+    en: "3a50392db1ba5eea"
+  s3:
+    ja: "a8bed67bc60e4e59"
+    en: "e459ecc9a7fc96af"
