@@ -1,0 +1,90 @@
+---
+title: Badge
+description: "Pastille de statut sémantique en ligne : sept tons, trois tailles et une variante d’emphase ink pleine pour des libellés comme « Dernier » ou « Stable »."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, pastilles, en-ligne]
+printable: true
+---
+
+import { Badge, PropsTable } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`Badge` affiche une courte pastille de statut en ligne : étiquettes de version, libellés de difficulté, marqueurs d’état. Sept tons sémantiques sont mappés sur la palette Starlight, si bien que les badges restent cohérents dans les quatre schémas de couleur. Les badges sont des marqueurs textuels décoratifs, ni liens ni boutons ; pour les avertissements au niveau bloc, utilisez [Callout](/fr/components/containers/callout/).
+
+## Utilisation de base
+
+Des tons en ligne dans une phrase ; notez le `{" "}` explicite entre balises JSX adjacentes, dont MDX a besoin pour conserver une espace visible :
+
+Cette version est <Badge text="Stable" variant="success" />{" "}
+avec les tons <Badge text="Note" variant="note" />{" "}
+<Badge text="Astuce" variant="tip" />{" "}
+<Badge text="Attention" variant="caution" />{" "}
+<Badge text="Danger" variant="danger" />{" "}
+et <Badge text="Défaut" /> disponibles.
+
+```mdx
+import { Badge } from "starlight-theme-folio/kit";
+
+This release is <Badge text="Stable" variant="success" />{" "}
+with <Badge text="Note" variant="note" />{" "}
+<Badge text="Tip" variant="tip" />{" "}
+<Badge text="Caution" variant="caution" />{" "}
+<Badge text="Danger" variant="danger" />{" "}
+and <Badge text="Default" /> tones available.
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    text: { type: "string", required: true, description: "Libellé court du badge." },
+    variant: {
+      type: '"default" | "note" | "tip" | "caution" | "danger" | "success" | "ink"',
+      default: '"default"',
+      description: "Ton sémantique mappé sur les jetons de la palette Starlight : note bleu, tip violet, caution orange, danger rouge, success vert, default accent. ink affiche une pastille pleine à fort contraste.",
+    },
+    size: { type: '"small" | "medium" | "large"', default: '"small"', description: "Niveau de taille de police et de marge intérieure." },
+    class: { type: "string", description: "Noms de classe supplémentaires sur le span du badge." },
+  }}
+/>
+
+Les props sont validées par un schéma Zod avec des erreurs de build explicites : une `variant` ou une `size` inconnue fait échouer le build avec un message qui nomme le composant, au lieu d’un rendu silencieusement erroné. Tout attribut HTML `<span>` supplémentaire est transmis à la racine.
+
+## Variantes
+
+La variante `ink` est la pastille d’emphase pleine réservée aux libellés « Dernier » et « Meilleure correspondance » ; les tailles vont de la note de bas de page en ligne à l’accompagnement de titre :
+
+<Badge text="Dernier" variant="ink" />{" "}
+<Badge text="Petit" size="small" />{" "}
+<Badge text="Moyen" size="medium" variant="note" />{" "}
+<Badge text="Grand" size="large" variant="success" />
+
+```mdx
+<Badge text="Latest" variant="ink" />{" "}
+<Badge text="Small" size="small" />{" "}
+<Badge text="Medium" size="medium" variant="note" />{" "}
+<Badge text="Large" size="large" variant="success" />
+```
+
+## Accessibilité et impression
+
+- Un badge est un `<span>` simple : le libellé est du vrai texte, lisible par les lecteurs d’écran et sélectionnable. Ne codez jamais le sens par la couleur seule ; le texte doit porter l’état (« Danger », et non une simple pastille rouge).
+- Les badges s’alignent sur le milieu du texte environnant et tiennent naturellement dans les titres.
+- Les styles d’impression conservent chaque ton (règles `print-doc-body .sl-badge`), pour que les libellés de statut gardent leurs couleurs sémantiques à l’impression.
+
+## Export Markdown
+
+Les badges se dégradent en texte entre crochets : `[Stable]` dans les exports anglais et `【稳定】` dans les exports chinois. Un badge dont `text` est vide disparaît entièrement :
+
+```md
+This release is [Stable] with [Note] [Tip] [Caution] [Danger] and [Default] tones available.
+```
+
+## Voir aussi
+
+- [Callout](/fr/components/containers/callout/) : avertissements sémantiques au niveau bloc.
+- [Kbd](/fr/components/cards/kbd/) : touches de clavier en ligne.
+- [Icon](/fr/components/cards/icon/) : icônes vectorielles en ligne.
+- Parcourez tous les composants dans la [référence Kit](/fr/components/).

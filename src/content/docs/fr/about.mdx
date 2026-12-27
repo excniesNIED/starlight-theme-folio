@@ -1,0 +1,126 @@
+---
+title: À propos et FAQ
+description: Ce qu'est Starlight Folio, l'ingénierie derrière son confort de lecture, et des réponses sur les palettes, les polices, les mathématiques, l'impression, MCP et la contribution.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [à-propos, faq]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+## Ce qu'est Folio
+
+<strong>Starlight Folio</strong> est un thème de lecture papier et encre et un framework de documentation haute performance pour Astro 7 et Starlight 0.43+. Il allie une typographie sereine pour les textes longs à une grande capacité de traitement des documentations volumineuses : quatre palettes papier à faible éblouissement, des polices isolées par Unicode, 37 composants Kit sans framework, des cartes mentales en SVG pur et un export d'impression sur papier blanc, le tout dans un seul paquet avec un JavaScript côté client quasi nul.
+
+Il est conçu pour les manuels de plusieurs centaines de pages, les dépôts de cours et les spécifications techniques ; chaque surface est pensée pour rester lisible après des heures de lecture. Commencez par l'[introduction](/fr/getting-started/introduction/) ou passez directement à l'[installation](/fr/getting-started/installation/).
+
+## Points forts de l'ingénierie
+
+| Pilier | Stratégie d'ingénierie | Impact concret |
+| --- | --- | --- |
+| Formules MathML sans JS | `perf.katexOutput` vaut par défaut `"mathml"` avec la police Latin Modern Math WOFF2 embarquée | Pas de `katex.min.css` ni de JS mathématique côté client ; Pagefind ignore le bruit des annotations |
+| 12 thèmes de code sans JS | Jetons sémantiques Shiki générés au build et mappés via `styles/code-themes.css` | Changement de thème instantané sans recoloration côté client |
+| CSS et sommaire pour documents volumineux | `perf.prosePatch: "apply"`, `content-visibility: auto` limité à l'écran, BlockToc sans reflow, `tocCompact` | Les documents de plus de 1 000 titres défilent sans pics de recalcul de style |
+| Polices isolées par Unicode | 12 options CJK + 8 options latines ; par défaut Heiti système + Maple Mono embarquée ; WebFonts découpées par `cn-font-split` | Aucune requête de police externe au premier rendu ; les glyphes CJK et latins ne s'écrasent jamais |
+| Moteur MindMap en SVG pur | Hydratation asynchrone de `/mindmap-data/*.json`, imports dynamiques des exportateurs, middleware de dev en mémoire | Zéro pollution de `public/` ; exports vectoriels, raster et HTML hors ligne fidèles à l'aperçu, avec filigranes unifiés |
+| En-têtes de cache CDN hiérarchisés | `public/_headers` sépare les ressources immuables `/_astro/*`, `/fonts/*`, `/mindmap-data/*` du HTML à TTL court | Taux de cache CDN élevés sans pages de documentation obsolètes après déploiement |
+| Analytics en un seul appel | Compteurs Umami récupérés une fois à l'entrée de la page (`cacheTtlMs: 0`), sans interrogation en arrière-plan ; pages vues virtuelles pour les ateliers plein écran | Compteurs Vues et En ligne sans minuteur récurrent |
+
+Autour de ce cœur : quatre palettes papier et encre (Gris, Vert, Crème et Sombre charbon chaud) plus `system` synchronisé par un balayage diagonal View Transition ; un filigrane unifié et configurable partagé par `/print/`, les canevas de cartes mentales en direct et toutes les exportations ; et une GEO native pour l'IA : `/raw/*.md` avec dégradation MDX sans dépendance, menus Demander à l'IA, corpus `llms.txt` et émission du corpus MCP.
+
+## FAQ
+
+### Comment changer de palette de couleurs ?
+
+Utilisez le menu des palettes dans l'en-tête : Gris, Vert, Crème et Sombre charbon chaud, plus une entrée `system` qui suit votre système d'exploitation. Le changement passe par un balayage diagonal View Transition et est mémorisé pour chaque lecteur. Voir [Thèmes](/fr/reading/themes/).
+
+### Comment changer de polices ?
+
+Ouvrez les paramètres de lecture et choisissez séparément les polices chinoises et latines : 12 options CJK et 8 options latines, isolées par `unicode-range` afin que les deux écritures n'interfèrent jamais. Par défaut, Heiti système et Maple Mono embarquée, sans requête externe. Voir [Polices et typographie](/fr/reading/fonts/).
+
+### Comment les formules sont-elles rendues ?
+
+KaTeX s'exécute au moment du build et produit du MathML natif, affiché avec la police Latin Modern Math embarquée ; les navigateurs modernes n'ont besoin d'aucun JS mathématique côté client. Un repli optionnel ne charge KaTeX que pour les navigateurs sans prise en charge de MathML. Voir [Mathématiques](/fr/writing/math/).
+
+### Comment les lecteurs impriment-ils ou exportent-ils en PDF ?
+
+Ajoutez `printable: true` dans le front matter d'une page pour générer sa route `/print/` : une coque papier blanc avec typographie d'impression dédiée, gestion des réponses et filigrane unifié. Les lecteurs impriment ou enregistrent en PDF depuis cette page. Voir [Impression et filigrane](/fr/reading/print-watermark/) et la [référence du front matter](/fr/reference/frontmatter/).
+
+### Comment connecter des assistants IA ou MCP ?
+
+Les visiteurs disposent dès l'installation du menu Demander à l'IA, des exports Markdown bruts et des corpus `llms.txt` ; le [guide du visiteur](/fr/ai/connect/) détaille leur utilisation. Pour servir vous-même le corpus via MCP, le [guide d'auto-hébergement](/fr/ai/self-host/) couvre 12 plateformes.
+
+### Comment contribuer ?
+
+Folio est publié sous licence MIT ; les issues et pull requests sont bienvenues sur [GitHub](https://github.com/excniesNIED/starlight-theme-folio). La documentation pour contributeurs se trouve dans le répertoire `docs/` du dépôt : les [contrats de sous-système](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/subsystems) décrivent chaque frontière d'architecture, [develop](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/develop) couvre la carte du dépôt et les tests, et [i18n](https://github.com/excniesNIED/starlight-theme-folio/tree/main/docs/i18n) contient les règles de traduction et la terminologie.
+
+## Explorer la documentation
+
+<CardGrid>
+  <LinkCard
+    href="/fr/getting-started/introduction/"
+    title="Introduction"
+    description="Ce que fait Folio, ses piliers de conception et où aller ensuite."
+    icon="book-open"
+  />
+  <LinkCard
+    href="/fr/components/"
+    title="Référence du Kit"
+    description="Les 37 composants avec exemples en direct, props et comportement d'export."
+    icon="sparkle"
+  />
+  <LinkCard
+    href="/fr/mindmap/"
+    title="Atelier MindMap"
+    description="Éditeur plein écran en SVG pur avec 14 dispositions et exports multiformats."
+    icon="columns"
+  />
+  <LinkCard
+    href="/fr/features/archives-tags/"
+    title="Archives et étiquettes"
+    description="Chronologie et index thématique générés à partir des métadonnées du contenu."
+    icon="categories"
+  />
+</CardGrid>
+
+## Projet et communauté
+
+<CardGrid>
+  <LinkCard
+    href="https://github.com/excniesNIED/starlight-theme-folio"
+    title="Dépôt GitHub"
+    description="Code source, suivi des issues et paquet de thème sous licence MIT."
+    icon="github"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="https://x.com/excniesHXCN"
+    title="X"
+    description="Annonces de version, notes de conception et astuces d'ingénierie Starlight."
+    icon="x"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="https://space.bilibili.com/3494377156511978"
+    title="Bilibili"
+    description="Démonstrations guidées et démos techniques."
+    icon="bilibili"
+    target="_blank"
+    rel="noopener noreferrer"
+  />
+  <LinkCard
+    href="mailto:hxcn@cnies.org"
+    title="E-mail"
+    description="Rapports de bugs, questions de licence ou collaboration."
+    icon="mail"
+  />
+</CardGrid>
+
+L'historique des versions se trouve dans le [journal des modifications](/fr/changelog/) ; les réglages du site sont documentés dans la [référence des options](/fr/getting-started/configuration/).
+
+## Confidentialité et licence
+
+- <strong>Licence</strong> : `starlight-theme-folio` est open source sous licence MIT. Les polices embarquées (Maple Mono NL, Latin Modern Math), les icônes (Lucide, LobeHub) et les dépendances tierces sont documentées dans `THIRD-PARTY-LICENSES.md`.
+- <strong>Analytics</strong> : cette démo utilise Umami auto-hébergé pour afficher des totaux agrégés Vues et En ligne (visiteurs de la dernière heure) avec une seule requête à l'entrée de la page : aucun traceur publicitaire, aucune collecte de données personnelles. Définissez `localStorage["umami.disabled"] = "1"` pour désactiver immédiatement les scripts de suivi et la déclaration des pages vues virtuelles. Voir [Analytics](/fr/features/analytics/).

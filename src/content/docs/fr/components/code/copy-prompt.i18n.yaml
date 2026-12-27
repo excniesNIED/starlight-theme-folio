@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: fr
+en: src/content/docs/components/code/copy-prompt.mdx
+sections:
+  s0:
+    fr: "7028077a3d01e029"
+    en: "0d4d4d70a7cef422"
+  s1:
+    fr: "2e595cc678cc2873"
+    en: "8c6cd2255dd827a7"
+  s2:
+    fr: "99f88f17b453e64f"
+    en: "45a46b595c3e3e87"
+  s3:
+    fr: "e784a413700877b5"
+    en: "02793a8b09d94438"
+  s4:
+    fr: "2e110bb146233aea"
+    en: "2853836f01f8e521"
+  s5:
+    fr: "79ca48db79d026e8"
+    en: "bf6e360f8291a48f"
+  s6:
+    fr: "f05ec54dc5afe91c"
+    en: "f38fd1a0d155c278"
+  s7:
+    fr: "7877ea6b556d7412"
+    en: "0c0b2b77ebfdd1e3"

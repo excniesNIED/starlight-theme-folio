@@ -1,0 +1,107 @@
+---
+title: GitHubCard
+description: "Cartes de dépôt avec description, couleur de langage, étoiles et forks récupérés au build ; appariement automatique en grille demi-largeur et repli en lien simple quand l’API est injoignable."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, médias, github]
+printable: true
+---
+
+import { CardGrid, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+Utilisez `GitHubCard` pour référencer un dépôt en ligne (le thème sur lequel ce site est construit, un modèle de démarrage, un outil que vous recommandez) sans envoyer les visiteurs lire un README ailleurs.
+
+## Vue d’ensemble
+
+Au moment du build, la carte récupère la description du dépôt, son langage principal (avec sa couleur linguist), son nombre d’étoiles et son nombre de forks depuis l’API GitHub. Toute la carte est un seul lien cliquable. Si la récupération échoue (limite de débit, erreur réseau, dépôt privé ou inexistant), la carte se dégrade en carte de lien simple au lieu de casser le build.
+
+## Utilisation de base
+
+<GitHubCard owner="withastro" repo="starlight" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" />
+```
+
+Le `layout="center"` par défaut centre une carte seule à une largeur lisible.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    owner: { type: "string", required: true, description: "Identifiant GitHub de l’utilisateur ou de l’organisation." },
+    repo: { type: "string", required: true, description: "Nom du dépôt." },
+    target: {
+      type: "string",
+      default: '"_blank"',
+      description: "Cible du lien. <code>_blank</code> ajoute <code>rel=&quot;noopener noreferrer&quot;</code>.",
+    },
+    auth: {
+      type: "string",
+      description:
+        "Jeton GitHub facultatif utilisé pour la requête au moment du build ; relève la limite de débit de l’API. Ne validez jamais un vrai jeton ; passez-le depuis une variable d’environnement.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description:
+        "Mode de largeur. Les cartes <code>half</code> consécutives se regroupent automatiquement en grille à deux colonnes.",
+    },
+  }}
+/>
+
+## Variantes
+
+Deux cartes `half` adjacentes s’apparient sur une même ligne. Les lignes vides entre elles ne changent rien, car `rehypeCardGrid` regroupe les frères dans tous les cas :
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+
+```mdx
+import { GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+<GitHubCard owner="withastro" repo="astro" layout="half" />
+```
+
+`full` étire une carte sur la largeur du contenu. Un `CardGrid` explicite dispose n’importe quelles cartes en colonnes, y compris celles en pleine largeur :
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+
+```mdx
+import { CardGrid, GitHubCard } from "starlight-theme-folio/kit";
+
+<GitHubCard owner="vercel" repo="ai" layout="full" />
+
+<CardGrid>
+  <GitHubCard owner="withastro" repo="docs" layout="full" />
+  <GitHubCard owner="withastro" repo="compiler" layout="full" />
+</CardGrid>
+```
+
+Un nombre impair de cartes half s’enroule proprement (2 + 1) sans étirer la dernière ligne. N’enveloppez pas les cartes half dans des `<div>` supplémentaires : le plugin de regroupement agit sur les frères ; utilisez un `CardGrid` explicite quand vous avez besoin d’une enveloppe personnalisée.
+
+## Accessibilité et impression
+
+Toute la carte est un seul `<a>` avec le nom du dépôt comme texte accessible, si bien que les utilisateurs du clavier tabulent une fois par carte. Les liens externes ouverts avec `_blank` portent `rel="noopener noreferrer"`. L’impression garde chaque carte intacte (`break-inside: avoid`), retire les ombres des cartes et réorganise les grilles de cartes en colonnes équilibrées.
+
+## Export Markdown
+
+Le dégradeur remplace la carte par un simple lien à puce, en supprimant les statistiques récupérées :
+
+```text
+- [GitHub: withastro/starlight](https://github.com/withastro/starlight)
+```
+
+## Voir aussi
+
+- [BilibiliCard](/fr/components/media/bilibili-card/) : le même système de mise en page pour les vidéos Bilibili.
+- [CardGrid](/fr/components/cards/card-grid/) : grilles explicites en colonnes et en cascade.
+- [LinkCard](/fr/components/cards/link-card/) : cartes de navigation légères avec icônes.

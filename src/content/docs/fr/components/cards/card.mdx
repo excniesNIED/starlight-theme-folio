@@ -1,0 +1,120 @@
+---
+title: Card
+description: "Conteneur de surface polyvalent doté d’une barre d’en-tête facultative, d’une teinte sémantique ou personnalisée et de trois niveaux de marge intérieure pour regrouper prose, code et composants imbriqués."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, cartes]
+printable: true
+---
+
+import { Badge, Card, CardGrid, PropsTable } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`Card` est un simple conteneur de surface : un `<section>` bordé, avec une barre d’en-tête facultative et un corps qui accepte n’importe quel Markdown et composant Kit imbriqué. Utilisez-le pour regrouper de la prose connexe, mettre en avant une digression ou encadrer une démonstration. Il n’est pas cliquable ; quand toute la carte doit être un lien, utilisez plutôt [LinkCard](/fr/components/cards/link-card/).
+
+## Utilisation de base
+
+La carte ci-dessous est rendue en direct sur cette page. `title` et `subtitle` produisent la barre d’en-tête ; le slot par défaut devient le corps :
+
+<Card title="Notes de version" subtitle="Version 2.4">
+  Le corps de la carte est un slot de prose : Markdown, fences de code et autres composants Kit s’y imbriquent sans hériter de la teinte de la carte.
+</Card>
+
+```mdx
+import { Card } from "starlight-theme-folio/kit";
+
+<Card title="Release notes" subtitle="Version 2.4">
+  Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+</Card>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    title: { type: "string", description: "Titre de la barre d’en-tête. L’en-tête est rendu dès que title, subtitle ou le slot header est présent." },
+    subtitle: { type: "string", description: "Ligne secondaire sous le titre dans la barre d’en-tête." },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description: "Teinte de surface. Un nom sémantique (<code>muted</code>, <code>accent</code>, <code>blue</code>, <code>green</code>, <code>orange</code>, <code>purple</code>, <code>red</code>, <code>yellow</code>, <code>cyan</code>), n’importe quelle couleur CSS, une paire <code>light:… dark:…</code> ou un objet avec des valeurs claires et sombres distinctes. La teinte est isolée via <code>--folio-surface-bg</code> et ne déborde jamais dans les composants imbriqués.",
+    },
+    padding: { type: '"compact" | "normal" | "comfortable"', default: '"normal"', description: "Niveau de marge intérieure du corps." },
+    bordered: { type: "boolean", default: "true", description: "Mettez false pour retirer la bordure et l’ombre (la teinte reste)." },
+    class: { type: "string", description: "Noms de classe supplémentaires sur la section racine." },
+  }}
+/>
+
+Deux slots sont disponibles : le slot par défaut remplit le corps, et `<Fragment slot="header">…</Fragment>` injecte du contenu à droite de la barre d’en-tête (badges, boutons ou icônes).
+
+## Variantes
+
+Niveaux de marge intérieure et style sans bordure :
+
+<CardGrid columns={3}>
+  <Card title="Compact" padding="compact">Marge intérieure serrée pour les notes denses.</Card>
+  <Card title="Normal">La marge intérieure par défaut du corps.</Card>
+  <Card title="Confortable" padding="comfortable" bordered={false}>Marge intérieure large, sans bordure.</Card>
+</CardGrid>
+
+```mdx
+import { Card, CardGrid } from "starlight-theme-folio/kit";
+
+<CardGrid columns={3}>
+  <Card title="Compact" padding="compact">Tight padding for dense notes.</Card>
+  <Card title="Normal">The default body padding.</Card>
+  <Card title="Comfortable" padding="comfortable" bordered={false}>Roomy padding, no border.</Card>
+</CardGrid>
+```
+
+Teinte sémantique, couleurs par schéma et slot d’en-tête :
+
+<Card color="green" title="Teinte sémantique">
+  La surface verte s’adapte aux quatre schémas de couleur.
+</Card>
+
+<Card title="Teinte claire/sombre personnalisée" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="Nouveau" variant="ink" /></Fragment>
+  Les couleurs sous forme d’objet définissent indépendamment les valeurs des schémas clair et sombre.
+</Card>
+
+```mdx
+import { Badge, Card } from "starlight-theme-folio/kit";
+
+<Card color="green" title="Semantic tint">
+  The green surface adapts to all four color schemes.
+</Card>
+
+<Card title="Custom light/dark tint" color={{ light: "#fdf6e3", dark: "#2b2b2b" }}>
+  <Fragment slot="header"><Badge text="New" variant="ink" /></Fragment>
+  Object colors set the light and dark scheme values independently.
+</Card>
+```
+
+## Accessibilité et impression
+
+- La racine est un repère `<section>` ; le titre est un `<div>` stylé, pas un titre de section, il ne pollue donc jamais le plan du document ni le sommaire.
+- `print-color-adjust: exact` conserve la teinte de surface sur papier ; les ombres portées sont retirées à l’impression, et une teinte réservée au mode sombre (`--folio-surface-bg-dark`) retombe sur sa valeur claire pour rester lisible sur papier.
+- Le focus clavier dans les composants interactifs imbriqués n’est pas affecté ; la carte elle-même n’est pas focalisable.
+
+## Export Markdown
+
+Dans les exports Markdown brut (`llms.txt`, copie en Markdown), `Card` se dégrade en titre de niveau 4 suivi d’un sous-titre en italique, et le corps est dégradé récursivement :
+
+```md
+#### Release notes
+
+*Version 2.4*
+
+Card bodies are prose slots: Markdown, code fences, and other Kit components all nest here without inheriting the card tint.
+```
+
+Le contenu du slot `header` est supprimé ; gardez les informations essentielles dans le corps.
+
+## Voir aussi
+
+- [LinkCard](/fr/components/cards/link-card/) : toute la carte comme un lien étiré.
+- [LayerCard](/fr/components/cards/layer-card/) : cadre extérieur teinté avec corps intérieur bordé.
+- [CardGrid](/fr/components/cards/card-grid/) : mises en page de cartes côte à côte.
+- [Callout](/fr/components/containers/callout/) : avertissements sémantiques avec icônes.
+- Parcourez tous les composants dans la [référence Kit](/fr/components/).

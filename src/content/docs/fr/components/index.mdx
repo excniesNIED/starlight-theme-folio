@@ -1,0 +1,107 @@
+---
+title: Composants Kit
+description: "Les 37 composants Folio Kit répartis en cinq familles (cartes, conteneurs, code et fichiers, médias et données), avec une convention d’import unique, une dégradation Markdown et des garanties d’accessibilité communes."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, référence]
+printable: true
+---
+
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+Chaque élément interactif de ce site est un composant Kit ou une extension Markdown. Choisissez une famille ci-dessous, ouvrez la page d’un composant et copiez son exemple en direct dans votre propre MDX.
+
+## Vue d’ensemble
+
+Le Kit livre <strong>37 composants</strong> répartis en cinq familles, documentés sur 30 pages de référence. Sept sous-composants (`TabItem`, `AccordionItem`, `Row`, `Cell`, `Column`, `FileTreeFolder` et `FileTreeFile`) vivent dans la page de leur parent. Tout est rendu au moment du build ; seules les parties réellement interactives (boutons de copie, lecteurs, repliables) s’enrichissent côté client, et chaque composant se dégrade en Markdown brut pour les canaux non HTML.
+
+## Convention d’import
+
+Tous les composants proviennent d’un point d’entrée unique, sans chemins profonds ni paquets par composant :
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard title="First page" href="/guides/hello/" icon="book-open" />
+  <LinkCard title="Second page" href="/guides/next/" icon="book-open" />
+</CardGrid>
+```
+
+Les sous-composants s’importent de la même façon (`import { Tabs, TabItem } from "starlight-theme-folio/kit";`). Chaque racine de composant porte `not-content`, pour que les règles de prose de Starlight ne déforment jamais ses boutons, libellés ou titres internes.
+
+## Cartes
+
+Surfaces et repères en ligne : cartes papier, liens de navigation, badges, touches de clavier, icônes et cadres d’aperçu.
+
+<CardGrid>
+  <LinkCard title="Card" href="/fr/components/cards/card/" icon="categories" description="Carte à surface papier unifiée pour les notes, les citations et les contenus regroupés." />
+  <LinkCard title="CardGrid" href="/fr/components/cards/card-grid/" icon="columns" description="Grilles à lignes égalisées ou en cascade, sur deux ou trois colonnes." />
+  <LinkCard title="LinkCard" href="/fr/components/cards/link-card/" icon="link" description="Cartes de lien étirées, avec icônes intégrées ou un slot d’icône." />
+  <LinkCard title="LayerCard" href="/fr/components/cards/layer-card/" icon="expand" description="Carte à double couche avec en-tête vertical ou horizontal." />
+  <LinkCard title="Badge" href="/fr/components/cards/badge/" icon="tag" description="Badges sémantiques, y compris la variante ink à fort contraste." />
+  <LinkCard title="Icon" href="/fr/components/cards/icon/" icon="sparkle" description="Icônes Starlight et Seti en ligne dans la prose." />
+  <LinkCard title="Kbd" href="/fr/components/cards/kbd/" icon="keyboard" description="Touches de clavier adaptées à la plateforme pour les raccourcis." />
+  <LinkCard title="Preview" href="/fr/components/cards/preview/" icon="monitor" description="Cadre d’aperçu pour les exemples HTML en direct." />
+</CardGrid>
+
+## Conteneurs
+
+Structure et flux : onglets, repliables, étapes, colonnes, encadrés, listes déroulantes, contenu protégé et boutons d’action.
+
+<CardGrid>
+  <LinkCard title="Tabs" href="/fr/components/containers/tabs/" icon="swap-horizontal" description="Panneaux à onglets avec indicateur glissant et liens profonds par hash d’URL." />
+  <LinkCard title="Accordion" href="/fr/components/containers/accordion/" icon="chevrons-up" description="Sections repliables mutuellement exclusives, avec navigation au clavier." />
+  <LinkCard title="Steps" href="/fr/components/containers/steps/" icon="list" description="Séquences d’étapes numérotées pour les procédures." />
+  <LinkCard title="Columns" href="/fr/components/containers/columns/" icon="columns" description="Mises en page en colonnes côte à côte." />
+  <LinkCard title="Callout" href="/fr/components/containers/callout/" icon="info" description="Encadrés sémantiques avec icônes et titres." />
+  <LinkCard title="SelectDropdown" href="/fr/components/containers/select-dropdown/" icon="chevron-down" description="Liste déroulante bornée au viewport, avec navigation clavier complète." />
+  <LinkCard title="EncryptedContent" href="/fr/components/containers/encrypted-content/" icon="archive" description="Verrou par mot de passe AES-256-GCM pour les sections protégées." />
+  <LinkCard title="FuseButton" href="/fr/components/containers/fuse-button/" icon="alert-triangle" description="Bouton de confirmation à compte à rebours, avec annulation." />
+  <LinkCard title="ButtonGroup" href="/fr/components/containers/button-group/" icon="dots" description="Rangées de boutons accolés." />
+  <LinkCard title="McpExample" href="/fr/components/containers/mcp-example/" icon="ai-mcp" description="Cartes d’exemple de prompt MCP à la marque du site." />
+</CardGrid>
+
+## Code et fichiers
+
+Contenu technique : extraits colorés, cartes de prompt, arborescences de répertoires et tableaux de contrat d’API.
+
+<CardGrid>
+  <LinkCard title="CodeBlock" href="/fr/components/code/code-block/" icon="caret-right" description="Cadres de code Shiki avec onglets, barres compactes et copie scindée." />
+  <LinkCard title="CopyPrompt" href="/fr/components/code/copy-prompt/" icon="prompt" description="Cartes de prompt avec copie en texte brut en un clic." />
+  <LinkCard title="FileTree" href="/fr/components/code/file-tree/" icon="folder" description="Arborescences de répertoires avec icônes Seti, téléchargements et codes d’extraction." />
+  <LinkCard title="PropsTable" href="/fr/components/code/props-table/" icon="list" description="Tableaux de contrat d’API dépliables, sans aucun JS côté client." />
+</CardGrid>
+
+## Médias
+
+Contenu externe sans coût tiers au premier affichage : cartes de dépôt, façades vidéo et lecteur audio complet.
+
+<CardGrid>
+  <LinkCard title="GitHubCard" href="/fr/components/media/github-card/" icon="github" description="Cartes de dépôt avec description, langage et statistiques récupérés au build." />
+  <LinkCard title="BilibiliCard" href="/fr/components/media/bilibili-card/" icon="bilibili" description="Cartes de vidéos, bangumi et cours Bilibili." />
+  <LinkCard title="BilibiliVideo" href="/fr/components/media/bilibili-video/" icon="bilibili" description="Façades de lecteur Bilibili chargées au clic." />
+  <LinkCard title="YouTubeVideo" href="/fr/components/media/youtube-video/" icon="audio-play" description="Façades YouTube nocookie chargées au clic." />
+  <LinkCard title="AudioPlayer" href="/fr/components/media/audio-player/" icon="audio-music" description="Playlists, popover de vitesse et synchronisation des paroles LRC." />
+</CardGrid>
+
+## Données et visualisation
+
+Données structurées et diagrammes : tableaux de bloc, chronologies et cartes mentales.
+
+<CardGrid>
+  <LinkCard title="RichTable" href="/fr/components/data/rich-table/" icon="columns" description="Tableaux de bloc avec cellules fusionnées, code et mathématiques." />
+  <LinkCard title="Timeline" href="/fr/components/data/timeline/" icon="chart-line" description="Cartes d’événements chronologiques avec années et descriptions." />
+  <LinkCard title="MindMap" href="/fr/components/data/mind-map/" icon="sitemap" description="Cartes mentales SVG interactives, avec changement de disposition et export." />
+</CardGrid>
+
+## Dégradation et accessibilité
+
+Chaque composant dispose d’un repli en Markdown brut produit par le dégradeur au moment du build : les cartes deviennent des liens, le code devient des fences, les tableaux deviennent des tableaux à barres verticales, les lecteurs deviennent des liens de pistes, et les sections chiffrées deviennent un avis renvoyant à la page d’origine. Ces replis alimentent `llms.txt` et l’export Markdown, pour que les assistants IA et les lecteurs hors ligne obtiennent le même contenu sans l’habillage. Voir [SEO et GEO](/fr/features/seo-geo/).
+
+Les parties interactives suivent un même contrat clavier : tablists avec `aria-selected`, `<details>` natifs pour les repliables, `role="slider"` pour les curseurs de lecture, et `aria-label` localisés partout. Les grilles de cartes, les cadres de code et les cartes conservent `break-inside: avoid` dans [la coque d’impression](/fr/reading/print-watermark/), et les composants riches en texte lient leur taille de police aux paramètres de lecture.
+
+## Étapes suivantes
+
+- Affichez un premier composant dans le [démarrage rapide](/fr/getting-started/quickstart/).
+- Apprenez la syntaxe des fences et des listes dans les [extensions Markdown](/fr/writing/markdown/).
+- Ajustez le thème autour des composants dans la [référence des options](/fr/getting-started/configuration/).

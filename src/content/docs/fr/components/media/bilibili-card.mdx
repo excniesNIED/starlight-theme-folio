@@ -1,0 +1,106 @@
+---
+title: BilibiliCard
+description: "Cartes de vidéos, bangumi et cours Bilibili acceptant les identifiants BV, av, ep, ss et cheese, avec métadonnées récupérées au build, ciblage de parties et appariement en grille demi-largeur."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, médias, bilibili]
+printable: true
+---
+
+import { BilibiliCard, GitHubCard, PropsTable } from "starlight-theme-folio/kit";
+
+Utilisez `BilibiliCard` pour lier une vidéo Bilibili sous forme de carte riche : titre, résumé, auteur et couverture récupérés au moment du build, sans aucune requête tierce au premier affichage.
+
+## Vue d’ensemble
+
+La carte accepte les identifiants BV, av, les identifiants bangumi `ep`/`ss` et les identifiants de cours `cheese`. Pour les identifiants BV et av, elle récupère le titre, la description, l’auteur, la couverture et la durée depuis l’API Bilibili pendant le build ; les points de terminaison bangumi et cours sont restreints, ces cartes affichent donc une carte de repli soignée. Une récupération échouée se dégrade en carte de lien simple. Le système de mise en page est partagé avec `GitHubCard` et `LinkCard`.
+
+## Utilisation de base
+
+<BilibiliCard bvid="BV1GJ411x7h7" />
+
+```mdx
+import { BilibiliCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard bvid="BV1GJ411x7h7" />
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    bvid: {
+      type: "string",
+      description: "Identifiant vidéo BV (orthographe héritée). <code>bvid</code> ou <code>id</code> est requis ; le build échoue quand les deux manquent.",
+    },
+    id: {
+      type: "string",
+      description:
+        "Identifiant de vidéo, de bangumi ou de cours : <code>BV…</code>, <code>av170001</code>, <code>ep…</code>/<code>ss…</code>, <code>cheese…</code>. Un suffixe <code>?p=N</code> définit la partie. Prime sur <code>bvid</code>.",
+    },
+    p: {
+      type: "number",
+      description: "Numéro de partie (base 1) pour les vidéos multiparties ; remplace un suffixe <code>?p=</code> dans l’identifiant.",
+    },
+    target: {
+      type: "string",
+      description: "Cible du lien pour la carte.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"center"',
+      description: "Mode de largeur ; les cartes <code>half</code> consécutives se regroupent automatiquement en grille à deux colonnes.",
+    },
+  }}
+/>
+
+## Variantes
+
+Les cartes half s’apparient entre familles, avec une carte Bilibili à côté d’une carte GitHub sur une même ligne :
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="half" />
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+
+```mdx
+import { BilibiliCard, GitHubCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="half" />
+<GitHubCard owner="withastro" repo="starlight" layout="half" />
+```
+
+`full` étire la carte sur la largeur du contenu :
+
+<BilibiliCard bvid="BV1GJ411x7h7" layout="full" />
+
+Toutes les formes d’identifiant acceptées, y compris le ciblage de partie :
+
+```mdx
+import { BilibiliCard } from "starlight-theme-folio/kit";
+
+<BilibiliCard id="av170001" />
+<BilibiliCard id="BV1GJ411x7h7?p=2" />
+<BilibiliCard bvid="BV1GJ411x7h7" p={2} />
+<BilibiliCard id="ep123456" />
+<BilibiliCard id="ss12345" />
+<BilibiliCard id="cheese1234" />
+```
+
+Les cartes bangumi et cours gardent l’identifiant comme titre parce que leurs points de terminaison de métadonnées sont restreints ; elles renvoient tout de même vers la bonne page de visionnage.
+
+## Accessibilité et impression
+
+La carte est un seul lien avec le titre de la vidéo comme texte accessible ; les couvertures sont décoratives. L’impression garde les cartes intactes avec `break-inside: avoid` et retire les ombres, et les grilles demi-largeur se réorganisent en colonnes imprimées équilibrées.
+
+## Export Markdown
+
+Le dégradeur émet un lien à puce vers la page de visionnage, en ajoutant `?p=` quand une partie supérieure à 1 est définie. La carte de l’exemple de base s’exporte ainsi :
+
+```text
+- [Bilibili: BV1GJ411x7h7](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## Voir aussi
+
+- [BilibiliVideo](/fr/components/media/bilibili-video/) : lecteur intégré chargé au clic pour les mêmes identifiants.
+- [GitHubCard](/fr/components/media/github-card/) : cartes de dépôt partageant le système de mise en page.
+- [CardGrid](/fr/components/cards/card-grid/) : grilles explicites pour les familles de cartes mixtes.

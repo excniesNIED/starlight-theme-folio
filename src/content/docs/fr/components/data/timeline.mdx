@@ -1,0 +1,144 @@
+---
+title: Timeline
+description: "Frises chronologiques horizontales et verticales de jalons avec bascule ajustement/défilement, inspection en plein écran, copie en Markdown et mise en page alignée sur l’impression."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, données, frise-chronologique]
+printable: true
+---
+
+import { PropsTable, Timeline } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`Timeline` rend des jalons ordonnés le long d’une colonne vertébrale continue : libellés d’année sur l’axe, nœuds centrés et cartes éditoriales. Utilisez-la pour les feuilles de route de version, les calendriers de cours et l’historique de projet. Les vues écran, plein écran et impression partagent un même jeu de jetons géométriques, et la barre d’outils permet aux lecteurs de changer d’orientation, d’ajuster la piste au conteneur, d’inspecter en plein écran ou de copier toute la frise en Markdown.
+
+## Utilisation de base
+
+Passez un tableau `items` ordonné. Chaque élément a besoin d’un libellé `year` et d’un `title` ; `description` est facultative. L’orientation par défaut est horizontale, avec une piste à défilement fluide sur petits écrans :
+
+<Timeline
+  label="Jalons de l’architecture Folio"
+  items={[
+    {
+      year: "Étape 1",
+      title: "Palette et polices",
+      description: "Quatre schémas papier-et-encre plus des piles CJK et latines isolées par unicode-range.",
+    },
+    {
+      year: "Étape 2",
+      title: "Habillage et sommaire",
+      description: "BlockToc sans reflow, contrôles d’en-tête unifiés à 8px et pastille d’en-tête mobile.",
+    },
+    {
+      year: "Étape 3",
+      title: "SEO et GEO",
+      description: "JSON-LD, exports Markdown brut, corpus llms.txt et guide MCP visiteur.",
+    },
+    {
+      year: "Étape 4",
+      title: "Impression et build",
+      description: "Couche typographique d’impression dédiée, réponses pilotées par le contenu et correctif de performance de prose.",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release milestones"
+  items={[
+    { year: "2026 Q1", title: "Core Theme", description: "Palettes, fonts, and reader settings." },
+    { year: "2026 Q2", title: "Print & Kit", description: "White-paper print shell and 37 Kit components." },
+  ]}
+/>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    items: {
+      type: "{ year: string; title: string; description?: string }[]",
+      required: true,
+      description: "Jalons ordonnés rendus le long de la colonne vertébrale de la frise.",
+    },
+    label: {
+      type: "string",
+      default: '"Timeline" / "时间线"',
+      description: "Libellé de groupe accessible (aria-label), localisé par défaut. Décrivez ce que la frise représente.",
+    },
+    orientation: {
+      type: '"horizontal" | "vertical"',
+      default: '"horizontal"',
+      description: "Orientation initiale ; les lecteurs peuvent la basculer depuis la barre d’outils à tout moment.",
+    },
+    class: {
+      type: "string",
+      description: "Classe supplémentaire sur la racine de la frise.",
+    },
+  }}
+/>
+
+## Variantes
+
+### Orientation verticale
+
+Définissez `orientation="vertical"` quand les jalons portent des descriptions plus longues ou que la frise tient dans une colonne étroite. Le mode vertical démarre avec une piste défilable à hauteur fixe ; le deuxième bouton de la barre d’outils bascule entre hauteur fixe et pleine hauteur :
+
+<Timeline
+  label="Flux de versions vertical"
+  orientation="vertical"
+  items={[
+    {
+      year: "0.1.0",
+      title: "Extraction du thème",
+      description: "Séparation de starlight-theme-folio en un paquet d’espace de travail publiable, sans couplage avec la démo.",
+    },
+    {
+      year: "0.1.1",
+      title: "Finition accessibilité et impression",
+      description: "Ajout de popovers d’abréviation adaptés au tactile, de tailles de lightbox plein viewport et de jetons typographiques d’impression partagés.",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release flow"
+  orientation="vertical"
+  items={[
+    { year: "0.1.0", title: "Extraction", description: "Standalone workspace package." },
+    { year: "0.1.1", title: "Polish", description: "Accessibility and print refinements." },
+  ]}
+/>
+```
+
+### Commandes de la barre d’outils
+
+Chaque frise embarque une barre d’outils à quatre boutons ; tout l’état est côté lecteur et ne change jamais votre source :
+
+- <strong>Orientation</strong> : bascule entre horizontal et vertical. Passer en vertical active la piste à hauteur fixe ; revenir restaure la mise en page horizontale défilante.
+- <strong>Ajuster / hauteur</strong> : en mode horizontal, bascule entre ajustement à la largeur (les colonnes se compressent dans le conteneur, sans défilement) et largeur naturelle défilante. En mode vertical, le même bouton bascule entre hauteur fixe et pleine hauteur.
+- <strong>Plein écran</strong> : utilise l’API Fullscreen native ; quand l’API est bloquée (par exemple iOS Safari), il retombe sur une superposition fixe de viewport. `Escape` ferme le repli, et l’`aria-pressed` du bouton reste synchronisé.
+- <strong>Copier</strong> : copie les jalons en liste Markdown imbriquée (`- **year**` avec lignes titre et description indentées) et affiche une coche pendant environ 1,2 seconde.
+
+## Accessibilité et impression
+
+- La racine est un repère `role="group"` étiqueté par `label` ; les jalons sont rendus en `<ol>` sémantique pour que les technologies d’assistance préservent l’ordre et le nombre, avec les marqueurs de liste remplacés visuellement par la colonne vertébrale.
+- La barre d’outils est un `role="toolbar"` avec texte `aria-label` / `title` localisé et état `aria-pressed` sur les bascules d’orientation, d’ajustement/hauteur et de plein écran.
+- À l’impression, la barre d’outils est masquée, les limites de hauteur de défilement sont retirées, et les deux orientations se rendent en colonne vertébrale verticale avec une colonne d’année. Chaque jalon reçoit `break-inside: avoid`, pour que les cartes ne se coupent jamais entre deux pages.
+
+## Export Markdown
+
+Pour `/raw/*.md`, `llms.txt` et le corpus MCP, `Timeline` se dégrade en ligne `label` grasse suivie d’une puce par jalon : `- **year — title**: description` (la partie description est omise quand elle est vide).
+
+## Voir aussi
+
+- [Steps](/fr/components/containers/steps/) : étapes de procédure numérotées pour les tutoriels de tâches.
+- [MindMap](/fr/components/data/mind-map/) : inclut des dispositions de frise horizontales et verticales pour les cartes libres.
+- [RichTable](/fr/components/data/rich-table/) : données de jalons tabulaires avec fusions et cellules de code.
+- [Impression et filigrane](/fr/reading/print-watermark/) : la coque d’impression qui rend la vue papier de la frise.

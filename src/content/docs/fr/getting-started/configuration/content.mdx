@@ -1,0 +1,50 @@
+---
+title: Markdown et front matter
+description: "Interrupteurs des extensions remark et rehype de Markdown et champs de front matter par page activés par folioSchema."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [démarrage, configuration, markdown]
+printable: true
+---
+
+## Extensions Markdown
+| Clé | Défaut | Rôle |
+| --- | --- | --- |
+| `includes` | `true` | Inclusion d’extraits `<!-- @include: file{10-25} -->` et `#region` |
+| `marker` | `true` | `==highlight=={.variant}` sur 8 teintes de surligneur plus les alias sémantiques (`info`, `tip`, `note` → violet, `caution`/`warn`, `danger` ; sans suffixe, la valeur par défaut est `orange`) |
+| `abbreviations` | `true` | `*[SSR]: Server-Side Rendering` rendu en `<abbr>` accessible au toucher, au clavier et au survol |
+| `imageZoom` | `true` | Visionneuse d’images au clic et au clavier (ignore automatiquement les petites icônes en ligne) |
+| `figureMath` | `true` | Mathématiques en ligne dans `<figcaption>` et `<svg><text>` |
+| `mermaid` | `true` | Transformation des blocs Mermaid et moteur de rendu interactif avec panoramique et zoom |
+| `mindmap` | `true` | Transformation de bloc ```` ```mindmap ```` en HAST pur (fonctionne dans `.md` et `.mdx`, charge le JSON à la demande sans rien polluer dans `public/`) |
+| `tableLayout` | `true` | Enveloppe de tableau intelligente (`.folio-table-wrap`), dimensionnement ajusté/fixe/dense et indices de coupure `<wbr>` associés à l’affichage des tableaux à 3 états dans ReaderPrefs |
+| `richTable` | `true` | DSL multi-colonnes de blocs ```` ```table ```` en HAST pur, avec prise en charge des blocs de code, des mathématiques, des listes et des fusions de cellules |
+| `prompt` | `true` | Compile les blocs ```` ```prompt ```` en balisage CopyPrompt (pur HAST `<figure class="folio-copy-prompt folio-code not-content">` avec bouton de copie, identique visuellement à `CopyPrompt` ; implémenté par `remarkPrompt` et monté via `createFolioMarkdownPlugins`) |
+
+Deux transformations structurelles sont toujours actives : le regroupement automatique en CSS Grid pour 2 cartes adjacentes ou plus avec `layout="half"` (`rehypeCardGrid`) et les blocs de code délimités à onglets multiples `<!-- folio-code-tabs -->` en Markdown pur (`remarkCodeTabs`). `remarkPrompt` est aussi exporté depuis `markdown/index.ts` ; mettez `markdown: { prompt: false }` pour désactiver la compilation des blocs ```` ```prompt ````. Le montage de ces plugins Markdown exige que l’hôte utilise `unified()` de `@astrojs/markdown-remark` (voir la condition de montage dans `index.ts`).
+
+[Retour au tableau des options de premier niveau](/fr/getting-started/configuration/index/#options-de-premier-niveau)
+
+## Extensions front matter
+Rattachez `docsSchema({ extend: folioSchema })` pour activer ces champs optionnels (extrait de configuration dans [Configuration minimale](/fr/getting-started/configuration/index/#configuration-minimale)) :
+
+| Champ | Type | Défaut | Rôle |
+| --- | --- | --- | --- |
+| `tocCompact` | `[number, number]` | aucun | `[level, every N]` replie les entrées consécutives du sommaire de même niveau (`0` = niveau le plus profond) |
+| `printable` | `boolean` | aucun | `true` émet `/print/...` et affiche le déclencheur d’impression ; `false` explicite ajoute la garde de contenu protégé aux prompts Ask AI et MCP (omis, la page reste un document ordinaire) |
+| `watermark` | `boolean` | aucun | Mettre `false` pour supprimer le filigrane global sur la vue d’impression de cette page |
+| `copyable` | `boolean` | `true` | Autorise la copie du texte et l’export du Markdown brut (`false` active la garde de sélection/copie et ajoute la garde de contenu protégé aux prompts Ask AI et MCP) |
+| `aiReadHref` | `string` | aucun | Remplace l’URL transmise aux prompts Ask AI |
+| `cover` | `image \| string` | aucun | Bannière de couverture pleine largeur façon Notion au-dessus du titre |
+| `contentPassword` | `string` | aucun | Active le chiffrement du contenu au build avec `encrypted: true` |
+| `foldQuestionHeadings` | `boolean` | `false` | Active le repli des sections sous les titres en forme de question correspondants |
+| `tags` | `string[]` | `[]` | Tags de la page, aussi utilisés pour les recommandations liées |
+| `pubDatetime` | `Date` | aucun | Date de publication pour le tri dans la barre latérale et les catégories |
+| `modDatetime` | `Date \| null` | aucun | Horodatage de dernière modification |
+| `unlisted` | `boolean` | `false` | Masque la page dans la barre latérale, les catégories, le RSS et les articles liés, et émet `noindex` |
+
+[Retour au tableau des options de premier niveau](/fr/getting-started/configuration/index/#options-de-premier-niveau)
+
+## Étapes suivantes
+
+- Retour à [Vue d’ensemble et recettes de configuration](/fr/getting-started/configuration/) pour les profils prêts à l’emploi et les valeurs par défaut de premier niveau.
+- Continuer avec [Markdown et syntaxe](/fr/writing/markdown/) pour la syntaxe et les fonctionnalités Markdown au build en contexte.

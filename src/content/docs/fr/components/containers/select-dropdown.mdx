@@ -1,0 +1,233 @@
+---
+title: SelectDropdown
+description: "Liste déroulante personnalisée du site en remplacement du select natif : un popover role=listbox borné au viewport, qui s’ouvre vers le haut et fait glisser son indicateur de sélection."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, liste-déroulante]
+printable: true
+---
+
+import { SelectDropdown, Columns, Column, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`SelectDropdown` est le contrôle de liste déroulante unifié de Folio. Les éléments `<select>` natifs sont bannis sur tout le site : leurs menus rendus par le système d’exploitation ne peuvent pas être thémés, rognés ou animés de façon cohérente. Ce composant rend un bouton déclencheur plus un menu `role="listbox"` positionné avec `position: fixed`, si bien que le menu se cale dans le viewport, bascule vers le haut quand la place sous lui manque et n’est jamais coupé par des ancêtres `overflow: hidden`. L’option sélectionnée est suivie par l’indicateur glissant partagé `.tab-glider`, le même que celui des onglets, au lieu de coches.
+
+Utilisez-le pour les préréglages d’affichage, les choix de barre d’outils et tout petit réglage énuméré. C’est un contrôle plutôt qu’un conteneur de contenu : sa valeur vit dans `data-value` sur l’élément racine et les changements émettent un événement `change` qui remonte.
+
+## Utilisation de base
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="Préréglage d’affichage du tableau"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Ajusté avec retours" },
+    { value: "full", label: "Étiré pleine largeur" },
+    { value: "scroll", label: "Défilement horizontal" },
+  ]}
+/>
+
+```mdx
+import { SelectDropdown } from "starlight-theme-folio/kit";
+
+<SelectDropdown
+  id="docs-select-demo"
+  ariaLabel="Table display preset"
+  value="wrap"
+  options={[
+    { value: "wrap", label: "Fit & wrap" },
+    { value: "full", label: "Stretch full width" },
+    { value: "scroll", label: "Horizontal scroll" },
+  ]}
+/>
+```
+
+Quand `value` est omis, la première option ni masquée ni désactivée devient la sélection initiale. Le libellé du déclencheur reflète toujours le `label` de l’option sélectionnée.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    options: {
+      type: "DropdownOption[]",
+      default: "[]",
+      description: "Choix du menu : { value, label, disabled?, hidden? }. Les options désactivées sont sautées par la navigation clavier ; les options masquées en sont retirées entièrement.",
+    },
+    value: {
+      type: "string",
+      description: "Valeur initiale sélectionnée. Par défaut, la première option disponible.",
+    },
+    placeholder: {
+      type: "string",
+      default: '""',
+      description: "Texte du déclencheur quand aucune option ne correspond à la valeur initiale.",
+    },
+    ariaLabel: {
+      type: "string",
+      description: "Nom accessible du bouton déclencheur. En mode icône seule, il préfixe aussi l’infobulle title synchronisée.",
+    },
+    ariaLabelledby: {
+      type: "string",
+      description: "Id d’un élément externe qui étiquette le déclencheur.",
+    },
+    align: {
+      type: '"start" | "end"',
+      default: '"start"',
+      description: "Alignement horizontal du menu à position fixe par rapport au déclencheur.",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "Hauteur compacte pour les barres d’outils denses.",
+    },
+    fullWidth: {
+      type: "boolean",
+      default: "false",
+      description: "Étire le contrôle sur toute la largeur du conteneur.",
+    },
+    icon: {
+      type: "FolioIconName",
+      description: 'Rend un déclencheur carré à icône seule (un nom du sprite Folio comme "columns") ; l’attribut title reste synchronisé avec l’option active.',
+    },
+    disabled: {
+      type: "boolean",
+      default: "false",
+      description: "Désactive le déclencheur et le menu.",
+    },
+    id: {
+      type: "string",
+      description: "Id sur l’élément racine : le point d’accroche pour les scripts et les écouteurs de change.",
+    },
+    class: {
+      type: "string",
+      description: "Noms de classe supplémentaires sur l’élément racine.",
+    },
+    attrs: {
+      type: "Record<string, string | number | boolean | undefined>",
+      default: "{}",
+      description: "Attributs supplémentaires étalés sur l’élément racine (crochets data, etc.).",
+    },
+  }}
+/>
+
+<Callout type="danger" title="Aucun select natif nulle part">
+  N’écrivez jamais `<select>` / `<option>` dans le contenu Folio. La liste déroulante personnalisée est la seule forme sanctionnée de choix énuméré, sur chaque page et dans chaque barre d’outils.
+</Callout>
+
+## Variantes
+
+### Compact et pleine largeur
+
+<Columns ratio="1:1" gap="md">
+  <Column>
+    <SelectDropdown
+      compact
+      ariaLabel="Densité"
+      value="cozy"
+      options={[
+        { value: "cozy", label: "Confortable" },
+        { value: "compact", label: "Compact" },
+      ]}
+    />
+  </Column>
+  <Column>
+    <SelectDropdown
+      fullWidth
+      ariaLabel="Largeur de lecture"
+      value="normal"
+      options={[
+        { value: "normal", label: "Mesure normale" },
+        { value: "wide", label: "Mesure large" },
+      ]}
+    />
+  </Column>
+</Columns>
+
+```mdx
+<SelectDropdown
+  compact
+  ariaLabel="Density"
+  value="cozy"
+  options={[
+    { value: "cozy", label: "Cozy" },
+    { value: "compact", label: "Compact" },
+  ]}
+/>
+
+<SelectDropdown
+  fullWidth
+  ariaLabel="Reading width"
+  value="normal"
+  options={[
+    { value: "normal", label: "Normal measure" },
+    { value: "wide", label: "Wide measure" },
+  ]}
+/>
+```
+
+### Déclencheur en icône seule
+
+Passez une `icon` du sprite Folio pour rendre un bouton carré dont l’infobulle combine `ariaLabel` et le libellé de l’option active :
+
+<SelectDropdown
+  icon="columns"
+  ariaLabel="Mise en page"
+  value="single"
+  options={[
+    { value: "single", label: "Une colonne" },
+    { value: "double", label: "Deux colonnes" },
+  ]}
+/>
+
+```mdx
+<SelectDropdown
+  icon="columns"
+  ariaLabel="Layout"
+  value="single"
+  options={[
+    { value: "single", label: "Single column" },
+    { value: "double", label: "Two columns" },
+  ]}
+/>
+```
+
+### Contrôle programmatique
+
+L’élément racine est la surface d’API : lisez `data-value`, écoutez l’événement `change` qui remonte, ou pilotez le contrôle avec les aides exportées depuis `starlight-theme-folio/lib/select-dropdown` :
+
+```ts
+import {
+  getSelectValue,
+  setSelectValue,
+  setSelectOptions,
+} from "starlight-theme-folio/lib/select-dropdown";
+
+const preset = document.querySelector("#docs-select-demo");
+
+preset.addEventListener("change", () => {
+  console.log(getSelectValue(preset)); // "wrap" | "full" | "scroll"
+});
+
+setSelectValue(preset, "scroll", true); // update + emit change
+setSelectOptions(preset, [{ value: "auto", label: "Auto" }], "auto");
+```
+
+`setSelectValue(el, value, emitChange)` met à jour le déclencheur et l’état de sélection ; `setSelectOptions` remplace le menu ; `setSelectDisabled` et `setSelectOptionHidden` basculent la disponibilité. Tous gardent le glider, l’infobulle et `aria-selected` synchronisés.
+
+## Accessibilité et impression
+
+- Déclencheur : un vrai `<button>` avec `aria-haspopup="listbox"` et un état `aria-expanded` en direct. Menu : `role="listbox"` avec des boutons `role="option"` portant `aria-selected`.
+- Clavier sur le déclencheur : `ArrowDown` / `Enter` / `Space` ouvrent sur l’option sélectionnée, `ArrowUp` / `End` sur la dernière, `Home` sur la première. Dans le menu : `ArrowUp` / `ArrowDown` bouclent parmi les options visibles, `Home` / `End` sautent, `Enter` / `Space` sélectionnent, `Escape` ferme et restaure le focus sur le déclencheur, `Tab` ferme sans voler le focus.
+- Le menu se coordonne avec le PopoverManager partagé : l’ouverture d’une liste en ferme d’autres, les clics extérieurs et le défilement le repositionnent ou le ferment, et le positionnement fixe survit aux ancêtres transformés.
+- Impression : le contrôle est de l’habillage interactif plutôt que de la prose. L’export Markdown le supprime entièrement ; sur papier, les réglages qu’il pilote devraient être reflétés dans le contenu lui-même.
+
+## Export Markdown
+
+La dégradation `/raw/*.md` retire complètement `SelectDropdown` : c’est un contrôle sans charge utile de prose, et ses options sont de la configuration plutôt que du contenu. Rien n’est émis à sa place. Si un choix compte pour les lecteurs, énoncez-le aussi en prose.
+
+## Voir aussi
+
+- [Tabs](/fr/components/containers/tabs/) : partage le contrat de l’indicateur glissant `.tab-glider`.
+- [ButtonGroup](/fr/components/containers/button-group/) : encadrez des contrôles de barre d’outils connexes, y compris des listes déroulantes, dans un seul groupe à filets fins.
+- [Paramètres de lecture](/fr/reading/reader-settings/) : les préférences de lecture pilotées par listes déroulantes du site.

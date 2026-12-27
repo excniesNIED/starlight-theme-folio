@@ -1,0 +1,212 @@
+---
+title: PropsTable
+description: "Tableaux de contrat d’API à la Fumadocs avec étoiles de champ requis, badges d’obsolescence, signatures de type et valeurs par défaut dépliables, rendus en lignes details natives sans aucun JS côté client."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, code, api]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+Utilisez `PropsTable` pour documenter les props d’un composant, les paramètres REST ou les clés de configuration sous forme de tableau de contrat structuré plutôt que de tableau Markdown lâche. Chaque ligne se déplie pour révéler la description, la signature de type complète et la valeur par défaut.
+
+## Vue d’ensemble
+
+`PropsTable` est une fine enveloppe Astro autour du constructeur `typeTable` en TypeScript pur, un portage sans framework du `TypeTable` de Fumadocs. Les noms de propriétés s’affichent en monospace gras avec une étoile `*` quand ils sont requis et un barré plus un badge quand ils sont obsolètes ; les types s’affichent en balises monospace en ligne. Les détails utilisent le `<details>` natif, le tableau fonctionne donc sans aucun JavaScript côté client.
+
+## Utilisation de base
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    title: { type: "string", required: true, description: "Titre de la page affiché dans l’en-tête." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclut la page des builds de production.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    title: { type: "string", required: true, description: "Page title shown in the header." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclude the page from production builds.",
+    },
+  }}
+/>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    type: {
+      type: "Record<string, TypeNode>",
+      required: true,
+      description: "Correspondance des noms de propriétés vers les spécifications <code>TypeNode</code> (forme ci-dessous).",
+    },
+    labels: {
+      type: "{ prop?: string; type?: string; default?: string }",
+      description:
+        "Surcharges des libellés d’en-tête et de lignes clés. Défauts : <code>Prop</code>, <code>Type</code>, <code>Default</code>. Les pages françaises passent <code>{ prop: 'Propriété', type: 'Type', default: 'Défaut' }</code>.",
+    },
+  }}
+/>
+
+## La forme TypeNode
+
+Chaque entrée de `type` accepte les champs suivants. Le tableau ci-dessous les documente avec le composant lui-même :
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    type: {
+      type: "string",
+      required: true,
+      description: "Courte signature de type affichée comme balise monospace en ligne dans la ligne de résumé.",
+    },
+    description: {
+      type: "string",
+      description: "Explication du champ révélée au dépli. Le HTML en ligne tel que <code>&lt;code&gt;</code> est autorisé.",
+    },
+    typeDescription: {
+      type: "string",
+      description: "Signature de type complète pour les types complexes ou multilignes, affichée au dépli.",
+    },
+    typeDescriptionLink: {
+      type: "string",
+      description: "Lien attaché à la signature complète, pointant vers sa définition canonique.",
+    },
+    default: {
+      type: "string",
+      description: "Valeur par défaut rendue comme ligne clé-valeur au dépli.",
+    },
+    required: {
+      type: "boolean",
+      description: "Ajoute une étoile <code>*</code> après le nom de la propriété.",
+    },
+    deprecated: {
+      type: "boolean",
+      description: "Barre le nom et ajoute un badge d’obsolescence.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode.",
+    },
+  }}
+/>
+```
+
+## Variantes
+
+Étoiles de champ requis, valeurs par défaut dépliables, signatures complètes liées et lignes obsolètes dans un même tableau :
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    src: { type: "string", required: true, description: "URL de la source audio." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/fr/components/media/audio-player/",
+      description: "Mode boucle initial ; la signature complète vit sur la page AudioPlayer.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Supprimée ; utilisez <code>loop</code> à la place.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    src: { type: "string", required: true, description: "Audio source URL." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode; the full signature lives on the AudioPlayer page.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Removed; use <code>loop</code> instead.",
+    },
+  }}
+/>
+```
+
+`labels` localise l’en-tête et les lignes clés dépliées. Les pages françaises l’utilisent sur chaque tableau :
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Schéma papier-et-encre actif.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Active paper-and-ink scheme.",
+    },
+  }}
+/>
+```
+
+## Accessibilité et impression
+
+Chaque ligne est un `<details>` natif avec un `<summary>` : dépliage avec `Enter` ou `Space`, sans JS côté client. La ligne d’en-tête décorative est `aria-hidden`, l’étoile de champ requis porte `title="required"`, et les noms obsolètes restent lisibles malgré le barré. Les lignes s’impriment dans l’état où le lecteur les a laissées ; la coque d’impression autonome n’auto-déplie que les blocs de réponses, aplatissez donc le tableau via l’export Markdown quand une copie papier entièrement dépliée est nécessaire.
+
+## Export Markdown
+
+Le dégradeur aplatit le contrat en tableau Markdown simple avec les colonnes Prop, Type, Required, Default et Description (localisées par `labels` et la locale de la page). Les barres verticales dans les signatures de type sont échappées et les retours à la ligne des descriptions deviennent `<br>`. Le tableau de l’exemple de base s’exporte ainsi :
+
+```text
+| Prop | Type | Required | Default | Description |
+| :--- | :--- | :---: | :--- | :--- |
+| `title` | `string` | Yes | — | Page title shown in the header. |
+| `draft` | `boolean` | No | `false` | Exclude the page from production builds. |
+```
+
+## Voir aussi
+
+- [RichTable](/fr/components/data/rich-table/) : tableaux de données généraux avec cellules de code.
+- [Référence des options](/fr/getting-started/configuration/) : chaque option Folio sous forme de contrat.
+- [Référence du front matter](/fr/reference/frontmatter/) : champs de page.
+- [CodeBlock](/fr/components/code/code-block/) : extraits encadrés pour les exemples de signature.

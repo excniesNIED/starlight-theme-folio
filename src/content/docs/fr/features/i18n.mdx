@@ -1,0 +1,100 @@
+---
+title: Internationalisation
+description: Locales Starlight avec l'anglais à la racine et un miroir par langue, redirections langPref sur choix explicite, traductions de la barre latérale et des catégories, libellés d'interface embarqués pour dix langues (en, zh-CN, zh-TW, fr, es, pt, ru, de, ja, ko) et routes de fonctionnalités isolées par langue.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [fonctionnalités, i18n, langues]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio s'appuie sur le système de locales de Starlight : le thème fournit la mécanique d'interface (libellés embarqués, sélecteur de langue réduit à une icône, routes de fonctionnalités isolées par langue et redirection sur choix explicite), tandis que votre site possède les miroirs de contenu et les tables de traduction. Cette page câble l'ensemble pour un site à racine anglaise avec un miroir en chinois simplifié.
+
+## Configurer les locales Starlight
+
+Déclarez les locales dans la configuration Starlight. `defaultLocale: "root"` garde l'anglais à la racine du site ; la locale `zh` vit sous `/zh/`. Les balises `lang` pilotent la résolution des libellés de Folio, le choix des polices et les instances de recherche :
+
+```js
+starlight({
+  defaultLocale: "root",
+  locales: {
+    root: { label: "English", lang: "en" },
+    zh: { label: "简体中文", lang: "zh-CN" },
+  },
+  plugins: [folio({ langPref: true })],
+});
+```
+
+## Miroir de contenu par langue
+
+Les miroirs de contenu sont une convention du site, pas une fonctionnalité du thème : écrivez les pages anglaises à la racine des docs et reproduisez chacune sous `zh/` avec le même slug relatif. Les pages appariées doivent conserver la même structure de sections afin que les lecteurs obtiennent le même document dans l'une ou l'autre langue.
+
+```text
+src/content/docs/
+├── getting-started/quickstart.mdx      # English (root locale)
+├── features/search.mdx
+└── zh/
+    ├── getting-started/quickstart.mdx  # zh-CN mirror
+    └── features/search.mdx
+```
+
+La correspondance des catégories retire le préfixe de langue avant la résolution, si bien que les deux langues partagent un seul `categories.tree` et un seul jeu de clés d'index. Les libellés de barre latérale et les noms affichés des catégories se localisent via des tables `translations` indexées par balise de langue :
+
+```js
+{
+  label: "Search",
+  translations: { "zh-CN": "搜索" },
+  slug: "features/search",
+}
+```
+
+Les nœuds de catégorie acceptent la même table (`translations: { "zh-CN": "搜索" }`). La résolution du nom essaie d'abord la clé de langue exacte, puis la balise complète en minuscules, puis la balise de base, avant de se replier sur `name` et enfin sur `path`.
+
+## Redirection de langue sur choix explicite
+
+`langPref` vaut `false` par défaut. Une fois activé, le sélecteur de langue enregistre le choix explicite du lecteur dans `localStorage["folio-lang"]`, et l'amorçage avant affichage redirige <strong>uniquement à la racine du site</strong> lorsque le préfixe enregistré diffère du chemin courant. Les visiteurs de première visite ne sont jamais redirigés d'après l'IP ou `Accept-Language` ; le choix appartient toujours au lecteur.
+
+```js
+folio({ langPref: true });
+```
+
+<Callout type="note" title="Exemple en direct">
+  Le menu déroulant de langue, réduit à une icône dans l'en-tête de ce site, est le LanguageSelect surchargé par Folio. Passez à 简体中文 puis revenez : votre choix est mémorisé, et revenir à la racine du site vous place dans la langue enregistrée.
+</Callout>
+
+## Libellés d'interface embarqués
+
+Le thème fournit des tables de libellés complètes en dix langues (`en`, `zh-CN`, `zh-TW`, `fr`, `es`, `pt`, `ru`, `de`, `ja`, `ko`) pour chaque élément d'interface qu'il injecte : page de recherche, pages de catégories, archives, étiquettes, coque d'impression, pied de page et paramètres de lecture. Les routes injectées résolvent les libellés via `getFolioLabels(lang)` en dehors du middleware habituel de Starlight, si bien qu'une page `/zh/search` est entièrement en chinois sans aucune chaîne fournie par le site.
+
+Le sélecteur lui-même est un menu déroulant personnalisé réduit à une icône (aucun `<select>` natif nulle part dans Folio). Si vous surchargez le composant `Header`, conservez-y `LanguageSelect` ; le retirer supprime le seul point d'entrée de langue sur un site multilingue.
+
+## Routes de fonctionnalités isolées par langue
+
+Chaque route de fonctionnalité injectée existe par langue, et les données de chaque langue restent séparées :
+
+- La recherche reconstruit son instance Pagefind par langue ; les archives, les étiquettes et les listes de catégories filtrent les documents selon la langue résolue à partir de leurs identifiants.
+- Les correspondances `redirectTo` des catégories gagnent automatiquement des variantes `/zh/...` pour chaque langue non racine.
+- Ce n'est pas le cas des `aliases` de liens : ils ne créent que leurs chemins littéraux, donc les alias multilingues relèvent de vos `redirects` d'hôte.
+
+```text
+/categories/old        → /categories/docs        (root)
+/zh/categories/old     → /zh/categories/docs     (auto-added)
+/astro                 → https://docs.astro.build (alias, literal only)
+```
+
+Avec `perf.sidebarLazy`, la charge utile externe `/sidebar-data.json` ne couvre que la langue racine ; les pages non racine se replient sans risque sur leurs liens de barre latérale rendus côté serveur lorsque les libellés de groupe ne correspondent pas, si bien que la navigation continue de fonctionner sans hydratation paresseuse.
+
+## Pièges à éviter
+
+- Un `Header` personnalisé qui omet `LanguageSelect` supprime en silence le sélecteur de langue ; le thème ne peut pas le rajouter à votre place.
+- Le thème ne fournit que les libellés d'interface ; les miroirs de contenu et les `translations` de la barre latérale et celles des catégories incombent au site. Des tables manquantes laissent fuiter des libellés anglais dans la barre latérale chinoise.
+- Gardez les pages appariées structurellement isomorphes (même séquence de titres et même nombre de blocs de code) ; cette démo l'impose avec `scripts/i18n-check.mjs`.
+- Les redirections `langPref` ne se déclenchent qu'à la racine du site. Les liens profonds respectent toujours la langue de l'URL elle-même, ce qui rend les liens partagés stables.
+- La prose chinoise suit la ponctuation pleine chasse et les règles d'espacement CJK/latin ; rédigez les miroirs selon le même standard typographique que le reste du site.
+
+## Étapes suivantes
+
+- [Navigation et catégories](/fr/features/navigation/) couvre les `translations` des arbres et de la barre latérale.
+- [Recherche](/fr/features/search/) détaille l'isolation des index par langue.
+- [Archives et étiquettes](/fr/features/archives-tags/) montre les listes délimitées par langue.
+- [Markdown et syntaxe](/fr/writing/markdown/) couvre les conventions d'écriture utilisées dans les deux langues.

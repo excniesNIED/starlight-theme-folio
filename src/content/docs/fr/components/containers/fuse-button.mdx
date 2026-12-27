@@ -1,0 +1,140 @@
+---
+title: FuseButton
+description: "Bouton d’action à confirmation différée avec anneau de compte à rebours en CSS et vraie sémantique d’annulation ; second clic, Escape ou navigation annulent avant que quoi que ce soit ne se produise."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, bouton]
+printable: true
+---
+
+import { FuseButton, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Vue d’ensemble
+
+`FuseButton` rend les actions destructives réversibles par défaut. Le premier clic arme une mèche : un anneau de compte à rebours en CSS pur apparaît avec un décompte en secondes entières, et le libellé bascule sur « Annuler ». Cliquer à nouveau pendant le compte à rebours, ou appuyer sur `Escape`, annule et restaure le bouton exactement tel qu’il était. Ce n’est que lorsque le compte à rebours arrive naturellement à son terme que le bouton émet `folio:fuse-confirm`, et quitter la page (`astro:before-swap`) annule toute mèche en attente. Essayez ; rien n’est réellement supprimé sur cette page :
+
+<FuseButton label="Supprimer le brouillon" seconds={5} doneLabel="Supprimé" id="docs-fuse-demo" />
+
+Le composant est l’enveloppe du compte à rebours et de l’annulation ; l’action elle-même vit dans votre gestionnaire d’événement. Cette séparation est délibérée : le même bouton peut garder une suppression, une publication ou une réinitialisation sans que le composant ne sache rien de vos données.
+
+## Utilisation de base
+
+```mdx
+import { FuseButton } from "starlight-theme-folio/kit";
+
+<FuseButton label="Delete draft" seconds={5} doneLabel="Deleted" id="docs-fuse-demo" />
+```
+
+Cycle de vie d’une interaction :
+
+1. <strong>Inactif → armé</strong> : le premier clic verrouille les dimensions du bouton, échange l’anneau et le libellé d’annulation, et définit `aria-label` sur « Annuler : Supprimer le brouillon ». L’anneau est une animation CSS `stroke-dashoffset` ; un intervalle de 250 ms ne rafraîchit que le texte des secondes entières.
+2. <strong>Armé → annulé</strong> : un second clic ou `Escape` démonte le minuteur et restaure le contenu et les dimensions d’origine. Un bouton désactivé ou déconnecté s’annule aussi automatiquement au tic suivant.
+3. <strong>Armé → confirmé</strong> : quand le minuteur se termine, `folio:fuse-confirm` remonte du bouton avec `detail: { id }`. Si `doneLabel` est défini, il clignote pendant 1600 ms avant le retour du libellé inactif ; sans `doneLabel`, le bouton se restaure immédiatement.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "Texte du bouton inactif.",
+    },
+    seconds: {
+      type: "number",
+      default: "5",
+      description: "Durée de la mèche en secondes. Bornée à au moins 1 ; les valeurs non numériques retombent sur 5.",
+    },
+    variant: {
+      type: '"default" | "danger"',
+      default: '"danger"',
+      description: "Variante visuelle. danger stylise le bouton pour les actions destructives ; default est le style accent neutre.",
+    },
+    doneLabel: {
+      type: "string",
+      description: "Court libellé clignotant pendant 1600 ms après la confirmation. Omettre pour restaurer immédiatement le libellé inactif.",
+    },
+    undoLabel: {
+      type: "string",
+      description: 'Libellé affiché une fois armé. Par défaut, le libellé localisé « Annuler » / « 撤销 ».',
+    },
+    id: {
+      type: "string",
+      description: "Identifiant du bouton, repris dans le detail de folio:fuse-confirm pour qu’un seul écouteur puisse router plusieurs boutons.",
+    },
+    class: {
+      type: "string",
+      description: "Noms de classe supplémentaires sur le bouton.",
+    },
+    type: {
+      type: '"button" | "submit"',
+      default: '"button"',
+      description: "Attribut type natif du bouton.",
+    },
+  }}
+/>
+
+<Callout type="note" title="Aucune action intégrée">
+  Un FuseButton déclaratif ne supprime, ne soumet et ne navigue jamais de lui-même. La confirmation est un événement ; branchez votre propre gestionnaire pour faire le travail.
+</Callout>
+
+## Variantes
+
+### Écouter la confirmation
+
+`folio:fuse-confirm` remonte, un seul écouteur au niveau du document peut donc router chaque bouton à mèche par `detail.id` :
+
+```ts
+const status = document.querySelector("#fuse-status");
+
+document.addEventListener("folio:fuse-confirm", event => {
+  const { id } = (event as CustomEvent<{ id: string }>).detail;
+  if (id === "docs-fuse-demo" && status) {
+    status.textContent = "Draft deleted.";
+  }
+});
+```
+
+Pour les boutons programmatiques hors MDX, le runtime exporte aussi `bindFuseButton(button, onConfirm, options)` et `cancelFuse(button)` depuis `starlight-theme-folio/lib/kit/fuse-button`, avec une requête `isFuseArmed(button)`.
+
+### Variante non dangereuse et minutage personnalisé
+
+`variant="default"` avec une mèche plus courte convient aux actions réversibles mais conséquentes comme la publication. Un `undoLabel` personnalisé garde l’état armé honnête sur ce que fait un nouveau clic :
+
+<FuseButton
+  variant="default"
+  label="Publier la page"
+  seconds={3}
+  undoLabel="Annuler"
+  doneLabel="Publié"
+  id="docs-fuse-publish"
+/>
+
+```mdx
+<FuseButton
+  variant="default"
+  label="Publish page"
+  seconds={3}
+  undoLabel="Cancel"
+  doneLabel="Published"
+  id="docs-fuse-publish"
+/>
+```
+
+## Accessibilité et impression
+
+- L’état armé met à jour `aria-label` sur `Annuler : <label>`, pour que les lecteurs d’écran annoncent le sens changé plutôt que seulement l’anneau visuel.
+- Les dimensions sont verrouillées une fois armé et terminé : une copie masquée du contenu d’origine maintient la largeur et la hauteur, le compte à rebours ne décale donc jamais la mise en page environnante.
+- `prefers-reduced-motion: reduce` désactive l’animation de l’anneau ; la sémantique de compte à rebours et d’annulation continue de tourner sur le même minuteur.
+- Sécurité de navigation : `astro:before-swap` annule les mèches armées et efface les états terminés, pour qu’une confirmation en attente n’éclate jamais dans une page que le lecteur a déjà quittée.
+- Impression : le bouton se dégrade en son simple libellé ; l’habillage de compte à rebours reste réservé à l’écran.
+
+## Export Markdown
+
+La dégradation `/raw/*.md` réduit `FuseButton` à son texte `label`. Un compte à rebours est une interaction plutôt qu’un contenu ; les lecteurs Markdown voient le nom de l’action sans aucune affordance trompeuse.
+
+## Voir aussi
+
+- [ButtonGroup](/fr/components/containers/button-group/) : encadrez un bouton à mèche avec des actions connexes à hauteur constante de 2rem.
+- [SelectDropdown](/fr/components/containers/select-dropdown/) : l’autre moitié du vocabulaire de contrôles de barre d’outils de Folio.
+- [Callout](/fr/components/containers/callout/) : prévenez les lecteurs en prose avant qu’ils n’atteignent un bouton dangereux.

@@ -1,0 +1,230 @@
+---
+title: AudioPlayer
+description: "Lecteur audio complet avec playlists, lecture et glissement dans la piste, popover de vitesse de 0,1 à 3,0x, volume et coupure du son persistants, synchronisation des paroles LRC et mise en cache avant lecture avec repli en streaming."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [composants, kit, médias, audio]
+printable: true
+---
+
+import { AudioPlayer, PropsTable } from "starlight-theme-folio/kit";
+
+Utilisez `AudioPlayer` pour des épisodes de podcast, de l’audio de cours, des extraits musicaux ou toute page où le son fait partie du contenu. Un seul composant couvre pistes uniques et playlists, avec une forme compacte sur une ligne pour un usage en ligne.
+
+## Vue d’ensemble
+
+Avant la première lecture d’une piste, le runtime récupère l’audio dans un cache de Blob URL en mémoire (partagé entre les instances d’une même `src`) avec un indicateur de progression ; si CORS ou le réseau bloque la récupération, la lecture retombe sur un streaming direct. Les couvertures et les paroles `.lrc` de même nom sont découvertes au moment du build pour les chemins locaux au site et sondées au runtime sinon. Les démos de cette page diffusent des pistes de test publiques de SoundHelix.
+
+## Utilisation de base
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="SoundHelix Song 1"
+  artist="SoundHelix"
+  album="Test songs"
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="SoundHelix Song 1"
+  artist="SoundHelix"
+  album="Test songs"
+/>
+```
+
+Il faut soit `src`, soit un tableau `tracks` non vide. Si les deux manquent, le composant lève une exception au moment du build. Sans `title`, le nom de fichier (sans extension) devient le titre de la piste.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propriété", type: "Type", default: "Défaut" }}
+  type={{
+    src: {
+      type: "string",
+      description: "URL de piste unique ; utilisée quand <code>tracks</code> est absent ou vide.",
+    },
+    title: { type: "string", description: "Titre de la piste ; retombe sur le nom de fichier, puis sur un libellé localisé par défaut." },
+    artist: { type: "string", description: "Sous-titre de l’artiste." },
+    album: { type: "string", description: "Sous-titre de l’album, joint à l’artiste." },
+    duration: {
+      type: "string",
+      description: "Texte de durée initial ; remplacé par la durée réelle une fois les métadonnées chargées.",
+    },
+    cover: {
+      type: "string | false",
+      default: '"auto"',
+      description:
+        "URL de couverture, <code>&quot;auto&quot;</code> (sonde de même nom), ou <code>&quot;none&quot;</code>/<code>false</code> (icône musique).",
+    },
+    lyrics: {
+      type: "string | false",
+      description:
+        "Texte LRC en ligne (contenant <code>[mm:ss</code>), URL de <code>.lrc</code>, <code>&quot;auto&quot;</code> ou <code>false</code>.",
+    },
+    lrc: { type: "string | false", description: "Alias utilisé quand <code>lyrics</code> n’est pas passé." },
+    tracks: {
+      type: "AudioTrackInput[]",
+      description:
+        "Playlist ; chaque élément prend <code>src</code> plus éventuellement <code>title</code>, <code>artist</code>, <code>album</code>, <code>duration</code>, <code>cover</code>, <code>lyrics</code>/<code>lrc</code>. Plus d’une piste active précédent/suivant et le panneau de playlist (variante full).",
+    },
+    variant: {
+      type: '"full" | "compact"',
+      default: '"full"',
+      description: "Compact est une forme sur une ligne sans panneau de playlist.",
+    },
+    layout: {
+      type: '"full" | "center" | "half"',
+      default: '"full"',
+      description: "Mode de largeur externe, compatible avec le regroupement en grille de cartes half.",
+    },
+    seekStep: {
+      type: "number",
+      default: "10",
+      description: "Pas de saut arrière/avant en secondes ; par défaut 5 dans la variante compacte.",
+    },
+    defaultLyricsOpen: {
+      type: "boolean",
+      default: "false",
+      description: "Ouvre le panneau des paroles au départ ; la bascule se masque quand aucune parole n’existe.",
+    },
+    defaultPlaylistOpen: {
+      type: "boolean",
+      default: "false",
+      description: "Ouvre le panneau de playlist au départ.",
+    },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      description: "Mode boucle initial ; le bouton de boucle continue de cycler au runtime.",
+    },
+    class: { type: "string", description: "Classe supplémentaire sur le <code>&lt;figure&gt;</code> racine." },
+  }}
+/>
+
+## Variantes
+
+La forme compacte sur une ligne, avec boucle piste unique et sans couverture :
+
+<AudioPlayer
+  variant="compact"
+  loop="one"
+  cover={false}
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  title="Démo de boucle compacte"
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  variant="compact"
+  loop="one"
+  cover={false}
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
+  title="Compact loop demo"
+/>
+```
+
+Une playlist de trois pistes, ouverte par défaut :
+
+<AudioPlayer
+  defaultPlaylistOpen
+  tracks={[
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      title: "Piste 1",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      title: "Piste 2",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      title: "Piste 3",
+      artist: "SoundHelix",
+    },
+  ]}
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  defaultPlaylistOpen
+  tracks={[
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      title: "Song 1",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      title: "Song 2",
+      artist: "SoundHelix",
+    },
+    {
+      src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      title: "Song 3",
+      artist: "SoundHelix",
+    },
+  ]}
+/>
+```
+
+Paroles LRC en ligne avec lignes de démo horodatées (la piste est instrumentale, et les lignes démontrent la synchronisation, le clic pour se déplacer et la protection du défilement) :
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="Démo de synchronisation des paroles"
+  cover={false}
+  defaultLyricsOpen
+  lyrics={`[00:00.00]Piste de test instrumentale\n[00:08.00]Les lignes se surlignent en rythme avec la lecture\n[00:16.00]Cliquez sur une ligne pour aller à son instant\n[00:24.00]Le défilement met en pause le suivi automatique\n[00:32.00]La pastille de synchro vous ramène`}
+/>
+
+```mdx
+import { AudioPlayer } from "starlight-theme-folio/kit";
+
+<AudioPlayer
+  src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+  title="Lyrics sync demo"
+  cover={false}
+  defaultLyricsOpen
+  lyrics={`[00:00.00]Instrumental test track\n[00:08.00]Lines highlight in sync with playback\n[00:16.00]Click any line to seek to its time\n[00:24.00]Scrolling pauses the auto-follow\n[00:32.00]The sync pill brings you back`}
+/>
+```
+
+Pour l’audio local au site, placez les fichiers sous `public/` et référencez-les comme `/audio/episode.mp3` : une couverture de même nom (`.webp`, `.avif`, `.jpg`, `.jpeg`, `.png`, `.svg`) et un `.lrc`/`.txt` de même nom sont récupérés au moment du build, et les paroles jusqu’à 64 Kio sont inlinées dans le HTML. Les lignes partageant un horodatage fusionnent en original plus traduction pour un affichage bilingue.
+
+## Boucle, vitesse et volume
+
+Le bouton de boucle cycle <strong>liste → une → aucune</strong> et reflète l’état avec `aria-pressed` et une variante d’icône pour une piste unique ; `loop` ne fait que définir le mode initial. La boucle liste enveloppe la playlist, la boucle unique répète la piste courante, et aucune s’arrête après la dernière piste.
+
+Le bouton de vitesse ouvre un popover borné au viewport avec un curseur continu de 0,1x à 3,0x (pas de 0,01) plus des puces prédéfinies 0.5 / 1.0 / 1.5 / 2.0 / 2.5 / 3.0. La vitesse, le volume et la coupure du son persistent entre les pages et les sessions dans `localStorage` : `folio-audio-rate` (défaut 1), `folio-audio-vol` (0–1, défaut 0.8) et `folio-audio-muted`. Le curseur de volume avance par 0,02 ; le bouton de coupure alterne entre icônes son élevé/faible/coupé.
+
+Des scripts externes peuvent piloter un lecteur en émettant des `CustomEvent` sur son élément `<figure data-folio-audio>` (pas sur `window`) : `folio:audio-select` avec `{ index, autoPlay? }` et `folio:audio-seek` avec `{ time, autoPlay? }`. Les changements de piste remontent en `folio:audio-track` avec `{ index, track }`.
+
+## Accessibilité et impression
+
+Le curseur de lecture est un `role="slider"` focalisable avec suivi `aria-valuenow` et un aperçu du temps au survol ; les commandes de transport, de boucle, de vitesse, de coupure du son et de paroles sont des boutons étiquetés, et la plage de volume porte un `aria-label`. Les commandes de paroles disparaissent entièrement quand une piste n’a pas de paroles. `prefers-reduced-motion` désactive l’animation du badge de couverture et le lissage du défilement automatique des paroles.
+
+À l’impression, l’habillage du lecteur (commandes, ligne de progression, popover de vitesse) est masqué ; la variante full garde la couverture, le titre et le sous-titre, la variante compacte affiche une ligne de méta-texte, et les panneaux de paroles et de playlist se déploient sur toute leur hauteur sur fond blanc.
+
+## Export Markdown
+
+Le dégradeur liste chaque piste comme un lien à puce, titre (ou nom de fichier) plus URL, dédupliqué par `src`, en ignorant les sources `data:` et `blob:`. L’exemple de playlist ci-dessus s’exporte ainsi :
+
+```text
+- [Song 1](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3)
+- [Song 2](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3)
+- [Song 3](https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3)
+```
+
+## Voir aussi
+
+- [BilibiliVideo](/fr/components/media/bilibili-video/) : intégrations vidéo avec la même discipline de chargement différé.
+- [YouTubeVideo](/fr/components/media/youtube-video/) : façades vidéo nocookie.
+- [Tabs](/fr/components/containers/tabs/) : organisez plusieurs lecteurs ou épisodes.

@@ -1,0 +1,122 @@
+---
+title: Connecter un agent
+description: "Pointez des agents compatibles MCP vers le point de terminaison /mcp en lecture seule de ce site : le menu scindé Demander à l'IA, quatre outils en lecture seule et des modèles de client pour Claude Code, Cursor, VS Code et d'autres."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [ia, mcp]
+printable: true
+---
+
+import { Callout, CodeBlock, McpExample } from "starlight-theme-folio/kit";
+
+Connectez n'importe quel agent compatible MCP à ce site de documentation. Le point de terminaison `/mcp` en lecture seule permet aux agents de rechercher des articles, récupérer du Markdown propre, lister les catégories et lire l'index du site : pas de scraping, pas de clés d'API. La carte ci-dessous est en direct : copiez son invite, envoyez la première ligne à votre agent, puis remplacez l'espace réservé d'article dans la deuxième ligne par la page sur laquelle vous voulez l'interroger.
+
+<McpExample />
+
+La carte est le composant Kit `<McpExample />`. Intégrez-le dans n'importe quelle page MDX ; le badge, le titre, la légende et les invites d'exemple se localisent automatiquement, et sur les pages protégées l'invite copiée ajoute une garde de protection du contenu :
+
+````mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+````
+
+Passez `prompts={[…]}` pour faire tourner vos propres questions d'exemple ; voir [McpExample](/fr/components/containers/mcp-example/) pour chaque prop.
+
+## Le menu scindé Demander à l'IA
+
+Sur chaque page de document, le bouton d'action à côté du titre ouvre un menu scindé avec Copier/Télécharger le Markdown plus deux onglets coulissants : <strong>Lire avec l'IA</strong> (ChatGPT, Claude, Grok, DeepSeek) et <strong>Ouvrir dans l'agent</strong> (Codex, Claude Desktop, Claude Code, Cursor, Devin, GitHub Copilot, OpenCode, Qoder). Essayez-le sur le titre de cette page, ci-dessus.
+
+Lorsqu'un site active `geo.rawMarkdown: true` et `geo.mcp`, l'onglet Agent se termine par un lien <strong>Votre agent n'apparaît pas ? Utilisez MCP</strong> pointant vers `geo.mcp.docHref`. Ce site définit `docHref: "/ai/connect"`, la page que vous lisez (en chinois : `/zh/ai/connect`). Parce qu'un point de terminaison MCP Streamable HTTP exige des fonctions serveur ou un conteneur HTTP plutôt que de simples fichiers statiques, le thème génère le corpus propre au build (`catalog.js` et `bodies.js`) tout en laissant l'hébergement d'exécution à la plateforme du site.
+
+<Callout type="tip" title="Vous avez votre propre site ?">
+  Déployez `/mcp` sur 12 plateformes (Cloudflare, Vercel, Netlify, Tencent EdgeOne, DigitalOcean App Platform, Render, Fly.io, Railway, AWS Amplify, Coolify, Dokku et un couplage GitHub Pages) dans [Auto-héberger /mcp](/fr/ai/self-host/).
+</Callout>
+
+## Quatre outils en lecture seule
+
+Le point de terminaison enregistre exactement quatre outils, tous annotés en lecture seule et idempotents :
+
+| Outil | Rôle | Paramètres |
+| --- | --- | --- |
+| `search_posts` | Recherche plein texte par mots-clés dans le titre, la description, les étiquettes et le corps Markdown ; les mots séparés par des espaces doivent tous correspondre | `query` (requis), `category`, `limit` (1–30, par défaut 10) |
+| `get_post` | Markdown brut propre pour un seul document ; les pages restreintes ne renvoient que la politique d'accès | `id` (`docId`, chemin ou slug) |
+| `list_categories` | L'arbre de catégories déclaré avec le nombre de documents par catégorie | `category` (filtre de sous-arbre facultatif) |
+| `get_llms_index` | L'index complet `/llms.txt` du site | Aucun |
+
+## Configuration des clients
+
+Remplacez `https://docs.example.com/mcp` par l'URL de votre point de terminaison MCP déployé.
+
+### Claude Code
+
+<CodeBlock
+  lang="bash"
+  filename="Terminal"
+  code={`claude mcp add --transport http folio-docs https://docs.example.com/mcp\nclaude mcp list`}
+/>
+
+### Cursor / Trae / Cline
+
+<CodeBlock
+  lang="json"
+  filename="~/.cursor/mcp.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### VS Code
+
+<CodeBlock
+  lang="json"
+  filename=".vscode/mcp.json"
+  code={`{\n  "servers": {\n    "folio-docs": {\n      "type": "http",\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Antigravity (IDE / `agy` CLI)
+
+<CodeBlock
+  lang="json"
+  filename="~/.gemini/config/mcp_config.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "disabled": false,\n      "serverUrl": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Codex / opencode / Copilot CLI
+
+<CodeBlock
+  tabs={[
+    {
+      label: "Codex",
+      lang: "bash",
+      code: "codex mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "opencode",
+      lang: "bash",
+      code: "opencode mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "Copilot CLI",
+      lang: "bash",
+      code: "copilot mcp add --transport http folio-docs https://docs.example.com/mcp",
+    },
+  ]}
+/>
+
+## Points de terminaison GEO statiques sur ce site
+
+- Index du site : [`/llms.txt`](/llms.txt)
+- Export plein texte : [`/llms-full.txt`](/llms-full.txt)
+- Markdown brut de cette page : [`/raw/fr/ai/connect.md`](/raw/fr/ai/connect.md)
+
+## Pièges à éviter
+
+- <strong>Les pages restreintes restent restreintes.</strong> Lorsqu'une page définit `copyable: false` sans être `printable: true`, `get_post` ne renvoie que la politique d'accès, jamais le corps. Les brouillons, les pages chiffrées par mot de passe et les articles planifiés dans le futur sont exclus entièrement du corpus.
+- <strong>Les hébergeurs statiques ne peuvent pas servir `/mcp`.</strong> GitHub Pages et les autres hébergeurs purement statiques n'ont pas de calcul serveur ; associez-les à un point de terminaison HTTPS externe comme décrit dans [Auto-héberger /mcp](/fr/ai/self-host/).
+- <strong>Les clients limités à stdio ont besoin d'un pont.</strong> Les clients hérités qui ne parlent que stdio se connectent via `mcp-remote` : `command: "npx"`, `args: ["-y", "mcp-remote", "https://docs.example.com/mcp"]`.
+- <strong>Le point de terminaison est public et sans authentification.</strong> Il est livré avec `Access-Control-Allow-Origin: *` et sans authentification intégrée ; gardez les corpus privés derrière une passerelle ou une règle d'accès de proxy inverse.
+- <strong>La visibilité du menu est conditionnée.</strong> Le menu scindé ne s'affiche jamais sur les pages chiffrées par mot de passe ; avec `geo.rawMarkdown` désactivé, les pages imprimables n'affichent qu'un bouton Imprimer isolé.
+
+## Étapes suivantes
+
+- Déployez votre propre point de terminaison avec le [guide d'auto-hébergement sur 12 plateformes](/fr/ai/self-host/).
+- Comprenez le corpus, `llms.txt` et le pipeline Markdown brut dans [SEO et GEO](/fr/features/seo-geo/).
+- Personnalisez la carte d'invite dans la [référence McpExample](/fr/components/containers/mcp-example/).
