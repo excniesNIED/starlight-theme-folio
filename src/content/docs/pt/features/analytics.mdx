@@ -1,0 +1,97 @@
+---
+title: Analytics
+description: "Integração do Umami via footer.analytics: injeção diferida do script uma única vez quando a página está ociosa, opção de desativação por umami.disabled, contadores no rodapé sem polling e visualizações virtuais com trackFolioPageview para ambientes que usam replaceState."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [funcionalidades, analitica, umami]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+O Folio trata analytics como um recurso do rodapé que respeita o leitor: os scripts do Umami carregam uma única vez, depois que a página fica ociosa; os contadores públicos são buscados uma vez por entrada na página, sem polling; e os ambientes interativos reportam visualizações virtuais que o auto-tracker do Umami não capturaria. Tudo é opcional por `footer.analytics`.
+
+## Conectar o Umami ao rodapé
+
+`footer.analytics` tem padrão `false`. Forneça o id do seu site no Umami, a URL pública de compartilhamento e as URLs dos scripts a carregar, normalmente `script.js` para visualizações mais `recorder.js` para gravação de sessão. `showViews` e `showOnline` têm padrão `true`; `cacheTtlMs` tem padrão `0` (buscar uma vez por entrada na página) e é limitado a no máximo uma hora.
+
+```js
+folio({
+  footer: {
+    analytics: {
+      websiteId: "your-umami-id",
+      shareUrl: "https://analytics.example.com/share/your-share-slug",
+      scripts: [
+        "https://analytics.example.com/script.js",
+        "https://analytics.example.com/recorder.js",
+      ],
+      showViews: true,
+      showOnline: true,
+      cacheTtlMs: 0,
+    },
+  },
+});
+```
+
+`websiteId` é opcional quando você só exibe as estatísticas públicas do compartilhamento; ele é gravado como `data-website-id` nos scripts injetados. O código-fonte do tema não fixa nenhum id de site nem marca privada; tudo vem da sua configuração.
+
+## Injeção diferida, única e em momento ocioso
+
+`scheduleFolioAnalytics` é compartilhado pelo `Footer` comum e pelo `FullscreenShell` (usado pelo ambiente de criação do MindMap), então todos os tipos de página carregam os scripts exatamente da mesma forma:
+
+```text
+window.load
+  → requestIdleCallback (timeout 2000 ms; fallback setTimeout 1200 ms)
+    → check document.scripts for the URL (skip if present)
+      → inject <script defer> into <head>
+        → script.js load: sync PV baseline, flush queued virtual PV
+```
+
+Antes de injetar, o agendador varre o DOM vivo (`data-folio-analytics-src`, `src` absoluto ou o atributo bruto) em vez de confiar em uma flag em memória. Se uma transição de visualização ou um script de terceiros removeu o nó, a chave antiga é limpa e o script é injetado de novo; chamadas simultâneas no mesmo quadro nunca inserem em dobro.
+
+## Respeitar a opção de desativação do leitor
+
+Definir `localStorage["umami.disabled"]` como `"1"` suprime tudo o que é pessoal: o agendador pula a injeção, e tanto `trackFolioPageview` quanto o laço de injeção retornam imediatamente. Nenhum script, nenhuma visualização, nenhuma visualização virtual.
+
+```js
+localStorage.setItem("umami.disabled", "1"); // opt out
+localStorage.removeItem("umami.disabled");   // opt back in
+```
+
+Os contadores públicos do rodapé são números agregados, não rastreamento pessoal, por isso continuam visíveis mesmo para quem desativou o rastreamento.
+
+<Callout type="note" title="Exemplo ao vivo">
+  Os contadores no rodapé deste site são o próprio recurso descrito aqui: uma busca ao entrar na página, rótulos de Visualizações e Online e um travessão quando a API de compartilhamento está inacessível.
+</Callout>
+
+## Contadores no rodapé sem polling
+
+`mountFolioFooterAnalytics` consulta a API de compartilhamento (`/api/share/<slug>`, derivado de `shareUrl`) exatamente uma vez quando a página é aberta. Os resultados ficam em cache na memória e em `sessionStorage` sob chaves `folio-umami:` com o TTL configurado; não há timer em segundo plano nem laço de polling. O rodapé mostra <strong>Visualizações</strong> (total de pageviews) e <strong>Online</strong> (visitantes na última hora), renderizando `—` quando os dados não estão disponíveis.
+
+## Visualizações virtuais para ambientes interativos
+
+O auto-tracker do Umami não observa `history.replaceState`, então mudanças de estado dentro de um ambiente interativo seriam invisíveis. `trackFolioPageview(url, title)`, exportado da raiz do pacote, reporta uma visualização virtual incluindo a query string:
+
+```js
+import { trackFolioPageview } from "starlight-theme-folio";
+
+// After a workbench state change synced via history.replaceState:
+window.history.replaceState(null, "", "/mindmap?view=radial&theme=dark");
+trackFolioPageview("/mindmap?view=radial&theme=dark", "MindMap: radial view");
+```
+
+A chamada é deduplicada contra a linha de base completa de `pathname + search` (mantida em sincronia com o carregamento inicial e com as páginas do ClientRouter), então a inicialização e a navegação comum nunca reportam em dobro. Se `script.js` ainda não terminou de carregar no período ocioso, a última PV virtual fica na fila e é enviada quando o script carrega. O ambiente de criação do MindMap usa exatamente esse caminho quando você troca a estrutura, o tema ou o estado de visualização.
+
+## Armadilhas
+
+- Não implemente injeção de script artesanal com uma flag booleana de "já carregado": trocas de SPA podem remover o nó enquanto a flag continua definida, e o rastreamento morre em silêncio. Use `scheduleFolioAnalytics`, que verifica o DOM real.
+- `cacheTtlMs: 0` significa "buscar uma vez por entrada na página", e não "buscar continuamente"; nenhuma configuração deste recurso cria um timer em segundo plano.
+- PVs virtuais servem apenas para mudanças de estado; reportar na inicialização duplicaria a pageview automática e por isso não é feito.
+- Mantenha os ids reais de site e os slugs de compartilhamento na configuração do seu site, nunca no código-fonte do tema nem em exemplos compartilhados; os placeholders acima são propositais.
+- AdSense é uma opção separada (`adsense`) com seu próprio carregador diferido; ela pula completamente as páginas `/print/` e não tem relação com os contadores do Umami.
+
+## Próximos passos
+
+- [Navegação e categorias](/pt/features/navigation/) cobre os slots do rodapé ao redor dos contadores.
+- [MindMap](/pt/writing/mindmap/) é o ambiente que reporta visualizações virtuais.
+- [SEO e GEO](/pt/features/seo-geo/) cobre o restante da ligação de head e rodapé.
+- A [referência de opções](/pt/getting-started/configuration/) lista todos os campos de `footer.analytics`.

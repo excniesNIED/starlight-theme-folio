@@ -1,0 +1,61 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: pt
+en: src/content/docs/ai/self-host.mdx
+sections:
+  s0:
+    pt: "d5ac23ba211fd13c"
+    en: "5c6cca390ff89fca"
+  s1:
+    pt: "4739904a62dfffaa"
+    en: "2e7615ea8655d17c"
+  s2:
+    pt: "7a11e52e7d36c4f8"
+    en: "05183c1007390cd2"
+  s3:
+    pt: "79a7f6cb8b088240"
+    en: "54e80564738f0788"
+  s4:
+    pt: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s5:
+    pt: "14f6b1c7a1fd8909"
+    en: "11810972535a19b6"
+  s6:
+    pt: "ca71f375468b8b31"
+    en: "71cf8ff26cca2db4"
+  s7:
+    pt: "b27993702f0c96a3"
+    en: "fe88eb5f6c3badf9"
+  s8:
+    pt: "535471e13b07317e"
+    en: "83edb8cb9d4abd2b"
+  s9:
+    pt: "a256c4305dc9701e"
+    en: "63e3e5f29aab2903"
+  s10:
+    pt: "5456996440f6eb67"
+    en: "a1ede49ef3712c52"
+  s11:
+    pt: "399b5a4290276345"
+    en: "1a4381b25d950ed7"
+  s12:
+    pt: "c42fb05ece6f0ccd"
+    en: "12a64ecb70aad935"
+  s13:
+    pt: "be7bef0fcb9d87a5"
+    en: "8c69ab2afb9680b9"
+  s14:
+    pt: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s15:
+    pt: "644cd7cf52999bfe"
+    en: "9058e9a1500046a9"
+  s16:
+    pt: "9d9b9f3331362100"
+    en: "f4254554603e63de"
+  s17:
+    pt: "6ab3ad31ca8e42ee"
+    en: "f271b9a8ba610f4a"
+  s18:
+    pt: "8ed680a51bc51e28"
+    en: "9c172cc42ee3abae"

@@ -1,0 +1,168 @@
+---
+title: Callout
+description: Caixas de destaque semânticas em seis tipos visuais com títulos padrão localizados, modo recolhível, ícones e tonalizações personalizados e conteúdo aninhado arbitrário.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, aviso]
+printable: true
+---
+
+import { Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`Callout` renderiza uma caixa de destaque semântica alinhada à gramática visual de apartes do Folio: nota, dica, cautela, perigo, auxílio de memória ou destaque de acento. Oito valores de `type` mapeiam para seis tipos visuais (`info` compartilha o tipo note, `warning` compartilha o tipo caution), cada um com um ícone SVG integrado e um título padrão localizado. O corpo reentra na tipografia de prosa via `.folio-prose-slot`, então listas, blocos de código, tabelas, matemática e outros componentes do Kit se aninham aqui arbitrariamente. Para dicas simples de um parágrafo, a diretiva nativa `:::note[Title]` do Starlight também funciona; recorra a `Callout` quando precisar de modo recolhível, ícones ou tonalizações personalizados ou aninhamento rico.
+
+## Uso básico
+
+<Callout type="tip" title="Componente ao vivo">
+  Tudo neste site, incluindo este callout, é um componente do Kit ou uma extensão Markdown renderizada no build.
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this site is a Kit component or a Markdown extension.
+</Callout>
+```
+
+Omita `title` para obter o título padrão localizado do tipo (por exemplo “Dica” / “技巧”); o título é resolvido pela camada de i18n do Folio no momento do build.
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    type: {
+      type: '"note" | "info" | "tip" | "caution" | "warning" | "danger" | "memory" | "accent"',
+      default: '"note"',
+      description:
+        "Tipo semântico. note/info renderizam o estilo note, tip o estilo tip, caution/warning o estilo caution, além de danger, memory e accent. Valores desconhecidos recaem para note.",
+    },
+    title: {
+      type: "string",
+      description: "Texto do título. O padrão é o título localizado do tipo; um slot nomeado title pode acrescentar conteúdo rico.",
+    },
+    collapsible: {
+      type: "boolean",
+      default: "false",
+      description: "Renderiza como uma revelação nativa details/summary em vez de um aparte estático.",
+    },
+    open: {
+      type: "boolean",
+      default: "false",
+      description: "Estado expandido inicial quando collapsible é true.",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        'Sobrescreve a tonalização da superfície: nomes semânticos (muted, accent, blue, green, orange, purple, red, yellow, cyan), "#hex", "light:#… dark:#…" ou um objeto { light, dark }. Define --folio-surface-bg sem tocar no acento do tipo.',
+    },
+    icon: {
+      type: "FolioIconName | string | boolean",
+      default: "true",
+      description:
+        'true usa o ícone padrão do tipo (info, sparkle, alert-triangle, book-open, bookmark); um nome do sprite do Folio como "bookmark" ou uma URL SVG externa "#i" o sobrescreve; false oculta o ícone.',
+    },
+    class: {
+      type: "string",
+      description: "Nomes de classe extras no elemento aside ou details.",
+    },
+  }}
+/>
+
+## Variantes
+
+### Os seis tipos
+
+<Callout type="note">
+  Uma nota neutra: contexto, convenções e coisas que vale a pena saber.
+</Callout>
+
+<Callout type="tip">
+  Uma dica: um caminho mais rápido ou um truque melhor.
+</Callout>
+
+<Callout type="caution">
+  Uma cautela: prossiga com cuidado; `warning` é um alias deste tipo.
+</Callout>
+
+<Callout type="danger">
+  Um perigo: território destrutivo ou irreversível.
+</Callout>
+
+<Callout type="memory">
+  Um auxílio de memória: mnemônicos e ganchos de recordação para conteúdo de estudo.
+</Callout>
+
+<Callout type="accent">
+  Um destaque de acento: a frase que os leitores não podem perder.
+</Callout>
+
+```mdx
+<Callout type="note">A neutral note.</Callout>
+<Callout type="tip">A tip.</Callout>
+<Callout type="caution">A caution; warning is an alias.</Callout>
+<Callout type="danger">A danger.</Callout>
+<Callout type="memory">A memory aid.</Callout>
+<Callout type="accent">An accent highlight.</Callout>
+```
+
+`info` renderiza como `note` com um título “Info”; `warning` renderiza como `caution` com um título “Aviso”. Ícones padrão por tipo: `info` (note/info), `sparkle` (tip), `alert-triangle` (caution/warning/danger), `book-open` (memory), `bookmark` (accent).
+
+### Callouts recolhíveis
+
+`collapsible` transforma a caixa em um elemento expansível `<details>` nativo com a mesma animação suave de 280ms ao abrir e fechar dos itens de accordion. Abrir um deles despacha `folio:container-reveal`, para que conteúdo sensível a tamanho dentro dele inicialize corretamente:
+
+<Callout type="memory" title="Callout de memória recolhível" collapsible open>
+  Callouts recolhíveis são construídos sobre `details` / `summary` nativos: acessíveis por teclado, funcionais antes do JavaScript e impressos em seu estado atual.
+</Callout>
+
+```mdx
+<Callout type="memory" title="Collapsible memory callout" collapsible open>
+  Native details/summary under the hood.
+</Callout>
+```
+
+### Aninhar conteúdo arbitrário
+
+O corpo `.folio-prose-slot` aceita tudo o que a prosa aceita; aqui uma lista e um bloco de código dentro de um callout, com um ícone personalizado:
+
+<Callout type="note" title="Checklist de versão" icon="bookmark">
+  Antes de marcar uma versão:
+
+  - Rode as verificações de descrição e i18n.
+  - Verifique a exportação Markdown bruta de cada página alterada:
+
+    ```bash
+    curl -s https://docs.example.com/raw/components/containers/callout.md
+    ```
+</Callout>
+
+````mdx
+<Callout type="note" title="Release checklist" icon="bookmark">
+  Before tagging a release:
+
+  - Run the description and i18n gates.
+  - Verify the raw Markdown export:
+
+    ```bash
+    curl -s https://docs.example.com/raw/components/containers/callout.md
+    ```
+</Callout>
+````
+
+## Acessibilidade e impressão
+
+- Callouts estáticos renderizam como `<aside>`; os recolhíveis como `<details>` / `<summary>`, então `Enter` / `Space` os alternam e leitores de tela anunciam o estado expandido nativamente.
+- Ícones são decoração `aria-hidden`; o texto do título carrega o significado. A cor nunca é o único sinal; cada tipo tem seu próprio ícone e título.
+- Os estilos de impressão removem sombras de caixa, mantêm a borda e a tonalização de acento (mapeadas para cores seguras para papel na moldura `/print/`) e agrupam callouts com os blocos que evitam quebra entre páginas. Callouts recolhíveis imprimem no estado aberto/fechado atual.
+
+## Exportação Markdown
+
+A degradação em `/raw/*.md` converte callouts em diretivas do Starlight: `:::note`, `:::tip`, `:::caution`, `:::danger`, com o título entre colchetes. Os aliases se normalizam: `info` vira `:::note[Info]`, `warning` vira `:::caution[Warning]`, `memory` vira `:::note[Memory aid]`, e `accent` vira `:::note[Highlight]` (equivalentes localizados em páginas zh). O conteúdo aninhado degrada recursivamente; o estado recolhível é descartado e o corpo sempre exporta por completo.
+
+## Relacionados
+
+- [Accordion](/pt/components/containers/accordion/): revelações agrupadas para conteúdo mais longo no estilo FAQ.
+- [Columns](/pt/components/containers/columns/): coloque callouts lado a lado com cards e fórmulas.
+- [Callouts e respostas](/pt/writing/callouts-answers/): diretivas nativas e o sistema separado de respostas de quiz.

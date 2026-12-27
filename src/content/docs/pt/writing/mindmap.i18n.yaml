@@ -1,0 +1,25 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: pt
+en: src/content/docs/writing/mindmap.mdx
+sections:
+  s0:
+    pt: "c211fe0c44b41747"
+    en: "3eada642e2a79bb8"
+  s1:
+    pt: "e97169a7e763413f"
+    en: "d7709e76e9bc0945"
+  s2:
+    pt: "f47efa409d142c7f"
+    en: "13678354441e061d"
+  s3:
+    pt: "dd8e6f06f3f91b05"
+    en: "503e83c05bd3d82b"
+  s4:
+    pt: "509b38c63bd04b42"
+    en: "11ee40ee5335867f"
+  s5:
+    pt: "1db3d2a7c5dc600d"
+    en: "642f2be6c1161fdb"
+  s6:
+    pt: "1f127c152914cb2e"
+    en: "ff84ffc1e55987fa"

@@ -1,0 +1,77 @@
+---
+title: Fórmulas e diagramas
+description: Fórmulas MathML nativas sem JS com Latin Modern Math empacotada, saída KaTeX configurável e fallback legado, além de diagramas Mermaid interativos carregados sob demanda.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [escrita, matematica, mermaid]
+printable: true
+---
+
+Escreva LaTeX entre `$...$` para fórmulas inline ou `$$...$$` para um bloco em destaque. O Folio compila as fórmulas no build e, por padrão, emite MathML nativo do navegador estilizado com uma fonte matemática empacotada, então nenhum runtime KaTeX de cliente é carregado. Os diagramas Mermaid carregam sob demanda e se adaptam à paleta ativa.
+
+## Fórmulas em linha e em bloco
+
+A identidade de Euler $e^{i\pi} + 1 = 0$ é renderizada inline, e a integral gaussiana é renderizada como bloco em destaque:
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+
+Com o padrão `perf.katexOutput: "mathml"`, `remark-math` e `rehype-katex` produzem MathML `<math>` nativo no build. O WOFF2 `Latin Modern Math` empacotado só carrega em páginas que contêm fórmulas, e há zero overhead de `katex.min.css`.
+
+```md
+Euler's identity $e^{i\pi} + 1 = 0$ renders inline.
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+```
+
+## Saída de fórmulas e fallback legado
+
+`perf.katexOutput` aceita `"mathml"` (padrão), `"html"` ou `"htmlAndMathml"`. Mantenha `"mathml"` para o caminho sem JS. Para navegadores sem MathML Core, `compat.mathmlFallback` (que usa por padrão o valor de `compat.legacyBrowsers`) ativa um fallback autolimitado: somente quando a saída é MathML, o navegador não tem `MathMLElement` e a página realmente contém `<math>` com uma anotação TeX é que o Folio importa o KaTeX dinamicamente e substitui pela saída HTML. Navegadores modernos baixam zero bytes de JS de cliente do KaTeX.
+
+```js
+folio({
+  perf: { katexOutput: "mathml" },
+  compat: { mathmlFallback: true },
+});
+```
+
+## Desenhe diagramas Mermaid
+
+Um bloco marcado como `mermaid` renderiza um diagrama interativo. O Mermaid carrega sob demanda apenas quando há um diagrama presente, adapta sua paleta aos quatro temas do Folio e traz controles de zoom in / zoom out, ajustar, redefinir, tela cheia e copiar. Diagramas dentro de painéis de abas ocultos são renderizados novamente de forma automática quando o painel é revelado.
+
+```mermaid
+flowchart LR
+  A["Markdown / MDX"] --> B["Folio Plugins"]
+  B --> C["KaTeX + Mermaid"]
+  B --> D["Starlight Static HTML"]
+  D --> E["Screen Reading"]
+  D --> F["White-Paper Print PDF"]
+```
+
+````md
+```mermaid
+flowchart LR
+  A["Markdown / MDX"] --> B["Folio Plugins"]
+  B --> C["KaTeX + Mermaid"]
+  B --> D["Starlight Static HTML"]
+  D --> E["Screen Reading"]
+  D --> F["White-Paper Print PDF"]
+```
+````
+
+## Armadilhas
+
+- Escape um cifrão literal como `\$` para que ele não seja interpretado como delimitador de fórmula.
+- Mantenha blocos `$$` em destaque em suas próprias linhas, separados do texto por linhas em branco.
+- MathML exige um navegador moderno; ative `compat.mathmlFallback` para engines legadas em vez de trocar `katexOutput` para `"html"` no site inteiro.
+- O Mermaid em uma aba inativa é renderizado ao ser revelado via `folio:container-reveal`; não force a inicialização enquanto o painel estiver oculto.
+- O KaTeX suporta um subconjunto do LaTeX; macros não suportadas não serão compiladas.
+
+## Próximos passos
+
+- Coloque fórmulas dentro de [células de tabela](/pt/writing/tables/) e legendas de figura.
+- Revise as [extensões Markdown](/pt/writing/markdown/), incluindo o `<figcaption>` com suporte a fórmulas.
+- Veja como as fórmulas sobrevivem à exportação de [impressão e marca-d'água](/pt/reading/print-watermark/).
+- Construa [mapas mentais](/pt/components/data/mind-map/) estruturados com nós de fórmula.

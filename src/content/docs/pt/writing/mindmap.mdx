@@ -1,0 +1,108 @@
+---
+title: MindMap
+description: Mapas mentais em SVG puro a partir de um bloco Markdown ou do componente MindMap, um ambiente de criação em tela cheia com 14 layouts e exportações fiéis à pré-visualização sob uma marca-d'água unificada.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [escrita, mapa-mental, exportacao]
+printable: true
+---
+
+import { Callout, LinkCard, MindMap } from "starlight-theme-folio/kit";
+
+O Folio traz um motor de mapas mentais em SVG puro, sem runtime de terceiros. Incorpore um mapa a partir de um bloco Markdown ou do componente `MindMap`, crie um no ambiente de tela cheia e exporte para imagem, documento ou formatos estruturados, todos compartilhando o mesmo motor de layout e a marca-d'água unificada do site.
+
+## Incorpore um mapa a partir de um bloco
+
+Um bloco marcado como `mindmap` compila para um mapa interativo a partir de um esboço Markdown (`#`, `##`, `###` definem a hierarquia). Funciona em `.md` e `.mdx` sem importações. Atributos meta configuram a incorporação: `structure`, `theme`, `expand` (nível inicial de expansão), `height`, `readonly` e `src` para carregar um documento armazenado em vez de um esboço inline.
+
+```mindmap structure="logic-right" height="320px"
+# Writing Workflow
+## Authoring
+### Markdown & MDX
+### RichTable & table DSL
+### MathML Formulas
+## Verification
+### i18n & CJK checks
+### answers & icons checks
+### select & description checks
+## Delivery
+### Tiered CDN headers
+### White-paper print + watermark
+### Offline HTML export
+```
+
+Os payloads dos mapas são servidos de `/mindmap-data/*.json`: mantidos em memória por um middleware de dev durante `astro dev` e gravados diretamente em `dist/mindmap-data/` no build, de modo que nada polui `public/`.
+
+## Incorpore com o componente MindMap
+
+`<MindMap src="..." />` carrega um documento armazenado de `src/content/mindmaps/`. O mapa abaixo renderiza MathML de build, código destacado pelo Shiki, um nó de imagem inline e um submapa aninhado. Use Ctrl + Roda para ampliar inline, ou abra Tela cheia / Exportar na barra de ferramentas. Documentos inline também são aceitos pelas props `data` ou `markdown`; `structure`, `theme`, `expandLevel`, `height`, `readonly` e `placeholder` espelham os atributos meta do bloco.
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+Veja a [página do componente MindMap](/pt/components/data/mind-map/) para a referência completa de props e o schema do documento.
+
+## Crie no ambiente de tela cheia
+
+<LinkCard
+  title="Abra o ambiente MindMap em tela cheia"
+  description="Edite nós inline, alterne entre 14 layouts, importe mapas existentes e exporte com a marca-d'água unificada."
+  href="/pt/mindmap/"
+  icon="columns"
+/>
+
+O ambiente edita nós inline e importa JSON (`folio-mindmap-v1`), esboços Markdown, XMind (`.xmind`), FreeMind / Freeplane (`.mm`), MindManager (`.mmap`), OPML e draw.io (`.drawio`). Arquivos ZIP passam por uma proteção contra zip bombs, e hiperlinks, fontes de imagem e fórmulas importados são sanitizados.
+
+## Layouts, exportações e marcas-d'água
+
+Quatorze layouts são compartilhados pelo bloco, pelo componente e pelo ambiente de criação:
+
+| Estrutura | Layout |
+| --- | --- |
+| `mindmap` | Mapa mental de dois lados |
+| `logic-right` / `logic-left` | Gráfico lógico |
+| `org-down` / `org-up` | Organograma |
+| `tree-right` / `tree-left` | Diagrama em árvore |
+| `timeline-h` / `timeline-v` | Linha do tempo |
+| `fishbone-left` / `fishbone-right` | Espinha de peixe |
+| `brace-right` / `brace-left` | Mapa de chaves |
+| `radial` | Mapa radial |
+
+As exportações visuais cobrem SVG, PNG (2× DPR), PNG transparente, JPG, PDF rasterizado, PDF vetorial para impressão e um HTML interativo offline autocontido; as exportações estruturadas cobrem JSON, Markdown, XMind, FreeMind, Freeplane, MindManager, OPML e draw.io.
+
+<Callout type="tip" title="A pré-visualização é igual à exportação">
+  As exportações incorporam as fontes Latin Modern Math e Folio Maple Mono, regras CSS de MathML, molduras de recorte de blocos de código, imagens inline em data e a geometria exata da marca-d'água exibida na tela; até o botão Exportar SVG do próprio HTML offline a preserva.
+</Callout>
+
+A marca-d'água é configurada uma vez e compartilhada com `/print/`:
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "Starlight Folio",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+## Armadilhas
+
+- `src` deve resolver para um arquivo sob `src/content/mindmaps/`; um arquivo ausente ou um `structure` / `theme` não suportado lança erro no build.
+- Importações ZIP são protegidas (32 MB / 2.000 entradas), e a profundidade de submaps aninhados tem limite para evitar abuso de recursão.
+- A configuração da marca-d'água é compartilhada com a impressão; defina `watermark: false` no front matter de uma página para excluí-la dessa página.
+- `readonly` (prop do componente ou atributo meta do bloco) renderiza uma incorporação não editável para páginas publicadas.
+
+## Próximos passos
+
+- Leia as props e o schema do documento do [componente MindMap](/pt/components/data/mind-map/).
+- Veja como a marca-d'água compartilhada se comporta na exportação de [impressão e marca-d'água](/pt/reading/print-watermark/).
+- Combine mapas com [tabelas](/pt/writing/tables/) e [fórmulas](/pt/writing/math/).

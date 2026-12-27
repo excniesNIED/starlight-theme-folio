@@ -1,0 +1,43 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: pt
+en: src/content/docs/about.mdx
+sections:
+  s0:
+    pt: "da1bb5a8de100d3c"
+    en: "da1bb5a8de100d3c"
+  s1:
+    pt: "fe84d47af873d713"
+    en: "82cdea6bf641509a"
+  s2:
+    pt: "c9bf9818d2ac8797"
+    en: "bd970c6dd8ce3ea6"
+  s3:
+    pt: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s4:
+    pt: "e468b877f2fda875"
+    en: "d4e986c89c5a4cc0"
+  s5:
+    pt: "ffae2aad7af54153"
+    en: "6a4c501e6d6524ca"
+  s6:
+    pt: "cb626d551993caa7"
+    en: "7a3619cfb8c7be32"
+  s7:
+    pt: "8ca549baa07b1540"
+    en: "692cbc5d7c16da3e"
+  s8:
+    pt: "741dbea90abbad44"
+    en: "46b33ad9100116d4"
+  s9:
+    pt: "2c23f7a4d26cb450"
+    en: "4fa3d16ffd4e4f08"
+  s10:
+    pt: "4d77b7ed85ba3248"
+    en: "1f4fa21c72ecf685"
+  s11:
+    pt: "4f077b4f21312a3f"
+    en: "d81052ef3a8b9051"
+  s12:
+    pt: "6c548e44a3a18476"
+    en: "a367529338f05ecd"

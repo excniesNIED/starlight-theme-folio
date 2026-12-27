@@ -1,0 +1,98 @@
+---
+title: YouTubeVideo
+description: "Incorporações do YouTube que carregam ao clicar e são servidas de youtube-nocookie.com, com fachada de reprodução acessível por teclado e pré-carregamento opcional por viewport: zero iframes na primeira pintura."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, midia, youtube, video]
+printable: true
+---
+
+import { CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+Use `YouTubeVideo` para incorporar um player do YouTube com a mesma disciplina de fachada que `BilibiliVideo`: nada de terceiros carrega até o visitante apertar reproduzir, e o próprio player vem do host nocookie, amigável à privacidade.
+
+## Visão geral
+
+O servidor renderiza um palco com um botão de reprodução e uma legenda com link para a página de exibição: sem iframe, sem scripts, sem cookies na primeira pintura. Ao clicar, o runtime monta um iframe `youtube-nocookie.com/embed/…` com `rel=0` e branding discreto. Com `preload="auto"`, um IntersectionObserver monta o player silenciosamente quando a fachada chega a 200 px da viewport; o som ainda espera uma reprodução explícita dentro do player.
+
+## Uso básico
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Demonstração do player com fachada nocookie do YouTube" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="YouTube nocookie facade player demo" />
+```
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    id: {
+      type: "string",
+      required: true,
+      description: "Id de vídeo do YouTube com 11 caracteres, validado contra <code>^[A-Za-z0-9_-]{11}$</code>. Props inválidas lançam no momento do build.",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "Texto da legenda e nome acessível tanto do botão de reprodução quanto do iframe injetado.",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> espera um clique; <code>auto</code> monta o player sem reprodução automática quando a fachada se aproxima da viewport.",
+    },
+  }}
+/>
+
+## Variantes
+
+Pré-carregamento por viewport:
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Player do YouTube pré-carregado" preload="auto" />
+
+```mdx
+import { YouTubeVideo } from "starlight-theme-folio/kit";
+
+<YouTubeVideo id="dsTXcSeAZq8" title="Preloaded YouTube player" preload="auto" />
+```
+
+Um `CardGrid` explícito emparelha duas fachadas lado a lado:
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="Primeira demonstração de fachada" />
+  <YouTubeVideo id="ladprn_jpHY" title="Segunda demonstração de fachada" />
+</CardGrid>
+
+```mdx
+import { CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <YouTubeVideo id="dsTXcSeAZq8" title="First facade demo" />
+  <YouTubeVideo id="ladprn_jpHY" title="Second facade demo" />
+</CardGrid>
+```
+
+A mesma grade aceita fachadas de `BilibiliVideo`, então um tutorial bilíngue pode emparelhar as duas plataformas em uma linha. Veja [BilibiliVideo](/pt/components/media/bilibili-video/).
+
+## Acessibilidade e impressão
+
+O controle de reprodução é um `<button>` real nomeado por `title`, alcançável e ativável por teclado. O iframe injetado carrega o mesmo `title`, permite tela cheia e picture-in-picture, e define `referrerPolicy="strict-origin-when-cross-origin"`. Incorporar via `youtube-nocookie.com` minimiza cookies de terceiros até o visitante escolher assistir.
+
+A impressão mantém a fachada estática; o player interativo é um aprimoramento só do navegador.
+
+## Exportação Markdown
+
+O degradador substitui a fachada por um link com marcador para a página de exibição, rotulado por `title`:
+
+```text
+- [YouTube: YouTube nocookie facade player demo](https://www.youtube.com/watch?v=dsTXcSeAZq8)
+```
+
+## Relacionados
+
+- [BilibiliVideo](/pt/components/media/bilibili-video/): a contraparte do Bilibili com fachadas de capa.
+- [BilibiliCard](/pt/components/media/bilibili-card/): cards de metadados para ids do Bilibili.
+- [CardGrid](/pt/components/cards/card-grid/): grades explícitas para emparelhar incorporações.

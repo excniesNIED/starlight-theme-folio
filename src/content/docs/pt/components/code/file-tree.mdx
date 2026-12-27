@@ -1,0 +1,332 @@
+---
+title: FileTree
+description: Árvores de diretório com ícones Seti de arquivo, nós estruturados recolhíveis, cabeçalhos de download em nuvem, links por provedor e badges de código de extração com cópia em um clique.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, codigo, arvore-de-arquivos]
+printable: true
+---
+
+import { FileTree, FileTreeFile, FileTreeFolder, PropsTable } from "starlight-theme-folio/kit";
+
+Use `FileTree` para mostrar estruturas de projeto, pacotes de recursos de curso ou coleções para download. Ele aceita tanto a sintaxe clássica de lista Markdown do Starlight quanto filhos estruturados `FileTreeFolder` / `FileTreeFile` com links, tamanhos, badges e códigos de extração.
+
+## Visão geral
+
+Uma árvore cujo slot contém nós estruturados (`data-folio-ft-node`) passa pelo pipeline estruturado; caso contrário, o pipeline clássico aprimora uma lista `<ul><li>` e mantém o elemento `<starlight-file-tree>`. Arquivos recebem ícones Seti pelo nome, pastas recebem ícones de aberta/fechada, e toda a região é excluída da indexação do Pagefind. Passar um `provider` de nuvem reconhecido eleva a árvore a uma variante de download com barra de cabeçalho e botões de ação em linha. Linhas de download renderizam uma cápsula de texto localizada alinhada à direita (padrão “Download”, sobrescrita via `labels.download`); links externos mantêm um botão redondo de ícone alinhado à direita. A descrição e o badge de código de extração se empilham em linhas próprias abaixo do nome do arquivo.
+
+## Uso básico
+
+A sintaxe clássica é uma lista Markdown aninhada, e pastas terminam com `/`:
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree>
+- astro.config.mjs
+- src/
+  - content.config.ts
+  - content/
+    - docs/
+      - index.mdx
+</FileTree>
+```
+
+No pipeline clássico, um `<a href>` (ou link Markdown) à esquerda dentro de um nó vira um botão de ação em linha para abrir/baixar, e o marcador literal `提取码：abcd` ou `[提取码: abcd]` em um comentário é extraído para um badge de código copiável em vez de vazar para o texto visível da nota.
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    label: {
+      type: "string",
+      description: "<code>aria-label</code> acessível para a lista da árvore.",
+    },
+    dirLabel: {
+      type: "string",
+      description:
+        "Rótulo de leitor de tela para diretórios; recai para a tradução <code>fileTree.directory</code> do Starlight.",
+    },
+    variant: {
+      type: '"default" | "download"',
+      default: '"default"',
+      description:
+        "O modo download renderiza botões de ação e um cabeçalho. Um <code>provider</code> reconhecido eleva automaticamente.",
+    },
+    provider: {
+      type: "string",
+      default: '""',
+      description:
+        "Id ou alias do provedor de nuvem: <code>baidu</code>, <code>quark</code>, <code>123pan</code>, <code>aliyundrive</code>, <code>115</code>, <code>gdrive</code>, <code>icloud</code>, <code>mega</code>, <code>onedrive</code>, <code>github</code> e outros.",
+    },
+    providerName: {
+      type: "string",
+      description: "Nome de exibição personalizado para o provedor.",
+    },
+    providerIcon: {
+      type: "string",
+      description: "Ícone personalizado do provedor: um nome de ícone integrado do Folio ou uma URL de fragmento SVG.",
+    },
+    showHeader: {
+      type: "boolean",
+      default: "true",
+      description: "Mostra a barra de cabeçalho de download no modo download.",
+    },
+    title: {
+      type: "string",
+      description: "Título do cabeçalho; padrão é o rótulo localizado “Downloads”.",
+    },
+    description: {
+      type: "string",
+      description:
+        "Subtítulo do cabeçalho. Um provedor reconhecido mostra seu nome e alias em vez disso.",
+    },
+    links: {
+      type: "Record<string, string | null | false | { href?, target?, extractionCode?, description?, size? }>",
+      description:
+        "Substituições de link por provedor indexadas pelo alias do provedor. Herdadas por filhos estruturados, sobrescrevendo seus próprios campos de mesmo nome. <code>null</code>/<code>false</code> oculta uma substituição.",
+    },
+    labels: {
+      type: "{ openLink?: string; copyCode?: string; downloadFrom?: string; download?: string }",
+      description: "Substituições para rótulos de ação em linha: botão de abrir, badge de cópia, tooltip de baixar de e texto da cápsula de download.",
+    },
+    class: {
+      type: "string",
+      description: "Classe extra no <code>&lt;section&gt;</code> raiz.",
+    },
+  }}
+/>
+
+## FileTreeFolder
+
+Um nó de pasta recolhível construído sobre `<details>` nativo. Aninhe arquivos e mais pastas dentro dele; `open` (alias de `defaultOpen`) controla o estado inicial, e ambos têm padrão aberto.
+
+<FileTree>
+  <FileTreeFolder name="src" defaultOpen description="Código-fonte da aplicação">
+    <FileTreeFile name="index.ts" />
+    <FileTreeFolder name="components" open={false}>
+      <FileTreeFile name="Button.astro" />
+    </FileTreeFolder>
+  </FileTreeFolder>
+  <FileTreeFile name="package.json" />
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile, FileTreeFolder } from "starlight-theme-folio/kit";
+
+<FileTree>
+  <FileTreeFolder name="src" defaultOpen description="Application source">
+    <FileTreeFile name="index.ts" />
+    <FileTreeFolder name="components" open={false}>
+      <FileTreeFile name="Button.astro" />
+    </FileTreeFolder>
+  </FileTreeFolder>
+  <FileTreeFile name="package.json" />
+</FileTree>
+```
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    name: { type: "string", required: true, description: "Nome da pasta mostrado na linha de resumo." },
+    icon: {
+      type: "string",
+      description: "Ícone personalizado (nome integrado ou URL de fragmento SVG) para os dois estados.",
+    },
+    openIcon: {
+      type: "string",
+      description: "Ícone do estado expandido; recai para <code>icon</code> e depois para a pasta aberta padrão.",
+    },
+    closedIcon: {
+      type: "string",
+      description: "Ícone do estado recolhido; recai para <code>icon</code> e depois para a pasta padrão.",
+    },
+    href: { type: "string", description: "Link externo renderizado como botão de ação em linha." },
+    target: { type: "string", description: "Alvo do link para <code>href</code>." },
+    defaultOpen: {
+      type: "boolean",
+      default: "true",
+      description: "Estado expandido inicial.",
+    },
+    open: {
+      type: "boolean",
+      description: "Alias de <code>defaultOpen</code>; resolvido como <code>open ?? defaultOpen ?? true</code>.",
+    },
+    size: { type: "string", description: "Texto de tamanho mostrado ao lado do nome, por exemplo <code>42 MB</code>." },
+    badge: { type: "string", description: "Rótulo curto de badge." },
+    description: { type: "string", description: "Texto de nota mostrado abaixo do nome." },
+    comment: { type: "string", description: "Alias de <code>description</code>." },
+    provider: {
+      type: "string",
+      description: "Provedor de nuvem para a ação de download deste nó.",
+    },
+    extractionCode: {
+      type: "string",
+      description: "Código de extração renderizado como badge de cópia em um clique.",
+    },
+    links: {
+      type: "FileTreeDownloadLinks",
+      description: "Substituições de link por provedor para este nó.",
+    },
+  }}
+/>
+
+## FileTreeFile
+
+Um nó de arquivo folha. Sem um `icon` personalizado, o ícone Seti é escolhido automaticamente pelo nome do arquivo.
+
+<FileTree>
+  <FileTreeFile
+    name="report.pdf"
+    href="https://docs.example.com/files/report.pdf"
+    badge="PDF"
+    size="2.4 MB"
+    description="Resumo trimestral"
+  />
+  <FileTreeFile name="data.csv" size="180 KB" comment="Medições brutas" />
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile } from "starlight-theme-folio/kit";
+
+<FileTree>
+  <FileTreeFile
+    name="report.pdf"
+    href="https://docs.example.com/files/report.pdf"
+    badge="PDF"
+    size="2.4 MB"
+    description="Quarterly summary"
+  />
+  <FileTreeFile name="data.csv" size="180 KB" comment="Raw measurements" />
+</FileTree>
+```
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    name: { type: "string", required: true, description: "Nome do arquivo; também define o ícone Seti automático." },
+    icon: {
+      type: "string",
+      description: "Ícone personalizado: nome de ícone integrado do Folio ou URL de fragmento SVG. Omita para usar o ícone Seti.",
+    },
+    href: { type: "string", description: "Link externo renderizado como botão de ação em linha." },
+    target: { type: "string", description: "Alvo do link para <code>href</code>." },
+    size: { type: "string", description: "Texto de tamanho mostrado ao lado do nome." },
+    badge: { type: "string", description: "Rótulo curto de badge, por exemplo <code>PDF</code>." },
+    description: { type: "string", description: "Texto de nota mostrado abaixo do nome." },
+    comment: { type: "string", description: "Alias de <code>description</code>." },
+    provider: { type: "string", description: "Provedor de nuvem para a ação de download deste arquivo." },
+    extractionCode: {
+      type: "string",
+      description: "Código de extração renderizado como badge de cópia em um clique.",
+    },
+    links: {
+      type: "FileTreeDownloadLinks",
+      description: "Substituições de link por provedor para este nó.",
+    },
+  }}
+/>
+
+## Variantes
+
+Uma coleção de download: `provider="quark"` eleva a variante e pinta o cabeçalho; os `links` da raiz são herdados pelos filhos, e códigos por nó renderizam como badges de cópia:
+
+<FileTree
+  provider="quark"
+  title="Recursos do curso"
+  links={{ quark: { extractionCode: "xy12" } }}
+>
+  <FileTreeFolder name="week-01" defaultOpen description="Slides e conjuntos de dados" size="42 MB">
+    <FileTreeFile
+      name="slides.pdf"
+      href="https://pan.example.com/s/abc"
+      extractionCode="abcd"
+      badge="PDF"
+    />
+    <FileTreeFile name="notes.zip" provider="quark" extractionCode="q7k9" />
+  </FileTreeFolder>
+</FileTree>
+
+```mdx
+import { FileTree, FileTreeFile, FileTreeFolder } from "starlight-theme-folio/kit";
+
+<FileTree
+  provider="quark"
+  title="Course resources"
+  links={{ quark: { extractionCode: "xy12" } }}
+>
+  <FileTreeFolder name="week-01" defaultOpen description="Slides and datasets" size="42 MB">
+    <FileTreeFile
+      name="slides.pdf"
+      href="https://pan.example.com/s/abc"
+      extractionCode="abcd"
+      badge="PDF"
+    />
+    <FileTreeFile name="notes.zip" provider="quark" extractionCode="q7k9" />
+  </FileTreeFolder>
+</FileTree>
+```
+
+A sintaxe clássica de lista também suporta o modo download: o primeiro link vira o botão de ação e o marcador `提取码：` vira um badge:
+
+<FileTree variant="download" provider="baidu">
+  <ul>
+    <li>
+      dataset.zip
+      <a href="https://pan.example.com/s/example">Download</a> 提取码：abcd
+      <ul>
+        <li>readme.md</li>
+      </ul>
+    </li>
+  </ul>
+</FileTree>
+
+```mdx
+import { FileTree } from "starlight-theme-folio/kit";
+
+<FileTree variant="download" provider="baidu">
+  <ul>
+    <li>
+      dataset.zip
+      <a href="https://pan.example.com/s/example">Download</a> 提取码：abcd
+      <ul>
+        <li>readme.md</li>
+      </ul>
+    </li>
+  </ul>
+</FileTree>
+```
+
+## Acessibilidade e impressão
+
+A lista da árvore carrega um `aria-label` (vindo de `label`, recaindo para o rótulo localizado de diretório). Pastas estruturadas recolhem via `<details>`/`<summary>` nativos, totalmente operáveis por teclado sem JS no cliente. Clicar em um badge de código de extração copia o código e dispara um toast localizado (sucesso ou falha) com tempo limite de 3600 ms. Toda a região tem `data-pagefind-ignore`, então o ruído da árvore fica fora da busca.
+
+A moldura de impressão mantém a árvore como HTML estático de build e remove o cabeçalho e as sombras da árvore. Badges de cópia precisam de JS no cliente, que a moldura de impressão autônoma não carrega. Use a exportação Markdown abaixo para uma lista em texto puro de links e códigos.
+
+## Exportação Markdown
+
+O degradador reconstrói a árvore como um bloco `text` com prefixos de ramo `├──` e depois anexa os links de download/externos coletados como uma lista com marcadores Markdown com os códigos de extração entre parênteses. O exemplo estruturado acima exporta como:
+
+````text
+```text
+week-01
+├── slides.pdf
+├── notes.zip
+```
+
+- [slides.pdf](https://pan.example.com/s/abc) (code: abcd)
+````
+
+Listas clássicas degradam para o mesmo bloco com prefixos de ramo; hrefs `data:` e `blob:` são ignorados.
+
+## Relacionados
+
+- [CodeBlock](/pt/components/code/code-block/): trechos emoldurados com controles de cópia.
+- [LinkCard](/pt/components/cards/link-card/): cards de navegação individuais para páginas de download.
+- [Extensões Markdown](/pt/writing/markdown/): a sintaxe de blocos e listas em torno das árvores.

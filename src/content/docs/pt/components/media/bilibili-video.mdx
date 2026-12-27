@@ -1,0 +1,103 @@
+---
+title: BilibiliVideo
+description: "Incorporações do Bilibili que carregam ao clicar, com fachada de capa, resolução de capa e cid no build, seleção de várias partes e pré-carregamento opcional por viewport: zero iframes na primeira pintura."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, midia, bilibili, video]
+printable: true
+---
+
+import { BilibiliVideo, CardGrid, PropsTable, YouTubeVideo } from "starlight-theme-folio/kit";
+
+Use `BilibiliVideo` para incorporar um player do Bilibili sem pagar seu custo de terceiros a cada carregamento de página. Os visitantes veem uma capa e um botão de reprodução; o player real só monta quando eles pedem.
+
+## Visão geral
+
+O servidor renderiza uma fachada (imagem de capa, botão de reprodução e uma legenda com link para a página de exibição) sem nenhum iframe ou script de terceiros. No build, o componente resolve o `aid` do vídeo, o `cid` da parte correspondente e a URL da capa. Ao clicar, o runtime troca por um iframe de `player.bilibili.com` com alta qualidade ativada e danmaku desligado. Com `preload="auto"`, um IntersectionObserver monta o player silenciosamente (sem reprodução automática) quando a fachada chega a 200 px da viewport.
+
+## Uso básico
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Demonstração do player com fachada do Bilibili" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade player demo" />
+```
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    bvid: {
+      type: "string",
+      required: true,
+      description: "Id de vídeo BV, validado contra <code>^BV[1-9A-HJ-NP-Za-km-z]{10}$</code>. Props inválidas lançam no momento do build.",
+    },
+    title: {
+      type: "string",
+      required: true,
+      description: "Texto da legenda e nome acessível tanto do botão de reprodução quanto do iframe injetado.",
+    },
+    p: {
+      type: "number",
+      default: "1",
+      description: "Número da parte (inteiro positivo) para vídeos com várias partes; o cid da parte correspondente é resolvido no build.",
+    },
+    preload: {
+      type: '"none" | "auto"',
+      default: '"none"',
+      description:
+        "<code>none</code> espera um clique; <code>auto</code> monta o player sem reprodução automática quando a fachada se aproxima da viewport.",
+    },
+  }}
+/>
+
+## Variantes
+
+Pré-carregamento por viewport para páginas de formato longo em que o vídeo é o conteúdo principal:
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Player do Bilibili pré-carregado" preload="auto" />
+
+```mdx
+import { BilibiliVideo } from "starlight-theme-folio/kit";
+
+<BilibiliVideo bvid="BV1GJ411x7h7" title="Preloaded Bilibili player" preload="auto" />
+```
+
+Um `CardGrid` explícito emparelha duas fachadas lado a lado, inclusive entre provedores:
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Demonstração da fachada do Bilibili" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="Demonstração da fachada do YouTube" />
+</CardGrid>
+
+```mdx
+import { BilibiliVideo, CardGrid, YouTubeVideo } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <BilibiliVideo bvid="BV1GJ411x7h7" title="Bilibili facade demo" />
+  <YouTubeVideo id="dsTXcSeAZq8" title="YouTube facade demo" />
+</CardGrid>
+```
+
+Vídeos com várias partes miram uma parte específica com `p`, por exemplo `<BilibiliVideo bvid="BV1GJ411x7h7" p={2} title="Part 2" />`. O link de origem na legenda abre a página de exibição na mesma parte.
+
+## Acessibilidade e impressão
+
+O controle de reprodução da fachada é um `<button>` real com um nome acessível derivado de `title`, alcançável e ativável por teclado. O iframe injetado carrega o mesmo `title`, permite tela cheia e picture-in-picture, e define `referrerPolicy="strict-origin-when-cross-origin"`. A reprodução automática só acontece após um clique explícito, e o pré-carregamento por viewport nunca começa a emitir som por conta própria.
+
+A impressão mantém a fachada estática (capa e legenda); o player interativo é um aprimoramento só do navegador.
+
+## Exportação Markdown
+
+O degradador substitui a fachada por um link com marcador para a página de exibição, rotulado por `title`:
+
+```text
+- [Bilibili: Bilibili facade player demo](https://www.bilibili.com/video/BV1GJ411x7h7)
+```
+
+## Relacionados
+
+- [YouTubeVideo](/pt/components/media/youtube-video/): a contraparte nocookie.
+- [BilibiliCard](/pt/components/media/bilibili-card/): card de metadados para os mesmos ids.
+- [CardGrid](/pt/components/cards/card-grid/): grades explícitas para emparelhar incorporações.

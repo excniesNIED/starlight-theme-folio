@@ -1,0 +1,22 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: pt
+en: src/content/docs/writing/tables.mdx
+sections:
+  s0:
+    pt: "35648c5ac6f9d4a7"
+    en: "d7356cfde96e68db"
+  s1:
+    pt: "2a7d5a24b66bf7c0"
+    en: "e3f6af563c482063"
+  s2:
+    pt: "c26a5af52f0874c9"
+    en: "379d82d8ab3e8d56"
+  s3:
+    pt: "2f65d3ae4af4be5d"
+    en: "d416fb7c30296470"
+  s4:
+    pt: "20819087df1165e7"
+    en: "d095fa64d58d12c1"
+  s5:
+    pt: "96b61b4aecea8de6"
+    en: "c3cef3bc7f66ac3e"

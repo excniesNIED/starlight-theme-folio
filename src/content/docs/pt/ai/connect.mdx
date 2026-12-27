@@ -1,0 +1,122 @@
+---
+title: Conectar um agente
+description: "Aponte agentes compatíveis com MCP para o endpoint /mcp somente leitura deste site: o menu dividido Ask AI, quatro ferramentas de leitura e modelos de cliente para Claude Code, Cursor, VS Code e mais."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [ia, mcp]
+printable: true
+---
+
+import { Callout, CodeBlock, McpExample } from "starlight-theme-folio/kit";
+
+Conecte qualquer agente compatível com MCP a este site de documentação. O endpoint `/mcp` somente leitura permite aos agentes buscar posts, buscar Markdown limpo, listar categorias e ler o índice do site: sem scraping, sem chaves de API. O cartão abaixo é ao vivo: copie o prompt, envie a primeira linha ao seu agente e depois substitua o placeholder de artigo na segunda linha pela página sobre a qual você quer perguntar.
+
+<McpExample />
+
+O cartão é o componente do Kit `<McpExample />`. Inclua-o em qualquer página MDX; badge, título, legenda e prompts de exemplo são localizados automaticamente, e em páginas protegidas o prompt copiado acrescenta uma guarda de proteção de conteúdo:
+
+````mdx
+import { McpExample } from "starlight-theme-folio/kit";
+
+<McpExample />
+````
+
+Passe `prompts={[…]}` para alternar suas próprias perguntas de exemplo; veja [McpExample](/pt/components/containers/mcp-example/) para todas as props.
+
+## O menu dividido Ask AI
+
+Em cada página de documento, o botão de ação ao lado do título abre um menu dividido com Copiar/Baixar Markdown mais duas abas deslizantes: <strong>Read in AI</strong> (ChatGPT, Claude, Grok, DeepSeek) e <strong>Open in Agent</strong> (Codex, Claude Desktop, Claude Code, Cursor, Devin, GitHub Copilot, OpenCode, Qoder). Experimente no título desta página, acima.
+
+Quando um site habilita `geo.rawMarkdown: true` e `geo.mcp`, a aba Agent termina com um link <strong>Don't see your Agent? Use MCP</strong> que aponta para `geo.mcp.docHref`. Este site define `docHref: "/ai/connect"`, a página que você está lendo (em chinês: `/zh/ai/connect`). Como um endpoint MCP Streamable HTTP exige funções de servidor ou um contêiner HTTP, e não arquivos puramente estáticos, o tema gera o corpus limpo em tempo de build (`catalog.js` e `bodies.js`) e deixa a hospedagem em tempo de execução para a plataforma do site.
+
+<Callout type="tip" title="Cuida do seu próprio site?">
+  Implante `/mcp` em 12 plataformas (Cloudflare, Vercel, Netlify, Tencent EdgeOne, DigitalOcean App Platform, Render, Fly.io, Railway, AWS Amplify, Coolify, Dokku e combinação com GitHub Pages) em [Auto-hospedar /mcp](/pt/ai/self-host/).
+</Callout>
+
+## Quatro ferramentas somente leitura
+
+O endpoint registra exatamente quatro ferramentas, todas anotadas como somente leitura e idempotentes:
+
+| Ferramenta | Finalidade | Parâmetros |
+| --- | --- | --- |
+| `search_posts` | Busca full-text por palavra-chave em título, description, tags e corpo em Markdown; palavras separadas por espaço precisam todas corresponder | `query` (obrigatório), `category`, `limit` (1–30, padrão 10) |
+| `get_post` | Markdown bruto limpo de um único documento; páginas restritas retornam apenas a política de acesso | `id` (`docId`, pathname ou slug) |
+| `list_categories` | A árvore de categorias declarada com a contagem de documentos por categoria | `category` (filtro opcional de subárvore) |
+| `get_llms_index` | O índice completo `/llms.txt` do site | Nenhum |
+
+## Configuração do cliente
+
+Substitua `https://docs.example.com/mcp` pela URL do seu endpoint MCP implantado.
+
+### Claude Code
+
+<CodeBlock
+  lang="bash"
+  filename="Terminal"
+  code={`claude mcp add --transport http folio-docs https://docs.example.com/mcp\nclaude mcp list`}
+/>
+
+### Cursor / Trae / Cline
+
+<CodeBlock
+  lang="json"
+  filename="~/.cursor/mcp.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### VS Code
+
+<CodeBlock
+  lang="json"
+  filename=".vscode/mcp.json"
+  code={`{\n  "servers": {\n    "folio-docs": {\n      "type": "http",\n      "url": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Antigravity (IDE / `agy` CLI)
+
+<CodeBlock
+  lang="json"
+  filename="~/.gemini/config/mcp_config.json"
+  code={`{\n  "mcpServers": {\n    "folio-docs": {\n      "disabled": false,\n      "serverUrl": "https://docs.example.com/mcp"\n    }\n  }\n}`}
+/>
+
+### Codex / opencode / Copilot CLI
+
+<CodeBlock
+  tabs={[
+    {
+      label: "Codex",
+      lang: "bash",
+      code: "codex mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "opencode",
+      lang: "bash",
+      code: "opencode mcp add folio-docs --url https://docs.example.com/mcp",
+    },
+    {
+      label: "Copilot CLI",
+      lang: "bash",
+      code: "copilot mcp add --transport http folio-docs https://docs.example.com/mcp",
+    },
+  ]}
+/>
+
+## Endpoints GEO estáticos neste site
+
+- Índice do site: [`/llms.txt`](/llms.txt)
+- Exportação de texto completo: [`/llms-full.txt`](/llms-full.txt)
+- Markdown bruto desta página: [`/raw/pt/ai/connect.md`](/raw/pt/ai/connect.md)
+
+## Armadilhas
+
+- <strong>Páginas restritas continuam restritas.</strong> Quando uma página define `copyable: false` e não tem `printable: true`, `get_post` retorna apenas a política de acesso, nunca o corpo. Rascunhos, páginas criptografadas por senha e posts agendados para o futuro são excluídos do corpus por completo.
+- <strong>Hospedagens estáticas não conseguem servir `/mcp`.</strong> GitHub Pages e outras hospedagens puramente estáticas não têm computação de servidor; combine-as com um endpoint HTTPS externo como descrito em [Auto-hospedar /mcp](/pt/ai/self-host/).
+- <strong>Clientes só stdio precisam de uma ponte.</strong> Clientes antigos que só falam stdio conectam via `mcp-remote`: `command: "npx"`, `args: ["-y", "mcp-remote", "https://docs.example.com/mcp"]`.
+- <strong>O endpoint é público e sem autenticação.</strong> Ele vem com `Access-Control-Allow-Origin: *` e nenhuma autenticação embutida; mantenha corpora privados atrás de um gateway ou de uma regra de acesso em proxy reverso.
+- <strong>A visibilidade do menu é controlada.</strong> O menu dividido nunca renderiza em páginas criptografadas por senha; com `geo.rawMarkdown` desligado, páginas imprimíveis mostram apenas um botão Imprimir isolado.
+
+## Próximos passos
+
+- Implante seu próprio endpoint com o [guia de auto-hospedagem em 12 plataformas](/pt/ai/self-host/).
+- Entenda o corpus, o `llms.txt` e o pipeline de Markdown bruto em [SEO e GEO](/pt/features/seo-geo/).
+- Personalize o cartão de prompts na [referência do McpExample](/pt/components/containers/mcp-example/).

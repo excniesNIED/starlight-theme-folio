@@ -1,0 +1,113 @@
+---
+title: Instalação
+description: "Adicione o starlight-theme-folio a um projeto Astro 7 + Starlight 0.43+: instalação do pacote, registro do plugin, extensão do schema de conteúdo e verificação do build."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [primeiros-passos, instalacao]
+printable: true
+---
+
+import { Tabs, TabItem, Callout } from "starlight-theme-folio/kit";
+
+O Folio é instalado como um plugin do Starlight. Três alterações transformam um site Starlight padrão em um site Folio: dependências, `astro.config.mjs` e `src/content.config.ts`.
+
+## Pré-requisitos
+
+- Astro 7.x e `@astrojs/starlight` 0.43 ou superior (`<1`).
+- Node 22.23.4+ ou Bun 1.2+; `bun`, `pnpm` e `npm` funcionam.
+- `scopedStyleStrategy: "where"` no `astro.config.mjs`, para que as camadas de estilo do tema correspondam à especificidade do Starlight 0.43.
+
+## Instale o pacote
+
+<Tabs>
+  <TabItem label="bun">
+
+```bash
+bun add starlight-theme-folio
+```
+
+  </TabItem>
+  <TabItem label="pnpm">
+
+```bash
+pnpm add starlight-theme-folio
+```
+
+  </TabItem>
+  <TabItem label="npm">
+
+```bash
+npm install starlight-theme-folio
+```
+
+  </TabItem>
+</Tabs>
+
+## Registre o plugin
+
+Passe `folio()` em `starlight({ plugins: [...] })`:
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [folio()],
+    }),
+  ],
+});
+```
+
+A partir daqui, cada recurso é opcional. Veja as [receitas de configuração](/pt/getting-started/configuration/) para perfis prontos e a [referência de opções](/pt/getting-started/configuration/) para a árvore completa.
+
+## Estenda o schema de conteúdo
+
+O Starlight precisa de uma coleção de conteúdo `docs`. Os campos de front matter do Folio (`tocCompact`, `printable`, `copyable`, `cover`, `foldQuestionHeadings`, `contentPassword` e outros) vêm de `starlight-theme-folio/schema`; sem a extensão, o Astro os descarta silenciosamente.
+
+Crie ou atualize `src/content.config.ts`:
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+## Verifique o build
+
+Execute a verificação de tipos e um build completo. As rotas `/search`, `/print/[...slug]` e `/categories` são injetadas pelo plugin; um build bem-sucedido comprova que não há conflitos de rota:
+
+```bash
+npx astro check && npx astro build
+```
+
+<Callout type="tip" title="Desenvolvimento local em monorepo">
+  Para testar uma cópia local não publicada, instale a partir do diretório do pacote: `bun add ./packages/starlight-theme-folio`. Volte ao nome do registro antes de publicar seu site.
+</Callout>
+
+## Solução de problemas
+
+| Sintoma | Causa |
+| --- | --- |
+| A compactação do sumário ou os controles de impressão não fazem nada | `docsSchema` não foi estendido com `folioSchema` |
+| Nenhum seletor de idioma | O site declara apenas um locale em `starlight({ locales })` |
+| A especificidade de estilo parece errada | `scopedStyleStrategy: "where"` está ausente |
+| Conflitos de peer dependency | Atualize `astro` para 7.x e `@astrojs/starlight` para 0.43+ |
+
+## Próximos passos
+
+- Publique sua primeira página com o [Guia rápido](/pt/getting-started/quickstart/).
+- Escolha uma [receita de configuração](/pt/getting-started/configuration/) para o seu tipo de site.
+- Explore os [componentes do Kit](/pt/components/) que você pode importar em qualquer página MDX.

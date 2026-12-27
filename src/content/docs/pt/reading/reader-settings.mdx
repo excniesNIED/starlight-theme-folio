@@ -1,0 +1,100 @@
+---
+title: Configurações de leitura e BlockTOC
+description: O painel de configurações de leitura para largura, colunas, tamanho de fonte e espaçamento de blocos, além do BlockTOC de H2–H4 com destaque contínuo na rolagem, compactação via tocCompact e recolhimento persistido.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [leitura, ajustes, indice]
+tocCompact: [4, 2]
+printable: true
+---
+
+import { Callout, Kbd } from "starlight-theme-folio/kit";
+
+Abra as configurações de leitura pelo ícone de controles deslizantes no cabeçalho para remodelar a página enquanto lê: oculte barras laterais, alargue a coluna, escale a tipografia e afrouxe o espaçamento entre blocos. O BlockTOC à direita acompanha sua posição pelos títulos H2–H4 e lembra se você o recolheu. Toda preferência persiste entre páginas, recarregamentos e no shell de impressão.
+
+## Abra o painel de configurações de leitura
+
+O painel é montado quando `prefs: true` está definido. Ele agrupa layout, largura do conteúdo, área do cabeçalho, exibição de tabela, fontes chinesas/latinas, tema de código, tamanho de fonte e espaçamento entre parágrafos, além dos padrões de respostas e das configurações de tabela de respostas para impressão quando `answers` está ativado. Todos os popovers do site se coordenam por um único gerenciador, então abrir um menu fecha qualquer outro. O botão de redefinir restaura todos os padrões de leitura, mas mantém deliberadamente a sua paleta de papel.
+
+```js
+folio({
+  prefs: true,
+});
+```
+
+## Ajuste largura, colunas e ritmo
+
+O grupo de layout alterna entre `all`, `no-toc`, `no-nav` e `clean`; as opções são condicionadas à existência real de barras laterais na página. A largura oferece `default`, `wide` e `full`, condicionadas ao breakpoint e ao layout. O grupo de cabeçalho mostra ou oculta o título e a capa (`show-all`, `hide-title`, `hide-cover`, `hide-both`), e o grupo de tabela escolhe a exibição `wrap`, `full` ou `scroll`.
+
+Dois controles deslizantes comandam o ritmo do texto. O tamanho da fonte percorre dez predefinições de 8pt a 20pt (padrão 12pt); o espaçamento entre parágrafos vai de 0.25em a 2.5em (padrão 1.3em). A altura de linha permanece no padrão do texto de 2.05, exposta como `--folio-doc-line-height` para substituições de CSS no nível do site. Toda mudança é aplicada ao vivo e emite `folio:prefs-changed`, então a geometria do sumário e os indicadores deslizantes se recalibram imediatamente.
+
+> A boa tipografia desaparece quando o leitor está absorto na ideia, mas reaparece no instante em que ele procura estrutura.
+
+Arraste os dois controles deslizantes e observe a medida e o espaçamento desta citação mudarem. As escadas de predefinições por trás deles:
+
+```ts
+export const FONT_PRESETS = ["8pt", "9pt", "10pt", "11pt", "12pt", "13pt", "14pt", "16pt", "18pt", "20pt"];
+export const GAP_PRESETS = ["0.25em", "0.35em", "0.45em", "0.65em", "0.85em", "1.3em", "1.4em", "1.75em", "2.1em", "2.5em"];
+
+export const DEFAULT_FONT_IDX = 4; // 12pt
+export const DEFAULT_GAP_IDX = 5; // 1.3em
+```
+
+## Navegue com o BlockTOC
+
+A trilha à direita substitui o sumário em lista do Starlight por um esboço em blocos que cobre títulos H2–H4. Níveis de título pulados mantêm um intervalo limpo de 5px na coluna em vez de linhas-guia órfãs. A rolagem destaca o <strong>intervalo visível contínuo</strong>: quando várias seções curtas compartilham o viewport, o indicador se estende por todas elas em vez de piscar entre títulos individuais. Os deslocamentos dos títulos são armazenados em cache e atualizados apenas em mudanças de viewport, escala de fonte, espaçamento de blocos ou recolhimento, então o caminho de rolagem não lê geometria do DOM a cada quadro.
+
+Abaixo de `72rem`, a trilha dá lugar à pílula compacta de sumário no cabeçalho, devolvendo aos documentos longos sua largura total de leitura. A alternância de recolhimento no topo da trilha persiste sob `folio-toc-folded` e é restaurada antes da pintura, então a densidade de esboço preferida sobrevive à navegação. Use <Kbd keys={["Tab"]} /> e <Kbd keys={["Enter"]} /> para saltar diretamente para qualquer seção.
+
+Tanto a pílula de sumário do cabeçalho quanto a linha de título da trilha trazem um anel de progresso de leitura: um único loop de requestAnimationFrame comanda uma porcentagem contínua do intervalo do artigo, com zero leituras de geometria dentro dos quadros de rolagem. Telefones mostram apenas o anel; tablets e a trilha no desktop acrescentam uma porcentagem inteira ao lado dele.
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Use <Kbd keys={["Tab"]} /> and <Kbd keys={["Enter"]} /> to jump directly to any section.
+```
+
+## Compacte sumários longos com tocCompact
+
+Manuais de referência e bancos de questões repetem dezenas de títulos com a mesma profundidade. A tupla de front matter `tocCompact` `[level, step]` agrupa entradas consecutivas na profundidade alvo em pílulas de intervalo compactas: `level` é a profundidade do título (0 significa o nível mais profundo presente), e `step` é quantos títulos consecutivos se agrupam (mínimo 2). Tuplas inválidas são ignoradas silenciosamente. Esta página define `[4, 2]`; observe os quatro itens H4 abaixo se agruparem em pílulas na trilha, enquanto os marcos H2 e H3 permanecem fáceis de escanear.
+
+```mdx
+---
+title: API Reference
+tocCompact: [4, 2]
+---
+```
+
+### Demonstração de compactação ao vivo
+
+Role a trilha à direita: os quatro itens abaixo se agrupam em pílulas de intervalo compactas sob este H3.
+
+#### Item A: Nomenclatura de tokens
+
+Todas as propriedades personalizadas de CSS usam o prefixo `--folio-*` para evitar colisões com o Starlight ou com folhas de estilo de consumidores.
+
+#### Item B: Chaves de armazenamento
+
+As preferências do leitor persistem sob chaves `folio-*` em `localStorage` e são espelhadas em `<html>` antes da primeira pintura.
+
+#### Item C: Barramento de eventos
+
+Atualizações de layout, tipografia e tema emitem `folio:prefs-changed`, para que a geometria do sumário e os indicadores deslizantes se recalibrem automaticamente.
+
+#### Item D: Exclusão na impressão
+
+As exportações para impressão ocultam a interface interativa do sumário sob `@media print`, deixando apenas texto, tabelas e figuras.
+
+## Armadilhas
+
+- <strong>Redefinir não é uma limpeza completa.</strong> Ela limpa layout, largura, fontes, dimensionamento, tema de código e padrões de resposta, mas nunca a paleta de papel (`folio-theme`).
+- <strong>Respeite a barreira prefs-ready.</strong> CSS personalizado que oculta barras laterais via `data-folio-columns` sem a precondição `data-folio-prefs-ready` as ocultará no HTML SSR puro antes de o JavaScript rodar, causando saltos de layout.
+- <strong>Limites de tocCompact.</strong> `level` aceita 0–6 e `step` deve ser pelo menos 2; valores malformados são descartados sem erro, então um erro de digitação desativa a compactação silenciosamente.
+- <strong>Os níveis de largura são condicionais.</strong> `wide` e `full` dependem do breakpoint e do layout; combinações com barras laterais ocultas desativam níveis indisponíveis em vez de transbordar.
+- <strong>O recolhimento é global.</strong> `folio-toc-folded` é uma única preferência de todo o site compartilhada pela trilha de todas as páginas, não um estado por página.
+
+## Próximos passos
+
+- Escolha o papel por trás dessas configurações em [Temas e destaque de código](/pt/reading/themes/).
+- Escolha as fontes que eles escalam em [Fontes e tipografia](/pt/reading/fonts/).
+- Leve seu ritmo para o PDF em [Impressão e marca-d'água](/pt/reading/print-watermark/).
+- Configure a interface ao redor em [Navegação e categorias](/pt/features/navigation/).

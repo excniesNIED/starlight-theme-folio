@@ -1,0 +1,227 @@
+---
+title: MindMap
+description: "Mapas mentais SVG puros incorporados: fontes de dados, 14 layouts, 7 temas, expansão, marcas d'água e parâmetros de exportação em vários formatos."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, dados, mapa-mental]
+printable: true
+---
+
+import { MindMap, PropsTable } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`MindMap` incorpora um mapa mental interativo em SVG puro sem nenhum runtime de terceiros para mapas mentais: MathML KaTeX gerado no build, tokens de código Shiki, submáps aninhados e uma barra de ferramentas para trocar layout, buscar, aplicar zoom, ir para tela cheia e exportar. O [guia do MindMap](/pt/writing/mindmap/) cobre a autoria: blocos ```` ```mindmap ```` e o workbench de tela cheia; esta página é a referência dos parâmetros do componente.
+
+## Uso básico
+
+Aponte `src` para um arquivo JSON em `src/content/mindmaps/` (a extensão `.json` é opcional). O documento é resolvido e hidratado no momento do build; a tela é hidratada de forma assíncrona a partir de `/mindmap-data/*.json` em tempo de execução. Segure Ctrl (ou ⌘) e role para aplicar zoom sem prender a rolagem da página:
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    data: {
+      type: "MindMapDocument",
+      description: "Objeto de documento JSON em linha. Tem precedência sobre src e markdown.",
+    },
+    src: {
+      type: "string",
+      description: "Nome do arquivo em src/content/mindmaps/ (com ou sem .json). Travessia de caminho é rejeitada; um arquivo ausente renderiza um painel de erro em vez de quebrar o build.",
+    },
+    markdown: {
+      type: "string",
+      description: "Markdown de tópicos (headings # viram nós), ou uma string JSON começando com {. Usado quando data e src estão ausentes.",
+    },
+    structure: {
+      type: '"mindmap" | "logic-right" | "logic-left" | "org-down" | "org-up" | "tree-right" | "tree-left" | "timeline-h" | "timeline-v" | "fishbone-left" | "fishbone-right" | "brace-right" | "brace-left" | "radial"',
+      description: "Substituição de layout; caso contrário, usa-se o structure do documento (padrão mindmap).",
+    },
+    theme: {
+      type: '"auto" | "classic" | "fresh" | "business" | "rainbow" | "sketch" | "night"',
+      description: "Substituição de tema; caso contrário, usa-se o theme do documento (padrão auto, seguindo a paleta do site).",
+    },
+    expandLevel: {
+      type: "number",
+      description: "Profundidade inicial de expansão, arredondada para baixo para um inteiro ≥ 0. Os leitores podem expandir mais pela barra de ferramentas.",
+    },
+    height: {
+      type: "string",
+      default: "clamp(20rem, 56vh, 36rem)",
+      description: "Comprimento CSS para a área da tela, por exemplo 540px.",
+    },
+    readonly: {
+      type: "boolean",
+      default: "false",
+      description: 'Oculta o botão "Open in workbench editor" da barra de ferramentas, mantendo a incorporação como visualizador.',
+    },
+    placeholder: {
+      type: "string",
+      default: '"Loading mind map…"',
+      description: "Texto de carregamento mostrado antes de a tela hidratar.",
+    },
+  }}
+/>
+
+## Formato dos dados
+
+Os documentos usam o formato `folio-mindmap-v1`. `root` é obrigatório; `structure` e `theme` recaem para `mindmap` e `auto` quando ausentes ou inválidos. Arrays opcionais de nível superior acrescentam nós flutuantes, relações entre nós, colchetes de resumo e molduras de limite:
+
+```json
+{
+  "format": "folio-mindmap-v1",
+  "id": "release-plan",
+  "title": "Release plan",
+  "structure": "mindmap",
+  "theme": "auto",
+  "root": {
+    "id": "root",
+    "topic": "Release plan",
+    "children": [
+      {
+        "id": "docs",
+        "topic": "Docs",
+        "direction": "right",
+        "children": [{ "id": "docs-rewrite", "topic": "Rewrite" }]
+      },
+      { "id": "qa", "topic": "QA", "direction": "left" }
+    ]
+  }
+}
+```
+
+Cada nó carrega `id` e `topic`, mais payloads opcionais hidratados no build:
+
+| Campo | Finalidade |
+| --- | --- |
+| `children` | Nós filhos; `expanded` controla o estado de dobra inicial |
+| `direction` | Lado primário do ramo (`left` / `right`) no layout bidirecional `mindmap` |
+| `style` | Substituições de cor, fundo, borda, forma, fonte e cor do ramo |
+| `note` | Texto de nota mostrado em um popover |
+| `icons` | Tokens como `priority:1`, `progress:50`, `flag:red`, `star:#eab308`, `emoji:🔥` |
+| `hyperlink` | Link sanitizado aberto pelo nó |
+| `image` | URL, data URL ou referência local `idb://` com tamanho e alt opcionais |
+| `formula` | LaTeX `tex` renderizado para MathML no build |
+| `code` | Bloco de código com linguagem, título, números de linha e tokens Shiki |
+| `nestedMap` | Pré-visualização de submápa por `src` ou `doc` em linha (profundidade limitada a menos de 2) |
+
+## Variantes
+
+### Tópicos em linha
+
+Passe `markdown` para construir um mapa a partir de um esboço de headings sem arquivo JSON, útil para mapas pequenos escritos junto à página:
+
+<MindMap
+  structure="logic-right"
+  height="320px"
+  markdown={`# Fluxo de escrita
+## Produção
+### Markdown e MDX
+### Fórmulas MathML
+## Verificação
+### Verificações de estrutura
+### Verificação de descrição
+## Entrega
+### Exportação para impressão
+### HTML offline`}
+/>
+
+```mdx
+<MindMap
+  structure="logic-right"
+  height="320px"
+  markdown={`# Writing workflow
+## Authoring
+### Markdown & MDX
+### MathML formulas
+## Verification
+### Structure gates
+### Description gate
+## Delivery
+### Print export
+### Offline HTML`}
+/>
+```
+
+### Substituições de estrutura e tema
+
+`structure` e `theme` sobrescrevem os valores do próprio documento. Todos os 14 layouts e 7 temas também estão disponíveis pela barra de ferramentas em tempo de execução; as preferências de visualização por leitor persistem por mapa:
+
+<MindMap src="folio-architecture" structure="logic-right" theme="fresh" height="360px" expandLevel={1} />
+
+```mdx
+<MindMap
+  src="folio-architecture"
+  structure="logic-right"
+  theme="fresh"
+  height="360px"
+  expandLevel={1}
+/>
+```
+
+### Incorporações somente leitura
+
+Combine `readonly` com um `expandLevel` raso para mapas de referência que devem permanecer compactos e não anunciar o editor:
+
+<MindMap src="folio-architecture" height="300px" readonly expandLevel={0} placeholder="Carregando mapa de arquitetura…" />
+
+```mdx
+<MindMap
+  src="folio-architecture"
+  height="300px"
+  readonly
+  expandLevel={0}
+  placeholder="Loading architecture map…"
+/>
+```
+
+## Marca d'água e exportação
+
+Ative a rota do workbench com `mindmap: true` e configure a marca d'água unificada uma única vez. O mesmo kernel alimenta a tela ao vivo, cada exportação abaixo e a moldura `/print/`; o front matter por página `watermark: false` exclui uma página da marca d'água de impressão:
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+As opções de marca d'água incluem `layout` (`auto` / `center` / `tile`), `angle`, `color` / `darkColor`, `opacity` / `darkOpacity`, `titleFont` / `descriptionFont`, `titleSize` / `descriptionSize`, `gapX` / `gapY` e chaves `targets` por alvo.
+
+O menu de exportação da barra de ferramentas produz saída fiel à pré-visualização com fontes incorporadas, CSS MathML, imagens em linha e a mesma geometria de marca d'água:
+
+- <strong>Imagem / documento</strong>: SVG, PNG (2×), PNG transparente, JPG, PDF raster, PDF vetorial para impressão e um visualizador HTML interativo offline autocontido (cuja própria exportação SVG mantém a marca d'água).
+- <strong>Formatos estruturados</strong>: JSON, Markdown, XMind, FreeMind, Freeplane, MindManager (`.mmap`), OPML e draw.io.
+
+O workbench em tela cheia ainda importa JSON (`folio-mindmap-v1`, `brushup-mindmap-v1`, Mind Elixir), esboços Markdown, XMind, FreeMind / Freeplane, MindManager, OPML e draw.io. Arquivos ZIP passam por uma proteção contra bomba de 32 MB / 2.000 entradas, e links, imagens e MathML importados são sanitizados.
+
+## Acessibilidade e impressão
+
+- A barra de ferramentas é um `role="toolbar"` rotulado; controles de zoom, busca, tela cheia e exportação são alcançáveis por teclado, e a tela expõe navegação pelos nós.
+- Mapas incorporados usam zoom com Ctrl/Meta + roda para que a rolagem simples nunca fique presa; a tela cheia recai para uma sobreposição fixa quando a API nativa está bloqueada.
+- Na impressão, a incorporação muda para uma variante SVG estática, totalmente expandida e de papel claro, sem bordas (`break-inside: avoid`), então o mapa chega ao papel exatamente como foi disposto.
+
+## Exportação Markdown
+
+Para `/raw/*.md`, `llms.txt` e o corpus MCP, `MindMap` degrada conforme a fonte: uma prop `markdown` vira um bloco ```` ```mindmap ````; `data` ou um `src` resolvível vira uma lista aninhada de tópicos; um `src` não resolvido recai para um link para o mapa.
+
+## Relacionados
+
+- [Guia do MindMap](/pt/writing/mindmap/): autoria por blocos, o workbench em tela cheia e tarefas de importação/exportação.
+- [Impressão e marca d'água](/pt/reading/print-watermark/): o kernel unificado de marca d'água e a moldura de impressão.
+- [Referência de opções](/pt/getting-started/configuration/): configuração de `mindmap` e `watermark`.
+- [Timeline](/pt/components/data/timeline/): espinhas de marcos quando uma visão linear encaixa melhor.

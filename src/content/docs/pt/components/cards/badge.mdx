@@ -1,0 +1,89 @@
+---
+title: Badge
+description: Cápsula de status semântica em linha com sete tons, três tamanhos e uma variante de destaque em ink sólido para rótulos como “Latest” ou “Stable”.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, insignias, em-linha]
+printable: true
+---
+
+import { Badge, PropsTable } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`Badge` renderiza uma cápsula curta de status em linha: tags de versão, rótulos de dificuldade, marcadores de estado. Sete tons semânticos mapeiam para a paleta do Starlight, então os badges mantêm a consistência nos quatro esquemas de cor. Badges são marcadores textuais decorativos, não links nem botões; para avisos em nível de bloco use [Callout](/pt/components/containers/callout/).
+
+## Uso básico
+
+Tons em linha dentro de uma frase; observe o `{" "}` explícito entre tags JSX adjacentes, que o MDX precisa para manter um espaço visível:
+
+Esta versão é <Badge text="Estável" variant="success" />{" "}
+com <Badge text="Nota" variant="note" />{" "}
+<Badge text="Dica" variant="tip" />{" "}
+<Badge text="Atenção" variant="caution" />{" "}
+<Badge text="Perigo" variant="danger" />{" "}
+e tons <Badge text="Padrão" /> disponíveis.
+
+```mdx
+import { Badge } from "starlight-theme-folio/kit";
+
+This release is <Badge text="Stable" variant="success" />{" "}
+with <Badge text="Note" variant="note" />{" "}
+<Badge text="Tip" variant="tip" />{" "}
+<Badge text="Caution" variant="caution" />{" "}
+<Badge text="Danger" variant="danger" />{" "}
+and <Badge text="Default" /> tones available.
+```
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    text: { type: "string", required: true, description: "Rótulo curto do badge." },
+    variant: {
+      type: '"default" | "note" | "tip" | "caution" | "danger" | "success" | "ink"',
+      default: '"default"',
+      description: "Tom semântico mapeado para tokens da paleta do Starlight: note azul, tip roxo, caution laranja, danger vermelho, success verde, default cor de destaque. ink renderiza uma cápsula sólida de alto contraste.",
+    },
+    size: { type: '"small" | "medium" | "large"', default: '"small"', description: "Nível de tamanho de fonte e preenchimento." },
+    class: { type: "string", description: "Nomes de classe extras no span do badge." },
+  }}
+/>
+
+As props são validadas por um esquema Zod com erros de build amigáveis: um `variant` ou `size` desconhecido faz o build falhar com uma mensagem que cita o componente, em vez de renderizar silenciosamente errado. Qualquer atributo HTML adicional de `<span>` é repassado para a raiz.
+
+## Variantes
+
+A variante `ink` é a cápsula sólida de destaque usada em rótulos como “Latest” e “Best match”; os tamanhos vão da nota de rodapé em linha ao companheiro de título:
+
+<Badge text="Mais recente" variant="ink" />{" "}
+<Badge text="Pequeno" size="small" />{" "}
+<Badge text="Médio" size="medium" variant="note" />{" "}
+<Badge text="Grande" size="large" variant="success" />
+
+```mdx
+<Badge text="Latest" variant="ink" />{" "}
+<Badge text="Small" size="small" />{" "}
+<Badge text="Medium" size="medium" variant="note" />{" "}
+<Badge text="Large" size="large" variant="success" />
+```
+
+## Acessibilidade e impressão
+
+- Um badge é um `<span>` simples: o rótulo é texto real, legível por leitores de tela e selecionável. Nunca codifique significado apenas pela cor; o texto precisa carregar o estado (“Perigo”, em vez de só uma cápsula vermelha).
+- Badges se alinham ao meio do texto ao redor e ficam confortáveis dentro de títulos.
+- Os estilos de impressão mantêm todos os tons (regras `print-doc-body .sl-badge`), então rótulos de status preservam suas cores semânticas na exportação para papel.
+
+## Exportação Markdown
+
+Badges degradam para texto entre colchetes: `[Stable]` nas exportações em inglês e `【稳定】` nas exportações em chinês. Um badge com `text` vazio desaparece por completo:
+
+```md
+This release is [Stable] with [Note] [Tip] [Caution] [Danger] and [Default] tones available.
+```
+
+## Relacionados
+
+- [Callout](/pt/components/containers/callout/): avisos semânticos em nível de bloco.
+- [Kbd](/pt/components/cards/kbd/): teclas de teclado em linha.
+- [Icon](/pt/components/cards/icon/): ícones vetoriais em linha.
+- Navegue por todos os componentes na [referência do Kit](/pt/components/).

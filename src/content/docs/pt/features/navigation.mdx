@@ -1,0 +1,215 @@
+---
+title: Navegação e categorias
+description: Estratégias de barra lateral, a árvore compartilhada de FolioCategoryNode por trás das páginas de categoria e dos grupos da barra lateral, redirecionamentos, grupos de visão geral, o bloqueio de páginas sem categoria e os slots de links no cabeçalho e no rodapé.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [funcionalidades, navegacao, categorias]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+O Folio mantém os dados de navegação em um só lugar: uma árvore de categorias declarada uma única vez alimenta as páginas de categoria, a árvore de filtros da busca e, opcionalmente, a barra lateral. A navegação do cabeçalho, os slots do rodapé e os links rápidos são slots separados e opcionais ao redor dela. Tudo nesta página é configurado em `astro.config.mjs`.
+
+## Escolher uma estratégia de barra lateral
+
+O Starlight oferece três formas de montar a barra lateral esquerda, e o Folio funciona com todas elas:
+
+- <strong>Escrita à mão</strong>: controle total sobre grupos, ordem, badges e `translations` por idioma.
+- <strong>Autogerada</strong>: `autogenerate: { directory }` monta um grupo a partir de um diretório do docs; o front matter `sidebar` de cada página (`label`, `order`, `hidden`, `badge`) ajusta entradas individuais.
+- <strong>Orientada por categorias</strong>: `buildCategorySidebar()` deriva a barra lateral inteira a partir de `categories.tree`, como descrito em [Páginas de categoria e barra lateral compartilham a mesma árvore](#páginas-de-categoria-e-barra-lateral-compartilham-a-mesma-árvore).
+
+```js
+starlight({
+  sidebar: [
+    {
+      label: "Getting Started",
+      translations: { "zh-CN": "开始使用" },
+      items: [
+        {
+          label: "Introduction",
+          translations: { "zh-CN": "介绍" },
+          slug: "getting-started/introduction",
+        },
+      ],
+    },
+    { autogenerate: { directory: "writing" } },
+  ],
+});
+```
+
+O plugin nunca reescreve uma `sidebar` do Starlight escrita à mão. As rotas injetadas de categorias, arquivos e tags tratam dos seus próprios links, mas os links rápidos de `placement.sidebar` e os itens de atalho de `redirectTo` só aparecem quando você monta a barra lateral com `buildCategorySidebar`.
+
+## Declarar a árvore de categorias
+
+`categories` tem padrão `false`. Habilite-o com uma árvore de objetos `FolioCategoryNode`; o aninhamento é ilimitado, e cada nó carrega um segmento `path`, um `name` de exibição, `translations` opcionais, `children` e `redirectTo`:
+
+```ts
+import type { FolioCategoryNode } from "starlight-theme-folio";
+
+export const categories: FolioCategoryNode[] = [
+  {
+    path: "docs",
+    name: "Documentation",
+    translations: { "zh-CN": "文档" },
+    children: [
+      { path: "user", name: "Guides", translations: { "zh-CN": "指南" } },
+      { path: "reference", name: "Reference", translations: { "zh-CN": "参考" } },
+    ],
+  },
+  { path: "examples", name: "Examples", translations: { "zh-CN": "示例" } },
+];
+```
+
+```js
+folio({
+  categories: {
+    tree: categories,
+    basePath: "/categories", // default mount prefix
+  },
+});
+```
+
+A pertinência é calculada, não declarada no front matter: depois de remover o prefixo de locale (`zh/`) e o `contentPrefix`, cada id de documento é comparado com a árvore pelo <strong>prefixo de caminho mais longo</strong>, ignorando segmentos que começam com `_` e um `index` final. Os segmentos de caminho passam por slugificação, então `docs/user` é a chave de índice do nó Guides acima. Os nomes de exibição são resolvidos por idioma nesta ordem: chave exata de `translations`, tag completa de idioma em minúsculas, tag base de idioma, depois `name` e por fim `path`.
+
+## Páginas de categoria e barra lateral compartilham a mesma árvore
+
+As páginas de categoria e a barra lateral devem consumir a mesma `categories.tree`; manter duas estruturas paralelas viola o contrato do tema. As rotas injetadas oferecem:
+
+| URL | Conteúdo |
+| --- | --- |
+| `/categories` | Visão geral de nível superior: uma grade de cartões ou seções agrupadas quando `groups` está configurado |
+| `/categories/{path}` | Breadcrumb, contagem total, subárvore recolhível e entradas diretas para qualquer nó declarado |
+
+<Callout type="tip" title="Exemplo ao vivo">
+  Navegue pela [visão geral de categorias](/pt/categories/) deste site e por qualquer página de ramificação. Os cartões, as contagens e as subárvores que você vê são gerados a partir da mesma árvore que organiza a documentação que você está lendo.
+</Callout>
+
+Para uma barra lateral orientada por categorias, monte-a em `astro.config.mjs` com o helper exportado pelo subcaminho `starlight-theme-folio/categories`:
+
+```ts
+import { buildCategorySidebar } from "starlight-theme-folio/categories";
+import { resolveLinkEntries } from "starlight-theme-folio";
+
+const links = resolveLinkEntries(siteLinks, categories);
+
+// Inside starlight({ ... }):
+// sidebar: buildCategorySidebar(
+//   { tree: categories },
+//   links,
+//   { basePath: "/categories", redirectBadgeLabel: "Jump" }
+// )
+```
+
+Os itens de cada grupo são ordenados como `[...childGroups, ...directDocs, ...sidebarLinks]`. Os documentos diretos são ordenados por `pubDatetime` decrescente (datas ausentes contam como 0), depois `order` do front matter crescente e por fim slug. Grupos de nível superior que contêm grupos filhos começam expandidos; grupos folha de nível superior e todo grupo mais profundo começam recolhidos. Grupos sem nenhum item são omitidos.
+
+## Redirecionamentos e grupos de visão geral
+
+`redirectTo` transforma um nó em um atalho em vez de uma página. Ele aceita um caminho completo da árvore ou o nome de um segmento irmão relativo ao pai; cadeias são seguidas até o nó final que não redireciona, enquanto ciclos, alvos quebrados e autorreferências são ignorados na resolução. Nós de redirecionamento não recebem página estática; o plugin injeta `redirects` do Astro para o alvo final e adiciona automaticamente os mapeamentos `/zh/...` correspondentes para todo locale que não seja a raiz. Na barra lateral e na subárvore eles renderizam como linhas de link diretas (com um badge opcional `redirectBadgeLabel`), não como grupos recolhíveis.
+
+`groups` remodela a visão geral `/categories` em seções com título. Cada grupo lista caminhos completos de categorias; descendentes sobrepostos são deduplicados, as contagens nunca contam um documento duas vezes, e qualquer categoria de nível superior não vazia que não seja coberta por um grupo cai em uma seção automática de fallback `ungrouped`. Nomes em `upcoming` aparecem como uma linha "coming soon" abaixo dos cartões.
+
+```js
+folio({
+  categories: {
+    tree: [
+      { path: "docs", name: "Documentation" },
+      { path: "external", name: "External Reference", redirectTo: "docs" },
+    ],
+    groups: [
+      {
+        id: "learn",
+        title: "Learn",
+        translations: { "zh-CN": "学习" },
+        categories: ["docs"],
+        upcoming: ["Tutorials"],
+      },
+    ],
+  },
+});
+```
+
+## Bloquear páginas sem categoria
+
+`onUncategorized` controla o bloqueio em tempo de build para documentos que não correspondem a nenhum nó da árvore: `'off'` desativa, `'warn'` (o padrão) registra um aviso e `'error'` falha o build. Use `skipTopLevel` para isentar diretórios de nível superior que ficam fora da árvore, e `contentPrefix` quando os ids dos seus docs carregam um prefixo como `posts`.
+
+```js
+folio({
+  categories: {
+    tree: categories,
+    onUncategorized: "error",
+    skipTopLevel: ["legal"],
+  },
+});
+```
+
+Documentos sem correspondência caem em um grupo `Others` nas listagens de categorias, mas rotas de categoria só são geradas para nós declarados explicitamente na árvore, então esse fallback nunca cria uma página própria.
+
+## Navegação do cabeçalho, slots do rodapé e links rápidos
+
+`nav` (padrão `[]`) renderiza a navegação do cabeçalho na ordem do array, localizando `href` e `translations` por idioma. `footer.links` e `footer.socials` preenchem os slots de navegação e de ícones do rodapé; os ícones referenciam o conjunto de ícones empacotado pelo nome (`home`, `sparkle`, `categories`, `list`, `bookmark`, `github`, `mail` e mais).
+
+```js
+folio({
+  nav: [
+    {
+      href: "/getting-started/introduction/",
+      label: "Docs",
+      translations: { "zh-CN": "文档" },
+    },
+    { href: "/categories/", label: "Categories", translations: { "zh-CN": "分类" } },
+  ],
+  footer: {
+    links: [
+      {
+        href: "/components/",
+        label: "Components",
+        translations: { "zh-CN": "组件" },
+        icon: "sparkle",
+      },
+    ],
+    socials: [
+      {
+        href: "https://github.com/example/docs",
+        label: "GitHub",
+        icon: "github",
+        external: true,
+      },
+    ],
+  },
+});
+```
+
+`links` monta sites externos e atalhos internos na árvore sem páginas Markdown placeholder. Cada entrada precisa de um `id` único, um `title`, um `href` (uma URL `http(s)` ou um caminho relativo à raiz) e uma `category` igual a um caminho completo da árvore. As três chaves de `placement` (`sidebar`, `category`, `feed`) têm padrão `true`. Links externos `http(s)` são forçados a `target="_blank"` com `rel="noopener noreferrer"`; `aliases` criam redirecionamentos de caminho literal para o `href` da entrada.
+
+```js
+folio({
+  links: [
+    {
+      id: "astro-docs",
+      title: "Astro Documentation",
+      href: "https://docs.astro.build",
+      category: "docs/user",
+      aliases: ["/astro"],
+      tags: ["astro"],
+      badge: "External",
+      placement: { sidebar: true, category: true, feed: true },
+    },
+  ],
+});
+```
+
+## Armadilhas
+
+- Nunca mantenha uma segunda estrutura de categorias: páginas de categoria, a árvore de filtros da busca e `buildCategorySidebar` precisam todos ler a mesma `categories.tree`.
+- `links[].category` precisa ser igual à chave de caminho completa slugificada (`docs/user`), e não a um nome de exibição; nomes de exibição em chinês ou segmentos sem slugificação falham na validação em tempo de build, com o id da entrada na mensagem de erro.
+- Uma barra lateral do Starlight escrita à mão não recebe links rápidos nem itens de atalho de redirecionamento automaticamente; monte-a com `buildCategorySidebar(options, resolvedLinks, extras)`.
+- `aliases` de links criam apenas redirecionamentos de caminho literal. Diferente de `redirectTo` em categorias, eles não adicionam variantes `/zh/...`; declare-as no `redirects` do site hospedeiro você mesmo.
+- Links montados no próprio caminho de um nó `redirectTo` são pulados na barra lateral; monte-os no caminho do alvo final.
+- Em chaves de redirecionamento duplicadas, quem hospeda vence: o plugin mescla os redirecionamentos de links, depois os redirecionamentos de categorias e por fim o seu `config.redirects` existente.
+
+## Próximos passos
+
+- [Busca](/pt/features/search/) consome a mesma árvore para o seu painel de filtros por categoria.
+- [Arquivos e tags](/pt/features/archives-tags/) adiciona navegação cronológica e por tags.
+- [Internacionalização](/pt/features/i18n/) cobre traduções da barra lateral e prefixos de locale.
+- A [referência de opções](/pt/getting-started/configuration/) lista todos os padrões e tipos.

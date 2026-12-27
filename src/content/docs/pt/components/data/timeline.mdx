@@ -1,0 +1,143 @@
+---
+title: Timeline
+description: Linhas do tempo horizontais e verticais de marcos com alternância entre ajustar e rolar, inspeção em tela cheia, cópia em Markdown e layout alinhado à impressão.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, dados, linha-do-tempo]
+printable: true
+---
+
+import { PropsTable, Timeline } from "starlight-theme-folio/kit";
+
+## Visão geral
+
+`Timeline` renderiza marcos ordenados ao longo de uma espinha contínua: rótulos de ano no eixo, nós centralizados e cards editoriais. Use-o para roteiros de lançamento, cronogramas de curso e histórico de projetos. As visões de tela, tela cheia e impressão compartilham um único conjunto de tokens geométricos, e a barra de ferramentas permite aos leitores trocar a orientação, ajustar a trilha ao contêiner, inspecionar em tela cheia ou copiar toda a linha do tempo como Markdown.
+
+## Uso básico
+
+Passe um array ordenado de `items`. Cada item precisa de um rótulo `year` e um `title`; `description` é opcional. A orientação padrão é horizontal com uma trilha de rolagem suave em telas estreitas:
+
+<Timeline
+  label="Marcos da arquitetura do Folio"
+  items={[
+    {
+      year: "Etapa 1",
+      title: "Paleta e fontes",
+      description: "Quatro esquemas de papel e tinta mais pilhas CJK e latinas isoladas por unicode-range.",
+    },
+    {
+      year: "Etapa 2",
+      title: "Chrome e índice",
+      description: "BlockToc sem reflow, controles de cabeçalho unificados de 8px e pílula de cabeçalho móvel.",
+    },
+    {
+      year: "Etapa 3",
+      title: "SEO e GEO",
+      description: "JSON-LD, exportações Markdown brutas, corpora llms.txt e guia MCP para visitantes.",
+    },
+    {
+      year: "Etapa 4",
+      title: "Impressão e build",
+      description: "Camada de tipografia dedicada à impressão, respostas orientadas a conteúdo e patch de desempenho de prosa.",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release milestones"
+  items={[
+    { year: "2026 Q1", title: "Core Theme", description: "Palettes, fonts, and reader settings." },
+    { year: "2026 Q2", title: "Print & Kit", description: "White-paper print shell and 37 Kit components." },
+  ]}
+/>
+```
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    items: {
+      type: "{ year: string; title: string; description?: string }[]",
+      required: true,
+      description: "Itens de marco ordenados renderizados ao longo da espinha da linha do tempo.",
+    },
+    label: {
+      type: "string",
+      default: '"Timeline" / "时间线"',
+      description: "Rótulo de grupo acessível (aria-label), localizado por padrão. Descreva o que a linha do tempo representa.",
+    },
+    orientation: {
+      type: '"horizontal" | "vertical"',
+      default: '"horizontal"',
+      description: "Orientação inicial; os leitores podem alterná-la pela barra de ferramentas a qualquer momento.",
+    },
+    class: {
+      type: "string",
+      description: "Classe extra na raiz da linha do tempo.",
+    },
+  }}
+/>
+
+## Variantes
+
+### Orientação vertical
+
+Defina `orientation="vertical"` quando os marcos tiverem descrições mais longas ou a linha do tempo ficar em uma coluna estreita. O modo vertical começa com uma trilha rolável de altura fixa; o segundo botão da barra de ferramentas alterna entre altura fixa e altura total:
+
+<Timeline
+  label="Fluxo vertical de versões"
+  orientation="vertical"
+  items={[
+    {
+      year: "0.1.0",
+      title: "Extração do tema",
+      description: "Separou starlight-theme-folio em um pacote de workspace publicável, sem acoplamento com a demonstração.",
+    },
+    {
+      year: "0.1.1",
+      title: "Acessibilidade e polimento de impressão",
+      description: "Adicionou popovers de abreviação prontos para toque, dimensionamento de lightbox em viewport inteira e tokens compartilhados de tipografia de impressão.",
+    },
+  ]}
+/>
+
+```mdx
+import { Timeline } from "starlight-theme-folio/kit";
+
+<Timeline
+  label="Release flow"
+  orientation="vertical"
+  items={[
+    { year: "0.1.0", title: "Extraction", description: "Standalone workspace package." },
+    { year: "0.1.1", title: "Polish", description: "Accessibility and print refinements." },
+  ]}
+/>
+```
+
+### Controles da barra de ferramentas
+
+Toda linha do tempo traz uma barra de ferramentas com quatro botões; todo o estado fica no lado do leitor e nunca muda o seu código-fonte:
+
+- <strong>Orientação</strong>: alterna entre horizontal e vertical. Mudar para vertical habilita a trilha de altura fixa; voltar restaura o layout de rolagem horizontal.
+- <strong>Ajustar / altura</strong>: no modo horizontal, alterna entre ajustar à largura (as colunas comprimem até o contêiner, sem rolagem) e largura natural rolável. No modo vertical, o mesmo botão alterna entre altura fixa e altura total.
+- <strong>Tela cheia</strong>: usa a API Fullscreen nativa; quando a API está bloqueada (por exemplo, Safari no iOS), recai para uma sobreposição fixa na viewport. `Escape` fecha o fallback, e o `aria-pressed` do botão fica em sincronia.
+- <strong>Copiar</strong>: copia os marcos como uma lista Markdown aninhada (`- **year**` com linhas de título e descrição indentadas) e mostra uma marca de verificação por cerca de 1,2 segundos.
+
+## Acessibilidade e impressão
+
+- A raiz é um marco `role="group"` rotulado por `label`; os marcos renderizam como um `<ol>` semântico para que tecnologias assistivas preservem ordem e contagem, com os marcadores de lista substituídos visualmente pela espinha.
+- A barra de ferramentas é um `role="toolbar"` com textos `aria-label` / `title` localizados e estado `aria-pressed` nos alternadores de orientação, ajuste/altura e tela cheia.
+- Na impressão, a barra de ferramentas é ocultada, os limites de altura de rolagem são removidos, e ambas as orientações renderizam como uma espinha vertical com uma coluna de ano. Cada marco recebe `break-inside: avoid`, então os cards nunca se dividem entre páginas.
+
+## Exportação Markdown
+
+Para `/raw/*.md`, `llms.txt` e o corpus MCP, `Timeline` degrada para uma linha `label` em negrito seguida de um marcador por marco: `- **year — title**: description` (a parte da descrição é omitida quando vazia).
+
+## Relacionados
+
+- [Steps](/pt/components/containers/steps/): passos numerados de procedimento para passo a passo de tarefas.
+- [MindMap](/pt/components/data/mind-map/): inclui layouts de linha do tempo horizontais e verticais para mapas de forma livre.
+- [RichTable](/pt/components/data/rich-table/): dados de marcos em forma de tabela com extensões de célula e células de código.
+- [Impressão e marca d'água](/pt/reading/print-watermark/): a moldura de impressão que renderiza a visão de linha do tempo em papel.

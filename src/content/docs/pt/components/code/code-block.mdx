@@ -1,0 +1,193 @@
+---
+title: CodeBlock
+description: Molduras de código com destaque Shiki, trechos com várias abas, uma variante compacta de barra de instalação, prompts de shell e um botão de cópia dividido com saída de área de transferência simples ou estilizada.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, codigo]
+printable: true
+---
+
+import { Callout, CodeBlock, PropsTable } from "starlight-theme-folio/kit";
+
+Recorra a `CodeBlock` quando um trecho precisa de cabeçalho com nome de arquivo, abas de gerenciador de pacotes ou uma barra de instalação compacta. Blocos de código comuns em Markdown já recebem destaque e controles de cópia do Folio. Veja [Blocos de código](/pt/writing/code-blocks/) para o fluxo baseado em blocos.
+
+## Visão geral
+
+`CodeBlock` destaca no momento do build com tokens semânticos do Shiki (variáveis CSS `--fc-*`), então as cores seguem instantaneamente o tema de código ativo na barra de ferramentas do cabeçalho. Um modelo estrutural de espaços em branco monta `<pre><code>` como uma única string HTML: a indentação do template nunca vaza para a saída, e o texto copiado corresponde exatamente às quebras de linha exibidas. Blocos não compactos trazem um botão de cópia dividido; `compact` encolhe a moldura para a largura do conteúdo em linhas de Hero e de instalação.
+
+## Uso básico
+
+Um comando de shell de linha única e um arquivo de várias linhas com cabeçalho de nome de arquivo:
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+```
+
+Linguagens de shell (`bash`, `sh`, `zsh`, `fish`, `nu`, `console`, `shell-session`) pintam um prompt `$` em cada linha. Números de linha ligam automaticamente em blocos de várias linhas que não são de shell.
+
+## Props
+
+<PropsTable labels={{ prop: "Propriedade", type: "Tipo", default: "Padrão" }}
+  type={{
+    code: {
+      type: "string",
+      default: '""',
+      description: "Texto do código-fonte. Ignorado quando um array <code>tabs</code> não vazio é passado.",
+    },
+    lang: {
+      type: "string",
+      description:
+        "Slug da linguagem para o Shiki e para o rótulo do cabeçalho. Acrescente <code>-root</code> para um prompt de shell root, por exemplo <code>bash-root</code>.",
+    },
+    filename: {
+      type: "string",
+      description: "Nome de arquivo no cabeçalho com um ícone Seti correspondente; substitui o rótulo da linguagem.",
+    },
+    tabs: {
+      type: "{ label: string; code: string; lang?: string }[]",
+      description:
+        "Modo com várias abas. Sobrescreve <code>code</code> e <code>filename</code>; cada aba recai para o <code>lang</code> de nível superior.",
+    },
+    lineNumbers: {
+      type: "boolean",
+      description:
+        "Ativado automaticamente em blocos de várias linhas que não são de shell. <code>false</code> força a remoção dos números; <code>compact</code> sempre os oculta.",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "Variante que encolhe para o conteúdo com um único botão de cópia, adequada para barras de instalação.",
+    },
+    class: {
+      type: "string",
+      description: "Nome de classe extra no <code>&lt;figure&gt;</code> raiz.",
+    },
+  }}
+/>
+
+## Variantes
+
+As abas de gerenciador de pacotes compartilham um indicador deslizante, e o botão de cópia sempre copia a aba <strong>ativa</strong>. A variante `compact` renderiza as mesmas abas na largura do conteúdo:
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+```
+
+Um shell root (prompt `#` mais um selo root) e um bloco numerado com os números forçados a sair:
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+```
+
+A ação principal do botão de cópia dividido copia usando a preferência persistida; a seta abre um menu com dois itens:
+
+- <strong>Estilizado</strong> (padrão) grava tanto a fonte `text/plain` quanto uma versão `text/html` clara para papel derivada da paleta clara do tema de código ativo, legível no Word ou no WPS mesmo quando copiada do modo escuro.
+- <strong>Simples</strong> grava estritamente `text/plain`, então editores de texto rico recebem texto sem estilo.
+
+A escolha persiste em `localStorage["folio-code-copy"]` e é compartilhada por todas as superfícies de código do Folio, incluindo blocos de código e células de código do `RichTable`. Blocos compactos mantêm um único botão que respeita a mesma preferência.
+
+<Callout type="tip" title="Abas em Markdown puro">
+  Blocos de código consecutivos envolvidos pelos comentários `<!-- folio-code-tabs -->` e `<!-- /folio-code-tabs -->` compilam para o mesmo DOM com abas em páginas `.md`, sem precisar de importação MDX. Adicione `compact` após o comentário de abertura para a forma de barra de instalação.
+</Callout>
+
+## Acessibilidade e impressão
+
+As barras de abas expõem `role="tablist"` e `role="tab"` com `aria-selected` sincronizado. A chave de números de linha e os botões de cópia carregam `aria-label`s localizados, e o botão de cópia troca seu SVG de copiar/verificar no lugar sem deslocamento de tamanho. Os prompts de shell são pseudo-elementos CSS, então leitores de tela e cópias para a área de transferência nunca incluem os glifos `$` ou `#`.
+
+Na moldura de impressão, os botões de ferramenta são ocultados, os blocos mantêm `break-inside: avoid` e o código muda para a fonte monoespaçada de impressão em tamanho reduzido, com quebra de linha ativada.
+
+## Exportação Markdown
+
+O degradador de Markdown achata cada bloco para um bloco de código simples: um bloco único mantém seu `lang` e imprime `filename` como linha de cabeçalho em negrito; cada aba vira seu próprio bloco de código com rótulo em negrito. O exemplo com várias abas acima exporta como:
+
+````text
+**bun**
+
+```bash
+bun add starlight-theme-folio
+```
+
+**pnpm**
+
+```bash
+pnpm add starlight-theme-folio
+```
+
+**npm**
+
+```bash
+npm install starlight-theme-folio
+```
+````
+
+## Relacionados
+
+- [Blocos de código](/pt/writing/code-blocks/): destaque em blocos, títulos e grupos de abas Markdown.
+- [CopyPrompt](/pt/components/code/copy-prompt/): cards de prompt com cópia de texto puro.
+- [FileTree](/pt/components/code/file-tree/): árvores de diretório com ícones Seti.
+- [RichTable](/pt/components/data/rich-table/): tabelas de dados cujas células de código compartilham o runtime de cópia.
