@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: es
+en: src/content/docs/getting-started/configuration/discoverability.mdx
+sections:
+  s0:
+    es: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    es: "ddd7676a09b12e04"
+    en: "c29d0ad58bb4916a"
+  s2:
+    es: "5408e40640890ed3"
+    en: "c9651346563adcf7"
+  s3:
+    es: "7fde05066cf6bf0c"
+    en: "d026afb88f5f8a31"
+  s4:
+    es: "896a2f951e501bf7"
+    en: "b801017fa8c3c763"
+  s5:
+    es: "8dbaccb9b8f10506"
+    en: "d3f2bce7151d5116"
+  s6:
+    es: "28996a954616f273"
+    en: "f00d00c749c8bb96"
+  s7:
+    es: "6dc294b77d6c24bc"
+    en: "a93557205890af9c"

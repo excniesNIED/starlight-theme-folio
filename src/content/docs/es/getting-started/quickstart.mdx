@@ -1,0 +1,94 @@
+---
+title: Inicio rápido
+description: "Publique su primera página de Folio: front matter, entradas de la barra lateral, un componente del Kit en vivo, organización por categorías y el ciclo de desarrollo y compilación."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [inicio, inicio-rápido]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Este recorrido da por hecho que Folio ya está [instalado](/es/getting-started/installation/). En cinco pasos tendrá una página publicada, una entrada en la barra lateral, un componente en vivo y un árbol de categorías.
+
+## Cree su primera página
+
+Añada `src/content/docs/guides/hello.mdx`. La `description` alimenta el subtítulo, la tarjeta de Open Graph, el RSS y el resumen de `llms.txt`, así que escriba sobre el contenido en sí:
+
+```mdx
+---
+title: Hello Folio
+description: "First page of the handbook, covering setup notes and reading conventions."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [handbook]
+---
+
+Welcome to the handbook. Switch palettes and fonts from the header toolbar.
+```
+
+## Añada una entrada a la barra lateral
+
+Consulte la página por su slug (la ruta del archivo sin extensión) en `astro.config.mjs`:
+
+```js
+starlight({
+  sidebar: [
+    {
+      label: "Handbook",
+      items: [{ label: "Hello Folio", slug: "guides/hello" }],
+    },
+  ],
+});
+```
+
+## Use un componente del Kit
+
+Las páginas MDX importan componentes desde `starlight-theme-folio/kit`. Este aviso se renderiza en vivo en esta página:
+
+<Callout type="tip" title="Componente en vivo">
+  Todo en este sitio, incluido este aviso, es un componente del Kit o una extensión de Markdown renderizada en tiempo de compilación.
+</Callout>
+
+El código fuente del aviso anterior:
+
+````mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Componente en vivo">
+  Todo en este sitio, incluido este aviso, es un componente del Kit o una extensión de Markdown renderizada en tiempo de compilación.
+</Callout>
+````
+
+Consulte los 37 componentes en la [referencia del Kit](/es/components/).
+
+## Organice con categorías
+
+Declare un árbol de categorías una sola vez; las páginas de categoría y la barra lateral consumen la misma fuente. Con `onUncategorized: "error"`, cada página debe quedar bajo una ruta declarada:
+
+```ts
+import type { FolioCategoryNode } from "starlight-theme-folio";
+
+export const categories: FolioCategoryNode[] = [
+  { path: "guides", name: "Handbook" },
+];
+```
+
+```js
+folio({
+  categories: { tree: categories, onUncategorized: "error" },
+});
+```
+
+Consulte [Navegación y categorías](/es/features/navigation/) para árboles de varios niveles, grupos y redirecciones.
+
+## Desarrollo y compilación
+
+```bash
+npx astro dev      # live preview at localhost:4321
+npx astro build    # static output in dist/
+```
+
+## Próximos pasos
+
+- Elija una [receta de configuración](/es/getting-started/configuration/) y amplíela.
+- Aprenda las [extensiones de Markdown](/es/writing/markdown/) disponibles en todas las páginas.
+- Configure la [búsqueda](/es/features/search/) y la [exportación a impresión](/es/reading/print-watermark/) para sus lectores.

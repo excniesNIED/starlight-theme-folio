@@ -1,0 +1,100 @@
+---
+title: Internacionalización
+description: "Locales de Starlight con inglés en la raíz y espejos por idioma, redirecciones langPref por elección explícita, traducciones de barra lateral y categorías, etiquetas de interfaz incluidas para diez idiomas (en, zh-CN, zh-TW, fr, es, pt, ru, de, ja, ko) y rutas de funciones aisladas por idioma."
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [funciones, i18n, locales]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio se apoya en el sistema de idiomas de Starlight: el tema aporta la maquinaria de interfaz (etiquetas incluidas, un selector de idioma solo de icono, rutas de funciones aisladas por idioma y una redirección por elección explícita), mientras que su sitio es dueño de los espejos de contenido y de los mapas de traducción. Esta página lo conecta todo para un sitio con raíz en inglés y un espejo en chino simplificado.
+
+## Configure los locales de Starlight
+
+Declare los idiomas en la configuración de Starlight. `defaultLocale: "root"` mantiene el inglés en la raíz del sitio; el idioma `zh` vive bajo `/zh/`. Las etiquetas `lang` guían la resolución de etiquetas de Folio, la selección de fuentes y las instancias de búsqueda:
+
+```js
+starlight({
+  defaultLocale: "root",
+  locales: {
+    root: { label: "English", lang: "en" },
+    zh: { label: "简体中文", lang: "zh-CN" },
+  },
+  plugins: [folio({ langPref: true })],
+});
+```
+
+## Replique el contenido por idioma
+
+Los espejos de contenido son una convención del sitio, no una función del tema: escriba las páginas en inglés en la raíz de docs y replique cada una bajo `zh/` con el mismo slug relativo. Las páginas emparejadas deben mantener la misma estructura de secciones para que los lectores obtengan el mismo documento en cualquiera de los dos idiomas.
+
+```text
+src/content/docs/
+├── getting-started/quickstart.mdx      # English (root locale)
+├── features/search.mdx
+└── zh/
+    ├── getting-started/quickstart.mdx  # zh-CN mirror
+    └── features/search.mdx
+```
+
+El emparejamiento de categorías elimina el prefijo de idioma antes de resolver, así que ambos idiomas comparten un `categories.tree` y un mismo conjunto de claves de índice. Las etiquetas de la barra lateral y los nombres visibles de las categorías se localizan mediante mapas `translations` indexados por etiqueta de idioma:
+
+```js
+{
+  label: "Search",
+  translations: { "zh-CN": "搜索" },
+  slug: "features/search",
+}
+```
+
+Los nodos de categoría aceptan el mismo mapa (`translations: { "zh-CN": "搜索" }`). La resolución de nombres prueba la clave de idioma exacta, luego la etiqueta completa en minúsculas, luego la etiqueta base, y recurre a `name` y por último a `path`.
+
+## Redirección de idioma por elección explícita
+
+`langPref` vale `false` de forma predeterminada. Cuando se activa, el selector de idioma persiste la elección explícita del lector en `localStorage["folio-lang"]`, y el arranque previo al pintado redirige <strong>solo en la raíz del sitio</strong> cuando el prefijo guardado difiere de la ruta actual. Los visitantes primerizos nunca son redirigidos por IP ni por `Accept-Language`; la elección es siempre la del propio lector.
+
+```js
+folio({ langPref: true });
+```
+
+<Callout type="note" title="Ejemplo en vivo">
+  El desplegable de idioma solo de icono en el encabezado de este sitio es el LanguageSelect sobrescrito por Folio. Cambie a 简体中文 y vuelva: su elección se recuerda, y al regresar a la raíz del sitio aterriza en el idioma guardado.
+</Callout>
+
+## Etiquetas de interfaz incluidas
+
+El tema incluye tablas de etiquetas completas en diez idiomas (`en`, `zh-CN`, `zh-TW`, `fr`, `es`, `pt`, `ru`, `de`, `ja`, `ko`) para cada pieza de interfaz que inyecta: página de búsqueda, páginas de categorías, archivos, etiquetas, entorno de impresión, pie de página y ajustes de lectura. Las rutas inyectadas resuelven las etiquetas mediante `getFolioLabels(lang)` fuera del middleware normal de Starlight, así que una página `/zh/search` está completamente en chino sin ninguna cadena aportada por el sitio.
+
+El selector en sí es un desplegable personalizado solo de icono (no hay ningún `<select>` nativo en Folio). Si sobrescribe el componente `Header`, mantenga en él `LanguageSelect`; eliminarlo quita el único punto de entrada de idioma de un sitio multilingüe.
+
+## Rutas de funciones aisladas por idioma
+
+Cada ruta de función inyectada existe por idioma, y los datos de cada idioma permanecen separados:
+
+- La búsqueda reconstruye su instancia de Pagefind por idioma; los listados de archivos, etiquetas y categorías filtran los documentos por el idioma resuelto a partir de sus id.
+- Los mapas `redirectTo` de categorías ganan automáticamente variantes `/zh/...` para cada idioma que no sea la raíz.
+- Los `aliases` de enlaces no: solo crean sus rutas literales, así que los alias multilingües pertenecen a los `redirects` de su host.
+
+```text
+/categories/old        → /categories/docs        (root)
+/zh/categories/old     → /zh/categories/docs     (auto-added)
+/astro                 → https://docs.astro.build (alias, literal only)
+```
+
+Con `perf.sidebarLazy`, la carga externa `/sidebar-data.json` cubre solo el idioma raíz; las páginas no raíz recurren de forma segura a sus enlaces de barra lateral renderizados en el servidor cuando las etiquetas de grupo no coinciden, así que la navegación sigue funcionando sin hidratación diferida.
+
+## Errores comunes
+
+- Un `Header` personalizado que elimine `LanguageSelect` quita el selector de idioma en silencio; el tema no puede volver a añadirlo por usted.
+- El tema solo incluye etiquetas de interfaz; los espejos de contenido, los `translations` de la barra lateral y los `translations` de categorías son responsabilidad del sitio. Los mapas ausentes dejan etiquetas en inglés en la barra lateral china.
+- Mantenga las páginas emparejadas estructuralmente isomorfas (misma secuencia de encabezados y mismo número de bloques de código); esta demo lo hace cumplir con `scripts/i18n-check.mjs`.
+- Las redirecciones de `langPref` solo se disparan en la raíz del sitio. Los enlaces profundos siempre respetan el idioma de la propia URL, que es lo que hace estables los enlaces compartidos.
+- La prosa china sigue las reglas de puntuación de ancho completo y de espaciado CJK/latino; escriba los espejos con el mismo estándar tipográfico que el resto del sitio.
+
+## Próximos pasos
+
+- [Navegación y categorías](/es/features/navigation/) cubre los `translations` del árbol y de la barra lateral.
+- [Búsqueda](/es/features/search/) detalla el aislamiento del índice por idioma.
+- [Archivos y etiquetas](/es/features/archives-tags/) muestra listados acotados por idioma.
+- [Markdown y sintaxis](/es/writing/markdown/) cubre las convenciones de escritura usadas en ambos idiomas.

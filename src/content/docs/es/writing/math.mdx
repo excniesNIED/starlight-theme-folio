@@ -1,0 +1,77 @@
+---
+title: Matemáticas y diagramas
+description: Fórmulas MathML nativas sin JavaScript con Latin Modern Math incluido, salida KaTeX configurable y alternativa para navegadores antiguos, más diagramas Mermaid interactivos cargados de forma diferida.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [escritura, matemáticas, mermaid]
+printable: true
+---
+
+Escriba LaTeX entre `$...$` para matemáticas en línea o `$$...$$` para un bloque de visualización. Folio compila las fórmulas en tiempo de compilación y, de forma predeterminada, emite MathML nativo del navegador con el estilo de una fuente matemática incluida, así que no se carga ningún entorno de ejecución de KaTeX en el cliente. Los diagramas Mermaid se cargan de forma diferida y se adaptan a la paleta activa.
+
+## Fórmulas en línea y de visualización
+
+La identidad de Euler $e^{i\pi} + 1 = 0$ se renderiza en línea, y la integral gaussiana se renderiza como bloque de visualización:
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+
+Con el valor predeterminado `perf.katexOutput: "mathml"`, `remark-math` y `rehype-katex` producen MathML nativo `<math>` en tiempo de compilación. El WOFF2 de `Latin Modern Math` incluido se carga solo en páginas que contienen fórmulas, y no hay sobrecarga de `katex.min.css`.
+
+```md
+Euler's identity $e^{i\pi} + 1 = 0$ renders inline.
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+```
+
+## Salida de fórmulas y alternativa para navegadores antiguos
+
+`perf.katexOutput` acepta `"mathml"` (predeterminado), `"html"` o `"htmlAndMathml"`. Mantenga `"mathml"` para la ruta sin JavaScript. Para navegadores sin MathML Core, `compat.mathmlFallback` (que tiene el valor de `compat.legacyBrowsers` de forma predeterminada) habilita una alternativa autolimitada: solo cuando la salida es MathML, el navegador carece de `MathMLElement` y la página contiene realmente `<math>` con una anotación de TeX, Folio importa dinámicamente KaTeX y sustituye por la salida HTML. Los navegadores modernos descargan cero bytes de JS de KaTeX en el cliente.
+
+```js
+folio({
+  perf: { katexOutput: "mathml" },
+  compat: { mathmlFallback: true },
+});
+```
+
+## Dibuje diagramas Mermaid
+
+Un bloque etiquetado `mermaid` renderiza un diagrama interactivo. Mermaid se carga de forma diferida solo cuando hay un diagrama presente, adapta su paleta a los cuatro temas de Folio y ofrece controles de acercar, alejar, ajustar, restablecer, pantalla completa y copiar. Los diagramas dentro de paneles de pestañas ocultos se vuelven a renderizar automáticamente cuando se muestra el panel.
+
+```mermaid
+flowchart LR
+  A["Markdown / MDX"] --> B["Folio Plugins"]
+  B --> C["KaTeX + Mermaid"]
+  B --> D["Starlight Static HTML"]
+  D --> E["Screen Reading"]
+  D --> F["White-Paper Print PDF"]
+```
+
+````md
+```mermaid
+flowchart LR
+  A["Markdown / MDX"] --> B["Folio Plugins"]
+  B --> C["KaTeX + Mermaid"]
+  B --> D["Starlight Static HTML"]
+  D --> E["Screen Reading"]
+  D --> F["White-Paper Print PDF"]
+```
+````
+
+## Errores comunes
+
+- Escape un signo de dólar literal como `\$` para que no se analice como delimitador matemático.
+- Mantenga los bloques de visualización `$$` en sus propias líneas, separados de la prosa por líneas en blanco.
+- MathML necesita un navegador moderno; active `compat.mathmlFallback` para motores antiguos en lugar de cambiar `katexOutput` a `"html"` en todo el sitio.
+- Mermaid en una pestaña inactiva se renderiza al mostrarse mediante `folio:container-reveal`; no fuerce la inicialización mientras el panel está oculto.
+- KaTeX admite un subconjunto de LaTeX; las macros no compatibles no se compilarán.
+
+## Próximos pasos
+
+- Coloque fórmulas dentro de [celdas de tabla](/es/writing/tables/) y pies de figura.
+- Revise las [extensiones de Markdown](/es/writing/markdown/) incluido `<figcaption>` con soporte matemático.
+- Compruebe cómo sobreviven las fórmulas a la exportación de [impresión y marca de agua](/es/reading/print-watermark/).
+- Construya [mapas mentales](/es/components/data/mind-map/) estructurados con nodos de fórmula.

@@ -1,0 +1,70 @@
+---
+title: Kbd
+description: Teclas de teclado adaptadas a la plataforma, con cadenas de atajos o matrices de teclas, resolución de Mod según el sistema operativo, glifos vectoriales de modificadores y tres tamaños.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, teclado, en-línea]
+printable: true
+---
+
+import { Kbd, PropsTable } from "starlight-theme-folio/kit";
+
+## Información general
+
+`Kbd` renderiza atajos de teclado como teclas semánticas: <Kbd keys="Ctrl+K" />. Comprende cadenas separadas por `+` y matrices de teclas, sustituye los glifos de modificadores según la plataforma (`Mod` pasa a Cmd en macOS, Win en Windows y Super en Linux) y vuelve a resolver `platform="auto"` en el cliente a partir del agente de usuario del visitante.
+
+## Uso básico
+
+Pulse <Kbd keys="Ctrl+K" /> para abrir la búsqueda, <Kbd keys="Cmd+Shift+P" platform="mac" /> para la paleta de comandos en macOS, o pase una matriz explícita: <Kbd keys={["Ctrl", "Shift", "K"]} />.
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Press <Kbd keys="Ctrl+K" /> to open search, <Kbd keys="Cmd+Shift+P" platform="mac" /> for the command palette on macOS, or pass an explicit array: <Kbd keys={["Ctrl", "Shift", "K"]} />.
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    keys: { type: "string | string[]", default: '""', description: 'Cadena de atajo separada por + ("Ctrl+F5") o una matriz de etiquetas de teclas (["Ctrl", "Shift", "T"]).' },
+    keyName: { type: "string", default: '""', description: 'Tecla única o alias de atajo que se usa cuando keys está vacío, por ejemplo <Kbd keyName="Mod+K" />.' },
+    platform: { type: '"auto" | "win" | "linux" | "mac"', default: '"auto"', description: "auto pre-renderiza la forma win en el servidor y luego la resuelve de nuevo desde navigator.userAgent en el cliente; los valores explícitos fijan el juego de glifos." },
+    size: { type: '"sm" | "md" | "lg"', default: '"md"', description: "Nivel de tamaño de la tecla." },
+    separator: { type: "string", default: '"+"', description: "Texto renderizado entre teclas." },
+  }}
+/>
+
+Si no se indican ni `keys` ni `keyName`, el componente renderiza una etiqueta `<Kbd />` visible de respaldo en lugar de fallar en silencio.
+
+## Variantes
+
+`Mod` se adapta al sistema operativo del visitante; los tamaños y un separador personalizado cubren secuencias y texto denso en línea:
+
+Pulse <Kbd keyName="Mod+K" /> para buscar. Windows: <Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />. Indicación pequeña en línea: <Kbd keys="Esc" size="sm" />. Secuencia: <Kbd keys={["Ctrl", "K", "S"]} separator=" luego " />.
+
+```mdx
+Press <Kbd keyName="Mod+K" /> to search. Windows: <Kbd keys="Ctrl+Shift+P" platform="win" size="lg" />. Small inline hint: <Kbd keys="Esc" size="sm" />. Sequence: <Kbd keys={["Ctrl", "K", "S"]} separator=" then " />.
+```
+
+## Accesibilidad e impresión
+
+- Cada tecla es un `<kbd>` semántico con `title` y `aria-label` que deletrean el nombre de la tecla («Control», «Shift»); el contenedor lleva el acorde completo como `aria-label`, de modo que los lectores de pantalla anuncian el atajo entero.
+- `Ctrl`, `Option`/`Alt`, `Shift`, `Enter`, `Tab`, `Backspace` y los modificadores de plataforma se renderizan como teclas con iconos vectoriales cuando están disponibles; los separadores son `aria-hidden`.
+- Las teclas usan la pila de fuentes monoespaciadas; en impresión la pila cambia a `--folio-print-font-mono` mediante `--folio-kit-font-mono`, para que los atajos se distingan de la prosa en papel.
+- El renderizado en cliente escapa el HTML generado y actualiza las etiquetas tanto del contenedor como de las teclas; se vuelve a ejecutar en `astro:page-load`.
+
+## Exportación a Markdown
+
+`Kbd` se degrada a elementos `<kbd>` planos unidos por el separador, con los alias de tokens normalizados (`ctrl` → `Ctrl`, `cmd`/`command` → `Cmd`, `win`/`windows` → `Win`, `esc` → `Esc`, flechas → `↑↓←→`). `keys` recurre a `keyName`:
+
+```md
+Press <kbd>Ctrl</kbd>+<kbd>K</kbd> to open search.
+```
+
+## Relacionados
+
+- [Badge](/es/components/cards/badge/): insignias semánticas en línea.
+- [Icon](/es/components/cards/icon/): iconos vectoriales en línea.
+- [Search](/es/features/search/): el diálogo de Pagefind que abre Ctrl+K.
+- Explore todos los componentes en la [referencia del Kit](/es/components/).

@@ -1,0 +1,140 @@
+---
+title: FuseButton
+description: Botón de acción con confirmación diferida, anillo de cuenta atrás en CSS y deshacer real; un segundo clic, Escape o la navegación cancelan antes de que ocurra nada.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, botón]
+printable: true
+---
+
+import { FuseButton, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## Información general
+
+`FuseButton` vuelve reversibles las acciones destructivas por defecto. El primer clic arma una mecha: aparece un anillo de cuenta atrás en CSS puro con un número entero de segundos y la etiqueta cambia a «Deshacer». Hacer clic de nuevo durante la cuenta atrás, o pulsar `Escape`, cancela y restaura el botón exactamente como estaba. Solo cuando la cuenta atrás termina de forma natural el botón despacha `folio:fuse-confirm`, y navegar a otra página (`astro:before-swap`) cancela cualquier mecha pendiente. Pruébelo; nada de esta página se elimina realmente:
+
+<FuseButton label="Eliminar borrador" seconds={5} doneLabel="Eliminado" id="docs-fuse-demo" />
+
+El componente aporta el envoltorio de cuenta atrás y deshacer; la acción en sí vive en su controlador de eventos. Esta separación es deliberada: el mismo botón puede proteger una eliminación, una publicación o un reinicio sin conocer nada de sus datos.
+
+## Uso básico
+
+```mdx
+import { FuseButton } from "starlight-theme-folio/kit";
+
+<FuseButton label="Delete draft" seconds={5} doneLabel="Deleted" id="docs-fuse-demo" />
+```
+
+Ciclo de una interacción:
+
+1. <strong>Inactivo → armado</strong>: el primer clic fija las dimensiones del botón, intercambia el anillo y la etiqueta de deshacer, y define `aria-label` como «Deshacer: Eliminar borrador». El anillo es una animación CSS de `stroke-dashoffset`; un intervalo de 250 ms solo actualiza el número entero de segundos.
+2. <strong>Armado → cancelado</strong>: un segundo clic o `Escape` detiene el temporizador y restaura el contenido y las dimensiones originales. Un botón deshabilitado o desconectado también se cancela automáticamente en el siguiente ciclo.
+3. <strong>Armado → confirmado</strong>: al terminar el temporizador, `folio:fuse-confirm` burbujea desde el botón con `detail: { id }`. Si se define `doneLabel`, se muestra durante 1600 ms antes de volver a la etiqueta de reposo; sin `doneLabel`, el botón se restaura de inmediato.
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    label: {
+      type: "string",
+      required: true,
+      description: "Texto del botón en reposo.",
+    },
+    seconds: {
+      type: "number",
+      default: "5",
+      description: "Duración de la mecha en segundos. Se limita a un mínimo de 1; los valores no numéricos recurren a 5.",
+    },
+    variant: {
+      type: '"default" | "danger"',
+      default: '"danger"',
+      description: "Variante visual. danger aplica el estilo para acciones destructivas; default usa el estilo neutro de acento.",
+    },
+    doneLabel: {
+      type: "string",
+      description: "Etiqueta breve mostrada durante 1600 ms tras la confirmación. Omita para restaurar de inmediato la etiqueta de reposo.",
+    },
+    undoLabel: {
+      type: "string",
+      description: 'Etiqueta mostrada mientras la mecha está armada. Por defecto usa «Deshacer» / «撤销» localizados.',
+    },
+    id: {
+      type: "string",
+      description: "Identificador del botón, repetido en el detail de folio:fuse-confirm para que un solo listener pueda enrutar varios botones.",
+    },
+    class: {
+      type: "string",
+      description: "Clases adicionales para el botón.",
+    },
+    type: {
+      type: '"button" | "submit"',
+      default: '"button"',
+      description: "Atributo type nativo del botón.",
+    },
+  }}
+/>
+
+<Callout type="note" title="Sin acción integrada">
+  Un FuseButton declarativo nunca elimina, envía ni navega por sí solo. La confirmación es un evento; conecte su propio controlador para realizar la acción.
+</Callout>
+
+## Variantes
+
+### Escuchar la confirmación
+
+`folio:fuse-confirm` burbujea, de modo que un único listener a nivel de documento puede enrutar todos los botones de mecha por `detail.id`:
+
+```ts
+const status = document.querySelector("#fuse-status");
+
+document.addEventListener("folio:fuse-confirm", event => {
+  const { id } = (event as CustomEvent<{ id: string }>).detail;
+  if (id === "docs-fuse-demo" && status) {
+    status.textContent = "Draft deleted.";
+  }
+});
+```
+
+Para botones creados por código fuera de MDX, el tiempo de ejecución también exporta `bindFuseButton(button, onConfirm, options)` y `cancelFuse(button)` desde `starlight-theme-folio/lib/kit/fuse-button`, junto con la consulta `isFuseArmed(button)`.
+
+### Variante no destructiva y tiempo personalizado
+
+`variant="default"` con una mecha más corta conviene para acciones reversibles pero trascendentes como publicar. Un `undoLabel` personalizado deja claro qué hace un segundo clic:
+
+<FuseButton
+  variant="default"
+  label="Publicar página"
+  seconds={3}
+  undoLabel="Cancelar"
+  doneLabel="Publicado"
+  id="docs-fuse-publish"
+/>
+
+```mdx
+<FuseButton
+  variant="default"
+  label="Publish page"
+  seconds={3}
+  undoLabel="Cancel"
+  doneLabel="Published"
+  id="docs-fuse-publish"
+/>
+```
+
+## Accesibilidad e impresión
+
+- El estado armado actualiza `aria-label` a `Deshacer: <label>`, de modo que los lectores de pantalla anuncian el cambio de significado y no solo el anillo visual.
+- Las dimensiones quedan fijadas mientras está armado y al completarse: una copia oculta del contenido original sostiene el ancho y el alto, de modo que la cuenta atrás nunca desplaza el diseño circundante.
+- `prefers-reduced-motion: reduce` desactiva la animación del anillo; la cuenta atrás y la semántica de deshacer siguen funcionando con el mismo temporizador.
+- Seguridad ante navegación: `astro:before-swap` cancela las mechas armadas y limpia los estados de finalización, de modo que una confirmación pendiente nunca se dispara en una página que el lector ya abandonó.
+- Impresión: el botón se degrada a su texto de etiqueta plano; los elementos de cuenta atrás son exclusivos de pantalla.
+
+## Exportación a Markdown
+
+La degradación `/raw/*.md` reduce `FuseButton` a su texto `label`. Una cuenta atrás es una interacción, no contenido; los lectores de Markdown ven el nombre de la acción sin ninguna affordance engañosa.
+
+## Relacionados
+
+- [ButtonGroup](/es/components/containers/button-group/): enmarque un botón de mecha junto a acciones relacionadas a una altura constante de 2rem.
+- [SelectDropdown](/es/components/containers/select-dropdown/): la otra mitad del vocabulario de controles de barra de herramientas de Folio.
+- [Callout](/es/components/containers/callout/): advierta en la prosa antes de que el lector llegue a un botón peligroso.

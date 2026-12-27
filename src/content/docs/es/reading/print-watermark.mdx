@@ -1,0 +1,125 @@
+---
+title: Impresión y marca de agua
+description: El interruptor de impresión y el entorno independiente de papel blanco /print/[...slug], dimensionamiento de imágenes en tres niveles, tablas a ancho completo y un núcleo de marca de agua que cubre la impresión y todos los formatos de exportación de MindMap.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [lectura, impresión, marca-de-agua]
+printable: true
+---
+
+import { Callout, Steps } from "starlight-theme-folio/kit";
+
+Convierta cualquier página en un PDF limpio de papel blanco: active `print`, marque la página como `printable` y abra el entorno de impresión independiente desde el título de la página. Una sola configuración de marca de agua acompaña la salida a la impresión y a todos los formatos de exportación de MindMap.
+
+## Active la exportación a impresión
+
+`print: true` inyecta la ruta independiente `/print/[...slug]`. Una página obtiene una ruta de impresión y un botón de impresión en las acciones de su título solo cuando su front matter declara `printable: true`, lo que requiere `folioSchema` conectado en la configuración de contenido. Las páginas en borrador y las páginas con `contentPassword` nunca emiten rutas de impresión. Si su sitio ya define una ruta `src/pages/print`, la configuración falla con un error de conflicto explícito en lugar de ocultarla en silencio.
+
+```js
+folio({
+  print: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+  },
+});
+```
+
+```mdx
+---
+title: Course Notes
+printable: true
+---
+```
+
+Esta página es imprimible; abra su [vista previa de impresión](/print/es/reading/print-watermark/) para ver el entorno. Añada `?autoprint=1` para abrir el diálogo de impresión del navegador en cuanto terminen de cargar las imágenes.
+
+## Exporte un PDF de papel blanco
+
+<Steps>
+1. La vista previa en pantalla se sincroniza con su tema de papel activo y sus elecciones de fuentes CJK y latinas.
+2. Ajuste el tamaño de letra, el espaciado entre párrafos, de 1 a 3 columnas, el dimensionamiento de imágenes en tres niveles (compact / auto / full) y los modos de respuesta (expandido, plegado o apéndice al final).
+3. Exportar a PDF carga de forma anticipada las imágenes diferidas, fuerza papel blanco puro y tinta negra, restablece content-visibility y oculta las barras de herramientas interactivas.
+</Steps>
+
+Los mismos pasos en el código fuente:
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. The screen preview syncs with your active paper theme and CJK/Latin font choices.
+2. Adjust font size, paragraph spacing, 1–3 columns, three-tier image sizing (compact / auto / full), and answer modes (expanded, collapsed, or end appendix).
+3. Exporting to PDF eagerly loads lazy images, forces pure white paper and black ink, resets content-visibility, and hides interactive toolbars.
+</Steps>
+```
+
+Folio nunca intercepta `Ctrl+P` en páginas ordinarias; el navegador las imprime como de costumbre. Dentro del entorno de impresión, el evento nativo `beforeprint` promueve las imágenes diferidas a inmediatas y refresca las sugerencias de diseño, de modo que la impresión iniciada desde el navegador es igual de completa que el botón de exportación. Los parámetros de URL sobrescriben el panel: `?cols=`, `?img=`, `?answers=`, `?fs=` y `?gap=`.
+
+| Ajuste | Modos | Persistencia |
+| --- | --- | --- |
+| Columnas | 1 / 2 / 3 | URL `?cols=` |
+| Tamaño de imagen | compact / auto / full | `folio-print-img-size` + `?img=` |
+| Respuestas | expandido / plegado / apéndice | `folio-answers-default` + `?answers=` |
+
+<Callout type="tip" title="Avisos y resaltados en papel">
+  Los avisos y <mark class="folio-mark folio-mark--yellow">seguros para papel</mark> <mark class="folio-mark folio-mark--purple">de 8 colores</mark> ==resaltados== mantienen una estructura visual idéntica entre la vista previa en pantalla y el PDF de papel blanco.
+</Callout>
+
+## Imágenes y tablas en papel
+
+Las imágenes se clasifican antes de exportar: las imágenes en línea dentro de contenedores de texto permanecen en línea, mientras que los párrafos compuestos solo por imágenes se marcan como bloques y se dimensionan según su relación de aspecto dentro del nivel compact / auto / full que haya elegido. Los párrafos introductorios cortos que terminan en dos puntos (1–85 caracteres, como "vea la tabla de abajo:") se unen a la siguiente tabla o figura con `break-after: avoid`, así que nunca quedan aislados al final de una página.
+
+Las tablas se exportan a ancho completo con bordes colapsados: el dimensionamiento por consultas de contenedor se desactiva, los anchos de columna fijos y las celdas nowrap se relajan, `thead` se repite entre páginas y las filas individuales nunca se dividen. Las cuadrículas de tarjetas recurren al flujo de columnas CSS: dos columnas (tres con el modificador), o una sola columna de tarjetas cuando la hoja está configurada con 2 o 3 columnas.
+
+![Starlight Folio mark](/favicon.svg)
+
+Las sombras se eliminan bajo `@media print` en tarjetas, avisos, acordeones, tarjetas de enlace, bloques de respuesta, paginación y publicaciones relacionadas, para que el papel permanezca limpio.
+
+## Configure la marca de agua unificada
+
+Un solo núcleo de renderizado, que comparte geometría, composición de color y escalado de coordenadas, impulsa la vista previa y el PDF de `/print/`, el viewport de MindMap en vivo, las exportaciones a SVG / PNG / PNG transparente / JPG / PDF y el visor HTML interactivo sin conexión, incluida su exportación SVG dentro del visor. Configúrela una vez:
+
+| Opción | Valor predeterminado | Propósito |
+| --- | --- | --- |
+| `title` | obligatorio | Línea principal de la marca de agua |
+| `description` | ninguno | Línea secundaria, normalmente una URL |
+| `layout` | `auto` | Marca centrada única hasta 1400×1000, mosaico suave por encima; o fuerce `center` / `tile` |
+| `angle` | `-28` | Rotación en grados, limitada a −90…90 |
+| `color` / `darkColor` | `#000000` / `#ffffff` | Tinta sobre superficies claras / oscuras |
+| `opacity` / `darkOpacity` | `0.07` / `0.08` | Opacidad de la tinta, limitada a 0,01–0,5 |
+| `gapX` / `gapY` | `1100` / `800` | Referencia del intervalo de mosaico en px |
+| `targets` | todo `true` | Interruptores por superficie: `print`, `mindmapPreview`, `mindmapExport`, `mindmapHtml` |
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "tile",
+    angle: -28,
+    color: "#1e1d1a",
+    opacity: 0.07,
+    darkOpacity: 0.08,
+    targets: { print: true, mindmapPreview: true, mindmapExport: true, mindmapHtml: true },
+  },
+});
+```
+
+La línea de título usa la cara serif de forma predeterminada y la descripción Maple Mono; `titleFont`, `descriptionFont`, tamaños, pesos y espaciado entre letras son ajustables. Una página individual puede optar por no mostrarla con `watermark: false` en su front matter, ocultando la marca en la vista previa de impresión de esa página. Abra el entorno de impresión de esta página para ver la marca de agua en vivo sobre papel.
+
+## Errores comunes
+
+- <strong>La falta de `folioSchema` elimina `printable`.</strong> Sin la extensión del esquema, el campo se descarta y no se genera ninguna ruta de impresión, así que conecte primero `docsSchema({ extend: folioSchema })`.
+- <strong>Mantenga el restablecimiento de `content-visibility`.</strong> Los estilos de impresión lo fuerzan a `visible`; el CSS personalizado que lo restaure a `auto` elimina en silencio el final de los documentos extensos del PDF.
+- <strong>Las páginas protegidas siguen protegidas.</strong> Las páginas con `contentPassword` y `draft` nunca emiten rutas de impresión, independientemente de `printable`.
+- <strong>Los conflictos de rutas fallan de forma ruidosa.</strong> Una ruta `src/pages/print` existente aborta la configuración con un error accionable.
+- <strong>No vuelva a activar las consultas de contenedor en las tablas.</strong> Las reglas de impresión establecen `container-type: normal` en `.folio-table-box`; elevar de nuevo la especificidad a `inline-size` reaplica los anchos de columna para pantallas estrechas sobre papel.
+- <strong>Las exclusiones de marca de agua tienen dos alcances.</strong> `watermark: false` es por página; los interruptores de `targets` son por superficie en todo el sitio.
+
+## Próximos pasos
+
+- Establezca el ritmo que hereda el entorno de impresión en [Ajustes del lector y BlockTOC](/es/reading/reader-settings/).
+- Elija el papel sincronizado en la vista previa en [Temas y resaltado de código](/es/reading/themes/).
+- Exporte diagramas con la misma marca de agua en [MindMap](/es/writing/mindmap/).
+- Compruebe `printable` y `watermark` en la [referencia de front matter](/es/reference/frontmatter/).

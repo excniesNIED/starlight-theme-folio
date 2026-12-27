@@ -1,0 +1,117 @@
+---
+title: CardGrid
+description: Cuadrícula explícita de dos o tres columnas para tarjetas del Kit, con filas equalizadas, flujo en cascada multitudia y agrupación automática de tarjetas contiguas de media anchura.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, tarjetas, disposición]
+printable: true
+---
+
+import { CardGrid, LinkCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Información general
+
+`CardGrid` dispone tarjetas en paralelo mediante una cuadrícula CSS. El valor predeterminado `flow="row"` conserva el orden DOM de izquierda a derecha y de arriba abajo mientras iguala los espacios verticales, de modo que las tarjetas de distinta altura no dejan huecos de mampostería y el orden de lectura se mantiene intacto. Úselo para muros de navegación, comparativas de características o cualquier par de hijos [LinkCard](/es/components/cards/link-card/) y [Card](/es/components/cards/card/).
+
+## Uso básico
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/es/components/cards/card/"
+    icon="book-open"
+    description="Contenedor de superficie de uso general para prosa y componentes anidados."
+  />
+  <LinkCard
+    title="Referencia de opciones"
+    href="/es/getting-started/configuration/"
+    icon="sliders"
+    description="Todas las opciones de Folio con fragmentos ejecutables de astro.config.mjs."
+  />
+</CardGrid>
+
+```mdx
+import { CardGrid, LinkCard } from "starlight-theme-folio/kit";
+
+<CardGrid>
+  <LinkCard
+    title="Card"
+    href="/components/cards/card/"
+    icon="book-open"
+    description="The general-purpose surface container for prose and nested components."
+  />
+  <LinkCard
+    title="Options reference"
+    href="/getting-started/configuration/"
+    icon="sliders"
+    description="Every Folio option with runnable astro.config.mjs snippets."
+  />
+</CardGrid>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    columns: { type: "2 | 3", default: "2", description: "Número de columnas en pantallas de escritorio. Las ventanas estrechas se reducen a una sola columna." },
+    flow: {
+      type: '"row" | "column"',
+      default: '"row"',
+      description: "row conserva el orden DOM e iguala los huecos de cada columna mediante initCardGrids; column cambia a un flujo en cascada de columnas múltiples CSS.",
+    },
+    class: { type: "string", description: "Clases adicionales para el contenedor de la cuadrícula." },
+  }}
+/>
+
+`CardGrid` espera tarjetas como hijos directos. Envolver las tarjetas en contenedores de bloque adicionales o intercalar párrafos de prosa rompe la alineación de alturas.
+
+## Variantes
+
+Tres columnas con tarjetas de alturas desiguales; el flujo por filas mantiene idéntico el espacio entre columnas:
+
+<CardGrid columns={3}>
+  <LinkCard title="Tarjeta corta" href="/es/components/cards/card/" />
+  <LinkCard title="Tarjeta más alta" description="Más líneas de detalle producen una altura desigual." href="/es/components/cards/link-card/" />
+  <LinkCard title="Tercera tarjeta" href="/es/components/cards/layer-card/" />
+</CardGrid>
+
+```mdx
+<CardGrid columns={3}>
+  <LinkCard title="Short card" href="/components/cards/card/" />
+  <LinkCard title="Taller card" description="More detail lines here produce an uneven height." href="/components/cards/link-card/" />
+  <LinkCard title="Third card" href="/components/cards/layer-card/" />
+</CardGrid>
+```
+
+Las tarjetas contiguas con `layout="half"` también se agrupan automáticamente, sin necesidad de `CardGrid` explícito. El plugin `rehype-card-grid` envuelve las tarjetas consecutivas de media anchura (`LinkCard`, `GitHubCard`, `BilibiliCard`) en la misma cuadrícula durante la compilación:
+
+<LinkCard layout="half" title="Agrupada a la izquierda" href="/es/components/cards/link-card/" />
+<LinkCard layout="half" title="Agrupada a la derecha" href="/es/components/cards/card/" />
+
+```mdx
+<LinkCard layout="half" title="Auto-grouped left" href="/components/cards/link-card/" />
+<LinkCard layout="half" title="Auto-grouped right" href="/components/cards/card/" />
+```
+
+## Accesibilidad e impresión
+
+- En las páginas de contenido `initFolioKitEnhancements()` ejecuta `initCardGrids()` automáticamente; no hace falta configuración manual. En plantillas `.astro` propias, importe `initCardGrids` desde `starlight-theme-folio/lib/kit/card-grid.ts` y llámelo explícitamente.
+- El flujo por filas asigna desplazamientos negativos de `margin-top` para que cada tarjeta quede exactamente a un espacio de fila por debajo de la anterior, sin reordenar el DOM; los lectores de pantalla y el orden de Tab siguen la secuencia visual de izquierda a derecha.
+- La disposición se recalcula ante cambios de `ResizeObserver`, `folio:container-reveal` (apertura de contenedores), `astro:page-load` y `document.fonts.ready`.
+- Los márgenes negativos se eliminan en contextos de impresión y las tarjetas conservan `break-inside: avoid` para no partirse entre páginas.
+
+## Exportación a Markdown
+
+El envoltorio de la cuadrícula desaparece y los hijos se degradan en su lugar, en orden DOM. El ejemplo básico anterior exporta como:
+
+```md
+- [Card](/components/cards/card/) — The general-purpose surface container for prose and nested components.
+- [Options reference](/getting-started/configuration/) — Every Folio option with runnable astro.config.mjs snippets.
+```
+
+## Relacionados
+
+- [LinkCard](/es/components/cards/link-card/): la tarjeta de enlace extendido diseñada para cuadrículas.
+- [Card](/es/components/cards/card/): contenedor de superficie sin enlace.
+- [GitHubCard](/es/components/media/github-card/): tarjetas de repositorio que se suman a la agrupación automática de media anchura.
+- Explore todos los componentes en la [referencia del Kit](/es/components/).

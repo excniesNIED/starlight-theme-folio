@@ -1,0 +1,116 @@
+---
+title: Fuentes y tipografía
+description: Cambio independiente de fuentes CJK y latinas con aislamiento por unicode-range, 12 candidatas chinas y 8 latinas cargadas bajo demanda, y bloques de código fijados a la monospace incluida.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [lectura, fuentes, tipografía]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Cambie las caras de lectura china y latina de forma independiente desde el grupo de fuentes en los ajustes de lectura (el icono de controles deslizantes en el encabezado). Ambas elecciones persisten entre páginas y en el entorno de impresión, mientras que los bloques de código conservan la cara monospace incluida sin importar cuál elija.
+
+## Alterne CJK y latinas de forma independiente
+
+Los ajustes de lectura exponen dos menús desplegables, uno para chino y otro para latín, ambos construidos sobre `SelectDropdown` del Kit, así que el sitio nunca renderiza un `<select>` nativo. Las selecciones persisten bajo `folio-font-cjk` y `folio-font-latin` en `localStorage`; el entorno de impresión independiente lee las mismas claves. Una primera visita aplica los valores predeterminados sin escribir en el almacenamiento; solo un cambio explícito persiste una elección.
+
+Cambie los dos menús desplegables y observe esta muestra de escritura mixta: las formas de las letras latinas y la cadencia china cambian de forma independiente sin alterarse entre sí.
+
+La tipografía de papel y tinta combina formas latinas nítidas con una cadencia china equilibrada: 纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+
+El código fuente de la muestra:
+
+```mdx
+Paper-and-ink typography pairs crisp Latin letterforms with balanced Chinese cadence:
+纸与墨的排版强调节奏、留白与长时间阅读的舒适感，中西文独立选择互不干扰。
+```
+
+## Cómo unicode-range mantiene separadas las escrituras
+
+La pila de prosa coloca la cara latina antes que la cara CJK, con las pilas de emoji al final: `var(--folio-font-latin), var(--folio-font-cjk), "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`. Las caras latinas declaran un `unicode-range` de `U+0000-00FF, U+0100-024F, U+02B0-02FF, U+1E00-1EFF, U+20AC, U+2122, U+2190-21FF`, excluyendo deliberadamente el bloque de puntuación general `U+2000-206F`, de modo que las comillas rizadas chinas permanecen en la cara china. Los caracteres han quedan fuera del rango latino y caen en la pila CJK.
+
+```ts
+const stack = "var(--folio-font-latin), var(--folio-font-cjk), sans-serif";
+const code = "var(--folio-font-mono)";
+```
+
+El código es la excepción que nunca se mueve: `code`, `pre`, `kbd` y `samp` están fijados a `--folio-font-mono`, liderado por la Folio Maple Mono incluida. Seleccionar Inter o Source Serif para la prosa latina no cambia nada dentro de los bloques de código, y el entorno de impresión fija su cara de código de la misma manera.
+
+## El registro predeterminado
+
+Doce candidatas chinas se incluyen de forma predeterminada, primero cuatro pilas de sistema puras (cero solicitudes de red), luego ocho fuentes web remotas en fragmentos servidas por la FontsAPI de zeoseven:
+
+| id | Cara | Origen |
+| --- | --- | --- |
+| `hei` | Heiti (predeterminada) | Pila del sistema |
+| `song` | Songti | Pila del sistema |
+| `kai` | Kaiti | Pila del sistema |
+| `fangsong` | FangSong | Pila del sistema |
+| `smiley` | Smiley Sans | hoja de estilos de zeoseven |
+| `wen-kai` | LXGW WenKai | hoja de estilos de zeoseven |
+| `sarasa` | Sarasa Gothic SC | hoja de estilos de zeoseven |
+| `siyuanhei` | Noto Sans CJK | hoja de estilos de zeoseven |
+| `siyuansong` | Noto Serif CJK | hoja de estilos de zeoseven |
+| `zhi-song` | LXGW Neo ZhiSong | hoja de estilos de zeoseven |
+| `xi-hei` | LXGW Neo XiHei | hoja de estilos de zeoseven |
+| `maple-cn` | Maple CN | hoja de estilos de zeoseven |
+
+Ocho candidatas latinas: tres entradas integradas más cinco caras remotas.
+
+| id | Cara | Origen |
+| --- | --- | --- |
+| `mono` | Monospace (predeterminada) | WOFF2 de Maple Mono incluido |
+| `sans` | Sans-serif | asignación del sistema `local()` |
+| `serif` | Serif | asignación del sistema `local()` |
+| `inter` | Inter | hoja de estilos en fragmentos de zeoseven |
+| `geist` | Geist | WOFF2 remoto |
+| `jetbrains` | JetBrains Mono | WOFF2 remoto |
+| `firamono` | Fira Mono | WOFF2 remoto (estática 400) |
+| `sourceserif` | Source Serif | WOFF2 remoto |
+
+<Callout type="note" title="Bajo demanda por contrato">
+  Con la selección predeterminada `hei` + `mono`, una primera visita no realiza ninguna solicitud a `fontsapi.zeoseven.com`; solo se carga el WOFF2 de Maple Mono del mismo origen. Las caras remotas se descargan solo cuando un lector las selecciona realmente, y no se incluye ningún binario de fuente dentro del paquete npm.
+</Callout>
+
+## Empaquetado y fuentes personalizadas
+
+`fonts.default` elige los id de la primera visita (`{ cjk, latin }`), recurriendo a `hei`/`mono` cuando falta un id en sus arreglos. `fonts.cjk` y `fonts.latin` <strong>reemplazan por completo las listas predeterminadas</strong>, así que conserve las entradas integradas que aún desee dentro de sus arreglos. Cada entrada requiere `id`, `label` y un `stack` CSS completo; los campos opcionales incluyen `family`, `woff2`, `stylesheet`, `translations` (etiquetas localizadas como `{ "zh-CN": "霞鹜新致宋" }`), `fallbackStack`, `weight` y `unicodeRange`.
+
+```js
+folio({
+  fonts: {
+    default: { cjk: "song", latin: "serif" },
+    cjk: [
+      { id: "song", label: "Songti (System)", stack: "'Songti SC', SimSun, 'Noto Serif CJK SC', serif" },
+      {
+        id: "zhi-song",
+        label: "LXGW Neo ZhiSong",
+        family: "Folio ZhiSong",
+        stack: "'Folio ZhiSong', 'Songti SC', serif",
+        woff2: "/fonts/zhi-song.woff2",
+      },
+    ],
+    latin: [
+      { id: "serif", label: "Serif", stack: "'Folio Latin Serif', Georgia, serif" },
+      { id: "mono", label: "Monospace", stack: "'Folio Maple Mono', ui-monospace, monospace" },
+    ],
+  },
+});
+```
+
+La validación al iniciar aplica el contrato de recursos: toda ruta o URL de `woff2` debe terminar en `.woff2` (sin consulta ni hash), un `stylesheet` debe ser una URL `http(s)://` o una ruta relativa a la raíz, y cualquier `family` fuera de los tres nombres latinos integrados debe aportar `woff2` o `stylesheet`. Las pilas de sistema puras omiten los tres campos de recurso. En lugar de empaquetar, puede apuntar `stylesheet` a un CSS de fuente web en fragmentos (como un `result.css` de `cn-font-split`) o `woff2` a una URL remota; un `fallbackStack` mantiene la prosa legible si la carga remota falla.
+
+## Errores comunes
+
+- <strong>Los arreglos reemplazan, no fusionan.</strong> Un `fonts.cjk` de una sola entrada oculta las otras once integradas; copie en su arreglo las entradas que desee conservar.
+- <strong>Inter debe usar la hoja de estilos en fragmentos.</strong> La entrada `inter` carga `https://fontsapi.zeoseven.com/gh/main/result.css`; la variante de archivo único `/gh/main.woff2` devuelve 404.
+- <strong>Los recursos incorrectos fallan al iniciar.</strong> Una extensión que no sea `.woff2`, un protocolo de hoja de estilos no permitido o una `family` personalizada sin recursos lanzan un error durante la configuración, no en tiempo de ejecución.
+- <strong>Los fallos recurren de forma visible.</strong> Una fuente remota que falla o agota el tiempo de espera (8 s) marca `data-folio-font-failed-*` en `<html>`, registra una advertencia de diagnóstico y sustituye por el `fallbackStack`; volver a seleccionar después de recuperar la red restaura la cara principal.
+- <strong>El código nunca sigue a la prosa.</strong> Cambiar la cara de lectura latina deja `pre`, `code` en línea y `kbd` en Folio Maple Mono.
+
+## Próximos pasos
+
+- Combine las caras con un papel en [Temas y resaltado de código](/es/reading/themes/).
+- Ajuste el tamaño y el espaciado alrededor de las caras en [Ajustes del lector y BlockTOC](/es/reading/reader-settings/).
+- Vea cómo el entorno de impresión deriva sus roles de fuente en [Impresión y marca de agua](/es/reading/print-watermark/).
+- Compruebe cada campo en la [referencia de opciones](/es/getting-started/configuration/).

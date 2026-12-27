@@ -1,0 +1,81 @@
+---
+title: LayerCard
+description: Tarjeta de superficie en capas construida sobre Card, con un marco exterior con tinte alrededor de un cuerpo interior con borde y encabezado vertical u horizontal.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, tarjetas]
+printable: true
+---
+
+import { Badge, LayerCard, PropsTable } from "starlight-theme-folio/kit";
+
+## Información general
+
+`LayerCard` es una superficie de dos capas: un marco exterior con tinte (con un pequeño margen interior) que envuelve un cuerpo interior con borde y el fondo de la página. Está construida directamente sobre [Card](/es/components/cards/card/) y añade un conmutador de orientación del encabezado. Úsela cuando una tarjeta simple necesite más peso visual: procedimientos resaltados, extractos seleccionados o bloques estilo prompt.
+
+## Uso básico
+
+<LayerCard title="Inicio rápido">
+  El cuerpo interior conserva el fondo de la página y un borde nítido, mientras que el marco exterior aporta el tinte. El contenido del cuerpo es un slot de prosa, así que Markdown y los componentes anidados funcionan como siempre.
+</LayerCard>
+
+```mdx
+import { LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Quick start">
+  The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+</LayerCard>
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    title: { type: "string", description: "Título del encabezado, reenviado al Card subyacente." },
+    orientation: { type: '"vertical" | "horizontal"', default: '"vertical"', description: "Colocación del encabezado. vertical apila el encabezado sobre el cuerpo; horizontal lo sitúa junto al cuerpo cuando la tarjeta mide al menos 28rem de ancho (el encabezado se limita al 35 % del ancho)." },
+    class: { type: "string", description: "Clases adicionales para la raíz de layer-card." },
+  }}
+/>
+
+Los slots replican los de `Card`: el slot predeterminado rellena el cuerpo interior y `<Fragment slot="header">…</Fragment>` se reenvía al slot header de Card, en el lado derecho de la barra de encabezado.
+
+## Variantes
+
+Orientación horizontal con una insignia en el slot del encabezado. En tarjetas anchas el título queda a la izquierda del cuerpo; en contenedores estrechos vuelve a apilarse:
+
+<LayerCard title="Lista de comprobación del despliegue" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Obligatorio" variant="caution" /></Fragment>
+  Ejecute la compilación, verifique la hoja de estilos de impresión y publique. El encabezado horizontal pasa a vertical por debajo del punto de ruptura de contenedor de 28rem.
+</LayerCard>
+
+```mdx
+import { Badge, LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Deploy checklist" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Required" variant="caution" /></Fragment>
+  Run the build, verify the print stylesheet, then publish. The horizontal header reflows to vertical below the 28rem container breakpoint.
+</LayerCard>
+```
+
+## Accesibilidad e impresión
+
+- La estructura y la semántica se heredan de `Card`: una raíz `<section>` con un título que no es encabezado, de modo que el esquema del documento se mantiene limpio.
+- La disposición horizontal se rige por consultas de contenedor (`container: folio-layer / inline-size`), no por el ancho de la ventana; la tarjeta se adapta dentro de columnas estrechas sin medias consultas.
+- `break-inside: avoid` mantiene toda la tarjeta en capas en una sola página impresa; el tinte del marco se imprime con las mismas reglas de ajuste de color que `Card`.
+
+## Exportación a Markdown
+
+`LayerCard` usa exactamente la misma degradación que `Card`: un encabezado de nivel 4 para el título y el cuerpo degradado recursivamente. El estilo en capas y el slot del encabezado no dejan rastro:
+
+```md
+#### Quick start
+
+The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+```
+
+## Relacionados
+
+- [Card](/es/components/cards/card/): el contenedor base de una sola capa.
+- [CopyPrompt](/es/components/code/copy-prompt/): tarjeta de prompt con botón de copia de texto plano.
+- [Callout](/es/components/containers/callout/): avisos semánticos más ligeros.
+- Explore todos los componentes en la [referencia del Kit](/es/components/).

@@ -1,0 +1,100 @@
+---
+title: Ajustes del lector y BlockTOC
+description: El panel de ajustes de lectura para ancho, columnas, tamaño de letra y espaciado de bloques, más el BlockTOC de H2–H4 con resaltado continuo al desplazar, compresión tocCompact y plegado persistente.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [lectura, ajustes, índice]
+tocCompact: [4, 2]
+printable: true
+---
+
+import { Callout, Kbd } from "starlight-theme-folio/kit";
+
+Abra los ajustes de lectura desde el icono de controles deslizantes en el encabezado para reformar la página mientras lee: oculte las barras laterales, ensanche la columna, escale la tipografía y amplíe el espaciado entre bloques. El BlockTOC de la derecha sigue su posición a través de los encabezados H2–H4 y recuerda si lo plegó. Cada preferencia persiste entre páginas, recargas y el entorno de impresión.
+
+## Abra el panel de ajustes de lectura
+
+El panel se monta cuando `prefs: true` está activado. Agrupa diseño, ancho de contenido, área del encabezado, visualización de tablas, fuentes chinas y latinas, tema de código, tamaño de letra y espaciado entre párrafos, además de los valores predeterminados de respuestas y los ajustes de la tabla de respuestas de impresión cuando `answers` está activado. Todas las ventanas emergentes del sitio se coordinan mediante un único gestor, así que abrir un menú cierra cualquier otro. El botón de restablecimiento restaura todos los valores predeterminados de lectura pero conserva deliberadamente su paleta de papel.
+
+```js
+folio({
+  prefs: true,
+});
+```
+
+## Ajuste ancho, columnas y ritmo
+
+El grupo de diseño alterna entre `all`, `no-toc`, `no-nav` y `clean`; las opciones están condicionadas a si la página tiene realmente barras laterales. El ancho ofrece `default`, `wide` y `full`, condicionados por el punto de interrupción y el diseño. El grupo del encabezado muestra u oculta el título y la portada (`show-all`, `hide-title`, `hide-cover`, `hide-both`), y el grupo de tablas elige la visualización `wrap`, `full` o `scroll`.
+
+Dos controles deslizantes impulsan el ritmo de la prosa. El tamaño de letra avanza por diez preajustes de 8pt a 20pt (12pt de forma predeterminada); el espaciado entre párrafos avanza de 0,25em a 2,5em (1,3em de forma predeterminada). La altura de línea permanece en el valor predeterminado de la prosa, 2,05, expuesto como `--folio-doc-line-height` para sobrescrituras de CSS del sitio. Cada cambio se aplica en vivo y emite `folio:prefs-changed`, de modo que la geometría del índice y los indicadores deslizantes se recalibran de inmediato.
+
+> La buena tipografía desaparece cuando el lector está absorto en la idea, pero reaparece en cuanto busca estructura.
+
+Arrastre los dos controles deslizantes y observe cómo cambian la medida y el espaciado de esta cita. Las escalas de preajustes detrás de ellos:
+
+```ts
+export const FONT_PRESETS = ["8pt", "9pt", "10pt", "11pt", "12pt", "13pt", "14pt", "16pt", "18pt", "20pt"];
+export const GAP_PRESETS = ["0.25em", "0.35em", "0.45em", "0.65em", "0.85em", "1.3em", "1.4em", "1.75em", "2.1em", "2.5em"];
+
+export const DEFAULT_FONT_IDX = 4; // 12pt
+export const DEFAULT_GAP_IDX = 5; // 1.3em
+```
+
+## Navegue con BlockTOC
+
+El carril derecho reemplaza el índice de lista de Starlight con un esquema de bloques que cubre los encabezados H2–H4. Los niveles de encabezado omitidos conservan un hueco de columna limpio de 5px en lugar de líneas guía huérfanas. Al desplazarse se resalta el <strong>rango visible continuo</strong>: cuando varias secciones cortas comparten el viewport, el indicador abarca todas en lugar de parpadear entre encabezados individuales. Los desplazamientos de los encabezados se almacenan en caché y se refrescan solo al cambiar el viewport, la escala de fuente, el espacio entre bloques o el plegado, así que la ruta de desplazamiento no lee geometría del DOM por fotograma.
+
+Por debajo de `72rem`, el carril cede ante la píldora compacta del índice en el encabezado, devolviendo a los documentos extensos todo su ancho de lectura. El interruptor de plegado en la parte superior del carril persiste bajo `folio-toc-folded` y se restaura antes del pintado, así que su densidad de esquema preferida sobrevive a la navegación. Use <Kbd keys={["Tab"]} /> y <Kbd keys={["Enter"]} /> para saltar directamente a cualquier sección.
+
+Tanto la píldora del índice del encabezado como la fila de título del carril llevan un anillo de progreso de lectura: un bucle de requestAnimationFrame impulsa un porcentaje continuo del rango del artículo, con cero lecturas de geometría dentro de los fotogramas de desplazamiento. Los teléfonos muestran solo el anillo; las tabletas y el carril de escritorio añaden un porcentaje entero a su lado.
+
+```mdx
+import { Kbd } from "starlight-theme-folio/kit";
+
+Use <Kbd keys={["Tab"]} /> and <Kbd keys={["Enter"]} /> to jump directly to any section.
+```
+
+## Compacte esquemas extensos con tocCompact
+
+Los manuales de referencia y los bancos de preguntas repiten decenas de encabezados de la misma profundidad. La tupla de front matter `tocCompact` `[level, step]` pliega entradas consecutivas en la profundidad objetivo en píldoras de intervalo compactas: `level` es la profundidad del encabezado (0 significa el nivel más profundo presente), y `step` es cuántos encabezados consecutivos se pliegan juntos (mínimo 2). Las tuplas no válidas se ignoran en silencio. Esta página establece `[4, 2]`; observe cómo los cuatro elementos H4 de abajo se colapsan en píldoras en el carril mientras los hitos H2 y H3 siguen siendo escaneables.
+
+```mdx
+---
+title: API Reference
+tocCompact: [4, 2]
+---
+```
+
+### Demostración de compactación en vivo
+
+Desplácese por el carril derecho: los cuatro elementos de abajo se pliegan en píldoras de intervalo compactas bajo este H3.
+
+#### Elemento A: Nombres de tokens
+
+Todas las propiedades personalizadas de CSS usan el prefijo `--folio-*` para evitar colisiones con Starlight o las hojas de estilos de los consumidores.
+
+#### Elemento B: Claves de almacenamiento
+
+Las preferencias del lector persisten bajo claves `folio-*` en `localStorage` y se reflejan en `<html>` antes del primer pintado.
+
+#### Elemento C: Bus de eventos
+
+Las actualizaciones de diseño, tipografía y tema emiten `folio:prefs-changed` para que la geometría del índice y los indicadores deslizantes se recalibren automáticamente.
+
+#### Elemento D: Exclusión de impresión
+
+Las exportaciones a impresión ocultan la interfaz interactiva del índice bajo `@media print`, dejando solo prosa, tablas y figuras.
+
+## Errores comunes
+
+- <strong>Restablecer no es un borrado completo.</strong> Limpia diseño, ancho, fuentes, tamaños, tema de código y valores predeterminados de respuestas, pero nunca la paleta de papel (`folio-theme`).
+- <strong>Respete la compuerta prefs-ready.</strong> El CSS personalizado que oculta barras laterales mediante `data-folio-columns` sin la precondición `data-folio-prefs-ready` las ocultará en el HTML SSR sin procesar antes de que se ejecute JavaScript, provocando saltos de diseño.
+- <strong>Límites de tocCompact.</strong> `level` acepta 0–6 y `step` debe ser al menos 2; los valores mal formados se descartan sin error, así que una errata desactiva la compactación en silencio.
+- <strong>Los niveles de ancho son condicionales.</strong> `wide` y `full` dependen del punto de interrupción y del diseño; las combinaciones de barras laterales ocultas desactivan los niveles no disponibles en lugar de desbordarse.
+- <strong>El plegado es global.</strong> `folio-toc-folded` es una preferencia de todo el sitio compartida por el carril de cada página, no un estado por página.
+
+## Próximos pasos
+
+- Elija el papel detrás de estos ajustes en [Temas y resaltado de código](/es/reading/themes/).
+- Elija las caras que escalan en [Fuentes y tipografía](/es/reading/fonts/).
+- Lleve su ritmo al PDF en [Impresión y marca de agua](/es/reading/print-watermark/).
+- Configure la interfaz circundante en [Navegación y categorías](/es/features/navigation/).

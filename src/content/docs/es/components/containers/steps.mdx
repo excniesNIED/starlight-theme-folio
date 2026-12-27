@@ -1,0 +1,110 @@
+---
+title: Steps
+description: Listas numeradas de flujo de trabajo con insignias circulares y una línea vertical de conexión, validadas en tiempo de compilación a partir de una única lista ordenada.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, pasos]
+printable: true
+---
+
+import { Steps, Callout } from "starlight-theme-folio/kit";
+
+## Información general
+
+`Steps` convierte una lista ordenada en un flujo numerado: insignias circulares de paso, una línea vertical que las une y primeras líneas alineadas con la prosa. Es el contenedor adecuado para secuencias de instalación, listas de comprobación de migración y cualquier procedimiento de «haga esto, luego esto». El componente es un procesador en tiempo de compilación sobre su Markdown; no tiene script en el cliente ni estado en tiempo de ejecución.
+
+## Uso básico
+
+Escriba una única lista ordenada de nivel superior dentro de `Steps`. Cada elemento de la lista se convierte en un paso; el contenido anidado (párrafos, código, avisos) permanece dentro de su paso:
+
+<Steps>
+1. Instale `starlight-theme-folio`.
+2. Defina `scopedStyleStrategy: "where"` en `astro.config.mjs`.
+3. Extienda `docsSchema` con `folioSchema` en `src/content.config.ts`.
+</Steps>
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. Install `starlight-theme-folio`.
+2. Set `scopedStyleStrategy: "where"` in `astro.config.mjs`.
+3. Extend `docsSchema` with `folioSchema` in `src/content.config.ts`.
+</Steps>
+```
+
+## Props
+
+`Steps` no declara ninguna prop. Su contrato se refiere a la <strong>forma del contenido</strong>, y el procesador de pasos lo verifica en tiempo de compilación:
+
+- El slot debe producir exactamente un elemento raíz, y debe ser un `<ol>`. Si no hay hijos, hay varios elementos raíz o la etiqueta raíz es otra, se lanza un `AstroError` que cita el HTML ofensivo en el mensaje.
+- El procesador añade `role="list"` (recupera la semántica de lista que `list-style: none` elimina en algunos lectores de pantalla) y las clases `sl-steps` / `not-content`.
+- La numeración es un contador CSS. Las insignias (`::before`) y la línea de conexión (`::after`) son pseudoelementos decorativos; el último paso no dibuja línea.
+- Se respeta el atributo `start` de la lista ordenada: el procesador lo convierte en `--sl-steps-start`, de modo que las insignias continúan una secuencia anterior en lugar de reiniciar en 1.
+
+<Callout type="caution" title="Solo listas ordenadas">
+  Una lista sin ordenar (`- elemento`) o un párrafo suelto antes de la lista hacen fallar la compilación. Mantenga exactamente una lista `1. … 2. …` como único hijo de nivel superior.
+</Callout>
+
+## Variantes
+
+### Continuar la numeración a mitad de secuencia
+
+Divida un procedimiento largo entre secciones o páginas pasando `start` en un `<ol>` sin procesar; las insignias retoman la numeración donde la dejó la lista anterior:
+
+<Steps>
+<ol start={4}>
+<li>Registre la integración folio().</li>
+<li>Inicie el servidor de desarrollo y abra la vista previa.</li>
+</ol>
+</Steps>
+
+```mdx
+<Steps>
+<ol start={4}>
+<li>Register the folio() integration.</li>
+<li>Run the dev server and open the preview.</li>
+</ol>
+</Steps>
+```
+
+### Contenido enriquecido en los pasos
+
+Los pasos son contenedores de prosa: los bloques de código, las matemáticas en línea, los enlaces y otros componentes del Kit se renderizan dentro de un paso con tipografía normal. El primer hijo de cada paso se alinea verticalmente con su insignia, incluso si es un encabezado:
+
+<Steps>
+1. Instale el paquete:
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. Registre `folio()` en `astro.config.mjs` y reinicie el servidor de desarrollo.
+</Steps>
+
+````mdx
+<Steps>
+1. Install the package:
+
+   ```bash
+   npm install starlight-theme-folio
+   ```
+
+2. Register `folio()` in `astro.config.mjs`, then restart the dev server.
+</Steps>
+````
+
+## Accesibilidad e impresión
+
+- `role="list"` mantiene intacta la semántica de lista ordenada para las tecnologías de asistencia pese a los marcadores personalizados; el orden de los pasos es el orden DOM.
+- Los números de las insignias provienen de un contador CSS sobre elementos `<li>` reales, de modo que la extracción de texto y la copia incluyen el contenido de los pasos en orden.
+- Los estilos de impresión mantienen `ol.sl-steps` sin marcadores y con relleno inline cero, reentran en la tipografía de prosa para los cuerpos de los pasos y renderizan los enlaces dentro de los pasos con subrayado discontinuo para que sigan siendo identificables en papel.
+
+## Exportación a Markdown
+
+La degradación `/raw/*.md` desenvuelve `Steps` hasta su contenido interior: una lista ordenada de Markdown plano. Las insignias y la línea de conexión son puramente visuales y desaparecen; la numeración sobrevive como sintaxis estándar `1. … 2. …` que todo consumidor de Markdown entiende.
+
+## Relacionados
+
+- [Tabs](/es/components/containers/tabs/): variantes en paralelo en lugar de una secuencia.
+- [Accordion](/es/components/containers/accordion/): profundizaciones opcionales junto a un procedimiento.
+- [Inicio rápido](/es/getting-started/quickstart/): un flujo completo de cinco pasos para la primera página construido con Steps.

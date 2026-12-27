@@ -1,0 +1,109 @@
+---
+title: Apariencia y fuentes
+description: Paletas de color, panel de ajustes del lector, registros de fuentes CJK y latinas, y redirección según la preferencia explícita de idioma.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [inicio, configuración, apariencia]
+printable: true
+---
+
+## Apariencia y ajustes de lectura
+- `accents` elige qué esquemas de papel y tinta aparecen en `ThemeSelect` (`system` siempre va primero); el menú también expone 12 temas de código Shiki sin JavaScript (el tema `folio` alineado con la paleta de forma predeterminada más 11 preajustes de Shiki seleccionados) sincronizados con ReaderPrefs, y cada ventana emergente del sitio usa transiciones suaves de posición y tamaño. Los tokens de color están en [Tokens de diseño](/es/reference/tokens/).
+- `prefs` activa la ventana emergente de ajustes del lector en el encabezado (ancho, columnas visibles, área del encabezado, visualización de tablas de tres estados, fuentes CJK y latinas, tema de resaltado de código, tamaño de letra y separación entre párrafos), persistente en `localStorage`.
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          accents: ["gray", "cream", "dark"],
+          prefs: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[Volver a la tabla de nivel superior](/es/getting-started/configuration/index/#opciones-de-nivel-superior)
+
+## Fuentes
+Las opciones CJK y latinas están aisladas por descriptores `unicode-range` estrictos: cambiar la fuente latina nunca altera los glifos ni la puntuación CJK, y cambiar la fuente CJK nunca modifica los caracteres latinos (campos de `FontChoice`: `{ id, label, translations?, stack, family?, woff2?, stylesheet?, fallbackStack?, weight?, unicodeRange? }`; forma de `FontsUserConfig`: `{ default?: { cjk?: string; latin?: string }; cjk?: FontChoice[]; latin?: FontChoice[] }`). Los valores predeterminados integrados incluyen ahora **12 fuentes CJK** y **8 fuentes latinas**; la selección predeterminada sigue siendo `{ cjk: "hei", latin: "mono" }` (resuelta mediante campos `default` explícitos, nunca por índice del arreglo) y no realiza ninguna solicitud externa de fuentes en la primera carga. Las fuentes web CJK integradas (`smiley`, `wen-kai`, `sarasa`, `siyuanhei`, `siyuansong`, `zhi-song`, `xi-hei`, `maple-cn`) inyectan hojas de estilo en fragmentos de `cn-font-split` (`font-display: swap`) solo cuando se seleccionan y, si fallan, recurren al `fallbackStack` correspondiente. Las fuentes latinas remotas (`inter`, `geist`, `jetbrains`, `firamono`, `sourceserif`) cargan URL de `stylesheet` en fragmentos o archivos `.woff2` individuales bajo demanda.
+
+| Grupo | `id` | Fuente predeterminada (orden en el panel) |
+| --- | --- | --- |
+| Chino | `hei` | Hei del sistema (`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`), predeterminada, sin solicitudes |
+| Chino | `song` | Song del sistema (`Songti SC` / `SimSun` / `Noto Serif CJK SC`), sin solicitudes |
+| Chino | `kai` | Kai del sistema (`Kaiti SC` / `KaiTi` / `STKaiti`), sin solicitudes |
+| Chino | `fangsong` | FangSong del sistema (`FangSong` / `STFangsong` / `FangSong_GB2312`), sin solicitudes |
+| Chino | `smiley` | Smiley Sans por CDN en fragmentos + alternativa Hei del sistema |
+| Chino | `wen-kai` | LXGW WenKai por CDN en fragmentos + alternativa Kai |
+| Chino | `sarasa` | Sarasa Gothic SC por CDN en fragmentos + alternativa Hei del sistema |
+| Chino | `siyuanhei` | Noto Sans CJK (peso variable `250 900`) por CDN en fragmentos + alternativa Hei |
+| Chino | `siyuansong` | Noto Serif CJK por CDN en fragmentos + alternativa Song |
+| Chino | `zhi-song` | LXGW Neo ZhiSong por CDN en fragmentos + alternativa Song |
+| Chino | `xi-hei` | LXGW Neo XiHei por CDN en fragmentos + alternativa Hei |
+| Chino | `maple-cn` | Maple CN (`Maple Mono NF CN`) por CDN en fragmentos + alternativa mono/Hei |
+| Occidental | `mono` | `Folio Maple Mono` (woff2 empaquetado, `unicode-range` latino estricto), predeterminada |
+| Occidental | `sans` | `Folio Latin Sans` (`unicode-range` latino estricto) |
+| Occidental | `serif` | `Folio Latin Serif` (`unicode-range` latino estricto) |
+| Occidental | `inter` | Inter (`stylesheet` en fragmentos, peso variable `100 900`) + alternativa `Folio Latin Sans` |
+| Occidental | `geist` | Geist (`.woff2` bajo demanda, peso variable `100 900`) + alternativa `Folio Latin Sans` |
+| Occidental | `jetbrains` | JetBrains Mono (`.woff2` bajo demanda, peso `100 800`) + alternativa `Folio Maple Mono` |
+| Occidental | `firamono` | Fira Mono (`.woff2` bajo demanda, peso `400`) + alternativa `Folio Maple Mono` |
+| Occidental | `sourceserif` | Source Serif (`.woff2` bajo demanda, peso variable `200 900`) + alternativa `Folio Latin Serif` |
+
+Registre archivos `.woff2` locales o URL de `stylesheet` remotas en fragmentos:
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          fonts: {
+            default: { cjk: "hei", latin: "mono" },
+            cjk: [
+              { id: "hei", label: "Heiti", stack: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" },
+              {
+                id: "xi-hei",
+                label: "LXGW Neo XiHei",
+                family: "LXGW Neo XiHei",
+                stylesheet: "https://fontsapi.zeoseven.com/19/main/result.css",
+                stack: "'LXGW Neo XiHei', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+- Cada `family` de fuente web personalizada debe aportar archivos `.woff2` válidos o una URL de `stylesheet`; de lo contrario, el inicio falla de inmediato.
+- Los bloques de código y `<kbd>` permanecen en `--folio-font-mono` sin importar la elección de cuerpo occidental.
+
+[Volver a la tabla de nivel superior](/es/getting-started/configuration/index/#opciones-de-nivel-superior)
+
+## Preferencia de idioma
+Con `langPref: true`, la redirección solo ocurre cuando el visitante eligió antes un idioma mediante el selector (`localStorage["folio-lang"]`) y llega a un prefijo de locale que no coincide. Las primeras visitas nunca se redirigen por IP ni por `Accept-Language`.
+
+[Volver a la tabla de nivel superior](/es/getting-started/configuration/index/#opciones-de-nivel-superior)
+
+## Próximos pasos
+
+- Vuelva a [Descripción general y recetas de configuración](/es/getting-started/configuration/) para perfiles listos y valores predeterminados de nivel superior.
+- Continúe con [Fuentes y tipografía](/es/reading/fonts/) para pilas de fuentes, aislamiento por unicode-range y uso tipográfico.

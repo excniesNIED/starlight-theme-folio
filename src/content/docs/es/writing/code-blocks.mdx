@@ -1,0 +1,146 @@
+---
+title: Bloques de código
+description: Resaltado Shiki con marcos de Expressive Code, doce temas de código sin JavaScript, copia dividida con estilos o en texto plano, bloques prompt y el componente CodeBlock con pestañas.
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [escritura, código, shiki]
+printable: true
+---
+
+import { CodeBlock, CopyPrompt } from "starlight-theme-folio/kit";
+
+Folio resalta el código en tiempo de compilación con Shiki. Los bloques Markdown se renderizan como marcos de Expressive Code con números de línea y secciones plegables; el componente `CodeBlock` añade variantes con pestañas y compactas. Doce temas de código cambian con un solo atributo CSS y sin JavaScript en el cliente: el tema predeterminado `folio`, calibrado con la paleta, más once preajustes de Shiki seleccionados.
+
+## Código cercado con Expressive Code
+
+Etiquete cada bloque con su lenguaje y luego añada atributos meta: `title="..."` muestra un encabezado con el nombre del archivo, `showLineNumbers` activa la numeración y `collapse={4-9}` pliega un rango de líneas tras un interruptor de expansión.
+
+```ts title="reader-prefs.ts" showLineNumbers collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+
+El código fuente del marco anterior:
+
+````md
+```ts title="reader-prefs.ts" showLineNumbers collapse={4-9}
+export type ResolvedTheme = "gray" | "green" | "cream" | "dark";
+export type CodeThemeId = "folio" | "github" | "vitesse" | "catppuccin" | "tokyo-night";
+
+export const THEME_COLORS: Record<ResolvedTheme, string> = {
+  gray: "#edf0f2",
+  green: "#ebf2e9",
+  cream: "#f3f1ec",
+  dark: "#1d1c18",
+};
+
+export const isDark = (theme: ResolvedTheme): boolean => theme === "dark";
+```
+````
+
+## Alterne entre doce temas de código
+
+Abra el menú Theme o los ajustes de lectura en el encabezado para cambiar el tema del código. El tema predeterminado `folio` está calibrado con la paleta activa en Gray, Green, Cream y Dark; los once preajustes son `github`, `catppuccin`, `vitesse`, `one` (One Dark / Light), `rose-pine`, `everforest`, `gruvbox`, `solarized`, `nord`, `tokyo-night` y `dracula`. El cambio intercambia un atributo `data-folio-code-theme` en `<html>`; no se ejecuta JavaScript de re-resaltado y la impresión siempre recurre a una paleta de papel claro. Observe cómo cambian los tokens de abajo al alternar:
+
+```python title="hybrid_score.py"
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Candidate:
+    slug: str
+    url_sim: float
+    idf_tags: float
+    recency: float
+
+def score(c: Candidate) -> float:
+    """Weighted hybrid recommender matching Folio's build-time scorer."""
+    return 0.40 * c.url_sim + 0.30 * c.idf_tags + 0.30 * c.recency
+```
+
+## Copie con estilos o como texto plano
+
+Cada marco no compacto lleva un botón de copia dividido. Haga clic en el icono principal para copiar de inmediato con el formato actual; abra el chevrón contiguo para elegir entre <strong>Copiar con estilos</strong> y <strong>Copiar texto plano</strong>. El modo con estilos (predeterminado) escribe tanto `text/plain` como `text/html`, de modo que Word, Notion y Google Docs reciben los colores de sintaxis mientras que las terminales y los editores obtienen código limpio. El modo plano escribe solo `text/plain`. La elección persiste en `localStorage["folio-code-copy"]`, y la copia con estilos siempre usa la paleta de papel claro incluso si se copia desde el modo oscuro.
+
+```bash
+bun add starlight-theme-folio
+```
+
+## Bloques prompt y CopyPrompt
+
+Un bloque etiquetado `prompt` se compila en la misma tarjeta que el componente `CopyPrompt`, con un botón de copia de texto plano en un clic. Funciona igual en `.md` y `.mdx`. El cuerpo es texto plano literal: los marcadores de Markdown internos no se vuelven a analizar y las líneas en blanco lo dividen en párrafos. Establezca el encabezado con `label="..."` (o `title="..."`); la etiqueta predeterminada es `Prompt`.
+
+```prompt label="Translation prompt"
+Translate the following Markdown into concise technical Chinese, preserving all code spans.
+```
+
+La forma de componente acepta `text`, `label` y `copyable` (establezca `copyable={false}` para ocultar el botón, que la forma de bloque siempre muestra):
+
+<CopyPrompt
+  text="Summarize the section above in three bullet points, keeping every code span intact."
+  label="Study prompt"
+/>
+
+````mdx
+```prompt label="Translation prompt"
+Translate the following Markdown into concise technical Chinese, preserving all code spans.
+```
+
+<CopyPrompt
+  text="Summarize the section above in three bullet points, keeping every code span intact."
+  label="Study prompt"
+/>
+````
+
+## CodeBlock: pestañas, nombres de archivo y compact
+
+`CodeBlock` renderiza un solo fragmento, un encabezado con nombre de archivo o un grupo con pestañas. `tabs` sobrescribe `code` y `filename`; `lineNumbers` está activado de forma predeterminada para bloques de varias líneas que no son de shell; `compact` produce una barra de ancho en línea con un solo botón de copia y sin números de línea. Añada `-root` a un lenguaje de shell (por ejemplo, `bash-root`) para marcar un indicador de root.
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock code="npx astro build" lang="bash" compact />
+
+<CodeBlock code="export const ok = true;" lang="ts" filename="config.ts" />
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock code="npx astro build" lang="bash" compact />
+
+<CodeBlock code="export const ok = true;" lang="ts" filename="config.ts" />
+```
+
+## Errores comunes
+
+- Declare siempre un lenguaje de bloque para que Shiki pueda resaltarlo; la compuerta del repositorio rechaza los bloques sin etiqueta.
+- Los bloques de shell (`bash`, `sh` y similares) nunca reciben numeración automática de líneas, y `compact` desactiva los números de línea en todas partes.
+- El cuerpo de un bloque `prompt` es texto literal: no espere que el Markdown interno se renderice; use líneas en blanco para separar párrafos.
+- El cambio de tema es CSS puro; añadir JavaScript de re-resaltado en el cliente va en contra del diseño sin JavaScript.
+- La forma de bloque de un prompt siempre muestra el botón de copia; solo la forma de componente puede desactivarlo con `copyable={false}`.
+
+## Próximos pasos
+
+- Revise la [sintaxis básica de Markdown](/es/writing/markdown/) y sus extensiones.
+- Consulte todas las props en las páginas de los componentes [CodeBlock](/es/components/code/code-block/) y [CopyPrompt](/es/components/code/copy-prompt/).
+- Combine los temas de código con las [paletas](/es/reading/themes/) del sitio.

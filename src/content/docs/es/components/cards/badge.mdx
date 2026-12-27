@@ -1,0 +1,90 @@
+---
+title: Badge
+description: Insignia semántica en línea con siete tonos, tres tamaños y una variante sólida de tinta para resaltar etiquetas como «Última» o «Estable».
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [componentes, kit, insignias, en-línea]
+printable: true
+---
+
+import { Badge, PropsTable } from "starlight-theme-folio/kit";
+
+## Información general
+
+`Badge` renderiza una insignia breve en línea: etiquetas de versión, indicadores de dificultad o marcas de estado. Sus siete tonos semánticos se asignan a la paleta de Starlight, de modo que las insignias mantienen la coherencia en los cuatro esquemas de color. Son marcadores de texto decorativos, no enlaces ni botones; para avisos de bloque use [Callout](/es/components/containers/callout/).
+
+## Uso básico
+
+Tonos en línea dentro de una frase; observe el `{" "}` explícito entre etiquetas JSX adyacentes, que MDX necesita para conservar un espacio visible:
+
+Esta versión es <Badge text="Estable" variant="success" />{" "}
+con los tonos <Badge text="Nota" variant="note" />{" "}
+<Badge text="Consejo" variant="tip" />{" "}
+<Badge text="Precaución" variant="caution" />{" "}
+<Badge text="Peligro" variant="danger" />{" "}
+y <Badge text="Predeterminado" /> disponibles.
+
+```mdx
+import { Badge } from "starlight-theme-folio/kit";
+
+This release is <Badge text="Stable" variant="success" />{" "}
+with <Badge text="Note" variant="note" />{" "}
+<Badge text="Tip" variant="tip" />{" "}
+<Badge text="Caution" variant="caution" />{" "}
+<Badge text="Danger" variant="danger" />{" "}
+and <Badge text="Default" /> tones available.
+```
+
+## Props
+
+<PropsTable
+  labels={{ prop: "Propiedad", type: "Tipo", default: "Predeterminado" }}
+  type={{
+    text: { type: "string", required: true, description: "Etiqueta breve de la insignia." },
+    variant: {
+      type: '"default" | "note" | "tip" | "caution" | "danger" | "success" | "ink"',
+      default: '"default"',
+      description: "Tono semántico asignado a los tokens de la paleta de Starlight: note azul, tip morado, caution naranja, danger rojo, success verde y default accent. ink dibuja una insignia sólida de alto contraste.",
+    },
+    size: { type: '"small" | "medium" | "large"', default: '"small"', description: "Nivel de tamaño de fuente y relleno." },
+    class: { type: "string", description: "Clases adicionales para el span de la insignia." },
+  }}
+/>
+
+Las props se validan mediante un esquema Zod con errores de compilación claros: un `variant` o `size` desconocido detiene la compilación con un mensaje que nombra el componente, en lugar de renderizar un resultado incorrecto en silencio. Cualquier atributo HTML adicional de `<span>` se reenvía al elemento raíz.
+
+## Variantes
+
+La variante `ink` es la insignia sólida de énfasis usada para etiquetas como «Última» y «Mejor coincidencia»; los tamaños van de una nota al pie en línea a un acompañamiento de encabezado:
+
+<Badge text="Última" variant="ink" />{" "}
+<Badge text="Pequeña" size="small" />{" "}
+<Badge text="Mediana" size="medium" variant="note" />{" "}
+<Badge text="Grande" size="large" variant="success" />
+
+```mdx
+<Badge text="Latest" variant="ink" />{" "}
+<Badge text="Small" size="small" />{" "}
+<Badge text="Medium" size="medium" variant="note" />{" "}
+<Badge text="Large" size="large" variant="success" />
+```
+
+## Accesibilidad e impresión
+
+- Una insignia es un `<span>` simple: su etiqueta es texto real, legible por lectores de pantalla y seleccionable. No codifique el significado solo con el color; el texto debe transmitir el estado («Peligro», no únicamente una insignia roja).
+- Las insignias se alinean con el centro del texto circundante y encajan sin problemas dentro de encabezados.
+- Los estilos de impresión conservan todos los tonos (reglas `print-doc-body .sl-badge`), de modo que las etiquetas de estado mantienen sus colores semánticos al exportar a papel.
+
+## Exportación a Markdown
+
+Las insignias se degradan a texto entre corchetes: `[Estable]` en español, `[Stable]` en inglés y `【稳定】` en chino. Una insignia con `text` vacío desaparece por completo:
+
+```md
+This release is [Stable] with [Note] [Tip] [Caution] [Danger] and [Default] tones available.
+```
+
+## Relacionados
+
+- [Callout](/es/components/containers/callout/): avisos semánticos de bloque.
+- [Kbd](/es/components/cards/kbd/): teclas de teclado en línea.
+- [Icon](/es/components/cards/icon/): iconos vectoriales en línea.
+- Explore todos los componentes en la [referencia del Kit](/es/components/).
