@@ -1,0 +1,194 @@
+---
+title: CodeBlock
+description: Shiki 高亮程式碼框：多標籤片段、compact 安裝條形態、Shell 提示符，以及支援純文字或帶樣式剪貼簿輸出的分裂複製按鈕。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, 程式碼]
+printable: true
+---
+
+import { Callout, CodeBlock, PropsTable } from "starlight-theme-folio/kit";
+
+當片段需要檔名頭部、套件管理員標籤頁或緊湊安裝條時，使用 `CodeBlock`。Markdown 普通圍欄程式碼已自帶 Folio 高亮與複製控制項。圍欄優先的寫法見 [程式碼區塊](/zh-tw/writing/code-blocks/)。
+
+## 概覽
+
+`CodeBlock` 在建置期用 Shiki 語義 token（`--fc-*` CSS 變數）高亮，顏色隨頭部工具列的目前程式碼主題即時切換。結構化空白模型把 `<pre><code>` 拼裝為單一 HTML 字串：範本縮排不會滲入輸出，複製文字與展示的換行逐字一致。非 compact 區塊帶分裂複製按鈕；`compact` 把外框收縮到內容寬度，適合 Hero 與安裝行。
+
+## 基本用法
+
+單行 Shell 命令與帶檔名頭部的多行檔案：
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash" code="bun add starlight-theme-folio" />
+
+<CodeBlock
+  filename="astro.config.mjs"
+  lang="ts"
+  code={`export default defineConfig({\n  site: "https://docs.example.com",\n  scopedStyleStrategy: "where",\n});`}
+/>
+```
+
+Shell 語言（`bash`、`sh`、`zsh`、`fish`、`nu`、`console`、`shell-session`）會在每行繪製 `$` 提示符。多行非 Shell 區塊自動開啟行號。
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    code: {
+      type: "string",
+      default: '""',
+      description: "原始碼文字。傳入非空 <code>tabs</code> 陣列時被忽略。",
+    },
+    lang: {
+      type: "string",
+      description:
+        "Shiki 與頭部標籤使用的語言識別碼。附加 <code>-root</code> 得到 root Shell 提示符，如 <code>bash-root</code>。",
+    },
+    filename: {
+      type: "string",
+      description: "頭部檔名，搭配相符的 Seti 圖示；替代語言標籤。",
+    },
+    tabs: {
+      type: "{ label: string; code: string; lang?: string }[]",
+      description:
+        "多標籤模式。覆蓋 <code>code</code> 與 <code>filename</code>；每個標籤缺省回退到頂層 <code>lang</code>。",
+    },
+    lineNumbers: {
+      type: "boolean",
+      description:
+        "多行非 Shell 區塊自動開啟。<code>false</code> 強制關閉；<code>compact</code> 始終隱藏行號。",
+    },
+    compact: {
+      type: "boolean",
+      default: "false",
+      description: "收縮到內容寬度的形態，單一複製按鈕，適合安裝條。",
+    },
+    class: {
+      type: "string",
+      description: "附加到根 <code>&lt;figure&gt;</code> 的類名。",
+    },
+  }}
+/>
+
+## 進階用法
+
+套件管理員標籤頁共享滑動指示器，複製按鈕始終複製<strong>目前作用中</strong>標籤。`compact` 形態以內容寬度渲染同樣的標籤：
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+
+<CodeBlock
+  compact
+  tabs={[
+    { label: "bun", lang: "bash", code: "bun add starlight-theme-folio" },
+    { label: "pnpm", lang: "bash", code: "pnpm add starlight-theme-folio" },
+    { label: "npm", lang: "bash", code: "npm install starlight-theme-folio" },
+  ]}
+/>
+```
+
+root Shell（`#` 提示符加 root 徽標）與強制關閉行號的編號區塊：
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+
+```mdx
+import { CodeBlock } from "starlight-theme-folio/kit";
+
+<CodeBlock lang="bash-root" code={`systemctl restart folio\ncurl -I https://docs.example.com`} />
+
+<CodeBlock
+  lang="ts"
+  lineNumbers={false}
+  code={`const a = 1;\nconst b = 2;\nconsole.log(a + b);`}
+/>
+```
+
+分裂複製按鈕的主動作依持久化偏好複製；右側箭頭展開雙項選單：
+
+- <strong>Styled</strong>（預設）同時寫入 `text/plain` 原始碼與紙面淺色 `text/html` 渲染，取自目前程式碼主題的淺色調色盤，即使從深色模式複製，貼到 Word 或 WPS 仍清晰可讀。
+- <strong>Plain</strong> 只寫 `text/plain`，富文字編輯器收到的也是無樣式文字。
+
+選擇持久化在 `localStorage["folio-code-copy"]`，由所有 Folio 程式碼表面共享，包括圍欄程式碼區塊與 `RichTable` 程式碼儲存格。compact 區塊保留單一按鈕，遵循同一偏好。
+
+<Callout type="tip" title="純 Markdown 標籤頁">
+  用 `<!-- folio-code-tabs -->` 與 `<!-- /folio-code-tabs -->` 註解包圍連續圍欄，即可在 `.md` 頁面編譯出同樣的標籤 DOM，無需 MDX 匯入。在起始註解後附加 `compact` 得到安裝條形態。
+</Callout>
+
+## 無障礙與列印
+
+標籤列暴露 `role="tablist"` 與 `role="tab"`，`aria-selected` 同步更新。行號開關與複製按鈕帶本地化 `aria-label`，複製按鈕原地切換複製/對勾 SVG，尺寸零跳動。Shell 提示符是 CSS 偽元素，螢幕閱讀器與剪貼簿都不會包含 `$` 或 `#` 字元。
+
+列印殼中工具按鈕隱藏，程式碼區塊保持 `break-inside: avoid`，並切換到列印等寬字型、縮小字型大小、允許換行。
+
+## Markdown 匯出
+
+Markdown 降級器把每個區塊壓平為普通圍欄：單區塊保留 `lang`，`filename` 輸出為粗體標題行；每個標籤各自成為帶粗體標籤的圍欄。上面的多標籤範例匯出為：
+
+````text
+**bun**
+
+```bash
+bun add starlight-theme-folio
+```
+
+**pnpm**
+
+```bash
+pnpm add starlight-theme-folio
+```
+
+**npm**
+
+```bash
+npm install starlight-theme-folio
+```
+````
+
+## 相關元件
+
+- [程式碼區塊](/zh-tw/writing/code-blocks/)：圍欄高亮、標題與 Markdown 標籤組。
+- [CopyPrompt](/zh-tw/components/code/copy-prompt/)：純文字複製的提示詞卡片。
+- [FileTree](/zh-tw/components/code/file-tree/)：帶 Seti 圖示的目錄樹。
+- [RichTable](/zh-tw/components/data/rich-table/)：程式碼儲存格共享複製執行階段的資料表格。

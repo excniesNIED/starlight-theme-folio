@@ -1,0 +1,155 @@
+---
+title: 提示與摺疊答案
+description: Starlight 原生提示框與六型 Kit Callout 用於上下文標註，配合 data-answer 摺疊答案區塊、頂欄三態開關與文末參考答案彙總。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [寫作, 提示框, 答案]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+用提示框與 callout 標註上下文，把習題解析藏進摺疊答案區塊。Folio 讓兩者在四套配色下風格一致，可選的頂欄控制元件還能讓讀者一次性收起、展開或隱藏全頁答案。
+
+## Starlight 原生提示框
+
+Starlight 原生容器指令提供四種提示框（`note`、`tip`、`caution`、`danger`），各可帶可選的 `[標題]`。無需匯入，在 `.md` 與 `.mdx` 中都能渲染：
+
+:::note
+標準 note 提示框用於標註上下文架構說明與預設行為。
+:::
+
+:::tip[閱讀舒適]
+在頂欄配色選單中切換 Gray、Green、Cream、Dark，提示框底色在每套配色下都保持平衡。
+:::
+
+:::caution[需要 schema]
+使用 `cover`、`printable`、`tocCompact` 或 `contentPassword` 時，請在 `src/content.config.ts` 中透過 `docsSchema({ extend: folioSchema })` 掛載 `folioSchema`。
+:::
+
+:::danger[路由衝突]
+啟用 `print: true` 或 `search: "page"` 會在啟動時檢查 `src/pages/`，若已存在衝突路由則直接拋錯。
+:::
+
+```md
+:::note
+Standard note callouts highlight contextual architecture notes and default behavior.
+:::
+
+:::tip[Reading comfort]
+Switch between Gray, Green, Cream, and Dark in the header palette menu.
+:::
+
+:::caution[Schema required]
+Attach `folioSchema` via `docsSchema({ extend: folioSchema })` in `src/content.config.ts`.
+:::
+
+:::danger[Route conflicts]
+Enabling `print: true` or `search: "page"` throws if a colliding route already exists.
+:::
+```
+
+## Kit Callout 變體
+
+Kit `Callout` 提供六個語義型（`note`、`tip`、`caution`、`danger`、`memory`、`accent`），其中 `info` 是 `note` 的別名，`warning` 是 `caution` 的別名。每型自帶預設圖示與本地化預設標題；可按需覆蓋 `title`、`color` 或 `icon`。設 `collapsible`（可選 `open`）即渲染為原生 `<details>` 摺疊塊，保持鍵盤可達且列印時不隱藏內容。需要巢狀、摺疊或自訂顏色時用 Kit callout；簡單單段提示用原生提示框即可。
+
+<Callout type="tip" title="活元件">
+  本頁的一切都是 Kit 元件或建置期渲染的 Markdown 擴充。
+</Callout>
+
+<Callout type="caution" title="窄視口">
+  除非顯式退出，Columns 在低於 48rem 時堆疊，其中的 callout 會乾淨地重排。
+</Callout>
+
+<Callout type="memory" title="可摺疊 memory" collapsible open>
+  可摺疊 callout 基於原生 details 與 summary，列印時不隱藏內容。
+</Callout>
+
+```mdx
+import { Callout } from "starlight-theme-folio/kit";
+
+<Callout type="tip" title="Live component">
+  Everything on this page is a Kit component or a Markdown extension rendered at build time.
+</Callout>
+
+<Callout type="caution" title="Narrow viewports">
+  Columns stack below 48rem unless you opt out, so callouts inside them reflow cleanly.
+</Callout>
+
+<Callout type="memory" title="Collapsible memory" collapsible open>
+  Collapsible callouts build on native details and summary, and print cleanly without hiding content.
+</Callout>
+```
+
+## 摺疊答案
+
+啟用 `answers: true` 後，把每段解析包進 `<details data-answer>`。`data-answer` 屬性是強制的：裸 `<details>` 被保留並會被內容門禁拒絕，且可見題面絕不能洩漏答案。先試下面兩道題，再用下一節介紹的頂欄控制元件。
+
+### 題 1. Folio 推薦哪個 `scopedStyleStrategy`？
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>檢視答案</summary>
+
+<strong>C</strong>。設定 `scopedStyleStrategy: "where"` 可讓 Astro 區域性樣式保持零特異性，並避免在超長文件中注入大量逐節點屬性。
+
+</details>
+
+### 題 2. 哪個屬性驅動淺色與深色程式碼高亮？
+
+- A. `data-scheme`
+- B. `data-mode`
+- C. `data-color`
+- D. `data-contrast`
+
+<details data-answer>
+<summary>檢視答案</summary>
+
+<strong>B</strong>。Folio 同時寫入 `data-theme`（`gray | green | cream | dark`）與 `data-mode`（`light | dark`），讓三檔淺色配色統一繼承淺色派生令牌與淺色程式碼調色盤。
+
+</details>
+
+```mdx
+### Q1. Which `scopedStyleStrategy` does Folio recommend?
+
+- A. `attribute`
+- B. `class`
+- C. `where`
+- D. `shadow`
+
+<details data-answer>
+<summary>Show answer</summary>
+
+<strong>C</strong>. Setting `scopedStyleStrategy: "where"` keeps Astro's scoped rules at zero specificity.
+
+</details>
+```
+
+## 答案控制與預設模式
+
+含答案區塊的頁面會在頂欄顯示一個三態分裂按鈕，在<strong>收起</strong>、<strong>展開</strong>、<strong>隱藏</strong>之間迴圈。它只影響當前頁，絕不寫入持久化預設值。在閱讀設定中，四態的<strong>預設答案</strong>偏好（`expanded`、`collapsed`、`end`、`hidden`）持久化在 `localStorage["folio-answers-default"]`。`end` 模式隱藏行內答案區塊，並生成 `#folio-answers-appendix` 參考答案附錄，自動識別客觀題並以多列並排分表。在 front matter 中設 `foldQuestionHeadings: true`，還可把每道題的題幹摺疊到標題之下。
+
+```js
+folio({
+  answers: true,
+});
+```
+
+## 注意
+
+- 解析漏寫 `data-answer` 會被 `check:answers` 門禁攔下，且頂欄按鈕無法控制該塊。
+- 裸 `<details>` 專用於答案；其他摺疊請用 `Callout collapsible` 或 `Accordion`。
+- 答案文字不得出現在可見題面中。
+- 頂欄按鈕只改當前頁，絕不覆蓋持久化預設值。
+- `end` 模式下行內塊隱藏並生成附錄；切回 `expanded` 時附錄自動移除。
+- 答案可列印：`content-visibility` 僅在螢幕生效，PDF 匯出不會裁掉螢幕外答案區塊。
+
+## 下一步
+
+- 在 [Callout 元件頁](/zh-tw/components/containers/callout/) 檢視完整參數。
+- 回顧基礎 [Markdown 語法](/zh-tw/writing/markdown/)。
+- 調整面向讀者的 [預設偏好](/zh-tw/reading/reader-settings/)。
+- 在 [front matter 參考](/zh-tw/reference/frontmatter/) 中查閱 `foldQuestionHeadings` 欄位。

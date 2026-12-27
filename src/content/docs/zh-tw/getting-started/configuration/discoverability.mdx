@@ -1,0 +1,127 @@
+---
+title: SEO、GEO 與 AdSense
+description: SEO 中繼資料、JSON-LD、robots.txt 與 RSS、面向 AI 的原始 Markdown 與 MCP 端點，以及 Google AdSense 載入方式。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [開始, 設定, 搜尋最佳化]
+printable: true
+---
+
+## SEO
+| 鍵 | 型別 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| `dedupTitle` | `boolean` | `true` | 去掉與站點同名頁面的重複 `\| SiteTitle` 字尾 |
+| `homeTitle` | `string` | 無 | 首頁自訂 `<title>` |
+| `titleTemplate` | `string` | `undefined` | 文件頁 `<title>` 模板字串（去除首尾空白後非空才生效），支援 `{title}`、`{category}`、`{rootCategory}`、`{site}` 佔位符 |
+| `aggregateDescriptions` | `boolean` | `true` | 在分類、標籤與歸檔聚合路由輸出更豐富的 SEO `<title>` 與 `description`，同時保持可見 `<h1>` 簡潔乾淨 |
+| `ogMeta` | `boolean` | `true` | 輸出 `og:image:type`、`alt`、`secure_url` 與 `twitter:image:alt` |
+| `defaultOgImage` | `string` | 無 | 無 `ogImage` 與建置期 OG 圖時的站點預設圖 |
+| `jsonLd` | `boolean \| FolioJsonLdOptions` | `true` | 首頁輸出 `Organization + WebSite + Blog`，文件頁輸出 `BlogPosting + BreadcrumbList` |
+| `chinaSocialMeta` | `boolean` | `true` | 輸出 `itemprop`、`qq:*`、`weibo:*`、`bdapp:*` 分享標籤 |
+| `robots` | `boolean \| { extraRules?: string[] }` | `true` | 注入 `/robots.txt`（若站點已定義則自動跳過） |
+| `rss` | `boolean \| FolioRssOptions` | `true` | 注入零依賴 `/rss.xml` 與 RSS autodiscovery（若站點已定義則跳過） |
+| `noindexUnlisted` | `boolean` | `true` | `unlisted: true` 頁面輸出 `noindex, nofollow` |
+| `keywords` | `string \| string[]` | 無 | 可選 `<meta name="keywords">` |
+| `verification` | `{ google?, baidu?, bing?, yandex? }` | `{}` | 搜尋引擎站點驗證標籤 |
+
+- **`titleTemplate` 行為**：在 `Head.astro` 中替換 `{title}`（頁面標題）、`{category}`（分類鏈最近一級分類名稱）、`{rootCategory}`（頂級分類名稱）與 `{site}`（當前語言的站點標題）。當模板包含 `{category}` 而當前頁面沒有分類鏈（或未啟用 `categories`、非文件頁）時回退到預設標題；替換結果非空時透過 `dedupTitle` 過濾機制乾淨地移除原 `<title>` 並替換為新標題，**不影響 `og:title`** 與正文可見 `<h1>`。
+- **`aggregateDescriptions` 行為**：預設開啟時由 `lib/seo-meta.ts` 的分類 / 標籤 / 歸檔中繼資料生成器產出帶數量與範例名稱摘要的 `<title>` 和 `description`；可見 `<h1>` 繼續使用簡短標題，不追加這些 SEO 文案。完整規則見 [`seo-geo.md`](https://github.com/excniesNIED/starlight-theme-folio/blob/main/docs/subsystems/seo-geo.md)。
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## GEO
+| 鍵 | 型別 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| `rawMarkdown` | `boolean` | `false` | 按需開啟 `/raw/[...id].md`、`rel="alternate" type="text/markdown"` 與「複製 Markdown / 問問 AI」分裂按鈕；`geo.mcp.serve` 成功注入 SSR 路由時自動設為 `true` |
+| `llms` | `boolean \| FolioLlmsOptions` | `false` | 建置後生成 `dist/llms.txt`、可選 `dist/llms-full.txt` 與 `dist/llms/{category}.txt` 分類切片 |
+| `mcp` | `boolean \| FolioMcpOptions` | `false` | 開啟 Agent 選單 MCP 入口（`docHref` 預設 `/use-mcp`），在設定 `outDir` 時生成 `catalog.js` / `bodies.js`（靜態語料），並支援透過 `serve: true` 注入 SSR `/mcp`（見 [MCP 部署指南](/zh-tw/ai/self-host/)） |
+| `author` | `{ name?, email?, url?, github? }` | `{}` | 受限正文政策提示與 `llms.txt` 使用的作者聯絡資訊 |
+| `restrictedPolicy` | `string` | 無 | 自訂 `copyable: false && printable: false` 受限正文宣告 |
+| `restrictedPolicySummary` | `string[]` | 無 | `llms.txt` 頂部內容使用政策要點列表 |
+
+### `geo.llms` 子欄位
+
+除 `siteName`、`tagline`、`summary`、`whenToUse`、`notFor`、`navLinks`、`recentLimit`（預設 `15`）、`contentPrefix`（預設 `''`）、`extraSources`（預設 `[]`）外，新增：
+
+| 鍵 | 型別 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| `maxSliceBytes` | `number` | `0` | 分類切片 `.txt` 位元組預算上限。預設 `0` 為不限大小，保持非遞迴單頂級分片行為；`> 0` 時超預算且有子分類的切片遞迴拆分為互不重疊的子分片（父級直屬文件單獨成片，葉分片超限或無子可拆時告警），陳舊 `.txt` 分片自動清理 |
+| `full` | `boolean` | `true` | 設為 `false` 時不生成 `llms-full.txt`，刪除輸出目錄中殘留的 `llms-full.txt` 檔案，並同步從 `llms.txt` 的全文匯出連結列表中移除它 |
+
+**MCP URL 廣播修正**：`llms.txt` 現在只在 `geo.mcp.endpoint` 被顯式設定，或 `geo.mcp.serve` 實際生效（站點具備 SSR 條件成功注入 `/mcp`）並透過第 6 個參數 `mcpServedUrl` 傳給 `generateLlmsFiles` 時，才寫入 `/mcp` 連線地址說明；不再僅因生成了 MCP 資料檔案就錯誤宣傳 `/mcp` 端點。
+
+### `geo.mcp` 子欄位
+
+| 鍵 | 型別 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| `endpoint` | `string` | 無 | 顯式外部 MCP 端點 URL（設定後優先寫入 `llms.txt` 連線說明） |
+| `docHref` | `string` | `'/use-mcp'` | 頁面 Agent 選單「用 MCP」指南連結路徑 |
+| `outDir` | `string` | 無 | 設定後建置期在該目錄生成 `catalog.js` 與 `bodies` 模組 |
+| `siteName` / `alias` / `description` | `string` | 無 | MCP 語料與 SSR 服務的站點名稱、服務標識與簡介 |
+| `contentPrefix` / `extraSources` | `string` / `FolioGeoContentSource[]` | `''` / `[]` | 文件 ID 字首過濾與額外靜態語料目錄（`contentPrefix` 同樣過濾 SSR 目錄） |
+| `maxBodyChunkBytes` | `number` | `0` | 預設 `0` 輸出單檔案 `bodies.js`（`export const bodies = {...}`）；`> 0` 時拆分為多個各匯出 `export const bodies = {...}` 的 `bodies-N.js` 模組，並由 `bodies.js` 靜態匯入聚合（`export const bodies = Object.assign({}, ...)`），保持 `import { bodies }` 契約不變；兩種模式寫入前均清理陳舊 `bodies-*.js`，單條超限獨立成塊並告警 |
+| `serve` | `boolean` | `false` | 在 `output: "server"` 或設定了 `adapter` 時注入 SSR `/mcp` 路由（`prerender = false`）；純靜態設定下 `logger.warn` 並跳過注入 |
+
+### `geo.mcp.serve`（SSR MCP 端點）
+
+`geo.mcp.serve: true` 注入 `routes/mcp.ts`（`export const prerender = false`）作為 Streamable HTTP 端點。它依賴 `get_post` 執行時拉取 `/raw/{docId}.md` 正文，因此只要 SSR 路由成功注入就會自動開啟 `geo.rawMarkdown` 並輸出 `logger.info`；`/mcp` 路由內部也會二次檢查 `serve` 開關，關閉時返回 404。
+
+- **語料與安全**：目錄來自 `getCollection("docs")`，排除 `draft`、`unlisted`、`splash`（`template: "splash"`）、帶 `contentPassword`、未來定時發布（含 15 分鐘提前視窗）以及 `contentPrefix` 之外的文件，與 `/raw` 的 ID 規則一致。正文拉取去除 YAML front matter、保留摺疊的 `<details data-answer>`；受限文件（`copyable: false` 且 `printable !== true`）在呼叫 `getBody` **之前**先判 `restricted`，只返回政策提示、絕不拉取正文。`getBody` 優先在程序內透過共享的 `loadRawMarkdownText` 直接讀取文件原始檔（`.mdx` 經 `degradeMdxDocument` 降級，保留摺疊答案區塊），不依賴 HTTP 迴環；未命中時再回退請求 `/raw`（`routes/raw-md.ts` 已宣告 `export const prerender = true`，靜態與 SSR 站都會預渲染靜態 `/raw` 檔案），回退通道優先用 Cloudflare `context.locals.runtime.env.ASSETS.fetch`，否則用帶 `import.meta.env.BASE_URL` 字首的同源 `fetch`。
+- **四個只讀工具**：`search_posts`（僅按 `title` / `description` / `tags` 中繼資料打分，參數 `query: string` 必填且按空格拆詞全部命中，可選 `category?: string` 限定分類子樹，`limit?: number` 整數 `1`–`30` 預設 `10`）、`get_post`（參數 `id: string`，支援 `docId`、URL 路徑或 slug）、`list_categories`（可選 `category?: string`）、`get_llms_index`（無參數，讀取 `/llms.txt`）。全部宣告只讀與冪等。
+- **傳輸與 CORS**：使用 `createMcpHandler(..., { legacy: "stateless" })` 提供 Streamable HTTP，附帶開放 CORS 響應頭與 `OPTIONS` 預檢 `204` 處理（面向公開只讀語料，本身不含鑑權，私有部署請在閘道器層加保護）。
+- **可選對等依賴**：`@modelcontextprotocol/server`（`^2.4.0`，Apache-2.0，宣告為 optional peer）在首次請求 `/mcp` 時才動態匯入；未安裝時端點返回帶安裝提示的 `503` JSON，不影響其他頁面建置與訪問。`zod`（程式碼使用 `zod/v4`）為必需依賴，已隨 Astro 依賴鏈安裝。
+
+宿主最小設定範例（需自行安裝介面卡包）：
+
+```js
+import { defineConfig } from "astro/config";
+import node from "@astrojs/node";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  output: "server",
+  adapter: node({ mode: "standalone" }),
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          categories: {
+            tree: [{ name: "Guides", path: "guides" }],
+          },
+          geo: {
+            rawMarkdown: true,
+            llms: true,
+            mcp: { serve: true },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## 廣告接入
+`adsense`（`false | FolioAdsenseOptions`，預設 `false`）啟用 Google AdSense 基礎接入，不自動建立廣告位容器：
+
+| 鍵 | 型別 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| `client` | `string` | 必填（非空） | AdSense 發布商 ID（如 `'ca-pub-1234567890123456'`），為空字串時啟動即拋錯 |
+| `scriptSrc` | `string` | `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<client>` | 自訂指令碼載入 URL（預設自動拼接 `client` 參數並編碼） |
+
+開啟後：
+
+- `Head.astro` 輸出 `<meta name="google-adsense-account" content={client}>` 驗證標籤；
+- `Footer.astro` 呼叫 `scheduleFolioAdSense(adsense)`：指令碼推遲到 `window.load` 之後的瀏覽器空閒時段注入（`requestIdleCallback` 超時 2 秒，不支援時回退 `1.2s` 的 `setTimeout`）；
+- 注入的 `<script>` 帶 `async` 與 `crossorigin="anonymous"`；透過 DOM 已有指令碼檢測與 `window` 單例標記雙重去重，避免 ClientRouter 切頁時重複掛載；指令碼載入失敗時移除標籤並復位標記，但**不自動重試迴圈**；路徑包含 `/print/` 時完全跳過載入。
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## 下一步
+
+- 返回 [設定方案與總覽](/zh-tw/getting-started/configuration/) 檢視現成方案與頂層預設值。
+- 閱讀 [SEO 與 GEO](/zh-tw/features/seo-geo/) 瞭解 SEO 中繼資料與 AI 檢索發現機制。

@@ -1,0 +1,109 @@
+---
+title: 外觀與字型
+description: 主題配色、閱讀設定面板、中西文字型登錄檔與顯式語言偏好重新導向的設定項與範例。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [開始, 設定, 外觀]
+printable: true
+---
+
+## 外觀與閱讀設定
+- `accents` 控制 `ThemeSelect` 可見的紙墨配色條目（`system` 恆在首位）；選單內同時提供 12 套零 JS Shiki 程式碼高亮主題（預設與 `palette.css` 對齊的 `folio` 主題，另含 11 套精選 Shiki 預設）且與閱讀設定同步，全站彈層均採用平滑的位置與尺寸過渡。具體色彩令牌見 [設計令牌](/zh-tw/reference/tokens/)。
+- `prefs` 開啟後在頂欄掛載閱讀設定面板，提供正文寬度、可見欄位、頂欄、三態表格顯示、中/西文字型、程式碼高亮主題、字號與段距檔位，跨頁持久化於 `localStorage`。
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          accents: ["gray", "cream", "dark"],
+          prefs: true,
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## 字型
+中文與西文透過嚴格 `unicode-range` 碼位隔離實現完全獨立切換：切換西文不會改變漢字與中文標點，切換中文也不會影響拉丁字元（`FontChoice` 欄位為 `{ id, label, translations?, stack, family?, woff2?, stylesheet?, fallbackStack?, weight?, unicodeRange? }`，`FontsUserConfig` 為 `{ default?: { cjk?: string; latin?: string }; cjk?: FontChoice[]; latin?: FontChoice[] }`）。內建預設列表包含 **12 箇中文字型**與 **8 個西文字型**；預設選中項仍是 `{ cjk: "hei", latin: "mono" }`（由 `default` 顯式欄位決定，不依賴陣列下標），首屏零外部字型請求。中文遠端 WebFont（`smiley`、`wen-kai`、`sarasa`、`siyuanhei`、`siyuansong`、`zhi-song`、`xi-hei`、`maple-cn`）採用按需載入的 `cn-font-split` 切片樣式表（`font-display: swap`），僅在使用者選中時拉取，失敗時落回各自的 `fallbackStack`；西文遠端字型（`inter`、`geist`、`jetbrains`、`firamono`、`sourceserif`）按需載入切片 `stylesheet` 或單個 `.woff2` 檔案。
+
+| 組 | `id` | 預設來源（按面板順序） |
+| --- | --- | --- |
+| 中文 | `hei` | 系統黑體（`PingFang SC` / `Microsoft YaHei` / `Noto Sans CJK SC`），預設項、零請求 |
+| 中文 | `song` | 系統宋體（`Songti SC` / `SimSun` / `Noto Serif CJK SC`），零請求 |
+| 中文 | `kai` | 系統楷體（`Kaiti SC` / `KaiTi` / `STKaiti`），零請求 |
+| 中文 | `fangsong` | 系統仿宋（`FangSong` / `STFangsong` / `FangSong_GB2312`），零請求 |
+| 中文 | `smiley` | 得意黑（Smiley Sans）按需切片 CDN + 系統黑體回退 |
+| 中文 | `wen-kai` | 霞鶩文楷按需切片 CDN + 楷體回退 |
+| 中文 | `sarasa` | 更紗黑體（Sarasa Gothic SC）按需切片 CDN + 系統黑體回退 |
+| 中文 | `siyuanhei` | 思源黑體（Noto Sans CJK，可變字重 `250 900`）按需切片 CDN + 黑體回退 |
+| 中文 | `siyuansong` | 思源宋體（Noto Serif CJK）按需切片 CDN + 宋體回退 |
+| 中文 | `zhi-song` | 霞鶩新致宋按需切片 CDN + 宋體回退 |
+| 中文 | `xi-hei` | 霞鶩新晰黑按需切片 CDN + 黑體回退 |
+| 中文 | `maple-cn` | Maple CN（`Maple Mono NF CN`）按需切片 CDN + 等寬黑體回退 |
+| 西文 | `mono` | `Folio Maple Mono`（內建 woff2，嚴格拉丁 `unicode-range`），預設項 |
+| 西文 | `sans` | `Folio Latin Sans`（嚴格拉丁 `unicode-range`） |
+| 西文 | `serif` | `Folio Latin Serif`（嚴格拉丁 `unicode-range`） |
+| 西文 | `inter` | Inter（切片 `stylesheet`，可變字重 `100 900`）+ `Folio Latin Sans` 回退 |
+| 西文 | `geist` | Geist（按需單個 `.woff2`，可變字重 `100 900`）+ `Folio Latin Sans` 回退 |
+| 西文 | `jetbrains` | JetBrains Mono（按需 `.woff2`，字重 `100 800`）+ `Folio Maple Mono` 回退 |
+| 西文 | `firamono` | Fira Mono（按需 `.woff2`，字重 `400`）+ `Folio Maple Mono` 回退 |
+| 西文 | `sourceserif` | Source Serif（按需 `.woff2`，可變字重 `200 900`）+ `Folio Latin Serif` 回退 |
+
+支援本地 `woff2` 或遠端切片 `stylesheet` 自訂註冊：
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          fonts: {
+            default: { cjk: "hei", latin: "mono" },
+            cjk: [
+              { id: "hei", label: "Heiti", stack: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" },
+              {
+                id: "xi-hei",
+                label: "LXGW Neo XiHei",
+                family: "LXGW Neo XiHei",
+                stylesheet: "https://fontsapi.zeoseven.com/19/main/result.css",
+                stack: "'LXGW Neo XiHei', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+              },
+            ],
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+- 自訂 WebFont `family` 必須提供合法 `.woff2` 路徑或 `stylesheet` URL，否則啟動時立即報錯。
+- 程式碼區塊與 `<kbd>` 固定使用 `--folio-font-mono`，不跟隨西文正文選項變化。
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## 語言偏好
+`langPref: true` 時，僅當使用者透過語言選擇器顯式切換過語言（寫入 `localStorage["folio-lang"]`）且當前路徑字首不一致時執行跳轉；首次訪問絕不依據 IP 或 `Accept-Language` 自動跳轉。
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## 下一步
+
+- 返回 [設定方案與總覽](/zh-tw/getting-started/configuration/) 檢視現成方案與頂層預設值。
+- 閱讀 [字型與排版](/zh-tw/reading/fonts/) 瞭解字型棧與排版細節。

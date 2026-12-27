@@ -1,0 +1,28 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh-tw
+en: src/content/docs/components/cards/badge.mdx
+sections:
+  s0:
+    zh-tw: "7b4b51ef7b66b858"
+    en: "7b4b51ef7b66b858"
+  s1:
+    zh-tw: "67811b4fe95194f7"
+    en: "1c97bdd320701f2f"
+  s2:
+    zh-tw: "fa8bd663e5a31911"
+    en: "1c75444b78c96b9b"
+  s3:
+    zh-tw: "af4d37058be3adce"
+    en: "feb3682c9de47758"
+  s4:
+    zh-tw: "c69174bc40f02b37"
+    en: "78ac58c855688b11"
+  s5:
+    zh-tw: "fec0898e5c4eff6b"
+    en: "c72fd0633289cab1"
+  s6:
+    zh-tw: "a28b2584afb0cf87"
+    en: "04c5ae72fe54ad56"
+  s7:
+    zh-tw: "9888ebbbb7b3da01"
+    en: "2bb437e2f3111573"

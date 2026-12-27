@@ -1,0 +1,190 @@
+---
+title: Columns 分欄
+description: 正文、程式碼與公式的響應式並排佈局：比例軌道、間距縮寫、視口堆疊與隔離的表面著色。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, 分欄, 佈局]
+printable: true
+---
+
+import { Columns, Column, Card, Callout, PropsTable } from "starlight-theme-folio/kit";
+
+## 概覽
+
+`Columns` 把內容並排擺放在一個窄視口自動堆疊的 CSS 網格上：公式與解釋、兩張對比卡片、程式碼範例旁的筆記。每個 `Column` 透過 `.folio-prose-slot` 重入正文排版，並擁有隔離的 `--folio-surface-bg`，著色欄絕不會滲進巢狀其中的卡片或提示框。空間對比用它；內容本質是表格時，改用 [RichTable](/zh-tw/components/data/rich-table/)。
+
+## 基本用法
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="紙墨表面" subtitle="四套校準配色" padding="compact">
+      在 Gray、Green、Cream、Dark 之間切換，巢狀對比度始終不破。
+    </Card>
+    <Callout type="note" title="筆記提示框">
+      提示框巢狀在分欄內，仍保持完整正文排版。
+    </Callout>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="技巧提示框">
+      用 `ratio="1:2"` 讓公式與解釋正文並排。
+    </Callout>
+    <Callout type="caution" title="注意提示框">
+      窄視口下分欄在 `48rem` 以下自動堆疊，除非設定 `stack="never"`。
+    </Callout>
+  </Column>
+</Columns>
+
+```mdx
+import { Columns, Column, Card, Callout } from "starlight-theme-folio/kit";
+
+<Columns ratio="1:1" gap="md">
+  <Column bordered>
+    <Card title="紙墨表面" padding="compact">
+      四套校準配色讓巢狀對比度保持完整。
+    </Card>
+  </Column>
+  <Column bordered>
+    <Callout type="tip" title="技巧提示框">
+      用 ratio="1:2" 讓公式與正文並排。
+    </Callout>
+  </Column>
+</Columns>
+```
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    cols: {
+      type: "number",
+      default: "2",
+      description: "等寬軌道數量。提供 ratio 時被忽略。",
+    },
+    ratio: {
+      type: "string | string[]",
+      description:
+        '明確軌道尺寸："1:2"（fr 比例）、"2fr 3fr"（裸 fr token 會包進 minmax(0, …)）、任意 CSS 網格範本如 "40% 60%"，或 ["40%", "60%"] 陣列。',
+    },
+    gap: {
+      type: "string",
+      default: '"1rem"',
+      description: "欄間距。縮寫：sm = 0.65rem、md = 1rem、lg = 1.5rem；其他合法 CSS 長度原樣透傳。",
+    },
+    valign: {
+      type: '"start" | "center" | "end" | "stretch"',
+      default: '"stretch"',
+      description: "軌道垂直對齊方式（網格 align-items）。",
+    },
+    stack: {
+      type: '"md" | "sm" | "never"',
+      default: '"md"',
+      description: "窄螢幕堆疊斷點：md 在 48rem 以下堆疊，sm 在 36rem 以下，never 在任何寬度都保持並排。",
+    },
+    class: {
+      type: "string",
+      description: "網格包裝器上的額外類名。",
+    },
+  }}
+/>
+
+每條軌道都基於 `minmax(0, …)`，子元素帶 `min-width: 0`，長程式碼行與寬表格會在軌道內收縮，而不是撐爆網格。
+
+## Column
+
+`Columns` 內的單條軌道。正文位於 `.folio-prose-slot`；設定 `color` 或 `bordered` 會把軌道變成帶內距、細線邊框與圓角的盒裝表面。
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    span: {
+      type: "number",
+      description: "網格欄跨度。大於 1 時輸出 grid-column: span N；預設占一條軌道。",
+    },
+    color: {
+      type: "string | { light?: string; dark?: string }",
+      description:
+        '表面著色。語義名（muted、accent、blue、green、orange、purple、red、yellow、cyan）自適應全部四套主題與列印；自訂值接受 "#hex"、"light:#… dark:#…" 或 { light, dark } 物件。設定 color 會自動啟用盒裝邊框。',
+    },
+    bordered: {
+      type: "boolean",
+      default: "false",
+      description: "不著色也顯示盒裝邊框（內距、邊框、圓角、表面底色）。",
+    },
+    class: {
+      type: "string",
+      description: "軌道元素上的額外類名。",
+    },
+    style: {
+      type: "string",
+      description: "附加到軌道產生樣式之後的額外內聯 CSS。",
+    },
+  }}
+/>
+
+著色存放在 `--folio-surface-bg`，與表格儲存格使用的 `--folio-cell-bg` 刻意分離，著色欄內的卡片保持自己的表面，反之亦然。
+
+## 進階用法
+
+### 不等寬軌道
+
+`ratio="1:2"` 讓解釋正文的寬度是公式的兩倍。公式在任意欄內都以原生 MathML 渲染：
+
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    巴塞爾問題，由歐拉於 1734 年解決。該級數收斂緩慢，是收斂加速的經典試驗對象，也順便演示了不等寬軌道中公式與正文的並排效果。
+  </Column>
+</Columns>
+
+```mdx
+<Columns ratio="1:2" gap="lg">
+  <Column bordered color="muted">
+    $\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}$
+  </Column>
+  <Column>
+    巴塞爾問題，由尤拉於 1734 年解決。
+  </Column>
+</Columns>
+```
+
+### 三欄與跨欄
+
+`cols={3}` 產生三條等寬軌道；帶 `span={2}` 的 `Column` 占據其中兩條。語義著色始終跟隨主題：
+
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    跨欄且著色的主論證軌道，占據三條網格欄中的兩條。
+  </Column>
+  <Column bordered>
+    單軌側欄，放旁註與交叉參照。
+  </Column>
+</Columns>
+
+```mdx
+<Columns cols={3} gap="md">
+  <Column span={2} color="blue">
+    跨欄且著色的主論證軌道。
+  </Column>
+  <Column bordered>
+    單軌側欄，放旁註。
+  </Column>
+</Columns>
+```
+
+## 無障礙與列印
+
+- 閱讀順序即 DOM 順序：螢幕閱讀器與鍵盤導覽按原始碼順序走訪各欄，窄螢幕堆疊也保持這一順序。
+- 軌道是普通 `<div>`，不發明任何地標或清單語義，巢狀的標題與清單保留自身含義。
+- 在 `/print/` 列印殼中，語義表面著色對映為紙面安全色（含專門的深色著色回退），盒裝邊框保留細線。過寬的佈局堆疊後更易讀；`stack` 只響應視口寬度，請選擇能在窄列印欄中存活的比例。
+
+## Markdown 匯出降級
+
+`/raw/*.md` 降級把網格攤平：每個 `Column` 的正文按順序降級、以空行連接；沒有 `Column` 子元件的 `Columns` 直接降級原始正文。著色、跨度與間距純屬視覺，隨之消失；全部內容以順序正文保留。
+
+## 相關元件
+
+- [Card 卡片](/zh-tw/components/cards/card/)：最常放進分欄的盒裝表面。
+- [Callout 提示框](/zh-tw/components/containers/callout/)：能乾淨巢狀在軌道裡的語義高亮。
+- [RichTable 富表格](/zh-tw/components/data/rich-table/)：並排內容本質是帶跨度與程式碼儲存格的表格時用它。

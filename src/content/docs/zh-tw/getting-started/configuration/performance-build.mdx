@@ -1,0 +1,105 @@
+---
+title: 建置與效能
+description: OG 分享圖生成、data-store 外部化、SVG 最佳化、大文件渲染、側欄懶載入與舊瀏覽器回退的設定項。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [開始, 設定, 效能]
+printable: true
+---
+
+## 建置增強
+| 鍵 | 型別 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| `og` | `false \| FolioOgOptions` | `false` | 建置後並行渲染分享圖；`scale` 預設 `0.75` |
+| `dataStore` | `'auto' \| 'externalize' \| 'off'` | `'auto'` | 超大 data-store 外部化策略 |
+| `optimizeSvg` | `boolean` | `false` | 建置後對正文內聯 SVG 執行 SVGO |
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [
+        folio({
+          build: {
+            og: { outDir: "dist/og", scale: 0.75, concurrency: 4, fonts: [] },
+            dataStore: "auto",
+            optimizeSvg: false,
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+`og` 需要可選對等依賴 `satori`、`sharp`、`@resvg/resvg-js`；`optimizeSvg` 需要 `svgo`。未安裝時輸出可讀告警並跳過，不阻斷其餘建置。
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## 超大文件效能
+| 鍵 | 型別 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| `prosePatch` | `'off' \| 'warn' \| 'apply'` | `'warn'` | 替換 Starlight 三條高開銷正文選擇器；僅 `'apply'` 改寫 CSS |
+| `contentVisibility` | `boolean` | `true` | 螢幕外塊啟用 `content-visibility`，僅螢幕生效 |
+| `headingLinks` | `boolean` | `false` | 標題錨點 SVG |
+| `katexOutput` | `'mathml' \| 'html' \| 'htmlAndMathml'` | `'mathml'` | 公式輸出模式：預設原生 MathML + 內建 Latin Modern Math 字型（零 KaTeX 樣式開銷） |
+| `imageAttrs` | `boolean` | `true` | 自動注入 `decoding` 與 `loading` |
+| `prefetchStrategy` | `"tap" \| "hover" \| "viewport"` | `undefined` | Astro `prefetch.defaultStrategy` 覆蓋項；預設 `undefined` 完全不改動宿主 `prefetch` 設定，顯式設定時 `index.ts` 透過 `updateConfig` 寫入 `prefetch.defaultStrategy`。它與 Folio 共享元素過渡 `transition:name` 正交，`transition:name` 始終照常啟用 |
+| `sidebarLazy` | `boolean` | `false` | 把完整側欄樹外部化到 `/sidebar-data.json` 並在客戶端按需水合摺疊分組；開啟時自動把 `styles/sidebar-lazy.css` 加入 `customCss` |
+
+### 側欄懶載入（`perf.sidebarLazy`）
+
+開啟 `perf.sidebarLazy: true` 後，側欄 SSR 與客戶端行為如下（建置與快取成本詳見 [`build-perf.md`](https://github.com/excniesNIED/starlight-theme-folio/blob/main/docs/subsystems/build-perf.md) 對應章節）：
+
+- **預渲染 JSON 端點**：注入 `/sidebar-data.json`（`routes/sidebar-data.json.ts`，`export const prerender = true`），匯出 Starlight `getSidebar` 生成的完整側欄緊湊 JSON。響應帶 `ETag`（內容 SHA-256 十六進位制摘要）、`Cache-Control: public, max-age=3600, stale-while-revalidate=86400` 並支援 `If-None-Match` 命中時返回 `304`。若宿主已在 `src/pages/` 定義 `sidebar-data.json` 頁面（或 `.ts` / `.js` / `.mjs` 端點）或在 `public/` 放置 `sidebar-data.json` 檔案，主題自動跳過注入、不覆蓋宿主檔案。`robots.txt`（由主題生成時）也會自動追加 `Disallow: <base>/sidebar-data.json`。
+- **SSR 剪枝與無 JS 回退**：`Sidebar.astro` 用 `pruneSidebarForSSR` 完整保留當前頁所在祖先鏈和預設展開分組，其餘摺疊的非當前分組在服務端裁剪為輕量佔位節點，附帶回退連結（`fallbackHref` / `categoryHref`），禁用 JavaScript 的使用者點選連結依然可正常導航。
+- **客戶端按需水合與保護**：客戶端在 `<details>` 展開時懶拉取 JSON 填充子項，具備 **6 秒 `AbortController` 超時**、瀏覽器空閒預取（`requestIdleCallback`）與指標懸停 / 鍵盤聚焦預熱、同版本 inflight Promise 去重；渲染時做分組標籤驗證，位移不匹配時嘗試兄弟標籤回退查詢，仍失敗則保留 SSR 回退連結不渲染錯樹。與 `<SidebarPersister>` 的捲動與展開狀態持久化相容，自動水合恢復為展開狀態的分組。鏡像快捷連結（`data-folio-mirror`）透過 `fixMirrorCurrent` 永不搶佔 `aria-current="page"`。
+- **多語言注意事項**：`/sidebar-data.json` 是單根語言（根 / 預設 locale）負載檔案，不按每個非根 locale 分別生成 JSON；在非根語言頁面上，客戶端標籤比對不一致時會安全回退到 SSR 已有連結（功能正常，只是不執行懶展開替換）。
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## 舊瀏覽器相容性
+`compat`（`FolioCompatOptions`）統一控制 CSS 相容回退與舊核心執行時提示，各欄位預設如下：
+
+| 鍵 | 型別 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| `colorMixFallback` | `boolean` | `true` | 建置期 Vite/PostCSS 生成 `color-mix()` 與動態視口單位回退 |
+| `legacyBrowsers` | `boolean` | `false` | 面向 Chrome 90 / Safari 14 等舊核心的建置目標降級、層疊扁平化產物與執行時載入器 |
+| `mathmlFallback` | `boolean` | 取 `legacyBrowsers` 值 | 在不支援 MathML Core 的瀏覽器上按需回退渲染 KaTeX HTML |
+| `browserNotice` | `boolean` | `false` | 為應用內 WebView 與過舊瀏覽器顯示升級提示 `<dialog>` 與下載建議 |
+
+### `colorMixFallback`
+
+- 當 `colorMixFallback` 或 `legacyBrowsers` 開啟時，主題掛載 `createFolioCompatCssPlugin`（`build/compat-vite.ts`，`enforce: "pre"`），自動為 `color-mix()` 宣告生成靜態顏色回退與通道伴隨自訂屬性（`-r`、`-g`、`-b` 及 `-a`），並附加 `@supports (color: color-mix(in srgb, red, red))` 副本規則塊。通道變數解決了 `var()` 計算值失效導致整條 `color-mix()` 被瀏覽器靜默丟棄的問題，現代瀏覽器下仍走原 `color-mix()` 渲染，視覺完全一致。
+- 同時在 `dvh` / `svh` / `lvh` / `dvw` 等視口單位宣告前插入對應 `vh` / `vw` 宣告，若前面緊鄰已有回退則不重複插入。Mermaid 主題配色改用純 JS sRGB 顏色混合 `mixColors`，不再用 `color-mix` 探針；Expressive Code 標籤頁與標題邊框使用通道 `rgba(var(--sl-color-fg-r), ...)` 寫法。
+
+### `legacyBrowsers`
+
+- **建置設定**：額外把客戶端建置目標設為 `chrome90`、`edge90`、`firefox90`、`safari14`、`ios14`（僅 `client` 環境 `configEnvironment` 修改 `build.target`），並把 Vite `cssTarget` 設為同一列表以避免媒體查詢範圍語法（如 `(width >= 768px)`）。
+- **獨立扁平化樣式表**：`astro:build:done` 中由 `emitFolioLegacyLayersCss` 輸出獨立的 `dist/folio-legacy-layers.css`，只包含按 Starlight 層順序扁平化後的 `@layer` 規則，原始現代 CSS 產物完全不剝層、不改動。
+- **內聯載入指令碼**：`Head.astro` 注入 `legacyLayerInlineLoaderScript(baseUrl)`。現代瀏覽器原生存在 `CSSLayerBlockRule`，指令碼立即返回、發起 **0 個額外請求**；不支援層疊層的舊瀏覽器才 polyfill `Object.hasOwn`、`Array.prototype.at`、`String.prototype.at`、`findLast`、`findLastIndex`，把舊樣式表 `<link>` 插到首個樣式表之前（讓無層規則按原層疊優先順序覆蓋），並透過 `MutationObserver` 與 `astro:after-swap` 展開內聯 `<style>` 中的 `@layer`。套件內 `lib/locale.ts` 與 `lib/font-loader.ts` 也已改用安全的 `Object.prototype.hasOwnProperty.call` 替代 `Object.hasOwn`。
+- **邊界**：這是漸進增強方案：`:has()`、`@container` 等選擇器與容器查詢不做 polyfill；Pagefind 的 WASM 搜尋在 Chrome 90 等極老瀏覽器上可能不可用。KaTeX 設定仍保持 `output: "mathml"`，絕不切換為 `"html"`。
+
+### `mathmlFallback`
+
+- 開啟後 `MarkdownContent.astro` 呼叫 `initFolioMathFallback()`（`lib/kit/mathml-fallback.ts`）。它自門控檢查三項條件：`perf.katexOutput === "mathml"`、瀏覽器 `typeof MathMLElement === "undefined"`、頁面中確實存在帶 TeX `<annotation>` 的 `<math>`。
+- 只有同時滿足這些條件的舊瀏覽器才會動態匯入 `katex` 並單次注入 `katex.min.css`，把 `<math>` 替換為包在 `.folio-math-fallback` 容器中的 KaTeX HTML 輸出；現代支援 MathML 的瀏覽器**下載 0 位元組 KaTeX 客戶端 JS**。檢視切換 `astro:after-swap` 後自動對新頁面再次執行。
+
+### `browserNotice`
+
+- 開啟後自動把 `styles/browser-notice.css` 加入 `customCss`，並在 `PageFrame.astro` 掛載 `<BrowserNotice />`。
+- 純 UA 引擎檢測（`lib/browser-detector.ts`）配合 `lib/browser-notice.ts` 的 `detectUaRisk` 與 `initFolioBrowserNotice`：針對應用內嵌瀏覽器（微信、QQ、微博、釘釘、飛書等）和版本過舊的瀏覽器彈出 `<dialog>` 提示。
+- 下載建議來自 `lib/browser-downloads.ts`，提供對國內訪問友好的瀏覽器官方下載連結，併為 Windows XP 等老系統提供 Supermium 選項與中英雙語提示說明；提供帶剪貼簿回退方案的「複製頁面連結」按鈕；關閉彈窗支援「本次會話不再顯示」與持久化「不再提醒」（`localStorage` 鍵 `folio-ua-risk-ignored:<kind>`，`kind` 為風險型別）。
+- 對於連 `color-mix()` 都不支援的極舊瀏覽器，CSS 在 `@supports not (color: color-mix(...))` 下提供純 CSS 可點選的回退提示徽標；跳過 `/print/` 路徑與 iframe 環境，與字型字帖圖集零耦合。
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## 下一步
+
+- 返回 [設定方案與總覽](/zh-tw/getting-started/configuration/) 檢視現成方案與頂層預設值。
+- 閱讀 [SEO 與 GEO](/zh-tw/features/seo-geo/) 瞭解 `build.og` 分享圖的設定場景。

@@ -1,0 +1,228 @@
+---
+title: MindMap
+description: 純 SVG 思維導圖嵌入：資料來源、14 種佈局、7 套主題、展開層級、水印與多格式匯出參數。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, 資料, 思維導圖]
+printable: true
+---
+
+import { MindMap, PropsTable } from "starlight-theme-folio/kit";
+
+## 概覽
+
+`MindMap` 嵌入純 SVG 互動思維導圖，零第三方導圖執行階段：建置期 KaTeX MathML、Shiki 程式碼令牌、巢狀子圖，以及佈局切換、搜尋、縮放、全螢幕與匯出工具列。[思維導圖指南](/zh-tw/writing/mindmap/) 講創作任務：```` ```mindmap ```` 圍欄與全螢幕工作台；本頁是元件參數參考。
+
+## 基本用法
+
+把 `src` 指向 `src/content/mindmaps/` 下的 JSON 檔案（`.json` 副檔名可省略）。文件在建置期解析並水合，畫布在執行階段從 `/mindmap-data/*.json` 非同步載入。按住 Ctrl（或 ⌘）捲動即可縮放，不會劫持頁面捲動：
+
+<MindMap src="folio-architecture" height="540px" />
+
+```mdx
+import { MindMap } from "starlight-theme-folio/kit";
+
+<MindMap src="folio-architecture" height="540px" />
+```
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    data: {
+      type: "MindMapDocument",
+      description: "內聯 JSON 文件物件，優先級高於 src 與 markdown。",
+    },
+    src: {
+      type: "string",
+      description: "src/content/mindmaps/ 下的檔名（帶或不帶 .json）。拒絕路徑穿越；檔案缺失時渲染錯誤面板而不是讓建置崩潰。",
+    },
+    markdown: {
+      type: "string",
+      description: "大綱 Markdown（# 標題成為節點），或以 { 開頭的 JSON 字串。在 data 與 src 均缺省時使用。",
+    },
+    structure: {
+      type: '"mindmap" | "logic-right" | "logic-left" | "org-down" | "org-up" | "tree-right" | "tree-left" | "timeline-h" | "timeline-v" | "fishbone-left" | "fishbone-right" | "brace-right" | "brace-left" | "radial"',
+      description: "佈局覆寫；缺省使用文件自身的 structure（預設 mindmap）。",
+    },
+    theme: {
+      type: '"auto" | "classic" | "fresh" | "business" | "rainbow" | "sketch" | "night"',
+      description: "主題覆寫；缺省使用文件自身的 theme（預設 auto，跟隨站點配色）。",
+    },
+    expandLevel: {
+      type: "number",
+      description: "初始展開深度，向下取整為不小於 0 的整數。讀者可從工具列繼續展開。",
+    },
+    height: {
+      type: "string",
+      default: "clamp(20rem, 56vh, 36rem)",
+      description: "畫布區域的 CSS 長度，例如 540px。",
+    },
+    readonly: {
+      type: "boolean",
+      default: "false",
+      description: "隱藏工具列的「在全螢幕編輯器中開啟」按鈕，讓嵌入保持唯讀檢視。",
+    },
+    placeholder: {
+      type: "string",
+      default: '"Loading mind map…"',
+      description: "畫布水合前顯示的載入文案。",
+    },
+  }}
+/>
+
+## 資料格式
+
+文件使用 `folio-mindmap-v1` 格式。`root` 必填；`structure` 與 `theme` 缺失或非法時回退到 `mindmap` 與 `auto`。可選的頂層陣列用於浮動節點、跨節點關聯線、概括括號與邊界框：
+
+```json
+{
+  "format": "folio-mindmap-v1",
+  "id": "release-plan",
+  "title": "Release plan",
+  "structure": "mindmap",
+  "theme": "auto",
+  "root": {
+    "id": "root",
+    "topic": "Release plan",
+    "children": [
+      {
+        "id": "docs",
+        "topic": "Docs",
+        "direction": "right",
+        "children": [{ "id": "docs-rewrite", "topic": "Rewrite" }]
+      },
+      { "id": "qa", "topic": "QA", "direction": "left" }
+    ]
+  }
+}
+```
+
+每個節點攜帶 `id` 與 `topic`，以及建置期水合的可選載荷：
+
+| 欄位 | 用途 |
+| --- | --- |
+| `children` | 子節點；`expanded` 控制初始摺疊狀態 |
+| `direction` | 雙向 `mindmap` 佈局中的主分支側（`left` / `right`） |
+| `style` | 顏色、背景、邊框、形狀、字型與分支色覆寫 |
+| `note` | 彈層中顯示的備註文字 |
+| `icons` | 形如 `priority:1`、`progress:50`、`flag:red`、`star:#eab308`、`emoji:🔥` 的令牌 |
+| `hyperlink` | 從節點開啟的已淨化連結 |
+| `image` | URL、data URL 或 `idb://` 本地引用，可選尺寸與 alt |
+| `formula` | LaTeX `tex`，建置期渲染為 MathML |
+| `code` | 程式碼區塊，含語言、標題、行號與 Shiki 令牌 |
+| `nestedMap` | 透過 `src` 或內聯 `doc` 引用子圖預覽（深度上限小於 2） |
+
+## 進階用法
+
+### 內聯大綱
+
+傳 `markdown` 即可從標題大綱生成導圖，無需 JSON 檔案，適合與頁面一起編寫的小型導圖：
+
+<MindMap
+  structure="logic-right"
+  height="320px"
+  markdown={`# Writing workflow
+## Authoring
+### Markdown & MDX
+### MathML formulas
+## Verification
+### Structure gates
+### Description gate
+## Delivery
+### Print export
+### Offline HTML`}
+/>
+
+```mdx
+<MindMap
+  structure="logic-right"
+  height="320px"
+  markdown={`# Writing workflow
+## Authoring
+### Markdown & MDX
+### MathML formulas
+## Verification
+### Structure gates
+### Description gate
+## Delivery
+### Print export
+### Offline HTML`}
+/>
+```
+
+### 佈局與主題覆寫
+
+`structure` 與 `theme` 覆寫文件自身的取值。全部 14 種佈局與 7 套主題也可以在執行階段從工具列切換；讀者的檢視偏好按導圖持久化：
+
+<MindMap src="folio-architecture" structure="logic-right" theme="fresh" height="360px" expandLevel={1} />
+
+```mdx
+<MindMap
+  src="folio-architecture"
+  structure="logic-right"
+  theme="fresh"
+  height="360px"
+  expandLevel={1}
+/>
+```
+
+### 唯讀嵌入
+
+把 `readonly` 與較淺的 `expandLevel` 組合，用於保持緊湊、不展示編輯器入口的參考導圖：
+
+<MindMap src="folio-architecture" height="300px" readonly expandLevel={0} placeholder="Loading architecture map…" />
+
+```mdx
+<MindMap
+  src="folio-architecture"
+  height="300px"
+  readonly
+  expandLevel={0}
+  placeholder="Loading architecture map…"
+/>
+```
+
+## 水印與匯出
+
+用 `mindmap: true` 開啟工作台路由，並一次性設定統一水印。同一渲染核心驅動即時畫布、下列所有匯出與 `/print/` 列印殼；單頁 front matter 設 `watermark: false` 可讓該頁退出列印水印：
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "auto",
+    angle: -28,
+    opacity: 0.07,
+    darkOpacity: 0.08,
+  },
+});
+```
+
+水印選項包括 `layout`（`auto` / `center` / `tile`）、`angle`、`color` / `darkColor`、`opacity` / `darkOpacity`、`titleFont` / `descriptionFont`、`titleSize` / `descriptionSize`、`gapX` / `gapY` 與按目標開關的 `targets`。
+
+工具列匯出選單產生與預覽一致的輸出：內嵌字型、MathML CSS、內聯圖片與完全相同的水印幾何：
+
+- <strong>圖像 / 文件</strong>：SVG、PNG（2×）、透明 PNG、JPG、柵格 PDF、向量列印 PDF，以及自包含離線互動 HTML 檢視器（其內建 SVG 匯出同樣保留水印）。
+- <strong>結構化格式</strong>：JSON、Markdown、XMind、FreeMind、Freeplane、MindManager（`.mmap`）、OPML 與 draw.io。
+
+全螢幕工作台還支援匯入 JSON（`folio-mindmap-v1`、`brushup-mindmap-v1`、Mind Elixir）、Markdown 大綱、XMind、FreeMind / Freeplane、MindManager、OPML 與 draw.io。ZIP 壓縮包經過 32 MB / 2000 條目的炸彈防護，匯入的連結、圖片與 MathML 均被淨化。
+
+## 無障礙與列印
+
+- 工具列是帶標籤的 `role="toolbar"`；縮放、搜尋、全螢幕與匯出控制項可鍵盤存取，畫布暴露節點導覽。
+- 嵌入導圖使用 Ctrl/Meta + 滾輪縮放，普通捲動不會被困住；原生全螢幕 API 受限時回退為固定覆蓋層。
+- 列印時嵌入切換為靜態、完全展開、淺色紙面的 SVG 變體，無邊框且 `break-inside: avoid`，導圖按螢幕佈局完整落紙。
+
+## Markdown 匯出
+
+在 `/raw/*.md`、`llms.txt` 與 MCP 語料中，`MindMap` 按資料來源降級：`markdown` 參數變為 ```` ```mindmap ```` 圍欄；`data` 或可解析的 `src` 變為巢狀主題大綱清單；無法解析的 `src` 回退為指向導圖的連結。
+
+## 相關元件
+
+- [思維導圖指南](/zh-tw/writing/mindmap/)：圍欄創作、全螢幕工作台與匯入匯出任務。
+- [列印與水印](/zh-tw/reading/print-watermark/)：統一水印核心與列印殼。
+- [選項參考](/zh-tw/getting-started/configuration/)：`mindmap` 與 `watermark` 設定。
+- [Timeline](/zh-tw/components/data/timeline/)：線性檢視更合適時的里程碑軸線。

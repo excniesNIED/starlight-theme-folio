@@ -1,0 +1,297 @@
+---
+title: 設定方案
+description: 四份現成的 folio() 設定方案：極簡文件、手冊課程、完整產品文件與 AI 原生，附擴充地圖、頂層選項預設值與分主題參考分頁。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [開始, 設定, 方案]
+printable: true
+---
+
+`folio()` 提供二十餘個選項分組，且所有功能按需開啟。不必先讀完整棵選項樹：從最接近你站點的方案起步，複製到 `astro.config.mjs`，再按下方 [擴充地圖](#擴充地圖) 逐項擴充。預設值與可直接貼上的設定片段見下方 [頂層選項](#頂層選項) 及 [參考分頁](#參考分頁) 中的六個主題分頁。
+
+## 方案一：極簡文件
+
+零設定基線：紙墨配色、閱讀設定、Kit 元件與 Markdown 擴充預設已開啟，用到時再新增。
+
+```js
+folio({});
+```
+
+你將獲得：四檔配色與系統同步、閱讀設定面板、12 套程式碼主題、原生 MathML 與全部 37 個 Kit 元件。尚不包含：獨立搜尋頁、分類、歸檔、標籤、列印路由與思維導圖工作台。
+
+## 方案二：手冊或課程
+
+長文閱讀配摺疊答案、白紙列印與完整導航：
+
+```js
+folio({
+  prefs: true,
+  answers: true,
+  print: true,
+  search: "page",
+  archives: true,
+  tags: true,
+  categories: {
+    tree: [
+      { path: "guides", name: "Handbook" },
+      { path: "exercises", name: "Exercises" },
+    ],
+    onUncategorized: "error",
+  },
+});
+```
+
+你將獲得：獨立 `/search` 頁、`/archives`、`/tags`、與 sidebar 同源的分類頁、`<details data-answer>` 摺疊與頂欄三態開關，以及 `/print/[...slug]` 白紙匯出。答案寫法見 [提示與摺疊答案](/zh-tw/writing/callouts-answers/)。
+
+## 方案三：完整產品文件
+
+在方案二之上加思維導圖工作台、加密段落、統一水印、OG 分享圖與結構化資料：
+
+```js
+folio({
+  accents: ["gray", "green", "cream", "dark"],
+  prefs: true,
+  answers: true,
+  print: true,
+  search: "page",
+  archives: true,
+  tags: true,
+  mindmap: true,
+  encrypted: true,
+  langPref: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+  },
+  categories: { tree: categories, onUncategorized: "error" },
+  seo: {
+    jsonLd: {
+      organizationName: "My Org",
+      authorName: "Docs Team",
+      sameAs: ["https://github.com/my-org/my-docs"],
+    },
+  },
+  build: {
+    og: { outDir: "dist/og", scale: 0.75, concurrency: 4 },
+    optimizeSvg: true,
+  },
+});
+```
+
+`build.og` 需要可選 peer 依賴 `satori`、`sharp` 與 `@resvg/resvg-js`；`watermark` 由單一核心覆蓋列印、思維導圖預覽與全部匯出格式。見 [列印與水印](/zh-tw/reading/print-watermark/) 與 [SEO 與 GEO](/zh-tw/features/seo-geo/)。
+
+## 方案四：AI 原生文件
+
+讓每頁都能被編碼 Agent 閱讀：原始 Markdown 鏡像、`llms.txt` 索引與 MCP 端點。
+
+```js
+folio({
+  geo: {
+    rawMarkdown: true,
+    llms: {
+      siteName: "My Docs",
+      summary: "What this documentation covers and when an agent should use it.",
+      whenToUse: ["Installing and configuring the product"],
+    },
+    mcp: {
+      endpoint: "https://docs.example.com/mcp",
+      docHref: "/ai/connect",
+    },
+  },
+});
+```
+
+`rawMarkdown` 與 `llms` 在任何靜態託管上可用。執行期 `/mcp` 端點需要 server functions，因此僅在有 SSR 介面卡時設定 `geo.mcp.serve`，然後跟隨 [自建 /mcp](/zh-tw/ai/self-host/) 的 12 平臺部署指南。讀者接入見 [接入 Agent](/zh-tw/ai/connect/)。
+
+## 擴充地圖
+
+| 你想要 | 選項 | 指南 |
+| --- | --- | --- |
+| 自訂內建字型 | `fonts.default`、`fonts.cjk`、`fonts.latin` | [字型與排版](/zh-tw/reading/fonts/) |
+| 頁尾統計數字 | `footer.analytics` | [統計](/zh-tw/features/analytics/) |
+| 超大文件捲動最佳化 | `perf.prosePatch`、`perf.contentVisibility` | [建置與效能](/zh-tw/getting-started/configuration/performance-build/#超大文件效能) |
+| 零 JS 數學輸出控制 | `perf.katexOutput` | [公式與圖表](/zh-tw/writing/math/) |
+| 側欄 JSON 懶載入 | `perf.sidebarLazy` | [建置與效能](/zh-tw/getting-started/configuration/performance-build/#超大文件效能) |
+| 舊瀏覽器回退 | `compat.colorMixFallback`、`compat.legacyBrowsers` | [建置與效能](/zh-tw/getting-started/configuration/performance-build/#舊瀏覽器相容性) |
+| 頂欄與頁尾槽位 | `nav`、`footer.links`、`footer.socials` | [導航與分類](/zh-tw/features/navigation/) |
+| 外鏈快捷條目 | `links` | [導航與分類](/zh-tw/features/navigation/) |
+
+## 下一步
+
+- 查閱 [頂層選項表](#頂層選項) 與 [參考分頁](#參考分頁) 中的預設值與型別。
+- 檢視 [Front Matter](/zh-tw/reference/frontmatter/) 的逐頁欄位。
+- 讀者跨語言時接入 [多語言](/zh-tw/features/i18n/)。
+
+## 頂層選項
+| 選項 | 型別 | 預設值 | 說明與範例 |
+| --- | --- | --- | --- |
+| `accents` | `Array<'gray' \| 'green' \| 'cream' \| 'dark'>` | 四檔全開 | 控制 ThemeSelect 可見紙墨方案；[檢視範例](/zh-tw/getting-started/configuration/appearance/#外觀與閱讀設定) |
+| `prefs` | `boolean` | `true` | 閱讀設定面板（寬度、欄位、頂欄、字型、字號、間距）；[檢視範例](/zh-tw/getting-started/configuration/appearance/#外觀與閱讀設定) |
+| `answers` | `boolean` | `false` | 摺疊答案樣式、頂欄三態開關與文末彙總分表；[檢視範例](/zh-tw/getting-started/configuration/reading-output/#摺疊答案與列印) |
+| `print` | `boolean` | `false` | 注入獨立白紙列印殼 `/print/[...slug]`；[檢視範例](/zh-tw/getting-started/configuration/reading-output/#摺疊答案與列印) |
+| `watermark` | `false \| FolioWatermarkOptions` | `false` | 統一可設定水印（標題、描述、顏色、字型、透明度、角度、平鋪與分目標開關），覆蓋列印、思維導圖預覽與全格式匯出；[檢視範例](/zh-tw/getting-started/configuration/reading-output/#水印與思維導圖) |
+| `encrypted` | `boolean` | `false` | 啟用 `EncryptedContent` 客戶端 AES-256-GCM 解鎖執行時；[檢視範例](#全量設定) |
+| `search` | `'page' \| 'native'` | `'page'` | 獨立多級分類篩選搜尋頁 `/search` 或 Starlight 原生搜尋；[檢視範例](/zh-tw/getting-started/configuration/navigation/#搜尋) |
+| `categories` | `false \| FolioCategoriesOptions` | `false` | 多級分類頁、側欄分組與建置期未分類門禁；[檢視範例](/zh-tw/getting-started/configuration/navigation/#分類) |
+| `archives` | `boolean \| FolioArchivesOptions` | `false` | 按需注入按年月分組的 `/archives` 歸檔頁；[檢視範例](/zh-tw/getting-started/configuration/navigation/#分類) |
+| `tags` | `boolean \| FolioTagsOptions` | `false` | 按需注入 `/tags` 標籤雲與 `/tags/[tag]` 詳情頁；[檢視範例](/zh-tw/getting-started/configuration/navigation/#分類) |
+| `mindmap` | `boolean \| FolioMindmapOptions` | `false` | 按需注入基於 `FullscreenShell` 的 `/mindmap` 純 SVG 思維導圖全螢幕工作台；[檢視範例](/zh-tw/getting-started/configuration/reading-output/#水印與思維導圖) |
+| `fonts` | `FontsUserConfig` | 黑體 + 西文等寬 | 獨立中/西文字型註冊（按需切片 CDN 或本地 woff2）；[檢視範例](/zh-tw/getting-started/configuration/appearance/#字型) |
+| `nav` | `FolioNavItem[]` | `[]` | 頂欄主導航（支援多語言 `translations`）；[檢視範例](/zh-tw/getting-started/configuration/navigation/#導航與頁尾) |
+| `links` | `FolioLinkEntry[]` | `[]` | 掛載到分類樹上的外鏈與快捷方式條目（無需佔位 Markdown 文章）；[檢視範例](/zh-tw/getting-started/configuration/navigation/#外部與快捷連結) |
+| `footer` | `FolioFooterOptions` | 見下 | 2×2 頁尾（導航、版權、社交、延遲 Umami 統計與相關推薦）；[檢視範例](/zh-tw/getting-started/configuration/navigation/#導航與頁尾) |
+| `langPref` | `boolean` | `false` | 僅按使用者顯式語言選擇持久化重新導向；[檢視範例](/zh-tw/getting-started/configuration/appearance/#語言偏好) |
+| `markdown` | `FolioMarkdownOptions` | 全開 | Markdown 擴充外掛開關；[檢視範例](/zh-tw/getting-started/configuration/content/#markdown-擴充) |
+| `build` | `FolioBuildOptions` | 見下 | OG 分享圖、data-store 外部化與 SVGO 最佳化；[檢視範例](/zh-tw/getting-started/configuration/performance-build/#建置增強) |
+| `perf` | `FolioPerfOptions` | 見下 | 超大文件效能最佳化開關；[檢視範例](/zh-tw/getting-started/configuration/performance-build/#超大文件效能) |
+| `seo` | `FolioSeoOptions` | 基礎項預設開 | Head SEO、JSON-LD、`/robots.txt` 與 `/rss.xml`；[檢視範例](/zh-tw/getting-started/configuration/discoverability/#seo) |
+| `geo` | `FolioGeoOptions` | 按需開啟 | `/raw/*.md`、問問 AI 分裂按鈕、`llms.txt` 與 MCP 語料及可選 SSR `/mcp`；[檢視範例](/zh-tw/getting-started/configuration/discoverability/#geo) |
+| `adsense` | `false \| FolioAdsenseOptions` | `false` | Google AdSense 賬號 meta 標籤與延遲指令碼注入；[檢視範例](/zh-tw/getting-started/configuration/discoverability/#廣告接入) |
+| `compat` | `FolioCompatOptions` | 見[舊瀏覽器相容性](/zh-tw/getting-started/configuration/performance-build/#舊瀏覽器相容性) | `color-mix()` 與視口單位 CSS 回退、舊瀏覽器層疊扁平化、MathML 回退與瀏覽器升級提示；[檢視範例](/zh-tw/getting-started/configuration/performance-build/#舊瀏覽器相容性) |
+
+## 最小可用設定
+只需兩步即可啟動主題：在 `astro.config.mjs` 的 `starlight({ plugins })` 接入 `folio()`，並在 `src/content.config.ts` 用 `folioSchema` 擴充 `docsSchema`。
+
+`astro.config.mjs`：
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "My Docs",
+      plugins: [folio()],
+    }),
+  ],
+});
+```
+
+`src/content.config.ts`（`schema` 擴充，見 [Front matter 擴充](/zh-tw/getting-started/configuration/content/#front-matter-擴充)）：
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+[返回頂層選項表](#頂層選項)
+
+## 全量設定
+生產文件站可按需組合所有核心能力：
+
+```js
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import { unified } from "@astrojs/markdown-remark";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  scopedStyleStrategy: "where",
+  markdown: {
+    processor: unified({}),
+  },
+  integrations: [
+    starlight({
+      title: "My Docs",
+      defaultLocale: "root",
+      locales: {
+        root: { label: "English", lang: "en" },
+        zh: { label: "简体中文", lang: "zh-CN" },
+      },
+      plugins: [
+        folio({
+          accents: ["gray", "green", "cream", "dark"],
+          prefs: true,
+          answers: true,
+          print: true,
+          watermark: {
+            title: "My Docs",
+            description: "https://docs.example.com",
+          },
+          encrypted: true,
+          search: "page",
+          archives: true,
+          tags: true,
+          mindmap: true,
+          langPref: true,
+          nav: [
+            { href: "/docs/", label: "Docs", translations: { "zh-CN": "文档" } },
+            { href: "/categories/", label: "Categories", translations: { "zh-CN": "分类" } },
+          ],
+          categories: {
+            basePath: "/categories",
+            onUncategorized: "error",
+            tree: [
+              {
+                name: "Guides",
+                translations: { "zh-CN": "指南" },
+                path: "guides",
+              },
+            ],
+          },
+          footer: {
+            copyright: "Copyright © 2026 My Docs. All rights reserved.",
+            links: [
+              { href: "/", label: "Home", translations: { "zh-CN": "首页" }, icon: "home" },
+              {
+                href: "/categories/",
+                label: "Categories",
+                translations: { "zh-CN": "分类" },
+                icon: "categories",
+              },
+            ],
+            socials: [
+              { href: "https://github.com/example/docs", label: "GitHub", icon: "github" },
+              { href: "mailto:hello@example.com", label: "Email", icon: "mail", external: false },
+            ],
+            relatedPosts: { limit: 6 },
+            rss: true,
+            sitemap: true,
+            analytics: {
+              websiteId: "00000000-0000-0000-0000-000000000000",
+              shareUrl: "https://analytics.example.com/share/your-share-slug",
+              scripts: ["https://analytics.example.com/script.js"],
+            },
+          },
+          seo: {
+            dedupTitle: true,
+            ogMeta: true,
+            jsonLd: { organizationName: "My Docs" },
+            robots: true,
+            rss: true,
+          },
+          geo: {
+            rawMarkdown: true,
+            llms: { siteName: "My Docs" },
+            mcp: { docHref: "/use-mcp" },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
+
+[返回頂層選項表](#頂層選項)
+
+## 參考分頁
+
+- [外觀與字型](/zh-tw/getting-started/configuration/appearance/)：配色方案、閱讀設定、中西文字型登錄檔與語言偏好。
+- [答案、列印與水印](/zh-tw/getting-started/configuration/reading-output/)：摺疊答案、白紙列印、水印與思維導圖工作台。
+- [導航與搜尋](/zh-tw/getting-started/configuration/navigation/)：搜尋、分類、外部與快捷連結、頂部導航與頁尾。
+- [Markdown 與 Front Matter](/zh-tw/getting-started/configuration/content/)：Markdown 擴充功能開關與逐頁 front matter 欄位。
+- [建置與效能](/zh-tw/getting-started/configuration/performance-build/)：OG 分享圖、data-store 外部化、SVG 最佳化、大文件效能與舊瀏覽器回退。
+- [SEO、GEO 與 AdSense](/zh-tw/getting-started/configuration/discoverability/)：SEO 中繼資料、JSON-LD、RSS、原始 Markdown、MCP 端點與 AdSense。

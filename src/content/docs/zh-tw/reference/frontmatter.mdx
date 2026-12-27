@@ -1,0 +1,184 @@
+---
+title: Front matter
+description: Folio 接受的全部 front matter 欄位：Starlight 核心欄位與 folioSchema 擴充，涵蓋發佈、列印、內容保護與 SEO。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [參考, frontmatter]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+## 概覽
+
+Folio 頁面使用 Starlight 的 `docs` 集合 schema 並擴充 `folioSchema`。在 `src/content.config.ts` 中接線一次，下表所有欄位即可用於任意 `.md` / `.mdx` 頁面的 YAML front matter：
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+## Starlight 核心欄位
+
+這些欄位來自 Starlight 本身，無論是否啟用 Folio 都可用：
+
+| 欄位 | 型別 | 預設值 | 用途 |
+| --- | --- | --- | --- |
+| `title` | `string` | 必填 | 頁面標題。 |
+| `description` | `string` | 無 | 簡短摘要；在 Folio 中同時進入副標題、Open Graph 分享圖、RSS 與 `llms.txt`。 |
+| `template` | `"doc" \| "splash"` | `"doc"` | `splash` 渲染無側欄的寬版佈局。 |
+| `sidebar` | `object` | `{}` | 單頁導航控制：`order`、`label`、`hidden`、`badge`、`attrs`。 |
+| `banner` | `{ content: string }` | 無 | 頁面頂部公告橫幅，支援 HTML。 |
+| `lastUpdated` | `Date \| boolean` | 無 | 覆蓋全域 `lastUpdated` 設定或 Git 推導日期。 |
+| `prev` / `next` | 連結設定 | 無 | 覆蓋上下頁連結的文字和/或 URL。 |
+| `editUrl` | `string \| boolean` | `true` | 自訂編輯連結；`false` 隱藏。 |
+| `head` | `HeadConfig[]` | `[]` | 僅本頁生效的額外 `<head>` 標籤。 |
+| `tableOfContents` | `object` | 無 | 覆蓋本頁的全域目錄設定。 |
+| `hero` | `object` | 無 | 含標題、標語、圖片與動作的 hero 區。 |
+| `pagefind` | `boolean` | `true` | `false` 將本頁排除出搜尋索引。 |
+| `draft` | `boolean` | `false` | 草稿不進入生產建置，開發模式可見。 |
+
+## Folio 擴充欄位
+
+`folioSchema` 追加以下可選欄位。型別與預設值與 `packages/starlight-theme-folio/schema.ts` 完全一致：
+
+<PropsTable
+  labels={{ prop: "參數", type: "型別", default: "預設值" }}
+  type={{
+    author: {
+      type: "string",
+      description: "頁面級作者名，用於 JSON-LD 與 Open Graph 中繼資料；缺省回退到站點 authorName。",
+    },
+    pubDatetime: {
+      type: "Date",
+      description: "發佈日期（可從 ISO 字串強制轉換）。驅動歸檔與側欄/分類排序；未來日期即排程發佈。",
+    },
+    modDatetime: {
+      type: "Date | null",
+      description: "最近修訂日期；null 表示清除。",
+    },
+    featured: {
+      type: "boolean",
+      description: "schema 接受的可選標記，供自訂精選列表使用；內建元件不會自動渲染它。",
+    },
+    tags: {
+      type: "string[]",
+      default: "[]",
+      description: "標籤列表，用於標籤頁與相關推薦配對。",
+    },
+    ogImage: {
+      type: "image | string",
+      description: "社群分享圖覆寫；缺省使用建置期 OG 圖或站點 defaultOgImage。",
+    },
+    cover: {
+      type: "image | string",
+      description: "渲染在頁面標題上方的滿寬封面橫幅。",
+    },
+    printable: {
+      type: "boolean",
+      description: "true 產生 /print/ 路由並顯示列印入口；顯式 false 在「問問 AI」與 MCP 提示詞中附加受保護內容聲明；省略視作普通文件。",
+    },
+    watermark: {
+      type: "boolean",
+      description: "false 在本頁列印預覽中隱藏全域水印。",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "false 啟用禁選中與複製守衛、關閉原始 Markdown 匯出，並在「問問 AI」與 MCP 提示詞中附加受保護內容聲明。",
+    },
+    aiReadHref: {
+      type: "string",
+      description: "覆蓋「問問 AI」提示詞中引用的原文 URL。",
+    },
+    contentPassword: {
+      type: "string",
+      description: "配合 Folio 設定中的 encrypted: true，在建置期加密正文（AES-256-GCM）；密碼絕不進入靜態 HTML。",
+    },
+    canonicalURL: {
+      type: "string",
+      description: "schema 接受的規範 URL 中繼資料；內建 head 從頁面路徑推導 canonical 連結。",
+    },
+    tocCompact: {
+      type: "[number, number]",
+      description: "[層級, 每 N 條] 壓縮連續同級目錄條目。層級為 0–6 的整數（0 表示最深層）；每 N 條為不小於 2 的整數。",
+    },
+    foldQuestionHeadings: {
+      type: "boolean",
+      default: "false",
+      description: "摺疊題目標題下的內容，適合習題式頁面。",
+    },
+    unlisted: {
+      type: "boolean",
+      default: "false",
+      description: "從側欄、分類、RSS 與相關推薦中隱藏，並輸出 noindex。",
+    },
+  }}
+/>
+
+## 設定範例
+
+### 可列印頁面
+
+開放白紙列印路由，並讓本頁退出全域水印：
+
+```yaml
+---
+title: Field guide
+description: Installation notes and reading conventions for the handbook.
+pubDatetime: 2026-12-27T00:00:00Z
+printable: true
+watermark: false
+---
+```
+
+### 受保護頁面
+
+加密正文並禁止複製與列印。需要 Folio 整合選項中開啟 `encrypted: true`；讀者在執行時用共享密碼解鎖：
+
+```yaml
+---
+title: Internal answer key
+contentPassword: "shared-secret"
+copyable: false
+printable: false
+---
+```
+
+### 長參考壓縮目錄
+
+壓縮目錄中連續的同級標題；這裡每 4 條連續的 3 級條目摺疊為一條：
+
+```yaml
+---
+title: API reference
+tocCompact: [3, 4]
+---
+```
+
+### 未列出落地頁
+
+讓 splash 頁面可透過 URL 造訪，但不出現在導航、訂閱來源與搜尋引擎中：
+
+```yaml
+---
+title: Campaign landing
+template: splash
+unlisted: true
+---
+```
+
+## 相關連結
+
+- [選項參考](/zh-tw/getting-started/configuration/)：站點級設定，包括 `encrypted`、`watermark` 與 SEO 預設值。
+- [列印與水印](/zh-tw/reading/print-watermark/)：`printable` 與 `watermark` 在列印殼中的行為。
+- [歸檔與標籤](/zh-tw/features/archives-tags/)：`pubDatetime`、`tags` 與 `unlisted` 如何進入索引。
+- [SEO 與 GEO](/zh-tw/features/seo-geo/)：`description`、`ogImage` 與 `canonicalURL` 如何進入中繼資料與 AI 語料。

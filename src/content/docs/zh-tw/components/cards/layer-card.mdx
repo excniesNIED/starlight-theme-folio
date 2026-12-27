@@ -1,0 +1,81 @@
+---
+title: LayerCard 層疊卡片
+description: 基於 Card 的層疊表面：著色外框包裹邊框內芯，支援縱向與橫向兩種標題方向。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, 卡片]
+printable: true
+---
+
+import { Badge, LayerCard, PropsTable } from "starlight-theme-folio/kit";
+
+## 概覽
+
+`LayerCard` 是雙層表面：著色外框（帶小內縮）包裹一個帶邊框、頁面底色的內芯。它直接建立在 [Card](/zh-tw/components/cards/card/) 之上，並增加標題方向開關。當普通卡片需要更強的視覺分量時使用：重點流程、精選摘錄或提示詞式區塊。
+
+## 基本用法
+
+<LayerCard title="快速開始">
+  內芯保持頁面底色與清晰邊框，外框承擔著色。正文是 prose 插槽，Markdown 與巢狀元件照常可用。
+</LayerCard>
+
+```mdx
+import { LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Quick start">
+  The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+</LayerCard>
+```
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    title: { type: "string", description: "標題，透傳給底層 Card。" },
+    orientation: { type: '"vertical" | "horizontal"', default: '"vertical"', description: "標題方向。vertical 標題在正文上方；horizontal 在卡片寬度不小於 28rem 時把標題放到正文左側（標題最寬占 35%）。" },
+    class: { type: "string", description: "附加到層疊卡片根元素的類名。" },
+  }}
+/>
+
+插槽與 `Card` 一致：預設插槽填充內芯正文；`<Fragment slot="header">…</Fragment>` 透傳到 Card 的 header 插槽，位於標題列右側。
+
+## 進階用法
+
+橫向標題加 header 插槽徽標。寬卡片上標題位於正文左側，窄容器內回退為上下堆疊：
+
+<LayerCard title="部署清單" orientation="horizontal">
+  <Fragment slot="header"><Badge text="必需" variant="caution" /></Fragment>
+  先建置，再檢查列印樣式表，最後發布。容器寬度低於 28rem 斷點時，橫向標題自動回流為縱向。
+</LayerCard>
+
+```mdx
+import { Badge, LayerCard } from "starlight-theme-folio/kit";
+
+<LayerCard title="Deploy checklist" orientation="horizontal">
+  <Fragment slot="header"><Badge text="Required" variant="caution" /></Fragment>
+  Run the build, verify the print stylesheet, then publish. The horizontal header reflows to vertical below the 28rem container breakpoint.
+</LayerCard>
+```
+
+## 無障礙與列印
+
+- 結構與語義繼承自 `Card`：`<section>` 根元素，標題不是 heading，文件大綱保持乾淨。
+- 橫向佈局由容器查詢驅動（`container: folio-layer / inline-size`），不依賴視口，卡片在窄欄內也能自適應，無需媒體查詢。
+- `break-inside: avoid` 讓整張層疊卡片保持在同一列印頁內；外框底色遵循與 `Card` 相同的列印色彩保留規則。
+
+## Markdown 匯出降級
+
+`LayerCard` 與 `Card` 使用完全相同的降級：標題變為四級標題，正文遞迴降級。層疊樣式與 header 插槽不留痕跡：
+
+```md
+#### Quick start
+
+The inner body keeps the page background and a crisp border, while the outer frame carries the tint. Body content is a prose slot, so Markdown and nested components work as usual.
+```
+
+## 相關元件
+
+- [Card](/zh-tw/components/cards/card/)：單層基礎容器。
+- [CopyPrompt](/zh-tw/components/code/copy-prompt/)：帶純文字複製按鈕的提示詞卡片。
+- [Callout](/zh-tw/components/containers/callout/)：更輕量的語義提示塊。
+- 全部元件見 [Kit 參考](/zh-tw/components/)。

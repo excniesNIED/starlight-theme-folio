@@ -1,0 +1,37 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh-tw
+en: src/content/docs/getting-started/configuration/index.mdx
+sections:
+  s0:
+    zh-tw: "41e2430a4d5aabc6"
+    en: "d7649a740c51a8b7"
+  s1:
+    zh-tw: "bd16b5c844b97f77"
+    en: "5bc45e0ef8a86b46"
+  s2:
+    zh-tw: "517b0c5d4fe16430"
+    en: "b36f5c325d17a516"
+  s3:
+    zh-tw: "18d4a162d228b7f9"
+    en: "1046561866439529"
+  s4:
+    zh-tw: "5d46f85053ed9685"
+    en: "264b41363a95547f"
+  s5:
+    zh-tw: "fb01e990311688ec"
+    en: "5362453bb1f2ab63"
+  s6:
+    zh-tw: "e6c07b70b6cc93db"
+    en: "3015a2346d731c19"
+  s7:
+    zh-tw: "c7eb8a372ca40987"
+    en: "42d469745865950e"
+  s8:
+    zh-tw: "67cbc075688cbeb1"
+    en: "01fb0f575a1bec71"
+  s9:
+    zh-tw: "179b8ca95a4b827a"
+    en: "3c2f3f7c3e0339b9"
+  s10:
+    zh-tw: "0be8987fe4dbbd80"
+    en: "4676dc23b27a7fd9"

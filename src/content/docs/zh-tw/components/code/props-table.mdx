@@ -1,0 +1,212 @@
+---
+title: PropsTable
+description: Fumadocs 風格的 API 契約表格：必填星標、廢棄徽標、可展開的完整型別簽名與預設值，原生 details 列、零客戶端 JS。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, 程式碼, API]
+printable: true
+---
+
+import { PropsTable } from "starlight-theme-folio/kit";
+
+用 `PropsTable` 把元件 props、REST 參數或設定項記錄為結構化契約表格，取代鬆散的 Markdown 表格。每一列都可展開查看說明、完整型別簽名與預設值。
+
+## 概覽
+
+`PropsTable` 是純 TS `typeTable` 建置器的 Astro 薄包裝，即 Fumadocs `TypeTable` 的無框架移植。屬性名以等寬粗體呈現，必填帶 `*` 星標，廢棄帶刪除線加徽標；型別以行內等寬標籤呈現。詳情用原生 `<details>`，整個表格零客戶端 JavaScript 即可運作。
+
+## 基本用法
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    title: { type: "string", required: true, description: "Page title shown in the header." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclude the page from production builds.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    title: { type: "string", required: true, description: "Page title shown in the header." },
+    draft: {
+      type: "boolean",
+      default: "false",
+      description: "Exclude the page from production builds.",
+    },
+  }}
+/>
+```
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    type: {
+      type: "Record<string, TypeNode>",
+      required: true,
+      description: "屬性名到 <code>TypeNode</code> 規格的對映（形狀見下節）。",
+    },
+    labels: {
+      type: "{ prop?: string; type?: string; default?: string }",
+      description:
+        "表頭與鍵值列標籤覆寫。缺省：<code>Prop</code>、<code>Type</code>、<code>Default</code>。中文頁傳 <code>{ prop: '參數', type: '類型', default: '預設值' }</code>。",
+    },
+  }}
+/>
+
+## TypeNode 形狀
+
+`type` 中的每個條目接受以下欄位。下表用元件自身記錄這些欄位：
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    type: {
+      type: "string",
+      required: true,
+      description: "短型別簽名，顯示為摘要列的行內等寬標籤。",
+    },
+    description: {
+      type: "string",
+      description: "展開後顯示的欄位說明。允許 <code>&lt;code&gt;</code> 等行內 HTML。",
+    },
+    typeDescription: {
+      type: "string",
+      description: "完整型別簽名，展開後顯示；多行或複雜型別使用。",
+    },
+    typeDescriptionLink: {
+      type: "string",
+      description: "完整簽名的跳轉連結，指向其規範定義。",
+    },
+    default: {
+      type: "string",
+      description: "展開後以鍵值列呈現的預設值。",
+    },
+    required: {
+      type: "boolean",
+      description: "在屬性名後附加 <code>*</code> 星標。",
+    },
+    deprecated: {
+      type: "boolean",
+      description: "名稱加刪除線並附廢棄徽標。",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode.",
+    },
+  }}
+/>
+```
+
+## 進階用法
+
+必填星標、可展開預設值、帶連結的完整簽名與廢棄列同表呈現：
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    src: { type: "string", required: true, description: "Audio source URL." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode; the full signature lives on the AudioPlayer page.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Removed; use <code>loop</code> instead.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    src: { type: "string", required: true, description: "Audio source URL." },
+    loop: {
+      type: '"list" | "one" | "none"',
+      default: '"list"',
+      typeDescription: 'loop?: "list" | "one" | "none"',
+      typeDescriptionLink: "/components/media/audio-player/",
+      description: "Initial loop mode; the full signature lives on the AudioPlayer page.",
+    },
+    oldProp: {
+      type: "boolean",
+      deprecated: true,
+      description: "Removed; use <code>loop</code> instead.",
+    },
+  }}
+/>
+```
+
+`labels` 本地化表頭與展開後的鍵值列。中文頁的每張表都使用它：
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Active paper-and-ink scheme.",
+    },
+  }}
+/>
+
+```mdx
+import { PropsTable } from "starlight-theme-folio/kit";
+
+<PropsTable
+  labels={{ prop: "Field", type: "Kind", default: "Fallback" }}
+  type={{
+    accent: {
+      type: "string",
+      default: '"cream"',
+      description: "Active paper-and-ink scheme.",
+    },
+  }}
+/>
+```
+
+## 無障礙與列印
+
+每列都是帶 `<summary>` 的原生 `<details>`：Enter 或 Space 展開，無需客戶端 JS。裝飾性表頭列帶 `aria-hidden`，必填星標帶 `title="required"`，廢棄名稱在刪除線下仍保持可讀。列印時各列保持讀者離開時的狀態；獨立列印殼只自動展開答案塊，需要完全展開的紙面副本時請用 Markdown 匯出壓平表格。
+
+## Markdown 匯出
+
+降級器把契約壓平為普通 Markdown 表格，含 Prop、Type、Required、Default、Description 五欄（隨 `labels` 與頁面語言本地化）。型別簽名中的直線會跳脫，說明中的換行變為 `<br>`。基本用法表格匯出為：
+
+```text
+| 參數 | 類型 | 必填 | 預設值 | 說明 |
+| :--- | :--- | :---: | :--- | :--- |
+| `title` | `string` | 是 | — | Page title shown in the header. |
+| `draft` | `boolean` | 否 | `false` | Exclude the page from production builds. |
+```
+
+## 相關元件
+
+- [RichTable](/zh-tw/components/data/rich-table/)：帶程式碼儲存格的通用資料表格。
+- [選項參考](/zh-tw/getting-started/configuration/)：契約形式的全部 Folio 選項。
+- [Frontmatter 參考](/zh-tw/reference/frontmatter/)：頁面級欄位。
+- [CodeBlock](/zh-tw/components/code/code-block/)：簽名範例的程式碼框。

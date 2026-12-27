@@ -1,0 +1,97 @@
+---
+title: 統計
+description: 透過 footer.analytics 接入 Umami：空閒單次延遲注入指令碼、umami.disabled 退出開關、零輪詢的頁尾計數，以及為 replaceState 工作台上報虛擬 PV 的 trackFolioPageview。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [功能, 統計, umami]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio 把統計做成尊重讀者的頁尾功能：Umami 指令碼在頁面空閒後單次載入；公開計數每次入頁只拉取一次、零輪詢；互動工作台上報 Umami 自動追蹤本會漏掉的虛擬頁面瀏覽。一切經 `footer.analytics` 按需開啟。
+
+## 把 Umami 接入頁尾
+
+`footer.analytics` 預設 `false`。填入你的 Umami 網站 id、公開分享 URL 與要載入的指令碼 URL，通常是負責頁面瀏覽的 `script.js` 加負責工作階段記錄的 `recorder.js`。`showViews` 與 `showOnline` 均預設 `true`；`cacheTtlMs` 預設 `0`（每次入頁拉取一次），上限鉗制為 1 小時。
+
+```js
+folio({
+  footer: {
+    analytics: {
+      websiteId: "your-umami-id",
+      shareUrl: "https://analytics.example.com/share/your-share-slug",
+      scripts: [
+        "https://analytics.example.com/script.js",
+        "https://analytics.example.com/recorder.js",
+      ],
+      showViews: true,
+      showOnline: true,
+      cacheTtlMs: 0,
+    },
+  },
+});
+```
+
+只展示公開分享統計時 `websiteId` 可省略；它會作為 `data-website-id` 寫到注入的指令碼上。主題原始碼不硬編碼任何網站 id 或私有品牌；一切來自你的設定。
+
+## 空閒單次延遲注入
+
+`scheduleFolioAnalytics` 由常規 `Footer` 與全螢幕 `FullscreenShell`（思維導圖工作台使用）共享，因此每種頁面都以完全相同的方式載入指令碼：
+
+```text
+window.load
+  → requestIdleCallback (timeout 2000 ms; fallback setTimeout 1200 ms)
+    → check document.scripts for the URL (skip if present)
+      → inject <script defer> into <head>
+        → script.js load: sync PV baseline, flush queued virtual PV
+```
+
+注入前，排程器掃描真實 DOM（`data-folio-analytics-src`、絕對 `src` 或原始屬性），而不是信任記憶體標記。若 View Transition 或第三方指令碼移除了節點，陳舊鍵被清除、指令碼重新注入；同一幀內的並行呼叫絕不重複插入。
+
+## 尊重讀者退出
+
+把 `localStorage["umami.disabled"]` 設為 `"1"` 即抑制一切個人追蹤：排程器跳過注入，`trackFolioPageview` 與注入迴圈立即返回。不載入指令碼、不上報頁面瀏覽、不上報虛擬瀏覽。
+
+```js
+localStorage.setItem("umami.disabled", "1"); // opt out
+localStorage.removeItem("umami.disabled");   // opt back in
+```
+
+頁尾公開計數是聚合數字而非個人追蹤，因此退出統計的讀者仍能看到它們。
+
+<Callout type="note" title="活元件">
+  本站頁尾的計數正是這裡描述的功能：入頁單次拉取、瀏覽量與線上兩個指標，分享 API 不可達時顯示破折號。
+</Callout>
+
+## 零輪詢的頁尾計數
+
+`mountFolioFooterAnalytics` 在進入頁面的一刻單次查詢分享 API（由 `shareUrl` 推導的 `/api/share/<slug>`）。結果快取在記憶體與 `sessionStorage` 的 `folio-umami:` 前綴鍵中，按設定的 TTL 生效；沒有背景定時器，也沒有輪詢迴圈。頁尾展示<strong>瀏覽量</strong>（總頁面瀏覽）與<strong>線上</strong>（最近一小時訪客），取不到資料時顯示 `—`。
+
+## 工作台的虛擬 PV
+
+Umami 自動追蹤不觀察 `history.replaceState`，互動工作台內部的狀態變化本會不可見。從套件根入口匯出的 `trackFolioPageview(url, title)` 上報帶查詢串的虛擬頁面瀏覽：
+
+```js
+import { trackFolioPageview } from "starlight-theme-folio";
+
+// After a workbench state change synced via history.replaceState:
+window.history.replaceState(null, "", "/mindmap?view=radial&theme=dark");
+trackFolioPageview("/mindmap?view=radial&theme=dark", "MindMap: radial view");
+```
+
+呼叫按完整 `pathname + search` 基線去重（基線與初始載入及 ClientRouter 切頁保持同步），因此初始化與常規導航絕不重複上報。若 `script.js` 尚未完成空閒載入，最新一條虛擬 PV 入佇列，待指令碼載入後補發。思維導圖工作台在你切換結構、主題或檢視狀態時走的正是這條路徑。
+
+## 注意
+
+- 不要用「已載入」布林標記手寫指令碼注入：SPA 換頁可能移除節點而標記仍在，追蹤會靜默失效。請用核對真實 DOM 的 `scheduleFolioAnalytics`。
+- `cacheTtlMs: 0` 意為「每次入頁拉取一次」，不是「持續輪詢」；本功能的任何設定都不會建立背景定時器。
+- 虛擬 PV 只用於狀態變化；初始化時上報會與自動頁面瀏覽重複，因此刻意不做。
+- 真實網站 id 與分享 slug 只放在站點設定中，絕不寫進主題原始碼或共享範例；上面的佔位符是有意為之。
+- AdSense 是獨立的可選項（`adsense`），有自己的延遲載入器；它完全跳過 `/print/` 頁面，與 Umami 計數無關。
+
+## 下一步
+
+- [導航與分類](/zh-tw/features/navigation/) 覆蓋計數周圍的頁尾槽位。
+- [思維導圖](/zh-tw/writing/mindmap/) 是上報虛擬 PV 的工作台。
+- [SEO 與 GEO](/zh-tw/features/seo-geo/) 覆蓋 head 與頁尾的其餘接線。
+- [選項參考](/zh-tw/getting-started/configuration/) 列出 `footer.analytics` 的全部欄位。

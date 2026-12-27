@@ -1,0 +1,168 @@
+---
+title: Accordion 手風琴
+description: 基於原生 details/summary 的摺疊分組：作用域互斥模式、280ms 平滑開合動畫與容器揭示事件。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, 手風琴]
+printable: true
+---
+
+import { Accordion, AccordionItem, PropsTable, Callout } from "starlight-theme-folio/kit";
+
+## 概覽
+
+`Accordion` 把可摺疊小節收進一個縱向清單：常見問題、長篇解釋、可選的深入內容。每個 `AccordionItem` 都是一對原生 `<details>` / `<summary>`，鍵盤可以操作，JavaScript 尚未執行時也能展開。讀者可能想跳過的內容用它；同一事物的互斥變體用 [Tabs 標籤頁](/zh-tw/components/containers/tabs/)。
+
+原生元素之上還有兩層打磨：
+
+- <strong>平滑開合</strong>：一個委派式 WAAPI 引擎以 280ms、`cubic-bezier(0.22, 1, 0.36, 1)` 緩動動畫展開與收起，互斥模式替你收起的兄弟項同樣帶動畫。系統開啟 `prefers-reduced-motion: reduce`（或環境不支援 WAAPI）時切換瞬時完成。
+- <strong>揭示事件</strong>：展開任意一項都會在 `document` 上派發 `folio:container-reveal`，面板內的 Mermaid 圖、思維導圖等對尺寸敏感的內容得以正確初始化。
+
+## 基本用法
+
+<Accordion>
+  <AccordionItem title="元件庫是否依賴 React 或 Vue？">
+    不依賴。全部元件都編譯為靜態 Astro HTML 與輕量原生指令碼。
+  </AccordionItem>
+  <AccordionItem title="列印匯出時容器內容是否可讀？" open>
+    可讀。列印樣式去除陰影、保留邊框，並避免面板在分頁處被攔腰截斷。
+  </AccordionItem>
+</Accordion>
+
+```mdx
+import { Accordion, AccordionItem } from "starlight-theme-folio/kit";
+
+<Accordion>
+  <AccordionItem title="元件庫是否依賴 React 或 Vue？">
+    不依賴。全部元件都編譯為靜態 Astro HTML 與輕量原生指令碼。
+  </AccordionItem>
+  <AccordionItem title="列印匯出時容器內容是否可讀？" open>
+    可讀。列印樣式保留描邊，並讓面板跨頁時保持完整。
+  </AccordionItem>
+</Accordion>
+```
+
+項正文帶 `.folio-prose-slot`，清單、程式碼圍欄、表格、公式與其他 Kit 元件都能以完整正文排版巢狀其中。
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    exclusive: {
+      type: "boolean",
+      default: "false",
+      description:
+        "為 true 時，展開一項會收起同一手風琴內其他已展開項。互斥嚴格作用於直接子項：巢狀的手風琴絕不會收起外層父項。",
+    },
+  }}
+/>
+
+<Callout type="note" title="不是答案塊">
+  手風琴項是普通內容分組，不攜帶 `data-answer`，因此不會進入答案計數、全域答案三態鈕與自測隱藏邏輯，那些是測驗答案專用的。
+</Callout>
+
+## AccordionItem
+
+單個摺疊面板。`title` 參數在 `<summary>` 內渲染純文字；需要富文字標題（徽標、圖示、行內程式碼）時，改用名為 `title` 的插槽傳入 `Fragment`：
+
+```mdx
+<AccordionItem title="純文字兜底標題">
+  <Fragment slot="title">
+    <strong>富文字標題</strong>，帶一枚 <Badge text="new" variant="ink" size="small" /> 徽標
+  </Fragment>
+  面板正文。
+</AccordionItem>
+```
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    title: {
+      type: "string",
+      required: true,
+      description: "摺疊項標題文案。名為 title 的插槽可以補充或替換為富文字內容。",
+    },
+    open: {
+      type: "boolean",
+      default: "false",
+      description: "初始是否展開。",
+    },
+  }}
+/>
+
+## 進階用法
+
+### 互斥模式
+
+開啟 `exclusive` 後，展開一項會收起兄弟項，讀者最多看到一個開啟的面板，長 FAQ 清單因此保持緊湊：
+
+<Accordion exclusive>
+  <AccordionItem title="密碼是如何儲存的？" open>
+    從不儲存。EncryptedContent 只在解密期間把密碼留在記憶體裡。
+  </AccordionItem>
+  <AccordionItem title="標籤頁選擇能跨頁同步嗎？">
+    能。給多個 Tabs 分組相同的 syncKey，選擇會持久化在 localStorage。
+  </AccordionItem>
+  <AccordionItem title="沒有 JavaScript 會怎樣？">
+    原生 details/summary 仍可開合；只有平滑動畫與揭示事件需要指令碼。
+  </AccordionItem>
+</Accordion>
+
+```mdx
+<Accordion exclusive>
+  <AccordionItem title="密碼是如何儲存的？" open>
+    從不儲存。
+  </AccordionItem>
+  <AccordionItem title="標籤頁選擇能跨頁同步嗎？">
+    能，共享 syncKey 即可。
+  </AccordionItem>
+</Accordion>
+```
+
+### 巢狀互斥手風琴
+
+互斥嚴格作用於同一手風琴的直接子項。展開下方內層互斥組的項，絕不會收起包含它的外層面板：
+
+<Accordion exclusive>
+  <AccordionItem title="外層面板 A（內含一個互斥手風琴）" open>
+    <Accordion exclusive>
+      <AccordionItem title="內層項 1" open>
+        切換內層項 2：外層面板 A 保持展開，因為互斥按手風琴各自作用域生效。
+      </AccordionItem>
+      <AccordionItem title="內層項 2">
+        作用域互斥在任意巢狀深度下都乾淨生效。
+      </AccordionItem>
+    </Accordion>
+  </AccordionItem>
+  <AccordionItem title="外層面板 B">
+    展開外層面板 B 會收起外層面板 A，但絕不觸碰內層組的狀態。
+  </AccordionItem>
+</Accordion>
+
+```mdx
+<Accordion exclusive>
+  <AccordionItem title="外層面板 A" open>
+    <Accordion exclusive>
+      <AccordionItem title="內層項 1" open>只作用於內層組。</AccordionItem>
+      <AccordionItem title="內層項 2">外層面板 A 保持展開。</AccordionItem>
+    </Accordion>
+  </AccordionItem>
+  <AccordionItem title="外層面板 B">只收起外層面板 A。</AccordionItem>
+</Accordion>
+```
+
+## 無障礙與列印
+
+- 原生 `<details>` / `<summary>` 語義：`Enter` 與 `Space` 開合聚焦的標題，螢幕閱讀器無需任何 ARIA 補丁即可播報展開 / 收起狀態。
+- 平滑動畫引擎保留 `<details>` 內部 DOM 結構，解析器與答案附錄不受影響；它尊重 `event.defaultPrevented`，並限制並行的正文動畫數量。
+- 列印樣式去除 `.kit-accordion-item` 的陰影，並避免面板跨頁截斷。收起的面板按收起狀態列印，想印在紙上的面板請先展開，或改用 Markdown 匯出，它可以把每一項都攤平。
+
+## Markdown 匯出降級
+
+`/raw/*.md` 降級把每一項保留為真正的 `<details><summary>…</summary>…</details>` 區塊並保留 `open` 屬性，GitHub 等 Markdown 渲染器裡仍是可用的摺疊塊。開啟 `unwrapDetails` 選項（搜尋內容索引用）時，各項攤平為粗體標題加正文，純文字消費者看不到任何被隱藏的內容。
+
+## 相關元件
+
+- [Callout 提示框](/zh-tw/components/containers/callout/)：語義化高亮框，同樣支援摺疊形態。
+- [Tabs 標籤頁](/zh-tw/components/containers/tabs/)：帶偏好同步的互斥面板。
+- [提示框與答案](/zh-tw/writing/callouts-answers/)：測驗內容專用的 `details[data-answer]` 體系。

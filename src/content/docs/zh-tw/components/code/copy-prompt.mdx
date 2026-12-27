@@ -1,0 +1,114 @@
+---
+title: CopyPrompt
+description: 帶頭部標籤與常顯純文字複製按鈕的提示詞卡片，以及由 remark-prompt 編譯的同構 prompt 語言 Markdown 圍欄。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [元件, kit, 程式碼, AI]
+printable: true
+---
+
+import { CopyPrompt, PropsTable } from "starlight-theme-folio/kit";
+
+用 `CopyPrompt` 發布可重複使用的 AI 提示詞（系統指令、審查清單、MCP 任務範本），呈現為可讀卡片，訪客一鍵複製為乾淨純文字。
+
+## 概覽
+
+`CopyPrompt` 渲染一個 `<figure>`：帶標籤的頭部（提示詞圖示加標籤文字）與預設可見、不依賴懸停的複製按鈕。正文是純文字：內部 Markdown 不會被解析，空行拆分段落，段內單換行保留。配套的 prompt 語言圍欄在 `.md` 與 `.mdx` 頁面都編譯為完全相同的 DOM。
+
+## 基本用法
+
+<CopyPrompt
+  label="System prompt"
+  text={`You are a documentation reviewer for a static site built with Astro and Starlight.\nCheck terminology, link targets, and code-fence languages.\n\nReturn findings ordered by severity, each with a file path and a suggested fix.`}
+/>
+
+```mdx
+import { CopyPrompt } from "starlight-theme-folio/kit";
+
+<CopyPrompt
+  label="System prompt"
+  text={`You are a documentation reviewer for a static site built with Astro and Starlight.\nCheck terminology, link targets, and code-fence languages.\n\nReturn findings ordered by severity, each with a file path and a suggested fix.`}
+/>
+```
+
+## 參數
+
+<PropsTable
+  labels={{ prop: "參數", type: "類型", default: "預設值" }}
+  type={{
+    text: {
+      type: "string",
+      required: true,
+      description: "提示詞純文字。空行拆分為段落；內部 Markdown 不被解析。",
+    },
+    label: {
+      type: "string",
+      default: '"Prompt"',
+      description: "提示詞圖示旁顯示的頭部標籤。",
+    },
+    copyable: {
+      type: "boolean",
+      default: "true",
+      description: "是否渲染右上角複製按鈕。啟用時按鈕始終可見。",
+    },
+  }}
+/>
+
+## 進階用法
+
+在任何 Markdown 或 MDX 頁面，`prompt` 圍欄都生成同樣的卡片。`label="…"`（或 `title="…"`）元資訊覆寫預設頭部：
+
+```prompt label="Code review prompt"
+Review the following diff for correctness, edge cases, and missing tests.
+Return findings ordered by severity with file and line references.
+```
+
+````mdx
+```prompt label="Code review prompt"
+Review the following diff for correctness, edge cases, and missing tests.
+Return findings ordered by severity with file and line references.
+```
+````
+
+圍欄形態始終帶複製按鈕。要發布不帶按鈕的唯讀提示詞，使用元件並傳 `copyable={false}`：
+
+<CopyPrompt
+  label="Read-only prompt"
+  copyable={false}
+  text="Summarize the article in three bullet points."
+/>
+
+```mdx
+import { CopyPrompt } from "starlight-theme-folio/kit";
+
+<CopyPrompt
+  label="Read-only prompt"
+  copyable={false}
+  text="Summarize the article in three bullet points."
+/>
+```
+
+## 無障礙與列印
+
+複製按鈕帶本地化 `aria-label` 與 `title`（「複製提示詞」），原地切換複製/對勾圖示、尺寸零跳動，無需懸停或聚焦即可發現。卡片字型大小與段落間距綁定閱讀設定變數 `--folio-doc-font-size` 與 `--folio-doc-block-gap`，隨整頁縮放。列印殼固定白底、紙面字型大小與 1.65 行高。
+
+複製時透過 `extractPromptPlainText` 以 `\n\n` 拼接各段文字，剪貼簿內容與可見段落結構一一對應：沒有 HTML，沒有清單符號殘留。
+
+## Markdown 匯出
+
+降級器把 `text` 原樣包入 `text` 圍欄，保留段落空行。上面的基本用法卡片匯出為：
+
+````text
+```text
+You are a documentation reviewer for a static site built with Astro and Starlight.
+Check terminology, link targets, and code-fence languages.
+
+Return findings ordered by severity, each with a file path and a suggested fix.
+```
+````
+
+## 相關元件
+
+- [CodeBlock](/zh-tw/components/code/code-block/)：帶分裂複製的高亮程式碼框。
+- [McpExample](/zh-tw/components/containers/mcp-example/)：品牌化 MCP 提示詞範例卡。
+- [接入 AI 助手](/zh-tw/ai/connect/)：訪客側 MCP 接入，提示詞的使用場景。
+- [程式碼區塊](/zh-tw/writing/code-blocks/)：圍欄語言與複製偏好。

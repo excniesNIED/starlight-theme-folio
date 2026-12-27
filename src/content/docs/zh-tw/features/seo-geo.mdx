@@ -1,0 +1,159 @@
+---
+title: SEO 與 GEO
+description: Head 中繼資料與 JSON-LD、建置期 OG 分享圖、帶 MDX 降級的原始 Markdown 鏡像、llms.txt 匯出、MCP 語料選項、robots/RSS/sitemap 接線，以及分層 CDN 快取頭。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [功能, seo, geo]
+printable: true
+---
+
+import { Callout } from "starlight-theme-folio/kit";
+
+Folio 把可發現性分成兩層：經典 SEO（`seo.*`）預設開啟（去重標題、結構化資料、社群中繼資料、robots 與 RSS）；GEO（`geo.*`，生成式引擎最佳化）按需開啟，讓每個頁面都能被編碼 Agent 閱讀：原始 Markdown 鏡像、`llms.txt` 匯出，以及 MCP 語料或端點。
+
+## 標題與結構化資料
+
+預設值已覆蓋多數站點：`dedupTitle` 去掉 `Site | Site` 重複後綴，`ogMeta` 補齊 Open Graph 圖片標籤，`chinaSocialMeta` 輸出 `qq:*` / `weibo:*` / `bdapp:*` 分享標籤，`noindexUnlisted` 為 `unlisted: true` 頁面輸出 `noindex, nofollow`，`jsonLd` 輸出 Schema.org 資料：首頁 `Organization` + `WebSite`（含 `SearchAction`）+ `Blog`，文件頁 `BlogPosting` + 基於分類樹的 `BreadcrumbList`。
+
+```js
+folio({
+  seo: {
+    homeTitle: "My Docs: Product Handbook",
+    titleTemplate: "{title} | {category} | {site}",
+    jsonLd: {
+      organizationName: "My Org",
+      authorName: "Docs Team",
+      sameAs: ["https://github.com/my-org/my-docs"],
+    },
+  },
+});
+```
+
+`titleTemplate` 支援 `{title}`、`{category}`（最接近的分類名）、`{rootCategory}` 與 `{site}`。模板含 `{category}` 而頁面沒有分類鏈時，Folio 保留預設標題，絕不渲染殘缺分隔符。模板絕不改動 `og:title` 與可見 `<h1>`。`aggregateDescriptions`（預設 `true`）為分類、標籤與歸檔頁產生帶數量與範例名稱的富 `<title>` 與 meta 描述，可見標題保持簡短。
+
+## 分享圖與社群中繼資料
+
+逐頁 `ogImage` front matter 優先；`seo.defaultOgImage` 是全站兜底。需要產生分享圖時，`build.og` 在 `astro:build:done` 階段以 worker 執行緒渲染漸進式 JPEG：1200×630 設計畫布按 `scale` 縮放（預設 `0.75`，產出 900×473），`concurrency` 個並行 worker（預設 4，鉗制 1–8），寫入 `outDir`（預設 `dist/og`）。
+
+```js
+folio({
+  build: {
+    og: {
+      outDir: "dist/og",
+      scale: 0.75,
+      concurrency: 4,
+      brand: "My Docs",
+      fonts: [{ name: "Inter", path: "assets/fonts/inter.ttf", weight: 400 }],
+    },
+  },
+});
+```
+
+產生需要可選 peer 依賴 `satori`、`sharp` 與 `@resvg/resvg-js`，並在 `build.og.fonts` 中至少設定一個 TTF/OTF 字型。缺少 peer 或字型時輸出清晰告警並跳過產生，絕不阻斷建置。
+
+## 給 Agent 的原始 Markdown
+
+`geo.rawMarkdown`（預設 `false`）注入 `/raw/[...id].md`：每個頁面的純 Markdown 鏡像，按文件 id 定址，含語言前綴。
+
+```text
+/features/search/        → /raw/features/search.md
+/zh/features/search/     → /raw/zh/features/search.md
+```
+
+`.mdx` 原始檔經零依賴降級器（`build/mdx-degrade.ts`）處理：Kit 元件降級為純 Markdown，圍欄程式碼、行內程式碼與數學公式原樣保留；front matter 保留，`<details data-answer>` 保持摺疊結構。路由計算 ETag，輸出 `<link rel="alternate" type="text/markdown">`，並啟用 PageTitle 分裂按鈕：複製/下載 Markdown 加「問問 AI」的 Web 與 Agent 雙分頁。未開啟 `rawMarkdown` 時，只有 `printable: true` 頁面顯示單獨的列印按鈕。draft、splash 與密碼加密頁面絕不產生鏡像。
+
+<Callout type="tip" title="活元件">
+  本站開啟了 `rawMarkdown`：開啟 [/raw/zh-tw/features/seo-geo.md](/raw/zh-tw/features/seo-geo.md) 即可以純 Markdown 閱讀你正在看的頁面，或使用標題旁的分裂按鈕。
+</Callout>
+
+## llms.txt 匯出
+
+`geo.llms`（預設 `false`）在建置完成後產生面向 Agent 的匯出：`dist/llms.txt`（索引）、`dist/llms-full.txt`（全文，由 `full` 控制，預設 `true`）與按分類切片的 `dist/llms/{category}.txt`。正文復用同一 MDX 降級器並展開摺疊答案，Agent 讀到的是完整內容。
+
+```js
+folio({
+  geo: {
+    llms: {
+      siteName: "My Docs",
+      summary: "What this documentation covers and when an agent should use it.",
+      whenToUse: ["Installing and configuring the product"],
+      notFor: ["Private internal runbooks"],
+      maxSliceBytes: 200000,
+      full: true,
+    },
+  },
+});
+```
+
+除 `siteName`、`tagline`、`summary`、`whenToUse`、`notFor` 外，選項還包括 `navLinks`、`recentLimit`（預設 15）、`contentPrefix` 與接入外部文件目錄的 `extraSources`。`maxSliceBytes` 預設 `0`（每個頂級分類一片、不遞迴）；設為正預算時，超預算切片遞迴拆分為互不重疊的子樹分片（每篇文章恰好出現一次），陳舊 `.txt` 分片自動清理。設 `full: false` 會移除 `llms-full.txt`，索引改為指向各分片。
+
+## MCP 語料與端點
+
+`geo.mcp`（預設 `false`）在 PageTitle Agent 選單底部加入 MCP 入口（`docHref`，預設 `/use-mcp`）；設定 `outDir` 時輸出具名匯出的靜態語料（`catalog.js` 加 `bodies.js`），供自建 serverless 函式消費。`maxBodyChunkBytes` 把正文拆成 `bodies-N.js` 分塊並由 `bodies.js` 聚合，`import { bodies }` 契約保持不變。
+
+```js
+folio({
+  geo: {
+    mcp: {
+      endpoint: "https://docs.example.com/mcp",
+      docHref: "/ai/connect",
+      outDir: "dist/mcp",
+    },
+  },
+});
+```
+
+改設 `serve: true` 則注入內建唯讀 SSR `/mcp` Streamable HTTP 端點（四個工具：`search_posts`、`get_post`、`list_categories`、`get_llms_index`）。它要求 `output: "server"` 或 SSR 適配器，自動開啟 `rawMarkdown`，並按需動態匯入可選 peer `@modelcontextprotocol/server`。`llms.txt` 只在明確設定 `endpoint` 或 `serve` 實際注入路由時廣播可連接的 `/mcp` URL；僅產生語料檔案絕不宣稱端點存在。
+
+讀者接入見 [接入 Agent](/zh-tw/ai/connect/)；12 平台部署見 [自建 /mcp](/zh-tw/ai/self-host/)。
+
+## robots、RSS 與 sitemap
+
+`seo.robots`（預設 `true`）注入帶 `Sitemap:` 行的 `/robots.txt`；`perf.sidebarLazy` 追加側欄 JSON 的 `Disallow`。`seo.rss`（預設 `true`）注入零依賴 `/rss.xml` 並在 head 宣告 RSS 自動發現。站點已自帶對應檔案或路由時兩者均跳過注入。`footer.rss` 與 `footer.sitemap` 在頁尾導航末尾追加對應連結；sitemap 連結指向 `sitemap-index.xml`，由 `@astrojs/sitemap` 整合產生：
+
+```js
+import sitemap from "@astrojs/sitemap";
+
+export default defineConfig({
+  site: "https://docs.example.com",
+  integrations: [
+    sitemap(),
+    starlight({ plugins: [folio({ footer: { rss: true, sitemap: true } })] }),
+  ],
+});
+```
+
+## 分層 CDN 快取頭
+
+靜態部署到 Cloudflare Pages / Workers、Netlify 等 CDN 時，在 `public/_headers` 宣告分層 `Cache-Control` 規則（建置時原樣複製到 `dist/`）：雜湊資產一年 immutable，衍生語料一天快取加一週 stale-while-revalidate，HTML 路由 5 分鐘快取加一天 SWR。
+
+```text
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/pagefind/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/raw/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+```
+
+`stale-while-revalidate` 保證回源期間零阻塞。`/sidebar-data.json` 已自帶 `Cache-Control` 與 `ETag`；不要在其上疊加衝突規則。
+
+## 注意
+
+- Cloudflare Pages / Workers 對命中的 `_headers` 規則是<strong>追加</strong>而非覆蓋。頂部寫寬廣的 `/*` + `Cache-Control` 會讓 `/_astro/*` 與 `/pagefind/*` 收到重複且衝突的回應頭；只為站點實際內容前綴逐一宣告。
+- draft 與密碼加密頁面絕不進入 RSS、`/raw`、`llms*.txt` 與 MCP 語料。受限頁面（`copyable: false` 且 `printable` 非 `true`）只回傳存取政策，絕不回傳正文。
+- 純靜態站開啟 `geo.mcp.serve` 會告警並跳過路由注入，不是在請求期靜默失敗。
+- 缺少 OG peer 或字型時告警並跳過；建置「成功」但沒有分享圖是預期降級，不是靜默 bug。
+- 站點自帶的 `robots.txt` / `rss.xml` 優先：外掛探測 `public/` 與 `src/pages/` 後跳過注入。而 `/mcp` 路由衝突則是硬建置錯誤。
+- 含 `{category}` 的 `titleTemplate` 在無分類鏈頁面回退預設標題；不要期望模板作用於非文件路由。
+
+## 下一步
+
+- [接入 Agent](/zh-tw/ai/connect/) 是面向讀者的 MCP 指南。
+- [自建 /mcp](/zh-tw/ai/self-host/) 覆蓋 12 平台端點部署。
+- [導航與分類](/zh-tw/features/navigation/) 供給 JSON-LD 使用的麵包屑與分類資料。
+- [選項參考](/zh-tw/getting-started/configuration/) 列出 `seo.*`、`geo.*` 與 `build.*` 的全部預設值。

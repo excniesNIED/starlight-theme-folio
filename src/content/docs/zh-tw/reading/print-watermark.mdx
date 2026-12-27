@@ -1,0 +1,125 @@
+---
+title: 列印與水印
+description: print 開關與獨立 /print/[...slug] 白紙殼、三檔圖片尺寸、全寬表格，以及覆蓋列印與思維導圖全格式匯出的統一水印核心。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [閱讀, 列印, 水印]
+printable: true
+---
+
+import { Callout, Steps } from "starlight-theme-folio/kit";
+
+把任意頁面變成乾淨的白紙 PDF：開啟 `print`、為頁面標記 `printable`，再從頁面標題開啟獨立列印殼。一份水印設定會跟隨輸出進入列印與思維導圖的每種匯出格式。
+
+## 開啟列印匯出
+
+`print: true` 注入獨立的 `/print/[...slug]` 路由。頁面只有在 front matter 宣告 `printable: true` 時才獲得列印路由與標題區的列印按鈕，這要求內容設定已接入 `folioSchema`。草稿頁與設定 `contentPassword` 的頁面永不生成列印路由。站點若已自行定義 `src/pages/print` 路由，設定階段會直接報出明確的衝突錯誤，而不是靜默覆蓋。
+
+```js
+folio({
+  print: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+  },
+});
+```
+
+```mdx
+---
+title: Course Notes
+printable: true
+---
+```
+
+本頁可列印，開啟它的 [列印預覽](/print/zh-tw/reading/print-watermark/) 檢視列印殼。追加 `?autoprint=1` 可在圖片載入完成後立即開啟瀏覽器列印對話方塊。
+
+## 匯出白紙 PDF
+
+<Steps>
+1. 螢幕預覽同步當前紙墨主題與中/西文字型選擇。
+2. 調節字號、段落間距、1–3 欄分欄、三檔圖片尺寸（compact / auto / full）與答案模式（展開、收起或文末彙總）。
+3. 匯出 PDF 時提前載入懶載入圖片、強制純白底黑字、重置 content-visibility，並隱藏互動式工具條。
+</Steps>
+
+同樣步驟的原始碼：
+
+```mdx
+import { Steps } from "starlight-theme-folio/kit";
+
+<Steps>
+1. The screen preview syncs with your active paper theme and CJK/Latin font choices.
+2. Adjust font size, paragraph spacing, 1–3 columns, three-tier image sizing (compact / auto / full), and answer modes (expanded, collapsed, or end appendix).
+3. Exporting to PDF eagerly loads lazy images, forces pure white paper and black ink, resets content-visibility, and hides interactive toolbars.
+</Steps>
+```
+
+Folio 絕不在普通頁面攔截 `Ctrl+P`，瀏覽器照常列印。在列印殼內，原生 `beforeprint` 事件把懶載入圖片提升為立即載入並重新整理排版提示，因此瀏覽器發起的列印與匯出按鈕一樣完整。URL 參數可覆寫面板狀態：`?cols=`、`?img=`、`?answers=`、`?fs=`、`?gap=`。
+
+| 設定 | 檔位 | 持久化 |
+| --- | --- | --- |
+| 分欄 | 1 / 2 / 3 | URL `?cols=` |
+| 圖片尺寸 | compact / auto / full | `folio-print-img-size` + `?img=` |
+| 答案 | 展開 / 收起 / 文末彙總 | `folio-answers-default` + `?answers=` |
+
+<Callout type="tip" title="紙面上的提示框與螢光筆">
+  提示框與 <mark class="folio-mark folio-mark--yellow">紙張安全</mark> 的 <mark class="folio-mark folio-mark--purple">8 色</mark> ==螢光標記== 在螢幕預覽與白紙 PDF 之間保持完全一致的視覺結構。
+</Callout>
+
+## 紙面圖片與表格
+
+匯出前先對圖片分類：文字容器內的行內圖片保持行內；純圖段落被標記為圖塊，按寬高比在你選擇的 compact / auto / full 檔位下定尺寸。以冒號結尾的短引導語（1–85 個字元，如“如下表：”）透過 `break-after: avoid` 與緊隨的表格或圖片粘連，不會孤零零留在上一頁底部。
+
+表格以全寬、合併邊框匯出：容器查詢尺寸被禁用，固定列寬與不折行單元格被放鬆，`thead` 跨頁重複，單行永不攔腰截斷。卡片網格回退為 CSS 列流：2 列（修飾類 3 列）；當紙張本身設為 2 欄或 3 欄時降為單卡片列流。
+
+![Starlight Folio mark](/favicon.svg)
+
+`@media print` 下卡片、提示框、手風琴、連結卡片、答案區塊、分頁與相關推薦的陰影全部剝離，紙面保持乾淨。
+
+## 設定統一水印
+
+同一個渲染核心共享幾何、顏色合成與座標縮放，驅動 `/print/` 預覽與 PDF、思維導圖即時視口、匯出的 SVG / PNG / 透明 PNG / JPG / PDF，以及離線互動 HTML 檢視器（含其內部的 SVG 匯出）。一次設定即可：
+
+| 選項 | 預設值 | 用途 |
+| --- | --- | --- |
+| `title` | 必填 | 水印主行 |
+| `description` | 無 | 副行，通常是 URL |
+| `layout` | `auto` | 1400×1000 以內單枚居中，更大畫布溫和鋪 tile；也可強制 `center` / `tile` |
+| `angle` | `-28` | 旋轉角度，鉗制在 -90–90 |
+| `color` / `darkColor` | `#000000` / `#ffffff` | 亮/暗紙面墨色 |
+| `opacity` / `darkOpacity` | `0.07` / `0.08` | 墨色不透明度，鉗制在 0.01–0.5 |
+| `gapX` / `gapY` | `1100` / `800` | 平鋪間距參考（px） |
+| `targets` | 全 `true` | 按表面開關：`print`、`mindmapPreview`、`mindmapExport`、`mindmapHtml` |
+
+```js
+folio({
+  mindmap: true,
+  watermark: {
+    title: "My Docs",
+    description: "https://docs.example.com",
+    layout: "tile",
+    angle: -28,
+    color: "#1e1d1a",
+    opacity: 0.07,
+    darkOpacity: 0.08,
+    targets: { print: true, mindmapPreview: true, mindmapExport: true, mindmapHtml: true },
+  },
+});
+```
+
+主行預設襯線字型、副行預設 Maple Mono；`titleFont`、`descriptionFont`、字號、字重與字距均可調。單頁可在 front matter 寫 `watermark: false` 退出，在該頁列印預覽中隱藏水印。開啟本頁列印殼即可看到紙面上的即時水印。
+
+## 注意
+
+- <strong>漏接 `folioSchema` 會剝掉 `printable`。</strong>沒有 schema 擴充，欄位被丟棄、列印路由為零，先接入 `docsSchema({ extend: folioSchema })`。
+- <strong>保持 `content-visibility` 重置。</strong>列印樣式強制其為 `visible`；自訂 CSS 若改回 `auto`，長文後半段會從 PDF 中靜默丟失。
+- <strong>受保護頁面始終受保護。</strong>`contentPassword` 與 `draft` 頁面無論 `printable` 如何都不生成列印路由。
+- <strong>路由衝突響亮失敗。</strong>已存在的 `src/pages/print` 路由會讓設定階段報出可操作的錯誤。
+- <strong>不要在表格上重新啟用容器查詢。</strong>列印規則把 `.folio-table-box` 設為 `container-type: normal`；提高特異性改回 `inline-size` 會讓窄屏列寬重新作用於紙面。
+- <strong>水印退出有兩個作用域。</strong>`watermark: false` 作用於單頁；`targets` 開關按表面作用於全站。
+
+## 下一步
+
+- 在 [閱讀設定與頁內目錄](/zh-tw/reading/reader-settings/) 中設定列印殼繼承的節奏。
+- 在 [主題與程式碼高亮](/zh-tw/reading/themes/) 中挑選同步進預覽的紙面。
+- 在 [思維導圖](/zh-tw/writing/mindmap/) 中匯出帶同一水印的圖示。
+- 在 [front matter 參考](/zh-tw/reference/frontmatter/) 中查閱 `printable` 與 `watermark`。

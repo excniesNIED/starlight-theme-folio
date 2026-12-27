@@ -1,0 +1,34 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh-tw
+en: src/content/docs/components/data/timeline.mdx
+sections:
+  s0:
+    zh-tw: "70cce9399b024f55"
+    en: "70cce9399b024f55"
+  s1:
+    zh-tw: "186380c7c4fef62b"
+    en: "91ba04300b4ef61d"
+  s2:
+    zh-tw: "f8f0fcf891a6b529"
+    en: "3260444e765031ef"
+  s3:
+    zh-tw: "bf97196b462d62ee"
+    en: "e69c3e500f01b5e4"
+  s4:
+    zh-tw: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s5:
+    zh-tw: "36b721d48a9bc909"
+    en: "337b717167614773"
+  s6:
+    zh-tw: "34e1542f267221ae"
+    en: "986a3be3bf2b93d6"
+  s7:
+    zh-tw: "dbf889da0714a8f9"
+    en: "bc4588b972e0ddb2"
+  s8:
+    zh-tw: "db5b41390ae7ad4d"
+    en: "d04055e61c2fcd22"
+  s9:
+    zh-tw: "893a95c470cb1131"
+    en: "d7525e36767c5e5e"

@@ -1,0 +1,77 @@
+---
+title: 公式與圖表
+description: 零 JS 原生 MathML 公式與內建 Latin Modern Math 字型、可設定的 KaTeX 輸出與舊瀏覽器回退，以及懶載入的互動式 Mermaid 圖表。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [寫作, 數學, mermaid]
+printable: true
+---
+
+用 `$...$` 寫行內 LaTeX，用 `$$...$$` 寫區塊級公式。Folio 在建置期編譯公式，預設輸出瀏覽器原生 MathML 並配以內建數學字型，不載入客戶端 KaTeX 執行時。Mermaid 圖表按需懶載入，並隨當前配色自適應。
+
+## 行內與區塊級公式
+
+尤拉恆等式 $e^{i\pi} + 1 = 0$ 以行內形式渲染，高斯積分則渲染為區塊級公式：
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+
+在預設的 `perf.katexOutput: "mathml"` 下，`remark-math` 與 `rehype-katex` 於建置期生成原生 `<math>` MathML。內建的 `Latin Modern Math` WOFF2 只在含公式的頁面載入，且零 `katex.min.css` 開銷。
+
+```md
+Euler's identity $e^{i\pi} + 1 = 0$ renders inline.
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+```
+
+## 公式輸出與舊瀏覽器回退
+
+`perf.katexOutput` 接受 `"mathml"`（預設）、`"html"` 或 `"htmlAndMathml"`。零 JS 路徑請保持 `"mathml"`。針對不支援 MathML Core 的瀏覽器，`compat.mathmlFallback`（預設取 `compat.legacyBrowsers` 的值）啟用自門控回退：僅當輸出為 MathML、瀏覽器缺少 `MathMLElement`、且頁面確實存在帶 TeX 註解的 `<math>` 時，Folio 才動態匯入 KaTeX 並替換為 HTML 輸出。現代瀏覽器下載的 KaTeX 客戶端 JS 為 0 位元組。
+
+```js
+folio({
+  perf: { katexOutput: "mathml" },
+  compat: { mathmlFallback: true },
+});
+```
+
+## 繪製 Mermaid 圖表
+
+標註為 `mermaid` 的圍欄會渲染互動式圖表。Mermaid 僅在頁面存在圖表時懶載入，隨四套 Folio 主題自適應調色盤，並提供放大、縮小、相容寬度、重置、全螢幕與複製控制元件。隱藏 tab 面板中的圖表會在面板展開時自動重新渲染。
+
+```mermaid
+flowchart LR
+  A["Markdown / MDX"] --> B["Folio Plugins"]
+  B --> C["KaTeX + Mermaid"]
+  B --> D["Starlight Static HTML"]
+  D --> E["Screen Reading"]
+  D --> F["White-Paper Print PDF"]
+```
+
+````md
+```mermaid
+flowchart LR
+  A["Markdown / MDX"] --> B["Folio Plugins"]
+  B --> C["KaTeX + Mermaid"]
+  B --> D["Starlight Static HTML"]
+  D --> E["Screen Reading"]
+  D --> F["White-Paper Print PDF"]
+```
+````
+
+## 注意
+
+- 字面美元符號要轉義為 `\$`，以免被當作數學定界符。
+- 區塊級 `$$` 請獨佔行，並與正文以空行分隔。
+- MathML 需要現代瀏覽器；為舊核心啟用 `compat.mathmlFallback`，而不是全站把 `katexOutput` 切成 `"html"`。
+- 非活動 tab 中的 Mermaid 透過 `folio:container-reveal` 在展開時渲染；不要在面板隱藏時強制初始化。
+- KaTeX 只支援 LaTeX 的一個子集；不支援的宏無法編譯。
+
+## 下一步
+
+- 把公式放進 [表格單元格](/zh-tw/writing/tables/) 與圖註。
+- 回顧 [Markdown 擴充](/zh-tw/writing/markdown/)，含可渲染公式的 `<figcaption>`。
+- 瞭解公式如何在 [列印與水印](/zh-tw/reading/print-watermark/) 匯出中保留。
+- 建置帶公式節點的結構化 [思維導圖](/zh-tw/components/data/mind-map/)。

@@ -1,0 +1,50 @@
+---
+title: Markdown 與 Front Matter
+description: Markdown remark 與 rehype 擴充開關，以及 folioSchema 啟用的逐頁 front matter 欄位。
+pubDatetime: 2026-12-27T00:00:00Z
+tags: [開始, 設定, markdown]
+printable: true
+---
+
+## Markdown 擴充
+| 鍵 | 預設值 | 作用 |
+| --- | --- | --- |
+| `includes` | `true` | `<!-- @include: file{10-25} -->` 與 `#region` 片段匯入 |
+| `marker` | `true` | `==螢光=={.variant}` 八色螢光筆與語義別名（`info` / `tip` / `note` 紫 / `caution` / `warn` / `danger`，裸寫法預設 `orange`） |
+| `abbreviations` | `true` | `*[SSR]: 伺服器端渲染` 自動生成支援觸屏 / 鍵盤 / 懸停浮層的 `<abbr>` |
+| `imageZoom` | `true` | 正文圖片點選與鍵盤燈箱放大（自動跳過裝飾小圖示） |
+| `figureMath` | `true` | `<figcaption>` 與 `<svg><text>` 內聯公式 |
+| `mermaid` | `true` | Mermaid 程式碼區塊轉換與客戶端縮放渲染 |
+| `mindmap` | `true` | 純 HAST ```` ```mindmap ```` 圍欄轉換（`.md` / `.mdx` 通用，資料按需非同步拉取，不汙染 `public/`） |
+| `tableLayout` | `true` | 智慧表格包裝（`.folio-table-wrap`）、緊湊/定寬分檔與 `<wbr>` 軟斷點注入，配合閱讀設定三態表格顯示 |
+| `richTable` | `true` | 純 HAST ```` ```table ```` 多列區塊級表格 DSL，單元格內可直接寫程式碼區塊、公式、列表與合併行列 |
+| `prompt` | `true` | 將 ```` ```prompt ```` 圍欄編譯為 CopyPrompt 標記（純 HAST `<figure class="folio-copy-prompt folio-code not-content">` 與複製按鈕，與 `CopyPrompt` 視覺一致；由 `remarkPrompt` 實現，經 `createFolioMarkdownPlugins` 掛載） |
+
+此外，主題預設啟用兩項結構性增強：連續兩個及以上 `layout="half"` 卡片自動編組為 CSS Grid（`rehypeCardGrid`），以及 `<!-- folio-code-tabs -->` 註釋包裹的純 Markdown 多標籤程式碼區塊（`remarkCodeTabs`）。`remarkPrompt` 從 `markdown/index.ts` 一併匯出；設為 `markdown: { prompt: false }` 可關閉 ```` ```prompt ```` 編譯。掛載這些 Markdown 外掛需宿主使用 `@astrojs/markdown-remark` 的 `unified()` 處理器（見 `index.ts` 掛載條件）。
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## Front matter 擴充
+透過 `docsSchema({ extend: folioSchema })` 啟用以下可選欄位（設定程式碼見 [最小可用設定](/zh-tw/getting-started/configuration/index/#最小可用設定)）：
+
+| 欄位 | 型別 | 預設值 | 用途 |
+| --- | --- | --- | --- |
+| `tocCompact` | `[number, number]` | 無 | `[層級, 每 N 條]` 壓縮連續同級 TOC 條目（`0` 表示最深層） |
+| `printable` | `boolean` | 無 | `true` 時生成 `/print/...` 路由並顯示列印入口；顯式設 `false` 時在「問問 AI」與 MCP 提示詞附加受保護約束（省略則視作普通文件） |
+| `watermark` | `boolean` | 無 | 設為 `false` 時在當前頁面列印預覽中隱藏全域性水印 |
+| `copyable` | `boolean` | `true` | 是否允許複製正文與匯出原始 Markdown（`false` 時啟用禁選中與複製守衛，並在「問問 AI」與 MCP 提示詞附加受保護約束） |
+| `aiReadHref` | `string` | 無 | 覆蓋「問問 AI」提示詞中的原文 URL |
+| `cover` | `image \| string` | 無 | 標題上方滿寬封面橫幅 |
+| `contentPassword` | `string` | 無 | 配合 `encrypted: true` 啟用建置期正文加密 |
+| `foldQuestionHeadings` | `boolean` | `false` | 啟用題目標題下內容摺疊 |
+| `tags` | `string[]` | `[]` | 標籤列表，同時用於相關推薦匹配 |
+| `pubDatetime` | `Date` | 無 | 發布日期，用於側欄與分類排序 |
+| `modDatetime` | `Date \| null` | 無 | 最近更新時間 |
+| `unlisted` | `boolean` | `false` | 從側欄、分類、RSS 與相關推薦中隱藏並輸出 `noindex` |
+
+[返回頂層選項表](/zh-tw/getting-started/configuration/index/#頂層選項)
+
+## 下一步
+
+- 返回 [設定方案與總覽](/zh-tw/getting-started/configuration/) 檢視現成方案與頂層預設值。
+- 閱讀 [Markdown 與語法](/zh-tw/writing/markdown/) 瞭解語法與建置期 Markdown 擴充的實際寫法。

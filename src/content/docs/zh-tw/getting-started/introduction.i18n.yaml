@@ -1,0 +1,16 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh-tw
+en: src/content/docs/getting-started/introduction.mdx
+sections:
+  s0:
+    zh-tw: "55d8751619f65ff9"
+    en: "f8406f65ac2f2851"
+  s1:
+    zh-tw: "58d4fa38ea16e983"
+    en: "d29d2219b1e821bd"
+  s2:
+    zh-tw: "5a7ea999f6ad9890"
+    en: "9047ffabae4d976a"
+  s3:
+    zh-tw: "c647a6b19dc3876c"
+    en: "28a836313c205cbe"
