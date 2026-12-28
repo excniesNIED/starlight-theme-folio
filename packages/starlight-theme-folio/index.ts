@@ -714,6 +714,17 @@ function createFolioAstroIntegration(
         updateConfig({
           vite: {
             plugins: vitePlugins as NonNullable<typeof config.vite.plugins>,
+            environments: {
+              prerender: {
+                resolve: {
+                  // Starlight utils pulled in from virtual modules (e.g. navigation.js) must be
+                  // bundled by Vite in the prerender environment so virtual:* and astro:* imports
+                  // resolve there instead of falling into Node's native ESM loader when installed
+                  // from npm into a real node_modules directory (workspace symlinks mask this).
+                  noExternal: ["@astrojs/starlight", "starlight-theme-folio"],
+                },
+              },
+            },
             build: {
               ...(options.compat.legacyBrowsers
                 ? {
