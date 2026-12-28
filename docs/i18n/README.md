@@ -7,6 +7,7 @@
 ## 1. 配对契约
 
 - 每篇文档三件套：`foo.md`（中文，默认）、`foo.en.md`（英文）、`foo.i18n.yaml`（一致性记录），同目录并列。
+- **README 例外**：根目录 `README.md` 默认英文（英文主源），其余九种语言译文放在 `readme/<locale>.md`（`zh-CN`、`zh-TW`、`fr`、`es`、`pt`、`ru`、`de`、`ja`、`ko`），一致性记录为同目录 `readme/<locale>.i18n.yaml`。每份 README 顶部依次为居中的封面图、`<h1 align="center">` 一级标题与 `<p align="center">` 十语言切换条，不保留根目录 `README.en.md` 与 `README.i18n.yaml`。
 - 两种语言地位相等：先写哪边都可以，另一边据其翻译；约束是两边必须同义。
 - `.i18n.yaml` 由 `node scripts/i18n-check.mjs --write` 生成，禁止手改；记录每节两侧文本的哈希。
 - 中文文件在 H1 之后写 `[English](foo.en.md) | 中文`；英文写 `English | [中文](foo.md)`。
@@ -26,7 +27,7 @@
 
 ## 3. 收录范围
 
-- 收录：`README.md`、`docs/**/*.md`。
+- 收录：`docs/**/*.md` 按中文主文件三件套配对；根 `README.md` 与 `readme/*.md` 按英文主源加九语言译文规则配对；`changelog/*.md`（如存在）按中文主文件三件套配对。
 - 例外：`AGENTS.md`、`docs/AGENTS.md`、`CONTRIBUTING.md`、`THIRD-PARTY-LICENSES.md`，以及 `.github/`、`.changeset/`、`packages/` 下的单语文件不配对。
 - 不收录：`dist/`、`node_modules/`、`temp/`、构建产物。
 

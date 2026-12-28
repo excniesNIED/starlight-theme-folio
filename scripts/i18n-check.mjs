@@ -94,7 +94,7 @@ function readYaml(file) {
   return rec;
 }
 
-function renderYaml(srcKey, srcName, enName, srcSecs, enSecs) {
+function renderYaml(srcKey, srcName, enName, srcSecs, enSecs, targetKey = "en") {
   const out = [
     "# 由 scripts/i18n-check.mjs --write 生成，不要手改。",
     `source: ${srcKey}`,
@@ -105,9 +105,62 @@ function renderYaml(srcKey, srcName, enName, srcSecs, enSecs) {
   for (let i = 0; i < n; i++) {
     out.push(`  s${i}:`);
     out.push(`    ${srcKey}: "${hashText(srcSecs[i]?.body ?? [])}"`);
-    out.push(`    en: "${hashText(enSecs[i]?.body ?? [])}"`);
+    out.push(`    ${targetKey}: "${hashText(enSecs[i]?.body ?? [])}"`);
   }
   return out.join("\n") + "\n";
+}
+
+/** 根 README 默认英文，非主 README 放 readme/<locale>.md；每份译文旁生成 .i18n.yaml。 */
+const README_SWITCH_LABELS = [
+  { code: "en", label: "English", file: "README.md" },
+  { code: "zh-CN", label: "简体中文", file: "readme/zh-CN.md" },
+  { code: "zh-TW", label: "繁體中文", file: "readme/zh-TW.md" },
+  { code: "fr", label: "Français", file: "readme/fr.md" },
+  { code: "es", label: "Español", file: "readme/es.md" },
+  { code: "pt", label: "Português", file: "readme/pt.md" },
+  { code: "ru", label: "Русский", file: "readme/ru.md" },
+  { code: "de", label: "Deutsch", file: "readme/de.md" },
+  { code: "ja", label: "日本語", file: "readme/ja.md" },
+  { code: "ko", label: "한국어", file: "readme/ko.md" },
+];
+
+function collectReadmePairs() {
+  const enFile = join(ROOT, "README.md");
+  return README_SWITCH_LABELS.filter(item => item.code !== "en").map(item => {
+    const targetFile = join(ROOT, item.file);
+    return {
+      srcKey: "en",
+      targetKey: item.code,
+      zhFile: enFile,
+      enFile: targetFile,
+      yamlFile: targetFile.replace(/\.md$/, ".i18n.yaml"),
+      requireSwitchLinks: false,
+      readmeSelfLabel: item.label,
+    };
+  });
+}
+
+/** 校验 README 封面在上、H1 居中、十语言切换条居中且互链完整。 */
+function checkReadmeChrome(text, label, selfLabel, problems) {
+  const h1Idx = text.indexOf('<h1 align="center">');
+  const imgIdx = text.indexOf("<img");
+  if (imgIdx === -1 || h1Idx === -1 || imgIdx > h1Idx)
+    problems.push(`${label}: 封面图缺失或不在一级标题上方`);
+  const centerBlocks = [...text.matchAll(/<p align="center">([\s\S]*?)<\/p>/g)];
+  const switchBlock = centerBlocks.find(m => m[1].includes(`<strong>${selfLabel}</strong>`));
+  if (!switchBlock)
+    problems.push(
+      `${label}: 缺少含当前语言 <strong>${selfLabel}</strong> 的居中切换条 <p align="center">`
+    );
+  else if (h1Idx !== -1 && switchBlock.index < h1Idx)
+    problems.push(`${label}: 语言切换条应位于一级标题下方`);
+  const fileDir = join(ROOT, label.startsWith("readme/") ? "readme" : "");
+  for (const item of README_SWITCH_LABELS) {
+    if (item.label === selfLabel) continue;
+    const relHref = relative(fileDir, join(ROOT, item.file)).replaceAll("\\", "/");
+    if (!text.includes(`href="${relHref}"`) && !text.includes(`href="./${relHref}"`))
+      problems.push(`${label}: 切换条缺少指向 ${item.file} 的链接 ${relHref}`);
+  }
 }
 
 /** 演示站多语言页面：每个 locale 目录下每篇 .md/.mdx 与英文根镜像配对，yaml 记录放在译文旁。 */
@@ -168,6 +221,7 @@ function main() {
     if (rel.startsWith("src/")) continue; // 演示站普通页面由下方规则单独收集
     if (rel.startsWith(".github/") || rel.startsWith(".changeset/")) continue; // 模板与变更集不参与配对
     if (rel.startsWith("packages/")) continue; // npm 包内英文自述不参与配对
+    if (rel === "README.md" || rel.startsWith("readme/")) continue; // README 由专用十语言规则处理
     entries.push({
       srcKey: "zh",
       zhFile,
@@ -177,9 +231,18 @@ function main() {
     });
   }
 
+  entries.push(...collectReadmePairs());
   entries.push(...collectDemoContentPairs());
 
-  for (const { srcKey, zhFile, enFile, yamlFile, requireSwitchLinks } of entries) {
+  for (const {
+    srcKey,
+    targetKey = "en",
+    zhFile,
+    enFile,
+    yamlFile,
+    requireSwitchLinks,
+    readmeSelfLabel,
+  } of entries) {
     const rel = relative(ROOT, zhFile);
     if (!existsSync(zhFile)) {
       problems.push(`${relative(ROOT, enFile)}: 缺少 ${rel}`);
@@ -201,10 +264,14 @@ function main() {
       if (!en.includes(`](${relative(join(enFile, ".."), zhFile).replaceAll("\\", "/")})`))
         problems.push(`${relative(ROOT, enFile)}: 缺少指回中文版的切换链接`);
     }
+    if (readmeSelfLabel) {
+      checkReadmeChrome(zh, relative(ROOT, zhFile), "English", problems);
+      checkReadmeChrome(en, relative(ROOT, enFile), readmeSelfLabel, problems);
+    }
     if (zhSecs.length !== enSecs.length)
-      problems.push(`${rel}: 分节数 ${zhSecs.length} ≠ 英文 ${enSecs.length}`);
+      problems.push(`${rel}: 分节数 ${zhSecs.length} ≠ ${targetKey} ${enSecs.length}`);
     if (fenceCount(zh) !== fenceCount(en))
-      problems.push(`${rel}: 代码围栏 ${fenceCount(zh)} ≠ 英文 ${fenceCount(en)}`);
+      problems.push(`${rel}: 代码围栏 ${fenceCount(zh)} ≠ ${targetKey} ${fenceCount(en)}`);
     for (let i = 0; i < Math.min(zhSecs.length, enSecs.length); i++) {
       if (zhSecs[i].level !== enSecs[i].level)
         problems.push(`${rel}: 第 ${i} 节标题层级 ${zhSecs[i].level} ≠ ${enSecs[i].level}`);
@@ -215,7 +282,8 @@ function main() {
       relative(ROOT, zhFile),
       relative(ROOT, enFile),
       zhSecs,
-      enSecs
+      enSecs,
+      targetKey
     );
     if (write) {
       writeFileSync(yamlFile, expected);
@@ -226,7 +294,14 @@ function main() {
       problems.push(`${relative(ROOT, yamlFile)}: 缺少一致性记录`);
       continue;
     }
-    const want = renderYaml(srcKey, relative(ROOT, zhFile), relative(ROOT, enFile), zhSecs, enSecs);
+    const want = renderYaml(
+      srcKey,
+      relative(ROOT, zhFile),
+      relative(ROOT, enFile),
+      zhSecs,
+      enSecs,
+      targetKey
+    );
     const wantSections = readYamlText(want);
     const sectionKeys = new Set([
       ...Object.keys(actual.sections),
@@ -235,7 +310,7 @@ function main() {
     for (const k of sectionKeys) {
       const a = actual.sections[k] ?? {};
       const b = wantSections.sections[k] ?? {};
-      if (a[srcKey] !== b[srcKey] || a.en !== b.en)
+      if (a[srcKey] !== b[srcKey] || a[targetKey] !== b[targetKey])
         problems.push(`${relative(ROOT, yamlFile)}: ${k} 哈希过期（改文档后跑 --write）`);
     }
   }
