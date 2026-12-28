@@ -219,20 +219,20 @@ const copy: HomeCopy =
           {
             id: "kit",
             title: "37 个零框架组件，任意嵌套",
-            desc: "卡片、容器、富表格、媒体、文件树与时间线在 MDX 导入即渲染，容器可互相嵌套。导出 Markdown 时组件自动降级为纯文本结构。",
+            desc: "卡片、容器、富表格、媒体、文件树与时间线在 MDX 导入即渲染，容器可互相嵌套，导出 Markdown 自动降级为纯文本结构。思维导图工作台另提供 14 种布局与 SVG、PNG、PDF、离线 HTML 导出。",
             href: `${prefix}/components/`,
           },
           {
             id: "search",
-            title: "思维导图工作台与站内检索",
-            desc: "14 种布局的纯 SVG 导图，支持全屏编辑与 SVG、PNG、PDF、离线 HTML 导出。Pagefind 索引按语言隔离，搜索页带请求 token 防旧结果覆盖。",
-            href: `${prefix}/writing/mindmap/`,
+            title: "独立搜索页与分类树过滤",
+            desc: "Pagefind 独立搜索页支持按分类树筛选文档，索引按语言隔离。连续输入关键字时，较早发出的查询结果不会覆盖新结果。",
+            href: `${prefix}/features/search/`,
           },
           {
-            id: "geo",
-            title: "SEO、GEO 与 MCP 语料",
-            desc: "JSON-LD、原始 Markdown 镜像、llms.txt 与问问 AI 菜单默认就绪，12 平台部署指南覆盖自建 MCP。页脚统计进页单次拉取，不做后台轮询。",
-            href: `${prefix}/features/seo-geo/`,
+            id: "llms",
+            title: "LLM 与 Agent 语料接口",
+            desc: "每篇文档都有原始 Markdown 镜像，MDX 组件自动降级为纯文本，llms.txt 索引随构建生成。顶栏「问问 AI」菜单可复制原文或交给外部 AI，另有四个只读 MCP 工具与主流客户端接入模板。",
+            href: `${prefix}/ai/connect/`,
           },
         ],
       }
@@ -280,20 +280,20 @@ const copy: HomeCopy =
             {
               id: "kit",
               title: "37 zero-framework components, freely nested",
-              desc: "Cards, containers, rich tables, media, file trees, and timelines render on import in MDX, and containers nest inside each other. Markdown export degrades every component to plain text structure.",
+              desc: "Cards, containers, rich tables, media, file trees, and timelines render on import in MDX, and containers nest inside each other. Markdown export degrades every component to plain text structure. The MindMap workbench adds 14 layouts with SVG, PNG, PDF, and offline HTML export.",
               href: `${prefix}/components/`,
             },
             {
               id: "search",
-              title: "MindMap workbench and site search",
-              desc: "Pure-SVG mind maps with 14 layouts, fullscreen editing, and SVG, PNG, PDF, offline HTML export. Pagefind indexes stay locale-isolated, and the search page guards against stale results with request tokens.",
-              href: `${prefix}/writing/mindmap/`,
+              title: "Standalone search and category filters",
+              desc: "The /search page runs on Pagefind with category-tree filtering and separate indexes per locale. During fast typing, a slow earlier query never overwrites the results of a newer one.",
+              href: `${prefix}/features/search/`,
             },
             {
-              id: "geo",
-              title: "SEO, GEO, and MCP corpora",
-              desc: "JSON-LD, raw Markdown mirrors, llms.txt, and Ask AI menus ship by default, with a 12-platform guide for self-hosted MCP. Footer stats fetch once on entry and never poll.",
-              href: `${prefix}/features/seo-geo/`,
+              id: "llms",
+              title: "Raw Markdown for LLMs and agents",
+              desc: "Every page ships a raw Markdown mirror with MDX components degraded to plain text, plus a build-time llms.txt index. The Ask AI menu copies clean text or passes a page to external AI tools, with four read-only MCP tools and client configuration templates.",
+              href: `${prefix}/ai/connect/`,
             },
           ],
         }
@@ -349,7 +349,7 @@ const copy: HomeCopy =
               {item.id === "answers" && <FeatureAnswers class="demo-feature-svg" />}
               {item.id === "kit" && <FeatureKit class="demo-feature-svg" />}
               {item.id === "search" && <FeatureSearch class="demo-feature-svg" />}
-              {item.id === "geo" && <FeatureGeo class="demo-feature-svg" />}
+              {item.id === "llms" && <FeatureGeo class="demo-feature-svg" />}
             </div>
             <div class="demo-feature-body">
               <h3>{item.title}</h3>
