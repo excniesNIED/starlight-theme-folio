@@ -32,6 +32,9 @@ const HITS = [
 function isChineseDocPath(relPath) {
   const normalized = relPath.replaceAll("\\", "/");
   if (normalized.endsWith(".en.md") || normalized.endsWith(".en.mdx")) return false;
+  if (normalized === "README.md") return false; // 根 README 默认英文
+  if (normalized.startsWith("readme/"))
+    return normalized === "readme/zh-CN.md" || normalized === "readme/zh-TW.md";
   if (!normalized.endsWith(".md") && !normalized.endsWith(".mdx")) return false;
   // On demo branch, `src/content/docs/` root is English; `zh/` and `zh-tw/` are Chinese.
   if (

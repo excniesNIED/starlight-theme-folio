@@ -102,6 +102,7 @@
 ## 9. 文档协作与禁止事项（强约束）
 
 - `main` 分支仓库文档三件套：`foo.md`（中文）+ `foo.en.md`（英文）+ `foo.i18n.yaml`（仅由 `npm run i18n:write` 生成，禁止手改）；两语言结构同构。
+- **README 例外**：根目录 `README.md` 默认英文（英文主源），其余九种语言译文放 `readme/<locale>.md`（`zh-CN`、`zh-TW`、`fr`、`es`、`pt`、`ru`、`de`、`ja`、`ko`），配对记录 `readme/<locale>.i18n.yaml` 仅由 `npm run i18n:write` 生成；顶部封面图在上，`<h1 align="center">` 一级标题与 `<p align="center">` 十语言切换条居中。
 - 不提交 `node_modules/`、`dist/`、`.astro/`、`temp/`。
 - 不把 BrushUp 的私有文章、图片、真题、域名、密钥带进本仓库。
 - 不并存两套实现（禁止新旧组件双轨并存）；迁移一次切干净。

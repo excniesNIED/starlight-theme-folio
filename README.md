@@ -1,76 +1,111 @@
-# Starlight Folio
+<p align="center">
+  <img src="./readme/assets/cover.png" alt="Folio editorial cover illustration" width="100%" />
+</p>
 
-> 阅读友好、高性能、组件丰富的 Astro Starlight 文档框架：纸墨配色与隔离字体、可调排版与白纸打印照顾长文阅读；零 JS 公式与代码高亮、大文档滚动优化与分层缓存照顾速度；数十个零框架 MDX 组件与思维导图工作台照顾表达，另带统一水印、Pagefind 检索与 SEO/GEO/MCP。
+<h1 align="center">Folio</h1>
 
-[English](README.en.md) | 中文
+<p align="center">
+  <strong>English</strong> | <a href="./readme/zh-CN.md">简体中文</a> | <a href="./readme/zh-TW.md">繁體中文</a> | <a href="./readme/fr.md">Français</a> | <a href="./readme/es.md">Español</a> | <a href="./readme/pt.md">Português</a> | <a href="./readme/ru.md">Русский</a> | <a href="./readme/de.md">Deutsch</a> | <a href="./readme/ja.md">日本語</a> | <a href="./readme/ko.md">한국어</a>
+</p>
 
-**状态：主题包已完成提取（暂缓发布）。** `packages/starlight-theme-folio/` 已具备完整可发布结构；npm 发布、演示站部署与上游 PR 均处于暂缓状态（发布流程见 [`CONTRIBUTING.md`](CONTRIBUTING.md)）。能力契约见 [`docs/subsystems/index.md`](docs/subsystems/index.md)。
+> A paper-and-ink reading theme and high-performance documentation framework for Astro Starlight. Four paper palettes, isolated CJK and Latin fonts, zero-JS math, white-paper print, a pure-SVG MindMap workbench, and 37 zero-framework MDX components.
 
-## 包含什么
+A Folio site combines a ten-locale interface with Starlight's plugin model. Live demo: [folio.hxcn.dev](https://folio.hxcn.dev/) · Package source: [packages/starlight-theme-folio](packages/starlight-theme-folio/README.md).
 
-- **四档纸墨配色 + 12 套零 JS 代码高亮**：灰、绿、米、深四套低疲劳纸墨方案与跟随系统，搭配全站平滑位姿过渡弹层与统一激活导轨的 `ThemeSelect`；内置与 `palette.css` 对齐的默认 `folio` 主题及 11 套 Shiki 精选代码高亮主题，基于纯 CSS 变量切换，零客户端 JS 重渲染，并支持 Expressive Code 分裂复制按钮：左半一键复制纯文本，右半下三角展开带格式 Word/RTF 菜单。
-- **阅读设置与 12 中 8 西字体切换**：正文宽度、隐藏栏位、三态表格显示、字号、行距与块间距、代码高亮主题持久化；中文 12 档（黑体、宋体、楷体、仿宋、得意黑、霞鹜文楷、更纱黑体、思源黑体、思源宋体、霞鹜新致宋、霞鹜新晰黑、Maple CN）与西文 8 档（`mono`、`sans`、`serif`、`inter`、`geist`、`jetbrains`、`firamono`、`sourceserif`）严格按 `unicode-range` 码位隔离，默认黑体 + 等宽首屏零外部字体请求，中文 WebFont 按需切片加载，全站零原生 `<select>`。
-- **多级分类、链接入口、归档、标签与 Pagefind 1.6 搜索**：最多三级分类树与未分类构建门禁，支持 `categories.groups` 分类首页多板块分组与 `links` 外部/快捷链接入口（挂载到分类路径而不生成占位文章），按需开启 `/archives` 与 `/tags`；独立 `/search` 页面支持按语言隔离索引与多选递归分类筛选树（含子树聚合计数与 Pagefind `any` OR 过滤）。
-- **折叠答案、白纸打印与统一水印**：`<details data-answer>` 契约、顶栏三态开关、平滑开合动画（`initSmoothDetails`）、文末汇总分表，以及屏幕随主题、PDF 恒白底黑字、全宽无阴影表格、自动等待图片解码并支持三档图幅的 `/print/...` 独立打印壳；统一可配置水印覆盖打印预览、PDF、思维导图预览与全格式导出。
-- **纯 SVG 思维导图引擎与全屏工作台**：支持 ```` ```mindmap ```` 围栏、`<MindMap />` 组件与 `/mindmap` 全屏工作台（基于 `FullscreenShell`），内置 14 种布局、节点编辑、搜索、拖拽、公式与代码节点、子导图、多格式导入导出（JSON、Markdown、XMind、FreeMind、OPML、Mermaid、Draw.io 等），以及内嵌字体与统一水印的保真 SVG、PNG、透明 PNG、JPG、PDF、矢量 PDF 与离线交互 HTML 导出。
-- **37 个零框架组件与统一表格求解**：提供 `AudioPlayer`（歌单、0.1–3.0x 倍速、LRC 双语歌词）、支持链接/提取码/网盘头部、右对齐下载胶囊与圆形外链按钮的 `FileTree` 与 `FileTreeFolder`/`FileTreeFile`、`FuseButton` 倒计时撤销与 `ButtonGroup`、`CopyPrompt` 与 ```` ```prompt ```` 围栏、`LayerCard`、`RichTable`、`Callout`、`Card`、`MindMap`、`Tabs` 等 37 个 MDX 组件；GFM、`RichTable` 与 ```` ```table ```` 共享统一列宽求解器与窄容器四档自适应；内置全局 Toast（显式 `color` 的 `addToast`）、`CardGrid` 行优先等距排布，并在 `/raw`、`llms.txt` 与 MCP 语料中自动降级为纯文本。
-- **高性能与旧浏览器兼容**：默认零 JS 原生 MathML 公式渲染 + 内置 `Latin Modern Math` WOFF2、CDN 分层缓存策略（`_headers`）、`perf.*`（`prosePatch`、`contentVisibility`、零回流块级目录 `BlockToc`、`tocCompact` 与可选 `sidebarLazy` 侧栏折叠组懒加载）；顶栏 TOC 胶囊与右栏标题行带单 rAF 驱动的阅读进度环（手机纯环、平板与桌面环加百分比）；可选 `build.*`（并行 OG 分享图、`dataStore` 外置、SVGO 优化）；`compat.*` 默认输出 `color-mix()` 与 `dvh`/`svh`/`lvh` 视口单位回退，按需开启 `legacyBrowsers`（扁平 `@layer` 样式与 polyfill）、`mathmlFallback` 与 `browserNotice` 升级提示。
-- **SEO、GEO、可选 SSR `/mcp` 与单次统计页脚**：默认开启结构化 OG、JSON-LD、`/robots.txt` 与 `/rss.xml`；按需输出 `/raw/*.md`、「问问 AI」分裂按钮、`llms.txt` 系列与 MCP 语料，并可在 `output: "server" | "hybrid"` 站点开启 `geo.mcp.serve` 注入基于 `/raw` 正文的 SSR `/mcp` Streamable HTTP 端点（需可选 peer `@modelcontextprotocol/server`）；2×2 页脚支持入页单次拉取的 Umami 统计、混合打分相关推荐与 404 URL 强预测。
+## Features
 
-## 仓库结构
+- **Four paper palettes and 12 zero-JS code themes**: gray, green, cream, and dark schemes follow the system preference or a manual choice, with an interruptible 420ms theme sweep. Code highlighting ships 12 Shiki themes switched through CSS variables without re-rendering the page, plus a split copy button for plain text and styled Word/RTF output.
+- **Isolated fonts, reader settings, and zero-JS math**: 12 CJK and 8 Latin font presets load by `unicode-range`, with system fallbacks for Japanese, Korean, and Traditional Chinese. Readers adjust columns, content width, font size, spacing, and 3-state tables; formulas compile to native MathML with a bundled math font and no client KaTeX script.
+- **Category trees, search, archives, and tags**: up to three category levels with a build-time uncategorized-page guard, `categories.groups` multi-board grouping, and `links` shortcut entries. The standalone `/search` page runs on Pagefind 1.6 with locale-isolated indexes, recursive category filters, and stale-result protection; `/archives` and `/tags` are opt-in and locale-isolated.
+- **Folded answers, white-paper print, and unified watermarks**: `<details data-answer>` blocks collapse by default and open from a header toggle, with an end-of-page summary table. The opt-in `/print/...` shell prints black on white with full-width tables and three image sizes, sharing one configurable watermark with MindMap previews and exports.
+- **Pure-SVG MindMap engine**: 14 layouts render inline through ```` ```mindmap ```` fences or `<MindMap />`, and an opt-in `/mindmap` fullscreen workbench edits, imports, and exports JSON, Markdown, XMind, FreeMind, OPML, Mermaid, Draw.io, SVG, PNG, JPG, PDF, and offline interactive HTML with embedded fonts and watermarks.
+- **37 zero-framework Kit components**: `AudioPlayer`, `FileTree` with structured folder and file nodes, `FuseButton` with countdown undo, `ButtonGroup`, `CopyPrompt`, `RichTable`, `Tabs`, `Callout`, and more import directly in MDX and nest freely. GFM, `RichTable`, and the ```` ```table ```` DSL share one column-width solver, and every component degrades to plain Markdown in `/raw`, `llms.txt`, and MCP corpora.
+- **Ten-locale interface**: bundled label dictionaries cover English, Simplified Chinese, Traditional Chinese, French, Spanish, Portuguese, Russian, German, Japanese, and Korean (223 keys per locale with matching placeholders). Component overrides, fullscreen shells, and routes such as `/search` and `/categories` read from the same tables.
+- **SEO, GEO, MCP, and performance controls**: OG metadata, JSON-LD, `/robots.txt`, and `/rss.xml` are on by default; raw Markdown mirrors, the Ask AI split menu, `llms.txt` exports, and optional `/mcp` tooling are opt-in. `perf.*` and `compat.*` switches tune rendering cost and legacy browser fallbacks, and optional Umami counters fetch once on entry without polling.
+
+## Quick start
+
+Install the theme package from npm in a Starlight project:
+
+```bash
+npm install starlight-theme-folio
+# or: bun add starlight-theme-folio / pnpm add starlight-theme-folio
+```
+
+Mount Folio inside Starlight's `plugins` array (Folio is a Starlight plugin, not a top-level Astro integration):
+
+```ts
+import { defineConfig } from "astro/config";
+import starlight from "@astrojs/starlight";
+import folio from "starlight-theme-folio";
+
+export default defineConfig({
+  scopedStyleStrategy: "where",
+  integrations: [
+    starlight({
+      title: "Docs",
+      plugins: [folio()],
+    }),
+  ],
+});
+```
+
+Extend the docs collection schema so Folio front matter fields are preserved:
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsLoader } from "@astrojs/starlight/loaders";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { folioSchema } from "starlight-theme-folio/schema";
+
+export const collections = {
+  docs: defineCollection({
+    loader: docsLoader(),
+    schema: docsSchema({ extend: folioSchema }),
+  }),
+};
+```
+
+## Package exports
+
+- `starlight-theme-folio` — Starlight plugin default export and shared runtime helpers.
+- `starlight-theme-folio/schema` — `folioSchema` front matter extension for Starlight docs collections.
+- `starlight-theme-folio/kit` — all 37 MDX components from one barrel export.
+- `starlight-theme-folio/i18n` — the ten locale label tables plus `folioT` and `getFolioLabels` helpers.
+- `starlight-theme-folio/categories` and `starlight-theme-folio/locale` — category tree and locale resolution helpers used by custom pages.
+- `starlight-theme-folio/print` and `starlight-theme-folio/print.css` — standalone white-paper print shell exports.
+- `starlight-theme-folio/build` — OG image, `llms.txt`, MCP corpus, SVG optimization, and CSS compatibility build helpers.
+
+## Repository layout
 
 ```text
 .
-├── AGENTS.md                        # Collaboration, typography, and code rules (Chinese)
-├── docs/                            # Documentation (Chinese source + English mirror)
-│   ├── i18n/                        # Pairing contract, translation rules, terminology
-│   ├── user/                        # Install, configuration, usage
-│   ├── develop/                     # Repository map, build and verification
-│   ├── reference/                   # Options and CSS tokens
-│   └── subsystems/                  # Subsystem index and contracts
-├── packages/starlight-theme-folio/  # Theme package source and public exports
-├── scripts/                         # Documentation/content gates and MindMap CLI
-├── src/                             # Demo app: content, components, config
-│   ├── content/docs/                # Bilingual task-oriented docs (en root + zh/)
-│   ├── components/                  # DemoHome and demo-only overrides
-│   └── config/                      # Category tree mirroring the sidebar
-├── THIRD-PARTY-LICENSES.md          # Third-party asset license inventory
-└── .github/workflows/               # CI, release, and Starlight latest matrix
+├── packages/starlight-theme-folio/  # Publishable theme package (plugin, Kit, routes, styles, i18n)
+├── src/                             # Ten-locale demo site content, config, and components
+├── readme/                          # Translated README files and shared cover artwork
+├── docs/                            # Contributor docs (Chinese primary with English mirrors)
+├── scripts/                         # Pairing, typography, icon, select, and description gates
+├── tests/                           # Node test files for pure logic modules
+└── .changeset/                      # Changesets release entries for the theme package
 ```
 
-本分支即演示站：`astro.config.mjs`、`src/**`、`public/**` 直接消费 `packages/starlight-theme-folio/`；站点文档按任务组织于 `src/content/docs/`（en 根目录 + `zh/` 镜像）。
+## Documentation and links
 
-## 演示站文档地图
+- Live demo site: [https://folio.hxcn.dev/](https://folio.hxcn.dev/)
+- Installation guide: [docs/user/installation.en.md](docs/user/installation.en.md)
+- Configuration guide: [docs/user/configuration.en.md](docs/user/configuration.en.md)
+- Options reference: [docs/reference/options.en.md](docs/reference/options.en.md)
+- CSS tokens: [docs/reference/tokens.en.md](docs/reference/tokens.en.md)
+- Subsystem contracts: [docs/subsystems/index.en.md](docs/subsystems/index.en.md)
+- MCP deployment guide: [docs/user/mcp-deployment.en.md](docs/user/mcp-deployment.en.md)
+- Contributing and release workflow: [CONTRIBUTING.md](CONTRIBUTING.md)
 
-- 开始使用：`/getting-started/`（介绍、安装、快速上手、配置方案与拆分后的选项参考）
-- 写作：`/writing/`（Markdown、代码块、公式、表格、提示与答案、思维导图）
-- 阅读：`/reading/`（主题、字体、阅读设置与目录、打印与水印）
-- 站点功能：`/features/`（导航分类、搜索、归档标签、多语言、统计、SEO/GEO）
-- AI 与 MCP：`/ai/`（接入 Agent、自建 `/mcp`）
-- 组件参考：`/components/`（37 个导出逐组件页，子组件在父页内成节）
-- 参考与资源：`/reference/`（front matter、设计令牌）、`/changelog/`、`/about/`
+## Status and release
 
-## 本地验证
+- The theme package lives at `packages/starlight-theme-folio/` at version `0.1.0` and is prepared for its initial npm release.
+- Releases run through Changesets (`.changeset/`) and `.github/workflows/release.yml` (manual `workflow_dispatch`). `main` is the source branch for theme releases; `demo` hosts the ten-locale demo site.
+- Optional build peers (`satori`, `@resvg/resvg-js`, `sharp`, `svgo`) and the optional MCP server peer (`@modelcontextprotocol/server`) only need installing when you enable those features.
 
-```bash
-bun install
-bun run check
-bun run lint
-bun run format:check
-bun run check:docs
-```
+## License
 
-`check:docs` 串起六条门禁：双语配对（`check:i18n`）、中文排版（`check:cjk`）、答案泄漏（`check:answers`）、图标注册（`check:icons`）、零原生 `<select>`（`check:select`）与前置摘要覆盖率（`check:desc`）。
-
-## 文档
-
-- 第一次接触：[`docs/user/index.md`](docs/user/index.md)
-- 要改代码：[`docs/develop/index.md`](docs/develop/index.md)
-- 要查选项：[`docs/reference/options.md`](docs/reference/options.md)
-- 要改某个面：[`docs/subsystems/index.md`](docs/subsystems/index.md)
-- 文档协作：[`docs/i18n/README.md`](docs/i18n/README.md)
-- 参与贡献：[`CONTRIBUTING.md`](CONTRIBUTING.md)
-
-## 许可
-
-MIT。第三方资产（Maple Mono 与 Latin Modern Math 字体、Lucide 与 LobeHub 图标、Shiki 与 fflate、从 Starlight 取用的组件）单独列在 `THIRD-PARTY-LICENSES.md`。
+Released under the [MIT license](LICENSE). Third-party asset notices and licenses are listed in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
