@@ -3,26 +3,50 @@ source: ru
 en: src/content/docs/changelog.md
 sections:
   s0:
-    ru: "b2fde75a0ac6736d"
-    en: "cb1230dbfd73074d"
+    ru: "7395f45d4f6717af"
+    en: "bf9203c89d818099"
   s1:
     ru: "e3b0c44298fc1c14"
     en: "e3b0c44298fc1c14"
   s2:
-    ru: "63aa84d691d1b0a0"
-    en: "dbba1f0cfbdc3922"
+    ru: "5b721fcec192b480"
+    en: "5fbfb8f158fd7940"
   s3:
-    ru: "f3fc7ce46e2ef424"
-    en: "dfa0f3091e2596b9"
+    ru: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
   s4:
-    ru: "dcc9d8761d96cc19"
-    en: "e57316273f9069a0"
+    ru: "f31d7b85dcf32aa2"
+    en: "7b669e6a41f8158f"
   s5:
-    ru: "7780225795115328"
-    en: "7ab5f9a84be31a2e"
+    ru: "ffb36468f64c7b62"
+    en: "36f5456368db0ec3"
   s6:
-    ru: "f7239285d67b6991"
-    en: "48400e91cbcb17c4"
+    ru: "f624cf13958a2064"
+    en: "059de683d84979ca"
   s7:
-    ru: "022490352cd858ec"
-    en: "3c3f42b1de7f49b8"
+    ru: "dc25302f8011b4e6"
+    en: "d1aab1c6e2e2cee0"
+  s8:
+    ru: "4105fe4c199710f0"
+    en: "508e143eacf09864"
+  s9:
+    ru: "bb6a2b435e975d72"
+    en: "820cbb1716bffd95"
+  s10:
+    ru: "59c1a631ecbd1765"
+    en: "276e328ff40c553c"
+  s11:
+    ru: "0958bb177e320f07"
+    en: "a16a44a4416b06c3"
+  s12:
+    ru: "dcd48361a438dbc1"
+    en: "3b62c7326f0926d9"
+  s13:
+    ru: "7889002f494ebcaa"
+    en: "89814c2bb62e3507"
+  s14:
+    ru: "1449227b463b7f6b"
+    en: "c016004b554df31d"
+  s15:
+    ru: "8a9d6d94c147f184"
+    en: "06eb135b74598a69"
