@@ -43,6 +43,7 @@
         "remark-math": "^6.0.0",
         "shiki": "^4.6.0",
         "unist-util-visit": "^5.1.0",
+        "zod": "^4.6.7",
       },
       "peerDependencies": {
         "@astrojs/starlight": ">=0.43.0 <1",
