@@ -1,75 +1,103 @@
 ---
 title: 变更记录
-description: starlight-theme-folio 未发布阶段的全部功能演进、破坏性变更、迁移说明与相关文档索引。
+description: "starlight-theme-folio 0.1.0 首次发布包含的环境要求、新增能力、行为变更与缺陷修复。"
 pubDatetime: 2026-12-01T00:00:00Z
 tags: [变更记录, 版本]
 ---
 
-`starlight-theme-folio` 目前处于发布前阶段（`0.1.0` 尚未发布至 npm），所有已落地的基线提取与持续演进统一汇总在 `[未发布]` 下。
+`v0.1.0` 是 `starlight-theme-folio` 的首个发布版本（npm 包版本 `0.1.0`），汇总了从独立主题抽取到当前主题与演示站同步的全部成果。配置步骤见[安装指南](/zh/getting-started/installation/)，front matter 字段见[Front matter 参考](/zh/reference/frontmatter/)，CSS 变量见 [CSS 令牌参考](/zh/reference/tokens/)，完整发布文档见 GitHub 上的 [changelog/v0.1.0.md](https://github.com/excniesNIED/starlight-theme-folio/blob/demo/changelog/v0.1.0.md)。
 
-## [未发布]
+## v0.1.0
+
+### 环境要求
+
+- Node.js 满足仓库 `engines` 约束（`>=22.23.4`）。
+- `astro >=7.0.0 <8` 与 `@astrojs/starlight >=0.43.0 <1`，Starlight 使用 `scopedStyleStrategy: "where"` 配置。
+- 主题直接分发 TypeScript 与 Astro 源码，挂载在 Starlight 的 `plugins` 数组中（`plugins: [folio()]`）。它是 Starlight 插件而非 Astro 顶层集成，不要用 `astro add` 安装。
+- 用 `folioSchema` 扩展 Starlight 的 `docsSchema`，保留 front matter 中的 `tocCompact`、`printable`、`watermark`、`copyable`、`cover`、`foldQuestionHeadings` 与 `contentPassword`。
+- 可选 peer 依赖只在特定功能下需要：`satori`、`@resvg/resvg-js`、`sharp` 用于 OG 分享图，`svgo` 用于构建后 SVG 优化，`@modelcontextprotocol/server` 用于带 SSR 适配器站点的 `/mcp`。
 
 ### 新增
 
-- **独立主题包与纸墨配色体系**：
-  - 提取 `starlight-theme-folio` 独立包，提供 `.`、`./schema`、`./kit`、`./answers`、`./print`、`./categories`、`./locale`、`./i18n` 与 `./build` 子入口。
-  - 内置灰、绿、米、深四套低疲劳纸墨方案（深炭暗色画布 `#161512`、`theme-color: #1d1c18`）与 `system` 系统联动、对角线 View Transition 擦除动效，以及阻止 Starlight 双态脚本覆盖主题的空 `ThemeProvider` 覆写。
-  - 提供 `ReaderPrefs` 阅读设置面板（栏位布局、正文宽度回收、页头区域开关、三态表格显示、独立中/西文字体、代码高亮主题、字号、正文 `2.05` 行距与默认 `1.3em` 块间距）及全套外壳覆写（`Head`、`Header`、可折叠 `Sidebar`、`PageFrame`、`MobileMenuToggle`、滚动零回流 `BlockToc` 与 `tocCompact`、`PageTitle` 视差封面、`MarkdownContent`、`ReaderTip`、`Pagination`、`RelatedPosts` 与 2×2 `Footer`）。
-- **12 套零 JS Shiki 代码高亮主题与分裂复制按钮**：
-  - 新增语义化 Shiki 主题引擎（`styles/code-themes.css`），默认使用与 `palette.css` 对齐的 `folio` 主题，另内置 11 套精选 Shiki 代码高亮主题，在 `ThemeSelect` 与 `ReaderPrefs` 中纯 CSS 变量即时切换，零客户端 JS 重渲染。
-  - 升级 Expressive Code 复制控件为分裂按钮，支持在带格式（Word/RTF 富文本）与纯文本之间自由切换。
-- **纯 SVG 思维导图引擎、`/mindmap` 全屏工作台与 `FullscreenShell`**：
-  - 新增独立全屏壳组件 `components/FullscreenShell.astro` 及按需开启的 `mindmap: true`（`/mindmap`）思维导图工作台路由。
-  - 构建纯 SVG 思维导图引擎（`lib/mindmap/`、`<MindMap />` 与纯 HAST ```` ```mindmap ```` 围栏，经内存 Vite 中间件与 `outDir/mindmap-data/*.json` 输出，零 `public/` 污染），内置 14 种布局、节点内联编辑、中文输入法防误触、拖拽、搜索、公式/代码/图片/嵌套子导图节点、8+ 格式导入导出（JSON、Markdown、XMind、FreeMind、OPML、Mermaid、Draw.io），以及内嵌字体与统一水印的保真 SVG、PNG、透明 PNG、JPG、PDF、矢量 PDF 与离线交互 HTML 导出。
-- **统一可配置水印系统（`watermark`）**：
-  - 抽取统一水印渲染内核（`lib/watermark.ts`），支持配置 `title`、`description`、`color` / `darkColor`、`opacity` / `darkOpacity`、`angle`、`titleFont` / `descriptionFont`、`layout`（`auto` / `center` / `tile`）及分目标开关，统一驱动 `/print/` 预览与 PDF、思维导图实时视口、导出 SVG/PNG/JPG/PDF 与离线 HTML（含 HTML 内导出 SVG），单页可通过 `watermark: false` 跳过。
-- **30 个零框架 Kit 组件与任意容器嵌套**：
-  - 从 `starlight-theme-folio/kit` 全量导出 30 个 MDX 组件：`RichTable`、`Row`、`Cell`、`Columns`、`Column`、`Callout`、`Card`、`MindMap`、`SelectDropdown`（固定视口防裁切自动翻转与纯图标模式）、`Tabs`、`TabItem`（支持 URL `#hash` 直达与 `folio:container-reveal` 隐藏容器显隐通知）、`Steps`、`FileTree`、`CardGrid`、`CodeBlock`（单块、多标签、`compact`）、`Timeline`、`Accordion`、`AccordionItem`（支持嵌套作用域互斥 `exclusive`）、`Preview`、`PropsTable`、`Badge`（含 `variant="ink"` 高对比墨色胶囊）、`Kbd`、`Icon`、`LinkCard`、`GitHubCard`、`BilibiliCard`、`BilibiliVideo`、`YouTubeVideo`、`EncryptedContent` 与 `McpExample`。
-  - 统一 `.folio-prose-slot` 正文重入、`--folio-cell-bg` 与 `--folio-surface-bg` 嵌套表面色隔离，以及全站弹层平滑位姿过渡（`lib/popover-manager.ts`，全站零原生 `<select>`）。
-- **Markdown 扩展与智能表格**：
-  - 新增纯 HAST ```` ```table ```` 块级表格 DSL（`remark-table`）、智能表格排版（`rehype-table-layout` 的 `.folio-table-wrap`、紧凑/定宽/密集分档、`<wbr>` 软断点与 `rowspan` 对齐）、`remark-includes`、八色荧光高亮（`remark-marker` 与语义别名）、触屏/键盘可达 `remark-abbreviations`、`remark-code-tabs`、`rehype-image-zoom`、`rehype-figure-math`、`remark-mermaid`、`rehype-card-grid` 与 `rehype-image-attrs`。
-  - 将 `perf.katexOutput` 默认值切至零 JS 原生 `"mathml"`，内置 `Latin Modern Math` WOFF2（`styles/mathml.css`），并在 Pagefind 默认排除 `.katex-mathml` 与 `math annotation`。
-- **导航、内容发现与白纸打印**：
-  - 新增按需开启的 `/archives` 时间归档、`/tags` 与 `/tags/[tag]` 标签页、`PostRows` 吸顶日期与竖线分栏列表、多级 `/categories` 与构建期 `onUncategorized` 校验、按语言隔离的 Pagefind 1.6 `/search`、双语 `/about` 关于页，以及 404 URL 强预测（`lib/url-prediction.ts`、「最可能」`ink` 徽标与 `pathAliases`）。
-  - 构建 `<details data-answer>` 折叠答案、顶栏三态开关、文末参考答案汇总，以及具备打印前自动图片解码等待（`waitForPrintImages`）、全宽打印表格、三档打印图幅（`compact` / `auto` / `full`）与路由冲突检测的独立白纸打印壳 `/print/[...slug]`。
-- **SEO、GEO、MCP、入页单次 Umami 统计与六条质量门禁**：
-  - 默认启用 Head SEO、JSON-LD、`/robots.txt` 与 `/rss.xml`；按需开启 `/raw/[...id].md`（内置零依赖 `build/mdx-degrade.ts` 将 `.mdx` 组件降级为标准 Markdown 并复用于 `llms*.txt` 与 MCP）、标题区「问问 AI」分裂菜单、`llms.txt` 系列、配套 12 平台自建指南的 MCP 语料（`catalog.js` / `bodies.js`）与受保护正文 AI/MCP 提示词守卫（`lib/ai-prompts.ts`）。
-  - 新增 `footer.analytics`，支持入页单次拉取 Umami 统计（`cacheTtlMs: 0`，无后台定时轮询，展示「浏览量」与「在线」近一小时访客）、`Footer.astro` 与 `FullscreenShell.astro` 共用 `scheduleFolioAnalytics` 空闲注入、`trackFolioPageview` 虚拟页面浏览上报（已接入思维导图工作台）以及 `localStorage["umami.disabled"] === "1"` 静默退出。
-  - 新增分层 CDN 缓存头 `public/_headers`，并在 `AGENTS.md` 固化文档与排版规范，配套六条 `check:docs` 门禁（`check:i18n`、`check:cjk`、`check:answers`、覆盖 90 枚 SVG 的 `check:icons`、`check:select` 与 `check:desc`）。
+#### 纸墨配色与零 JS 代码主题
+
+- 四组低疲劳配色（`gray`、`green`、`cream`、`dark`）加 `system` 跟随系统，深色表面校准到 `#161512`、`theme-color` 为 `#1d1c18`，空的 `ThemeProvider` 覆盖避免 Starlight 双色脚本覆盖四色状态。
+- 420ms 可打断对角主题扫屏带 `transitionSeq` 守卫与捕获阶段中断；非主题根视图过渡为 `0s`，具名共享元素 morph 保留开启。
+- 12 套 Shiki 主题（默认 `folio` 加 11 套预设）通过 CSS 变量切换、客户端零重渲染，分裂复制按钮支持纯文本与带格式 Word/RTF 输出且按钮尺寸不变。
+#### 阅读排版、字体与进度环
+
+- `ReaderPrefs` 持久化栏位、正文宽度、字号、`2.05` 行高、`1.3em` 块间距、代码主题与三态表格（`wrap` / `full` / `scroll`），使用自定义列表框、零原生 `<select>`。
+- 12 种中文字体与 8 种西文字体按 `unicode-range` 加载中文切片字体，并为 `ja`、`ko`、`zh-TW` 提供专属系统字体回退。
+- 顶栏 TOC 胶囊与右侧标题行提供单 rAF 阅读进度环（手机仅圆环，平板与桌面圆环加百分比）、零回流 `BlockToc` 和默认 H2–H4 目录深度。
+#### 37 个零框架 Kit 组件与表格求解器
+
+- `starlight-theme-folio/kit` 导出 37 个组件，包括 `AudioPlayer`、结构化 `FileTree`（`FileTreeFolder` / `FileTreeFile`、按字段合并链接覆盖、提取码）、`FuseButton`（倒计时后触发 `folio:fuse-confirm`，再次点击或按 `Esc` 撤销）与 `ButtonGroup`、配 ```` ```prompt ```` 围栏的 `CopyPrompt`、`RichTable`、`MindMap` 和支持 URL `#hash` 直达的 `Tabs`。
+- 任意容器嵌套配合 `.folio-prose-slot` 排版重入与展示时的 `folio:container-reveal` 事件，`smooth-details` 提供 280ms 平滑开合，`addToast` 支持显式颜色全局通知。
+- GFM 表格、`<RichTable>` 与 ```` ```table ```` DSL 共用纯函数列宽求解器（`lib/table-layout.ts`），外层统一包裹一次 `.folio-table-box`。
+- 构建期 MDX 转 Markdown 降级（`build/mdx-degrade.ts`）在 `/raw`、`llms*.txt` 与 MCP 语料间复用。
+#### 思维导图引擎与统一水印
+
+- 纯 SVG 思维导图引擎提供 14 种布局，支持 ```` ```mindmap ```` 围栏、`<MindMap />` 与按需开启的 `/mindmap` 工作台，支持 JSON、Markdown、XMind、FreeMind、OPML、Mermaid、Draw.io 以及 SVG/PNG/JPG/PDF/离线 HTML 导入导出。
+- 共享水印内核（`lib/watermark.ts`）覆盖打印预览、PDF、思维导图实时预览与全部导出格式，支持单页关闭；导入执行 MathML 与 URL 白名单及压缩包上限校验。
+#### 分类、搜索、答案与打印
+
+- 最多三级分类带未分类页面门禁、`categories.groups` 多板块分组、`links` 快捷入口与 `redirectTo`，`/archives` 与 `/tags` 按需开启并按语言严格隔离。
+- 独立 `/search` 页基于 Pagefind 1.6，索引按语言隔离，支持带 OR 语义的递归分类筛选与请求 token 防旧结果覆盖；旧 `/docs/...` 重定向覆盖全部语言前缀。
+- `<details data-answer>` 折叠配顶栏三态控制与文末汇总，按需开启的 `/print/[...slug]` 白底黑字打印壳支持全宽 `border-box` 表格、三档图幅与图片解码等待。
+#### 十语言 UI 字典与演示镜像
+
+- 内置 10 套 UI 文案表（`en`、`zh-CN`、`zh-TW`、`fr`、`es`、`pt`、`ru`、`de`、`ja`、`ko`），每套 223 个键且占位符一致；`zh-tw` 与 `zh-hant` 都解析到繁体中文。
+- 演示站提供 10 种语言，每种都有完整的 64 页文档镜像以及本地化的导航、侧栏、分类树与页脚；繁体中文使用小写路由键 `zh-tw` 与 `lang="zh-TW"`。详见[多语言支持](/zh/features/i18n/)。
+#### SEO、GEO、MCP 与统计
+
+- 默认输出 OG 元数据、JSON-LD、`/robots.txt` 与 `/rss.xml`；按需开启 OG 分享图、构建后 SVGO、`/raw/[...id].md` 镜像、“问问 AI”分裂菜单、`llms.txt` 导出、静态 MCP 语料与带受限正文拦截的 SSR `/mcp`。详见 [SEO 与 GEO](/zh/features/seo-geo/) 和[连接 Agent](/zh/ai/connect/)。
+- Umami 脚本在空闲时单次注入，页脚浏览量与在线人数进页单次拉取且不轮询，工作台状态切换上报去重后的虚拟页面浏览。
 
 ### 变更
 
-- **默认字体与码位隔离**：默认中文设为 `hei`（黑体）、默认西文设为 `mono`（等宽），通过显式默认字段解析；全部西文字体严格限定 `LATIN_UNICODE_RANGE` 码位隔离，四款中文 WebFont（`wen-kai`、`zhi-song`、`xi-hei`、`maple-cn`）采用按需 `cn-font-split` 切片样式表，首屏零外部字体请求。
-- **自定义下拉菜单与统一激活导轨**：以纯图标自定义下拉菜单覆写 `LanguageSelect`，并与 `ThemeSelect`、`SelectDropdown` 及阅读设置菜单共用 `.folio-menu-option` 左侧主题色导轨。
-- **移动抽屉、卡片、分页与相关推荐**：通过 `PageFrame` / `MobileMenuToggle` / `lib/mobile-nav.ts` 重写 `<50rem` 窄屏抽屉（`data-folio-mobile-nav="open"` + `.main-frame` `inert`），将 `CardGrid` 与 `/categories` 升级为列式自适应多列布局（`column-count: 2/3`），将 `Pagination` 与 `RelatedPosts` 升级为单外框双列网格（混合 IDF 打分 + 构建期高度配对），页脚默认归属改为 `Starlight Folio` 并新增 X 社交入口。
-- **文档体系与产品定位**：围绕“纸墨配色、长文阅读体验与高性能文档框架”统一更新自述文件、包描述、关于页与首页内容；在完成契约迁移后移除早期路线图草稿。
+- **视觉与 CSS 契约**：组件根节点统一带 `not-content`；卡片、提示块与手风琴共用 `--folio-pill-border` 细边框与 `--folio-card-shadow`（打印时去除）；文字链接悬停显示强调色虚线下划线，卡片保持 `text-decoration: none !important`。
+- **写作规则**：`.mdx` 中的加粗统一用 `<strong>`；提示块使用原生 `:::note[标题]` 或 Kit `<Callout>`；所有下拉框统一使用 `SelectDropdown.astro`，不再使用原生 `<select>`。
+- **公式与兼容默认值**：默认输出原生零 JS MathML（`perf.katexOutput: "mathml"`）并随附 `Latin Modern Math` WOFF2，修复 `<mtable>` 对齐；`compat.colorMixFallback` 默认开启；`compat.legacyBrowsers` 与 `compat.browserNotice` 按需开启；`mathmlFallback` 只在缺少 `MathMLElement` 时加载 KaTeX 样式。
+- **性能与导航**：`perf.*` 提供 `prosePatch`、`contentVisibility` 与 `sidebarLazy`（外置 `/sidebar-data.json` 并在 `robots.txt` 屏蔽）开关；全局 4px 细滚动条；视图过渡使用 `toTransitionName(pathname)` 并带重名保护。
+- **演示站结构**：演示信息架构改为任务导向并替换原示例画廊，首页拆分为六张单一主题卡片，其中包含独立的 LLM 与 Agent 卡片并链接到 `/ai/connect/`。
 
 ### 修复
 
-- **块级目录与视图过渡**：集中修复 5 项 `BlockToc` 缺陷（默认覆盖 H2–H4 标题层级、跳级引导线、滚动区间高亮、折叠状态持久化与 ClientRouter 过渡清理），在 `CategoryCard` 与 `PostRows` 引入页内重复 `view-transition-name` 守卫，在 `astro:before-swap` 同步拷贝字体属性，并修复静态 404 连字符接数字 `dataset` 键名失效问题。
-- **打印、表格与嵌套容器**：强制打印预览表格全宽显示，修复 `rehype-table-layout` 在 `rowspan` 合并行时的列宽坍塌，校准打印时间线左侧标尺位置（`left: 0.25rem`），补齐 `.folio-prefs-section[hidden]` 与 `.print-control[hidden]` 显隐规则，移除 `.print-answers-appendix` 废弃的 `.is-active` 类，通过 `folio:container-reveal` 修复隐藏标签页内的 Mermaid 渲染，并修复嵌套 `<Accordion exclusive>` 的互斥作用域串扰。
-- **工具栏图标与资源打包**：清理 `.folio-code-toolbtn svg` 竞争性显示规则，以 `WeakMap` 定时器修复 `Mermaid` 复制按钮双击卡死，为 `EncryptedContent` 补齐 `Icon.eyeOff` 与 `aria-pressed`，限制 Vite `assetsInlineLimit` 防止 SVG 雪碧图标被内联为 `data:` URI，并显式声明运行时依赖（`shiki`、`fflate`、`hast-*`、`unist-*`）。
+- 内联分裂复制按钮 caret SVG 修复图标样式被覆盖的问题；重写 `FileTree` 行结构与链接合并；恢复各断点下准确的 TOC 进度环数值。
+- 阻止主题脚本用双色值覆盖四色纸墨配色；侧栏列回收样式改为由 `html[data-folio-prefs-ready]` 门控，避免服务端渲染的侧栏在脚本执行前被隐藏。
+- 通过把顶栏复制运行时挂载条件加入 `[data-folio-copy-prompt]` 修复 `CopyPrompt` 默认不可见问题，并让其段落尺寸跟随阅读设置；修复窄栏与标签页下 `FileTree` 和 `CopyPrompt` 的布局抖动。
+- 构建期内联图标改用 `*.svg?raw`，避免小图标被转成 data URI 导致 `<use>` 引用失效。
+- 修复跨语言镜像问题：繁体大写 locale 键造成重复嵌套路由、YAML 摘要含未加引号的冒号、`PropsTable` 缺少表头标签、西语与俄语示例里的 `<label>` 被当作 JSX 解析、韩语与俄语配置指南各有 50 处失效页内锚点、葡语打印路由前缀错误、西语 CSS 小数逗号，以及残留的“30 个组件”“90 个图标”旧计数。
 
-### 破坏性变更
+### 快速开始
 
-- **全新 `--folio-*` 命名空间与平台基线**：要求 Astro 7（`>=7.0.0 <8`）、`@astrojs/starlight >=0.43.0 <1` 并开启 `scopedStyleStrategy: "where"`，全仓样式、DOM 属性与存储键统一使用 `--folio-*` / `folio-*` / `data-folio-*`。
-- **`perf.prosePatch` 与字体强校验**：统一使用 `perf.prosePatch`（`"off" | "warn" | "apply"`，默认 `"warn"`）；在 `fonts` 声明非内置 WebFont `family` 时必须提供 `woff2` 或 `stylesheet`，否则启动期立即报错。
-- **`printable` 可选语义与原生 `footer.analytics`**：`folioSchema` 将 `printable` 设为 `z.boolean().optional()`，确保仅显式 `printable: false` 或 `copyable: false` 触发受保护内容 AI/MCP 守卫；`footer.analytics` 取代消费侧包装 `Footer` 的旧方案。
+安装主题包，并按需安装可选构建 peer 依赖：
 
-### 迁移说明
+- 安装包：在已有 Starlight 站点运行 `npm install starlight-theme-folio`（或 `bun add starlight-theme-folio`）。
+- OG 与 SVG 优化用的可选 peer：`npm install -D satori @resvg/resvg-js sharp svgo`。
+- 在 Starlight 的 `plugins` 数组中挂载 `folio()`，并在 `astro.config.mjs` 设置 `scopedStyleStrategy: "where"`；完整配置片段见[快速开始](/zh/getting-started/quickstart/)与[包 README](https://github.com/excniesNIED/starlight-theme-folio/blob/demo/packages/starlight-theme-folio/README.md)。
+- `/print`、`/mindmap`、`/archives`、`/tags` 等可选路由默认关闭，需在 `folio({ ... })` 中显式开启。
 
-1. 确认 `astro.config.mjs` 已开启 `scopedStyleStrategy: "where"`，并在启用 Folio Markdown 插件时配置 `markdown: { processor: unified({}) }`。
-2. 确认 `src/content.config.ts` 使用 `docsSchema({ extend: folioSchema })` 扩展内容集合校验。
-3. 将原自定义 `Footer` 包装中的 Umami 配置（`websiteId`、`shareUrl`、`scripts`）迁入 `folio({ footer: { analytics } })`。
-4. 若在 `fonts` 中注册自定义中/西文 WebFont，请提供 `woff2` 或 `stylesheet`；若偏好原“宋体 + 衬线”默认，请显式配置 `fonts.default`。
-5. 将历史 `/docs/roadmap/` 链接更新为 `/changelog/` 或 `/docs/subsystems/`。
+### 合并记录
 
-### 相关文档
+首个版本合并了以下上游 PR：
 
-- [安装与集合接线](/zh/docs/user/installation/)
-- [选项参考](/zh/getting-started/configuration/)
-- [设计令牌](/zh/docs/reference/tokens/)
-- [子系统契约索引](/zh/docs/subsystems/)
-- [仓库地图](/zh/docs/develop/repo-map/)
-- [验证与性能基线](/zh/docs/develop/testing/)
-- [MCP 自建部署指南（12 种平台）](/zh/docs/user/mcp-deployment/)
+- [#1](https://github.com/excniesNIED/starlight-theme-folio/pull/1)：贡献指南与 GitHub 模板。
+- [#2](https://github.com/excniesNIED/starlight-theme-folio/pull/2)：抽取独立主题包，加入自定义下拉与 SEO/GEO 基础。
+- [#3](https://github.com/excniesNIED/starlight-theme-folio/pull/3)：双语演示站与 GEO 端点。
+- [#4](https://github.com/excniesNIED/starlight-theme-folio/pull/4)：主题视觉、Kit 组件、Markdown 扩展与阅读升级。
+- [#5](https://github.com/excniesNIED/starlight-theme-folio/pull/5)：演示站同步与首页、分类样式调整。
+- [#6](https://github.com/excniesNIED/starlight-theme-folio/pull/6)：分裂复制 caret 修复、`FileTree` 重写与 TOC 进度环。
+- [#7](https://github.com/excniesNIED/starlight-theme-folio/pull/7)：任务导向的双语演示信息架构。
+- [#8](https://github.com/excniesNIED/starlight-theme-folio/pull/8)：新增 8 套 UI 字典与按文字区分的 CJK 字体回退。
+- [#9](https://github.com/excniesNIED/starlight-theme-folio/pull/9)：十语言演示站接线、八种新语言各 64 页文档镜像与配对门禁泛化。
+- [#10](https://github.com/excniesNIED/starlight-theme-folio/pull/10)：首页特性卡重拆并加入独立 LLM 与 Agent 卡。
+
+### 验证结果
+
+发布分支上已运行的检查：
+
+- `npm run format:check`、`npm run lint` 与 `npm run check:docs`（配对、中文排版、答案防泄漏、图标完整性、零原生下拉框、description 检查）全部通过。
+- `npm run check`（`astro check`）0 错误、0 警告通过。
+- `npm run build` 无报错构建 2,260 个页面，生成覆盖 630 篇文档的 `llms.txt`；首页、指南、组件与打印路由的十语言冒烟检查全部通过。
+- 在 `packages/starlight-theme-folio` 内执行 `npm pack --dry-run` 确认包含 `LICENSE`、`THIRD-PARTY-LICENSES.md` 与包 README 且不含 `node_modules`。发布通过 `.github/workflows/release.yml` 手动触发。

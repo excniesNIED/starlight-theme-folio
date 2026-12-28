@@ -1,75 +1,103 @@
 ---
 title: Changelog
-description: Unreleased development history, breaking changes, migration notes, and related docs for starlight-theme-folio.
+description: "Compatibility requirements, new capabilities, behavior changes, and fixes included in the initial starlight-theme-folio 0.1.0 release."
 pubDatetime: 2026-12-01T00:00:00Z
 tags: [changelog, releases]
 ---
 
-All notable changes to `starlight-theme-folio` are consolidated under `[Unreleased]` while the package remains pre-release (`0.1.0` has not yet been published to npm).
+`v0.1.0` is the first release of `starlight-theme-folio` (npm package version `0.1.0`), consolidating everything from the standalone theme extraction through the current theme and demo sync. Setup steps live in the [installation guide](/getting-started/installation/), front matter fields in the [front matter reference](/reference/frontmatter/), CSS variables in the [CSS tokens reference](/reference/tokens/), and the full release document in [changelog/v0.1.0.en.md on GitHub](https://github.com/excniesNIED/starlight-theme-folio/blob/demo/changelog/v0.1.0.en.md).
 
-## [Unreleased]
+## v0.1.0
+
+### Requirements
+
+- Node.js matching the repository `engines` range (`>=22.23.4`).
+- `astro >=7.0.0 <8` and `@astrojs/starlight >=0.43.0 <1`, with Starlight configured using `scopedStyleStrategy: "where"`.
+- The theme ships TypeScript and Astro source directly and mounts inside Starlight's `plugins` array (`plugins: [folio()]`). It is a Starlight plugin, not a top-level Astro integration, so `astro add` is not the right install path.
+- Extend Starlight's `docsSchema` with `folioSchema` to keep `tocCompact`, `printable`, `watermark`, `copyable`, `cover`, `foldQuestionHeadings`, and `contentPassword` in front matter.
+- Optional peer dependencies are needed only for specific features: `satori`, `@resvg/resvg-js`, and `sharp` for OG share images, `svgo` for post-build SVG optimization, and `@modelcontextprotocol/server` for `/mcp` on sites with an SSR adapter.
 
 ### Added
 
-- **Standalone package & paper-and-ink theme system**:
-  - Extracted `starlight-theme-folio` with `.`, `./schema`, `./kit`, `./answers`, `./print`, `./categories`, `./locale`, `./i18n`, and `./build` subpath exports.
-  - Built four low-glare paper-and-ink schemes (`gray`, `green`, `cream`, `dark` calibrated to `#161512` with `theme-color: #1d1c18`) plus `system` syncing, diagonal View Transition sweeps, and an empty `ThemeProvider` override so Starlight's two-mode script never clobbers four-scheme themes.
-  - Built `ReaderPrefs` (column layout, content width reclamation, header visibility, 3-state table display, independent CJK/Latin fonts, code highlight theme, font size, `2.05` prose line-height, and `1.3em` default block gap) and Chrome overrides (`Head`, `Header`, collapsible `Sidebar`, `PageFrame`, `MobileMenuToggle`, zero-reflow `BlockToc` with `tocCompact`, `PageTitle` cover parallax, `MarkdownContent`, `ReaderTip`, `Pagination`, `RelatedPosts`, and 2×2 `Footer`).
-- **12 zero-JS Shiki code themes & Split Copy Button**:
-  - Added a semantic Shiki theme engine (`styles/code-themes.css`) offering the palette-aligned `folio` default code theme plus 11 curated Shiki themes switchable in both `ThemeSelect` and `ReaderPrefs` via pure CSS custom properties with zero client JS re-highlighting.
-  - Upgraded Expressive Code copy controls with a Split Button supporting `styled` (Word/RTF rich-text HTML) and `plain` text copy modes.
-- **Pure-SVG MindMap engine, `/mindmap` workbench & `FullscreenShell`**:
-  - Added `components/FullscreenShell.astro` for standalone fullscreen workspaces and opt-in `mindmap: true` (`/mindmap`) workbench routing.
-  - Built a pure-SVG MindMap engine (`lib/mindmap/`, `<MindMap />`, and pure-HAST ```` ```mindmap ```` fences with in-memory Vite dev middleware & `outDir/mindmap-data/*.json` emission—zero `public/` pollution) featuring 14 layouts, inline editing, CJK IME guards, drag-and-drop, search, formula/code/image/nested-map nodes, 8+ import/export formats (JSON, Markdown, XMind, FreeMind, OPML, Mermaid, Draw.io), and preview-faithful SVG, PNG, transparent PNG, JPG, PDF, vector PDF, and offline interactive HTML exports with embedded fonts.
-- **Unified configurable watermark (`watermark`)**:
-  - Built a single watermark rendering kernel (`lib/watermark.ts`) supporting `title`, `description`, `color` / `darkColor`, `opacity` / `darkOpacity`, `angle`, `titleFont` / `descriptionFont`, `layout` (`auto` / `center` / `tile`), and per-target toggles, shared across `/print/` preview & PDF, live MindMap viewports, exported SVG/PNG/JPG/PDF, and offline HTML (including its in-viewer Export SVG), with per-page `watermark: false` opt-out.
-- **30 zero-framework Kit components & arbitrary container nesting**:
-  - Shipped 30 MDX components from `starlight-theme-folio/kit`: `RichTable`, `Row`, `Cell`, `Columns`, `Column`, `Callout`, `Card`, `MindMap`, `SelectDropdown` (fixed-position auto-flipping menu + icon-only mode), `Tabs`, `TabItem` (with URL `#hash` direct-linking and `folio:container-reveal` hidden-container notifications), `Steps`, `FileTree`, `CardGrid`, `CodeBlock` (single, multi-tab, `compact`), `Timeline`, `Accordion`, `AccordionItem` (with scoped nested `exclusive`), `Preview`, `PropsTable`, `Badge` (including `variant="ink"`), `Kbd`, `Icon`, `LinkCard`, `GitHubCard`, `BilibiliCard`, `BilibiliVideo`, `YouTubeVideo`, `EncryptedContent`, and `McpExample`.
-  - Unified `.folio-prose-slot` re-entry, isolated `--folio-cell-bg` vs `--folio-surface-bg` tints, and site-wide smooth popover motion (`lib/popover-manager.ts`, zero native `<select>` elements).
-- **Markdown extensions & smart tables**:
-  - Added pure-HAST ```` ```table ```` block-level DSL (`remark-table`), smart table layout (`rehype-table-layout` with `.folio-table-wrap`, fit/fixed/dense modes, `<wbr>` break hints, and `rowspan` alignment), `remark-includes`, 8-color highlighters (`remark-marker` with semantic aliases), touch/keyboard `remark-abbreviations`, `remark-code-tabs`, `rehype-image-zoom`, `rehype-figure-math`, `remark-mermaid`, `rehype-card-grid`, and `rehype-image-attrs`.
-  - Switched `perf.katexOutput` default to zero-JS native `"mathml"` with bundled `Latin Modern Math` WOFF2 (`styles/mathml.css`) and Pagefind exclusion of `.katex-mathml` / `math annotation`.
-- **Navigation, discovery & print**:
-  - Added opt-in `/archives` chronological timelines, `/tags` and `/tags/[tag]` topic pages, `PostRows` with sticky dates and vertical dividers, multi-level `/categories` with build-time `onUncategorized` guards, locale-isolated Pagefind 1.6 `/search`, bilingual `/about` showcase, and 404 URL prediction (`lib/url-prediction.ts`) with confidence-gated `ink` "Best match" badges and `pathAliases`.
-  - Built `<details data-answer>` folding, header 3-state controls, end-of-page appendices, and standalone `/print/[...slug]` white-paper export with eager image decoding (`waitForPrintImages`), full-width print tables, 3-tier print image sizing (`compact` / `auto` / `full`), and route conflict guards.
-- **SEO, GEO, MCP, single-shot Umami analytics & quality gates**:
-  - Added default-on Head SEO, JSON-LD, `/robots.txt`, `/rss.xml`, and opt-in `/raw/[...id].md` (with zero-dependency `build/mdx-degrade.ts` MDX-to-Markdown degradation across `/raw`, `llms*.txt`, and MCP), PageTitle "Ask AI" split menus, `llms.txt` suites, MCP corpus generators (`catalog.js` / `bodies.js`) with a 12-platform self-hosting guide, and protected-content AI/MCP guards (`lib/ai-prompts.ts`).
-  - Added `footer.analytics` with single-shot on-entry Umami stats (`cacheTtlMs: 0`, zero background polling, displaying `Views` and `Online` past-hour visitors), shared `scheduleFolioAnalytics` across `Footer.astro` and `FullscreenShell.astro`, virtual pageview reporting (`trackFolioPageview` wired into MindMap workbench query changes), and `localStorage["umami.disabled"] === "1"` suppression.
-  - Added tiered CDN `public/_headers` and 6-gate `check:docs` (`check:i18n`, `check:cjk`, `check:answers`, `check:icons` across 90 SVGs, `check:select`, and `check:desc`) backed by `AGENTS.md`.
+#### Paper palettes and zero-JS code themes
+
+- Four low-glare palettes (`gray`, `green`, `cream`, `dark`) plus `system` tracking, dark surfaces at `#161512` with `theme-color` `#1d1c18`, and an empty `ThemeProvider` override so Starlight's two-mode script never overwrites four-scheme state.
+- Interruptible 420ms diagonal theme sweeps with `transitionSeq` guards and capture-phase cancellation; non-theme root view transitions run in `0s` while named shared-element morphs stay on.
+- 12 Shiki themes (default `folio` plus 11 presets) switched via CSS variables with zero client re-highlighting, plus a split copy button for plain text and styled Word/RTF output with stable button dimensions.
+#### Reading typography, fonts, and progress ring
+
+- `ReaderPrefs` persists columns, content width, font size, `2.05` line height, `1.3em` block spacing, code theme, and 3-state tables (`wrap` / `full` / `scroll`), using custom listboxes with zero native `<select>` elements.
+- 12 CJK and 8 Latin fonts load by `unicode-range` with sliced Chinese WebFonts, plus dedicated system font fallbacks for `ja`, `ko`, and `zh-TW`.
+- Single-rAF reading progress ring on the header TOC pill and rail title row (ring on phones, ring plus percent on tablet and desktop), zero-reflow `BlockToc`, and H2–H4 default TOC depth.
+#### 37 zero-framework Kit components and table solver
+
+- 37 exports from `starlight-theme-folio/kit`, including `AudioPlayer`, structured `FileTree` (`FileTreeFolder` / `FileTreeFile`, per-field link override merging, extraction codes), `FuseButton` (countdown then `folio:fuse-confirm`, cancel by re-click or `Esc`) and `ButtonGroup`, `CopyPrompt` with the ```` ```prompt ```` fence, `RichTable`, `MindMap`, and `Tabs` with URL `#hash` deep links.
+- Arbitrary container nesting with `.folio-prose-slot` prose re-entry and `folio:container-reveal` on reveal, 280ms smooth folding via `smooth-details`, and explicit-color global toast via `addToast`.
+- One pure column-width solver (`lib/table-layout.ts`) shared by GFM tables, `<RichTable>`, and the ```` ```table ```` DSL, wrapped once in `.folio-table-box`.
+- Build-time MDX-to-Markdown degradation (`build/mdx-degrade.ts`) shared by `/raw`, `llms*.txt`, and MCP corpora.
+#### MindMap engine and unified watermark
+
+- Pure-SVG MindMap engine with 14 layouts across ```` ```mindmap ```` fences, `<MindMap />`, and the opt-in `/mindmap` workbench, supporting JSON, Markdown, XMind, FreeMind, OPML, Mermaid, Draw.io, and SVG/PNG/JPG/PDF/offline HTML exports.
+- Shared watermark kernel (`lib/watermark.ts`) across print preview, PDF, live MindMap viewports, and every export, with per-page opt-out; imports enforce MathML and URL allowlists and archive limits.
+#### Categories, search, answers, and print
+
+- Up to three category levels with uncategorized-page guards, `categories.groups` multi-board grouping, `links` shortcut entries, `redirectTo`, and locale-isolated opt-in `/archives` and `/tags` pages.
+- Standalone `/search` page on Pagefind 1.6 with locale-isolated indexes, recursive category filters with OR semantics, and request-token stale-result protection; legacy `/docs/...` redirects cover all locale prefixes.
+- `<details data-answer>` folding with header 3-state controls and end-of-page summaries, and the opt-in `/print/[...slug]` white-paper shell with full-width border-box tables, 3 image tiers, and eager image decoding.
+#### Ten-locale UI dictionaries and demo mirrors
+
+- 10 bundled UI label tables (`en`, `zh-CN`, `zh-TW`, `fr`, `es`, `pt`, `ru`, `de`, `ja`, `ko`) with 223 keys and matching placeholders each; `zh-tw` and `zh-hant` resolve to Traditional Chinese.
+- Demo site in 10 locales, each with a complete 64-page documentation mirror, localized navigation, sidebar, category tree, and footer; Traditional Chinese routes use the lowercase key `zh-tw` with `lang="zh-TW"`. See [internationalization](/features/i18n/).
+#### SEO, GEO, MCP, and analytics
+
+- Default OG metadata, JSON-LD, `/robots.txt`, and `/rss.xml`; opt-in OG share images, post-build SVGO, `/raw/[...id].md` mirrors, Ask AI split menu, `llms.txt` exports, static MCP corpora, and SSR `/mcp` with protected-body interception. Details in [SEO & GEO](/features/seo-geo/) and [Connect an Agent](/ai/connect/).
+- Single-shot idle Umami script injection, single-fetch footer views/online counters without polling, and deduplicated virtual pageviews for workbench state changes.
 
 ### Changed
 
-- **Default fonts & unicode isolation**: defaulted CJK to `hei` (Heiti) and Latin to `mono` (Monospace) via explicit default IDs; enforced strict `LATIN_UNICODE_RANGE` isolation across all Latin faces and moved all 4 CJK WebFonts (`wen-kai`, `zhi-song`, `xi-hei`, `maple-cn`) to on-demand `cn-font-split` sliced CDN stylesheets (zero initial external font requests).
-- **Custom dropdowns & unified active indicator**: replaced Starlight's native `<select>` language switcher with an icon-only custom `LanguageSelect` dropdown and unified `ThemeSelect`, `LanguageSelect`, `SelectDropdown`, and ReaderPrefs pickers on the shared `.folio-menu-option` left accent rail.
-- **Mobile drawer, cards, pagination & related posts**: rewrote `<50rem` mobile drawer via `PageFrame` / `MobileMenuToggle` / `lib/mobile-nav.ts` (`data-folio-mobile-nav="open"` + `.main-frame` `inert`), upgraded `CardGrid` and `/categories` to column-adaptive multi-column layouts (`column-count: 2/3`), upgraded `Pagination` and `RelatedPosts` to single-frame bordered 2-column grids with hybrid IDF scoring and build-time height pairing, and updated default footer attribution to `Starlight Folio` with X social support.
-- **Documentation & positioning**: aligned READMEs, package description, `/about`, and homepage around paper-and-ink reading paired with a high-performance Starlight documentation framework; retired legacy roadmap drafts after migrating durable contracts into subsystem and reference docs.
+- **Visual and CSS contracts**: Component roots carry `not-content`; cards, callouts, and accordions share `--folio-pill-border` hairlines and `--folio-card-shadow` (removed in print); text links use accent-colored dashed underlines on hover while cards keep `text-decoration: none !important`.
+- **Authoring rules**: Bold text in `.mdx` uses `<strong>`; callouts use native `:::note[Title]` or Kit `<Callout>`; every dropdown uses `SelectDropdown.astro` instead of native `<select>`.
+- **Math and compatibility defaults**: Native zero-JS MathML (`perf.katexOutput: "mathml"`) with bundled `Latin Modern Math` WOFF2 and `<mtable>` alignment fixes; `compat.colorMixFallback` on by default; `compat.legacyBrowsers` and `compat.browserNotice` opt-in; `mathmlFallback` loads KaTeX styles only when `MathMLElement` is missing.
+- **Performance and navigation**: `perf.*` switches for `prosePatch`, `contentVisibility`, and `sidebarLazy` (external `/sidebar-data.json` disallowed in `robots.txt`); 4px global scrollbars; view transitions with `toTransitionName(pathname)` and duplicate-name protection.
+- **Demo architecture**: Task-oriented demo information architecture replacing the showcase gallery, and six single-topic homepage feature cards including a standalone LLM and agent card at `/ai/connect/`.
 
 ### Fixed
 
-- **BlockTOC & View Transitions**: fixed 5 `BlockToc` issues (heading depth alignment defaulting to H2–H4, jump-level guide lines, scroll active tracking, fold persistence, and ClientRouter cleanup), added intra-page duplicate `view-transition-name` guards across `CategoryCard` and `PostRows`, synced `data-folio-default-*` / `data-folio-valid-*` font attributes across `astro:before-swap`, and fixed static 404 hyphen-digit `dataset` keys.
-- **Print, tables & nested containers**: enforced full-width tables in print preview, fixed `rowspan` collapse in `rehype-table-layout`, calibrated print timeline vertical gutter (`left: 0.25rem`), honored `[hidden]` on `.folio-prefs-section` and `.print-control`, removed dead `.is-active` on `.print-answers-appendix`, fixed hidden-tab Mermaid rendering via `folio:container-reveal`, and fixed nested `<Accordion exclusive>` scope bleed.
-- **Toolbar icons & assets**: removed competing `.folio-code-toolbtn svg` specificity overrides, fixed double-click lockup in `Mermaid` copy with `WeakMap` timers, added `Icon.eyeOff` + `aria-pressed` to `EncryptedContent`, guarded Vite `assetsInlineLimit` so SVG sprites are never inlined into `data:` URIs, and explicitly declared runtime dependencies (`shiki`, `fflate`, `hast-*`, `unist-*`).
+- Inlined split-copy caret SVG to fix overwritten icon styling; rewrote `FileTree` row anatomy and link merging; restored accurate TOC progress-ring values across breakpoints.
+- Stopped the theme script from overwriting four-scheme palettes with two-mode values, and gated sidebar column reclamation behind `html[data-folio-prefs-ready]` to prevent blank SSR sidebars.
+- Fixed `CopyPrompt` visibility by mounting the header copy runtime on `[data-folio-copy-prompt]` and binding its paragraph sizing to reader settings; fixed `FileTree` and `CopyPrompt` layout jitter in narrow columns and tabs.
+- Switched build-time inline icons to `*.svg?raw` so small icons are not turned into data URIs that break `<use>` references.
+- Fixed cross-locale issues: uppercase Traditional Chinese locale keys causing duplicate nested routes, unquoted colons in YAML descriptions, missing `PropsTable` header labels, `<label>` text parsed as JSX in Spanish and Russian examples, 50 broken in-page anchors each in Korean and Russian configuration guides, Portuguese print route prefixes, Spanish decimal commas in CSS, and stale 30-component or 90-icon counts.
 
-### Breaking Changes
+### Quick start
 
-- **Clean `--folio-*` namespace & platform baseline**: requires Astro 7 (`>=7.0.0 <8`), `@astrojs/starlight >=0.43.0 <1`, `scopedStyleStrategy: "where"`, and uses `--folio-*` / `folio-*` / `data-folio-*` identifiers across all styles, attributes, and storage keys.
-- **`perf.prosePatch` & strict font validation**: uses `perf.prosePatch` (`"off" | "warn" | "apply"`, default `"warn"`), and custom non-built-in `fonts` families throw at startup unless `woff2` or `stylesheet` is provided.
-- **`printable` schema optionality & native `footer.analytics`**: `folioSchema` defines `printable: z.boolean().optional()` so only explicit `printable: false` or `copyable: false` triggers protected-content AI/MCP guards; `footer.analytics` replaces custom `Footer` wrappers for Umami tracking.
+Install the package and optional build peers only when needed:
 
-### Migration Notes
+- Package: run `npm install starlight-theme-folio` (or `bun add starlight-theme-folio`) in an existing Starlight site.
+- Optional peers for OG and SVG optimization: `npm install -D satori @resvg/resvg-js sharp svgo`.
+- Mount `folio()` in Starlight's `plugins` array and set `scopedStyleStrategy: "where"` in `astro.config.mjs`; full config snippets are in [Quickstart](/getting-started/quickstart/) and the [package README](https://github.com/excniesNIED/starlight-theme-folio/blob/demo/packages/starlight-theme-folio/README.md).
+- Opt-in routes such as `/print`, `/mindmap`, `/archives`, and `/tags` stay off until enabled in `folio({ ... })`.
 
-1. Confirm `astro.config.mjs` sets `scopedStyleStrategy: "where"` and `markdown: { processor: unified({}) }` when using Folio Markdown plugins.
-2. Ensure `src/content.config.ts` extends Starlight's schema with `docsSchema({ extend: folioSchema })`.
-3. Move any custom Umami `Footer` wrapper config (`websiteId`, `shareUrl`, `scripts`) into `folio({ footer: { analytics } })`.
-4. Ensure custom WebFont entries in `fonts` include `woff2` or `stylesheet`, and set `fonts.default` explicitly if you prefer Songti + Serif over Heiti + Monospace.
-5. Update legacy `/docs/roadmap/` links to `/changelog/` or `/docs/subsystems/`.
+### Merged pull requests
 
-### Related Docs
+The first release combines these upstream pull requests:
 
-- [Installation & schema setup](/docs/user/installation/)
-- [Options reference](/getting-started/configuration/)
-- [Design tokens](/docs/reference/tokens/)
-- [Subsystem contracts](/docs/subsystems/)
-- [Repository map](/docs/develop/repo-map/)
-- [Verification & benchmarks](/docs/develop/testing/)
-- [MCP self-hosting guide (12 platforms)](/docs/user/mcp-deployment/)
+- [#1](https://github.com/excniesNIED/starlight-theme-folio/pull/1): contributor guide and GitHub templates.
+- [#2](https://github.com/excniesNIED/starlight-theme-folio/pull/2): standalone theme package extraction with custom dropdowns and SEO/GEO basics.
+- [#3](https://github.com/excniesNIED/starlight-theme-folio/pull/3): bilingual demo site and GEO endpoints.
+- [#4](https://github.com/excniesNIED/starlight-theme-folio/pull/4): theme visuals, Kit components, Markdown extensions, and reading upgrades.
+- [#5](https://github.com/excniesNIED/starlight-theme-folio/pull/5): demo sync and homepage/category styling.
+- [#6](https://github.com/excniesNIED/starlight-theme-folio/pull/6): split-copy caret fix, `FileTree` rewrite, and TOC progress ring.
+- [#7](https://github.com/excniesNIED/starlight-theme-folio/pull/7): task-oriented bilingual demo information architecture.
+- [#8](https://github.com/excniesNIED/starlight-theme-folio/pull/8): eight additional UI dictionaries and script-specific CJK font fallbacks.
+- [#9](https://github.com/excniesNIED/starlight-theme-folio/pull/9): ten-locale demo wiring, eight 64-page documentation mirrors, and generalized pairing gates.
+- [#10](https://github.com/excniesNIED/starlight-theme-folio/pull/10): homepage feature grid re-split with a standalone LLM and agent card.
+
+### Verification
+
+Checks run on the release branch:
+
+- `npm run format:check`, `npm run lint`, and `npm run check:docs` (pairing, CJK typography, answer-leak protection, icon integrity, zero native selects, and description checks) all pass.
+- `npm run check` (`astro check`) passes with 0 errors and 0 warnings.
+- `npm run build` builds 2,260 pages without errors and emits `llms.txt` covering 630 documents; ten-locale smoke checks pass for home, guide, component, and print routes.
+- `npm pack --dry-run` inside `packages/starlight-theme-folio` confirms `LICENSE`, `THIRD-PARTY-LICENSES.md`, and the package README are included and `node_modules` is excluded. Releases trigger manually from `.github/workflows/release.yml`.

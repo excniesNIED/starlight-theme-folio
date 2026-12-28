@@ -1,0 +1,58 @@
+# 由 scripts/i18n-check.mjs --write 生成，不要手改。
+source: zh
+en: changelog/v0.1.0.en.md
+sections:
+  s0:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s1:
+    zh: "876730ddfdcb4933"
+    en: "220288ceca906bff"
+  s2:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s3:
+    zh: "1374ad18a5b4d640"
+    en: "633c2d1963657e8e"
+  s4:
+    zh: "e3b0c44298fc1c14"
+    en: "e3b0c44298fc1c14"
+  s5:
+    zh: "61222402c136d4c3"
+    en: "a6c943f7a9dec858"
+  s6:
+    zh: "8d2b5815c099a869"
+    en: "4bd46765ed4e94d1"
+  s7:
+    zh: "c20cd7ac9d7c90cc"
+    en: "8c0139d1a9c90881"
+  s8:
+    zh: "760344c66a06e5a2"
+    en: "6fb9cd7719c81c5e"
+  s9:
+    zh: "8f4238cad90499bd"
+    en: "97cad628e7651a44"
+  s10:
+    zh: "69736fb8729be53c"
+    en: "c16ced0b8daeba48"
+  s11:
+    zh: "557d15214deb720d"
+    en: "779a602dac49f10b"
+  s12:
+    zh: "266e71528cbedd67"
+    en: "016d6bb284ba21fb"
+  s13:
+    zh: "ff28e612cf70c36e"
+    en: "f42f8f4fd74f8314"
+  s14:
+    zh: "64ad0b7607a4e975"
+    en: "19e8a8cb0fad2dbe"
+  s15:
+    zh: "20c117a1bcc5a617"
+    en: "82668e47244b798e"
+  s16:
+    zh: "4260d6d0fb05ec84"
+    en: "1dd42927a9921189"
+  s17:
+    zh: "42849c1876688b9f"
+    en: "48ae76f5208d3445"
