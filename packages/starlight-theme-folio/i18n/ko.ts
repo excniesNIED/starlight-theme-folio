@@ -56,6 +56,8 @@ export const ko: Record<FolioTranslationKey, string> = {
   "folio.prefs.fonts.latin": "라틴 문자",
   "folio.prefs.fontSize": "글꼴 크기",
   "folio.prefs.blockGap": "문단 간격",
+  "folio.prefs.group.font": "글꼴 및 코드",
+  "folio.prefs.group.answers": "정답 및 인쇄",
 
   // Answers
   "folio.answers.label": "정답",

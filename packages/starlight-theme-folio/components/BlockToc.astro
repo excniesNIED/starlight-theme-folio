@@ -340,7 +340,8 @@ const labelUnfold = folioT(Astro.locals, "folio.toc.unfold");
 
     const activeIdx = new Set<number>();
     let ariaIdx = -1;
-    const setActiveRange = (first: number, last: number) => {
+    // 无参数表示空区间，不能把缓存的 -1 当成 docLinks 下标。
+    const setActiveRange = (first = 0, last = -1) => {
       const next = new Set<number>();
       for (let k = first; k <= last; k++) next.add(docLinks[k]);
       for (const i of activeIdx) {
@@ -351,7 +352,7 @@ const labelUnfold = folioT(Astro.locals, "folio.toc.unfold");
       }
       activeIdx.clear();
       for (const i of next) activeIdx.add(i);
-      const nextAria = first >= 0 && docLinks[first] !== undefined ? docLinks[first] : -1;
+      const nextAria = first <= last ? docLinks[first] : -1;
       if (nextAria !== ariaIdx) {
         if (ariaIdx >= 0 && links[ariaIdx]) links[ariaIdx].setAttribute("aria-current", "false");
         if (nextAria >= 0) links[nextAria].setAttribute("aria-current", "true");
@@ -359,8 +360,11 @@ const labelUnfold = folioT(Astro.locals, "folio.toc.unfold");
       }
     };
 
-    const hideThumb = () => {
+    const clearActiveRange = () => {
+      if (!activeIdx.size) return;
+      lastFirst = lastLast = -1;
       thumb.style.clipPath = "inset(0 0 100% round 8px)";
+      setActiveRange();
     };
 
     let lastFirst = -1;
@@ -371,20 +375,14 @@ const labelUnfold = folioT(Astro.locals, "folio.toc.unfold");
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        if (docTops.length === 0) return;
+        if (docTops.length === 0) return clearActiveRange();
         const top = window.scrollY + navPadPx;
         const bottom = window.scrollY + window.innerHeight;
         let first = lowerBound(top);
         let last = lowerBound(bottom) - 1;
         if (first > last) {
           const passed = first - 1;
-          if (passed < 0) {
-            if (lastFirst === -1) return;
-            lastFirst = lastLast = -1;
-            hideThumb();
-            setActiveRange(-1, -1);
-            return;
-          }
+          if (passed < 0) return clearActiveRange();
           first = last = passed;
         }
         if (first === lastFirst && last === lastLast) return;
@@ -432,6 +430,7 @@ const labelUnfold = folioT(Astro.locals, "folio.toc.unfold");
         raf = 0;
       }
       ro.disconnect();
+      clearActiveRange();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       tocRefreshers.delete(nav);

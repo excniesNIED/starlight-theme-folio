@@ -56,6 +56,8 @@ export const ja: Record<FolioTranslationKey, string> = {
   "folio.prefs.fonts.latin": "欧文",
   "folio.prefs.fontSize": "文字サイズ",
   "folio.prefs.blockGap": "段落の間隔",
+  "folio.prefs.group.font": "フォントとコード",
+  "folio.prefs.group.answers": "解答と印刷",
 
   // Answers
   "folio.answers.label": "解答",

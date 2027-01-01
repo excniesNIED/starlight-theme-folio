@@ -56,6 +56,8 @@ export const zhTW: Record<FolioTranslationKey, string> = {
   "folio.prefs.fonts.latin": "西文字型",
   "folio.prefs.fontSize": "字型大小",
   "folio.prefs.blockGap": "段落間距",
+  "folio.prefs.group.font": "字體與程式碼",
+  "folio.prefs.group.answers": "答案與列印",
 
   // Answers
   "folio.answers.label": "全部答案",

@@ -7,7 +7,7 @@
 ## 职责
 
 - **ThemeSelect**：覆写 Starlight `ThemeSelect` 为纸墨配色菜单（`system` 恒在首位，其余条目由 `accents` 决定）并内嵌可折叠「代码高亮主题」分区（与 `palette.css` 对齐的默认 `folio` 主题加 11 套精选 Shiki 主题，共 12 套，通过 CSS 变量和根属性切换，无重渲染 JS）。纸色切换使用带 `abortActiveTransition` 打断保护的 View Transition 对角擦除。
-- **ReaderPrefs**：在 `prefs: true` 时渲染阅读设置面板，提供页面布局、正文宽度、顶部区域、三态表格显示、中/西文字体切换、代码高亮主题、字号与段落间距滑块，以及可选的答案默认态与打印分表设置；全站浮层通过 `lib/popover-manager.ts` 协调互斥开启与平滑位姿/尺寸过渡（`animatePopoverBounds`）。
+- **ReaderPrefs**：在 `prefs: true` 时渲染阅读设置面板，提供页面布局、正文宽度、顶部区域、三态表格显示、中/西文字体切换、代码高亮主题、字号与段落间距滑块，以及可选的答案默认态与打印分表设置；面板按「布局」「表格」「字体与代码」「答案与打印」四组可折叠手风琴组织（`PrefsGroup.astro` + `lib/prefs-accordion.ts`，字体组默认收起，摘要镜像组内当前值并随展开平滑位移）；全站浮层通过 `lib/popover-manager.ts` 协调互斥开启与平滑位姿/尺寸过渡（`animatePopoverBounds`）。
 - **ThemeProvider**：空模板覆写，阻止 Starlight 原生仅认 `light | dark` 的脚本覆盖四色纸墨主题属性。
 - **状态同步**：`lib/reader-prefs.ts` 作为运行时唯一事实来源，统一驱动 `Head.astro` 预绘制脚本、`astro:before-swap`/`astro:after-swap` 视图过渡同步、窗口缩放与打印壳；布局属性的 CSS 生效与 `data-folio-prefs-ready` 门控联动（详见 [Chrome](chrome.md)）。
 
@@ -59,6 +59,7 @@
   - 中文字体、西文字体与代码高亮主题三个下拉全部使用 Folio 自定义 `<SelectDropdown>`（触发钮 `aria-haspopup="listbox"`，弹层 `role="listbox"`、选项 `role="option"`，浮层 `position: fixed` 防裁剪），全站零原生 `<select>`。字体候选来自 `fonts.cjk`/`fonts.latin`（默认 12 中 / 8 西文，见 [字体切换](fonts.md)）。
   - 字号：10 档 `FONT_PRESETS`（`8pt`、`9pt`、`10pt`、`11pt`、`12pt`、`13pt`、`14pt`、`16pt`、`18pt`、`20pt`），默认索引 `DEFAULT_FONT_IDX = 4`（`12pt`）；段落间距：10 档 `GAP_PRESETS`（`0.25em`–`2.5em` 预设序列），默认索引 `DEFAULT_GAP_IDX = 5`（`1.3em`）。滑块 `input[type="range"]` 驱动预设索引并实时显示当前值。
   - 启用 `answers` 时追加答案默认态四个 `role="radio"` 档位 `expanded | collapsed | end | hidden`（类型 `AnswerMode`，默认 `DEFAULT_ANSWERS = "collapsed"`，存于 `folio-answers-default`；`applyAll` 在模式为 `hidden` 或 `end` 时给 `<html>` 加上 `answers-hidden` 类）与打印分表相关设置（`folio-print-auto-mcq`、`folio-print-table-pairs`，默认组数 `DEFAULT_PRINT_PAIRS = 3`）。
+- **可折叠分组**：四个 `details.folio-prefs-group[data-folio-prefs-group]`（`layout` / `table` / `font` / `answers`，`answers` 组仅在启用答案时渲染）由 `PrefsGroup.astro` 渲染，`layout`、`table`、`answers` 默认展开、`font` 默认收起。摘要右侧镜像组内当前选中值（`data-folio-prefs-to` 指向选中单选钮、下拉标签或字号读数），展开时摘要文字经 WAAPI 平移到对应控件并淡出、收起时反向合并；`lib/prefs-accordion.ts` 的 `togglePrefsGroup` 与 `smooth-details.ts` 共享 `DETAILS_MOTION`（280ms）时间线，快速连点从当前位置折返，遵循 `prefers-reduced-motion`。浮层高度为 `auto`，随分组动画逐帧平滑变化；展开落定后对该组重新调用 `initSlidingIndicators` 复位滑动指示器。
 - **统一事件**：`setPref` 变更时调用 `applyAll` 并派发 `CustomEvent(PREFS_EVENT)`，即 `folio:prefs-changed`，`detail` 为 `{ kind, value }`（字体滑块等通过对应 `kind` 传递），联动 TOC、滑动指示器与答案附录。
 - **重置按钮**：`data-prefs-reset` 按钮调用 `resetAll()`，清空代码主题、布局、表头、表格模式、正文宽度、字号索引、间距索引、中/西文字体、答案默认态与打印答案设置的存储键并恢复默认值，然后执行 `applyAll` 并依次派发 `{ kind: "reset", value: "all" }` 与 `{ kind: "answers", value: readAnswers() }` 两次 `folio:prefs-changed` 事件。注意 `resetAll()` 的清理列表**不包含 `folio-theme`**，因此纸色主题选择不会被「重置阅读设置」清掉（重置的是代码高亮主题而非纸色）。
 
@@ -74,6 +75,7 @@
 - `styles/palette.css`、`styles/code-themes.css`、`styles/layout.css`、`styles/base.css`。
 - `lib/reader-prefs.ts`、`lib/fonts.ts`、`lib/code-themes.ts`、`lib/sliding-indicator.ts`、`lib/popover-manager.ts`、`lib/locale.ts`。
 - `components/kit/SelectDropdown.astro` 与 `lib/select-dropdown.ts`（阅读设置中的下拉菜单）。
+- `components/PrefsGroup.astro` 与 `lib/prefs-accordion.ts`（阅读设置可折叠分组与摘要镜像动画）。
 
 ## 失败模式
 

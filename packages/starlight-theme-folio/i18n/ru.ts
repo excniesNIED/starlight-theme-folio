@@ -56,6 +56,8 @@ export const ru: Record<FolioTranslationKey, string> = {
   "folio.prefs.fonts.latin": "Латиница",
   "folio.prefs.fontSize": "Размер шрифта",
   "folio.prefs.blockGap": "Интервал между абзацами",
+  "folio.prefs.group.font": "Шрифты и код",
+  "folio.prefs.group.answers": "Ответы и печать",
 
   // Answers
   "folio.answers.label": "Ответы",

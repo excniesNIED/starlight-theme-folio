@@ -19,6 +19,7 @@
 | Shiki syntax highlighter & themes | [shikijs/shiki](https://github.com/shikijs/shiki) | MIT | Dependency | Standard MIT dependency attribution |
 | fflate ZIP compression library | [101arrowz/fflate](https://github.com/101arrowz/fflate) | MIT | Dependency | Standard MIT dependency attribution |
 | PostCSS | [postcss/postcss](https://github.com/postcss/postcss) | MIT | Dependency | Build-time CSS `color-mix()` / viewport-unit fallbacks and optional flattened `@layer` extraction |
+| postcss-selector-parser | [postcss/postcss-selector-parser](https://github.com/postcss/postcss-selector-parser) | MIT | Dependency | Build-time selector downgrade for the Chrome 86–87 legacy fallback sheet (`compat.legacyBrowsers`) |
 | Model Context Protocol server SDK | [@modelcontextprotocol/server](https://github.com/modelcontextprotocol/typescript-sdk) | Apache-2.0 | Optional peer (only loaded when SSR `/mcp` serving is enabled) | Retain copyright and Apache-2.0 notice when distributing the SDK; preserve `NOTICE` if upstream provides one |
 | Carbon `prompt` icon | [IBM Carbon Icons](https://github.com/carbon-design-system/carbon/tree/main/packages/icons) | Apache-2.0 | Yes (`assets/icons/prompt.svg`, monochrome) | Retain copyright and Apache-2.0 notice; vector recolored to `currentColor` |
 | Cloud drive & netdisk brand marks | Public brand vector sources (`baidu`, `pan123`, `quark`) and Simple Icons (`cloud-*` paths, CC0 1.0) | Trademarks of respective owners; Simple Icons paths CC0 1.0 | Yes (`assets/icons/baidu.svg`, `pan123.svg`, `quark.svg`, `cloud-*.svg`) | Monochrome `currentColor` recolor; brand trademarks belong to their owners and are used only to identify download providers |
@@ -134,9 +135,10 @@ Monochrome `currentColor` AI provider and protocol icons (`assets/icons/ai-*.svg
 
 Smiley Sans, Sarasa Gothic SC, Noto Sans CJK / Source Han Sans SC, Noto Serif CJK / Source Han Serif SC, Inter, Geist, JetBrains Mono, Fira Mono, and Source Serif are licensed under the SIL Open Font License 1.1 (<https://openfontlicense.org/>). They are referenced exclusively through `stylesheet` or remote `.woff2` URLs in `DEFAULT_CJK_FONTS` / `DEFAULT_LATIN_FONTS` and are never bundled in the package tarball. Sites that download and re-host these font files or subsets must include the upstream `OFL.txt` and comply with Reserved Font Name requirements for modified files.
 
-### 9. PostCSS (MIT) and Model Context Protocol Server SDK (Apache-2.0)
+### 9. PostCSS and postcss-selector-parser (MIT) and Model Context Protocol Server SDK (Apache-2.0)
 
 - **PostCSS** (<https://github.com/postcss/postcss>): MIT License, `Copyright (c) Andrey Sitnik <andrey@sitnik.ru>`. Build-time dependency used for legacy `color-mix()` companion-variable fallbacks, `vh`/`vw` viewport-unit companions, and optional `@layer` flattening.
+- **postcss-selector-parser** (<https://github.com/postcss/postcss-selector-parser>): MIT License. Build-time dependency used to downgrade `:where()` / `:is()` argument lists and split nested `:not(:-webkit-any(:lang(...)))` for the Chrome 86–87 fallback sheet (`compat.legacyBrowsers`). Alternative considered: regex rewriting, which is only used for the tiny inline scoped-style pass; nested pseudo-class lists require an AST parser.
 - **`@modelcontextprotocol/server`** (<https://github.com/modelcontextprotocol/typescript-sdk>): **Apache License 2.0** (optional peer dependency, verified from upstream `package.json` v2.6.0). Not installed or loaded for static sites or unless `geo.mcp.serve: true` is enabled on an SSR/hybrid site. Sites distributing bundles that include the SDK must provide a copy of the Apache-2.0 license and retain copyright/attribution notices (and include upstream `NOTICE` contents if present).
 
 ### 10. Carbon Icon and Brand Marks Notices

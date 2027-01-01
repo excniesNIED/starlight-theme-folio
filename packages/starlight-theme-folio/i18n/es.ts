@@ -56,6 +56,8 @@ export const es: Record<FolioTranslationKey, string> = {
   "folio.prefs.fonts.latin": "Latín",
   "folio.prefs.fontSize": "Tamaño de fuente",
   "folio.prefs.blockGap": "Espaciado de párrafos",
+  "folio.prefs.group.font": "Fuentes y código",
+  "folio.prefs.group.answers": "Respuestas e impresión",
 
   // Answers
   "folio.answers.label": "Respuestas",

@@ -459,7 +459,7 @@ function createFolioAstroIntegration(
             configEnvironment(name: string, envConfig: { build?: { target?: unknown } }) {
               if (name === "client") {
                 envConfig.build ??= {};
-                envConfig.build.target = ["chrome90", "edge90", "firefox90", "safari14", "ios14"];
+                envConfig.build.target = ["chrome86", "edge86", "firefox90", "safari14", "ios14"];
               }
             },
           });
@@ -728,7 +728,7 @@ function createFolioAstroIntegration(
             build: {
               ...(options.compat.legacyBrowsers
                 ? {
-                    cssTarget: ["chrome90", "edge90", "firefox90", "safari14", "ios14"],
+                    cssTarget: ["chrome86", "edge86", "firefox90", "safari14", "ios14"],
                   }
                 : {}),
               assetsInlineLimit(filePath: string, content: Buffer) {
@@ -896,6 +896,9 @@ export function starlightThemeFolio(userOptions?: FolioUserOptions): StarlightPl
           ...(options.perf.sidebarLazy ? ["starlight-theme-folio/styles/sidebar-lazy.css"] : []),
           ...(options.compat.browserNotice
             ? ["starlight-theme-folio/styles/browser-notice.css"]
+            : []),
+          ...(options.compat.legacyBrowsers
+            ? ["starlight-theme-folio/styles/legacy-readable.css"]
             : []),
         ];
 

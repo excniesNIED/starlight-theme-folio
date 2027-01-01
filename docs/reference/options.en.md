@@ -754,7 +754,7 @@ When enabled:
 | Key | Type | Default | Purpose |
 | --- | --- | --- | --- |
 | `colorMixFallback` | `boolean` | `true` | Build-time Vite/PostCSS fallbacks for `color-mix()` and dynamic viewport units |
-| `legacyBrowsers` | `boolean` | `false` | Build-target lowering, layer-flattened CSS artifact, and inline loader for older engines such as Chrome 90 / Safari 14 |
+| `legacyBrowsers` | `boolean` | `false` | Build-target lowering, dual layer-flattened and selector-downgraded CSS artifacts, a no-script readable fallback, and an inline loader for older engines such as Chrome 86 / Safari 14 |
 | `mathmlFallback` | `boolean` | value of `legacyBrowsers` | Loads KaTeX HTML rendering on demand on browsers lacking `MathMLElement` |
 | `browserNotice` | `boolean` | `false` | Shows an upgrade `<dialog>` with download suggestions for in-app WebViews and outdated browsers |
 
@@ -765,10 +765,11 @@ When enabled:
 
 ### `legacyBrowsers`
 
-- **Build configuration**: additionally sets client build targets to `chrome90`, `edge90`, `firefox90`, `safari14`, `ios14` (`build.target` changed only in the `client` environment via `configEnvironment`) and sets Vite `cssTarget` to the same list to avoid media range syntax such as `(width >= 768px)`.
-- **Standalone flattened stylesheet**: in `astro:build:done`, `emitFolioLegacyLayersCss` writes standalone `dist/folio-legacy-layers.css` containing only flattened `@layer` rules in Starlight layer order. Original modern CSS bundles are never stripped of layers or modified.
-- **Inline loader script**: `Head.astro` injects `legacyLayerInlineLoaderScript(baseUrl)`. Modern browsers natively define `CSSLayerBlockRule`, so the script returns immediately and makes **0 extra requests**. Only legacy browsers lacking layers polyfill `Object.hasOwn`, `Array.prototype.at`, `String.prototype.at`, `findLast`, and `findLastIndex`, prepend the legacy stylesheet `<link>` before the first stylesheet so unlayered rules win (matching modern cascade), and flatten `@layer` in inline `<style>` tags via `MutationObserver` plus `astro:after-swap`. Inside the package, `lib/locale.ts` and `lib/font-loader.ts` also replace `Object.hasOwn` with safe `Object.prototype.hasOwnProperty.call`.
-- **Limits**: this is progressive enhancement—`:has()` and `@container` are not polyfilled, and Pagefind WASM search may be unsupported on very old engines like Chrome 90. KaTeX output remains `"mathml"` and never switches to `"html"`.
+- **Build configuration**: additionally sets client build targets to `chrome86`, `edge86`, `firefox90`, `safari14`, `ios14` (`build.target` changed only in the `client` environment via `configEnvironment`) and sets Vite `cssTarget` to the same list to avoid media range syntax such as `(width >= 768px)`.
+- **Dual standalone stylesheets**: in `astro:build:done`, `emitFolioLegacyLayersCss` writes `dist/folio-legacy-layers.css` (flattened `@layer` rules in Starlight layer order) and `dist/folio-legacy-86.css` (the former plus unlayered Astro-scoped rules, with `postcss-selector-parser` downgrading simple `:where()`/`:is()` to plain classes or `:-webkit-any()`, splitting `:not(:-webkit-any(:lang(...)))`, and dropping `:has()` and complex negations). Original modern CSS bundles are never stripped of layers or modified.
+- **Inline loader script**: `Head.astro` injects `legacyLayerInlineLoaderScript(baseUrl)`. Modern browsers natively define `CSSLayerBlockRule`, so the script returns immediately and makes **0 extra requests**. Only legacy browsers lacking layers polyfill `Object.hasOwn`, `Array.prototype.at`, `String.prototype.at`, `findLast`, and `findLastIndex`, then use `CSS.supports("selector(:where(*))")` to load either `folio-legacy-86.css` or `folio-legacy-layers.css`, prepend the `<link>` before the first stylesheet so unlayered rules win (matching modern cascade), set `data-folio-legacy-ready` once loaded, and flatten `@layer` and downgrade inline `:where(.astro-*)` scoping in `<style>` tags via `MutationObserver` plus `astro:after-swap`; `astro:before-swap` carries the `<link>` and ready marker into the new document. Inside the package, `lib/locale.ts` and `lib/font-loader.ts` also replace `Object.hasOwn` with safe `Object.prototype.hasOwnProperty.call`.
+- **No-script readable fallback**: when enabled, `styles/legacy-readable.css` is injected via `customCss`, re-adding direct prose-child typography on Chrome 86–87 and degrading to a single-column document flow that hides JS-dependent chrome and keeps native answer folds before the fallback sheet loads or with scripts disabled.
+- **Limits**: this is progressive enhancement—`:has()` and `@container` are not polyfilled, and Pagefind WASM search may be unsupported on very old engines like Chrome 86. KaTeX output remains `"mathml"` and never switches to `"html"`.
 
 ### `mathmlFallback`
 
