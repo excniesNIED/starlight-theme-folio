@@ -1,0 +1,102 @@
+/*
+ * Legacy reading fallback (loaded only when `compat.legacyBrowsers` is enabled).
+ *
+ * 1. Chrome 86–87 cannot express `:not(:where(.not-content *))`, so the prose
+ *    isolation rules are dropped wholesale. Re-add typography for direct content
+ *    children only, never for `.not-content` UI nested inside the prose slot.
+ * 2. When the fallback sheet has not loaded yet (or scripts are disabled), keep a
+ *    single-column document flow with native answer folds instead of an unstyled
+ *    or half-hidden page. Engines with cascade layers already have full styles and
+ *    never match the `revert-layer` gate below.
+ */
+
+@supports not selector(:where(*)) {
+  /* Chrome 86 rejects the compressor's `:not(:-webkit-any(...))` for inset-inline-end. */
+  .sl-menu-button {
+    right: var(--sl-nav-pad-x);
+  }
+  .sl-markdown-content > * + :not(.not-content) {
+    margin-top: var(--sl-content-gap-y, 1.3em);
+  }
+  .sl-markdown-content > h2 {
+    font-size: 1.35em;
+    line-height: 1.3;
+  }
+  .sl-markdown-content > h3 {
+    font-size: 1.15em;
+  }
+  .sl-markdown-content > ul,
+  .sl-markdown-content > ol {
+    padding-left: 1.5em;
+  }
+  .sl-markdown-content > p img,
+  .sl-markdown-content > img,
+  .sl-markdown-content > figure img {
+    max-width: 100%;
+    height: auto;
+  }
+  .sl-markdown-content > pre,
+  .sl-markdown-content > table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+@supports not (color: revert-layer) {
+  @media screen {
+    html:not([data-folio-legacy-ready]) {
+      font:
+        100%/1.75 system-ui,
+        sans-serif;
+      overflow-wrap: break-word;
+      color: var(--sl-color-gray-2, #222);
+      background: var(--sl-color-black, #fff);
+    }
+    html:not([data-folio-legacy-ready]) a {
+      color: var(--sl-color-accent-high, #4563aa);
+    }
+    html:not([data-folio-legacy-ready]) .page,
+    html:not([data-folio-legacy-ready]) .main-pane {
+      display: block;
+      width: auto;
+      max-width: 52rem;
+      margin: auto;
+    }
+    html:not([data-folio-legacy-ready]) .main-frame,
+    html:not([data-folio-legacy-ready]) .page > .header {
+      padding: 1rem;
+    }
+    html:not([data-folio-legacy-ready]) pre {
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    /* Interactive chrome that needs JS or modern selectors stays hidden. */
+    html:not([data-folio-legacy-ready]) .folio-tip,
+    html:not([data-folio-legacy-ready]) .folio-doc-split__caret,
+    html:not([data-folio-legacy-ready]) .folio-doc-menu,
+    html:not([data-folio-legacy-ready]) .sidebar,
+    html:not([data-folio-legacy-ready]) .right-sidebar-container,
+    html:not([data-folio-legacy-ready]) .actions-cluster,
+    html:not([data-folio-legacy-ready]) .folio-htoc,
+    html:not([data-folio-legacy-ready]) .folio-doc-cover,
+    html:not([data-folio-legacy-ready]) .folio-drawer-toggle {
+      display: none !important;
+    }
+    html:not([data-folio-legacy-ready]) .folio-site-nav a {
+      display: inline-block;
+      margin: 0.25rem 0.75rem 0.25rem 0;
+    }
+    html:not([data-folio-legacy-ready]) .folio-cat-card,
+    html:not([data-folio-legacy-ready]) .sl-markdown-content details[data-answer] {
+      display: block;
+      border: 1px solid var(--sl-color-gray-5, #aaa);
+      border-radius: 0.75rem;
+      padding: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    html:not([data-folio-legacy-ready]) img,
+    html:not([data-folio-legacy-ready]) svg {
+      max-width: 100%;
+    }
+  }
+}

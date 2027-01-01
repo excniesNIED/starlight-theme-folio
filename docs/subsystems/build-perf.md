@@ -53,10 +53,11 @@ folio({
   - 为 `dvh` / `svh` / `lvh` / `dvw` 等动态视口单位在其声明前插入 `vh` / `vw` 回退，若紧邻前方已存在等价回退则不重复插入。
   - 现代浏览器通过 `@supports` 走原规则，视觉渲染保持一致。构建成本仅为对 CSS 模块的一次 PostCSS 解析与源码扫描，无运行时 JS 开销。此外，Mermaid 主题配色改用纯 JS sRGB `mixColors` 计算而非 `color-mix` 探针；Expressive Code 的标签页与标题边框使用 `rgba(var(--sl-color-fg-r), var(--sl-color-fg-g), var(--sl-color-fg-b), …)` 通道写法。
 - **`compat.legacyBrowsers`（CSS 目标降级与层叠扁平化产物）**：
-  - **构建目标**：新增 Vite 插件 `starlight-theme-folio:client-target` 仅在 `client` 环境 `configEnvironment` 中设置 `build.target` 为 `["chrome90", "edge90", "firefox90", "safari14", "ios14"]`，并通过 `updateConfig` 设置 `vite.build.cssTarget` 为同一组目标，避免产物出现媒体范围语法（如 `(width >= ...)`）。
-  - **额外产物 `dist/folio-legacy-layers.css`**：`astro:build:done` 调用 `emitFolioLegacyLayersCss(finalDist, logger)`，扫描 `dist/_astro/*.css`（按 `middleware`、`ec.`、其他文件排序），用 PostCSS 提取并扁平化所有 `@layer` 块规则（按 `STARLIGHT_LAYER_ORDER` 排序，忽略无层规则）写入独立的 `folio-legacy-layers.css`。**原现代 CSS bundle 完全不改写、不剥层**，因此现代浏览器零影响。
-  - **构建成本与运行时加载**：构建期额外成本是对含 `@layer` 的 CSS 文件再做一轮 PostCSS 解析（仅保留分层规则到独立文件，不增加原 CSS 解析之外的产物体积重写）。运行时 `Head.astro` 注入 `legacyLayerInlineLoaderScript(baseUrl)` 内联引导脚本：检测到 `CSSLayerBlockRule` 立即 `return`（现代浏览器 0 额外请求）；否则 polyfill `Object.hasOwn`、`Array.prototype.at` / `findLast` / `findLastIndex` 与 `String.prototype.at`，插入指向 `<base>/folio-legacy-layers.css` 的 `<link>`（放在首个样式表之前，使无层规则覆盖层叠规则，与现代层叠顺序一致），并用 `MutationObserver` 与 `astro:after-swap` 将内联 `<style>` 中的 `@layer` 扁平化为伴随 `<style data-folio-legacy-layer-copy>` 副本。包内 `lib/locale.ts` 与 `lib/font-loader.ts` 亦将 `Object.hasOwn` 改为安全的 `Object.prototype.hasOwnProperty.call`。
-  - **渐进增强与搜索边界**：旧浏览器扁平层叠是渐进增强——`:has()`、`@container` 等 CSS 特性不做 polyfill；Pagefind 的 WASM 索引在 Chrome 90 等极旧内核上可能不受支持，需要兼容此类内核的站点应自测搜索页或准备静态降级说明。公式层始终保持 KaTeX `output: "mathml"`，绝不切换到 `"html"`。
+  - **构建目标**：新增 Vite 插件 `starlight-theme-folio:client-target` 仅在 `client` 环境 `configEnvironment` 中设置 `build.target` 为 `["chrome86", "edge86", "firefox90", "safari14", "ios14"]`，并通过 `updateConfig` 设置 `vite.build.cssTarget` 为同一组目标，避免产物出现媒体范围语法（如 `(width >= ...)`）。
+  - **额外产物 `dist/folio-legacy-layers.css` 与 `dist/folio-legacy-86.css`**：`astro:build:done` 调用 `emitFolioLegacyLayersCss(finalDist, logger)`，扫描 `dist/_astro/*.css`（按 `middleware`、`ec.`、其他文件排序），用 PostCSS 提取并扁平化所有 `@layer` 块规则（按 `STARLIGHT_LAYER_ORDER` 排序，忽略无层规则）写入独立的 `folio-legacy-layers.css`；同时收集无层的 Astro 作用域规则（`:where(.astro-*)`、`:where(.folio-sidebar-tree)`），追加到层序产物后用 `postcss-selector-parser` 把简单 `:where()`/`:is()` 降级为普通类或 `:-webkit-any()`、拆分 `:not(:-webkit-any(:lang(...)))`、丢弃无法表达的 `:has()` 与复杂否定，生成 Chrome 86–87 专用的 `folio-legacy-86.css`。**原现代 CSS bundle 完全不改写、不剥层**，因此现代浏览器零影响。
+  - **构建成本与运行时加载**：构建期额外成本是对含 `@layer` 或 `:where(` 的 CSS 文件再做一轮 PostCSS 解析与选择器降级（仅产出两份独立回退文件，不重写原 bundle）。运行时 `Head.astro` 注入 `legacyLayerInlineLoaderScript(baseUrl)` 内联引导脚本：检测到 `CSSLayerBlockRule` 立即 `return`（现代浏览器 0 额外请求）；否则 polyfill `Object.hasOwn`、`Array.prototype.at` / `findLast` / `findLastIndex` 与 `String.prototype.at`，再用 `CSS.supports("selector(:where(*))")` 二选一插入指向 `<base>/folio-legacy-86.css`（不支持 `:where()`）或 `<base>/folio-legacy-layers.css` 的 `<link>`（放在首个样式表之前，使无层规则覆盖层叠规则，与现代层叠顺序一致），加载完成后给 `<html>` 写 `data-folio-legacy-ready`，并用 `MutationObserver` 与 `astro:after-swap` 将内联 `<style>` 中的 `@layer` 扁平化、把内联 `:where(.astro-*)` 作用域降级为伴随 `<style data-folio-legacy-layer-copy>` 副本；`astro:before-swap` 把 `<link>` 与 ready 标记带进新文档。包内 `lib/locale.ts` 与 `lib/font-loader.ts` 亦将 `Object.hasOwn` 改为安全的 `Object.prototype.hasOwnProperty.call`。
+  - **无脚本可读兜底 `styles/legacy-readable.css`**：开启 `legacyBrowsers` 时随 `customCss` 注入。`@supports not selector(:where(*))` 块为 Chrome 86–87 补正文直接子块排版（无法表达 `:not(:where(.not-content *))` 时的兜底）；`@supports not (color: revert-layer)` 且 `html:not([data-folio-legacy-ready])` 时退化为单栏文档流、隐藏需要 JS 的交互 chrome（`.folio-tip`、`.actions-cluster`、`.folio-htoc`、`.folio-doc-cover` 等）并保留原生答案折叠，确保回退样式未就绪或禁用脚本时仍可阅读。
+  - **渐进增强与搜索边界**：旧浏览器扁平层叠是渐进增强——`:has()`、`@container` 等 CSS 特性不做 polyfill；Pagefind 的 WASM 索引在 Chrome 86 等极旧内核上可能不受支持，需要兼容此类内核的站点应自测搜索页或准备静态降级说明。公式层始终保持 KaTeX `output: "mathml"`，绝不切换到 `"html"`。
 
 ## 公式与浏览器提示的运行时回退成本
 
@@ -101,7 +102,7 @@ Folio 默认**保留 Starlight 内置 Pagefind**（宿主未显式设置 `pagefi
 - 所有 `build.*` 选项默认关闭时，构建链路无额外副作用且不要求安装 optional peer。
 - 长文打印导出 PDF 与正文逐块核对无漏块。
 - 开启 `perf.sidebarLazy` 后，`dist/sidebar-data.json` 存在且响应带 `ETag`、304 协商缓存与 `robots.txt` 排除规则；无 JS 折叠分组仍可通过回退链接导航。
-- 开启 `compat.legacyBrowsers` 后 `dist/folio-legacy-layers.css` 生成且原 `_astro/*.css` 哈希与内容不变；现代浏览器加载页面时 `folio-legacy-layers.css` 请求数为 0。
+- 开启 `compat.legacyBrowsers` 后 `dist/folio-legacy-layers.css` 与 `dist/folio-legacy-86.css` 生成且原 `_astro/*.css` 哈希与内容不变；现代浏览器加载页面时两份回退样式表请求数为 0。
 
 ## CDN 缓存头推荐
 

@@ -754,7 +754,7 @@ export default defineConfig({
 | 键 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `colorMixFallback` | `boolean` | `true` | 构建期 Vite/PostCSS 生成 `color-mix()` 与动态视口单位回退 |
-| `legacyBrowsers` | `boolean` | `false` | 面向 Chrome 90 / Safari 14 等旧内核的构建目标降级、层叠扁平化产物与运行时加载器 |
+| `legacyBrowsers` | `boolean` | `false` | 面向 Chrome 86 / Safari 14 等旧内核的构建目标降级、双份层叠扁平化与选择器降级产物、无脚本可读兜底与运行时加载器 |
 | `mathmlFallback` | `boolean` | 取 `legacyBrowsers` 值 | 在不支持 MathML Core 的浏览器上按需回退渲染 KaTeX HTML |
 | `browserNotice` | `boolean` | `false` | 为应用内 WebView 与过旧浏览器显示升级提示 `<dialog>` 与下载建议 |
 
@@ -765,10 +765,11 @@ export default defineConfig({
 
 ### `legacyBrowsers`
 
-- **构建配置**：额外把客户端构建目标设为 `chrome90`、`edge90`、`firefox90`、`safari14`、`ios14`（仅 `client` 环境 `configEnvironment` 修改 `build.target`），并把 Vite `cssTarget` 设为同一列表以避免媒体查询范围语法（如 `(width >= 768px)`）。
-- **独立扁平化样式表**：`astro:build:done` 中由 `emitFolioLegacyLayersCss` 输出独立的 `dist/folio-legacy-layers.css`——只包含按 Starlight 层顺序扁平化后的 `@layer` 规则，原始现代 CSS 产物完全不剥层、不改动。
-- **内联加载脚本**：`Head.astro` 注入 `legacyLayerInlineLoaderScript(baseUrl)`。现代浏览器原生存在 `CSSLayerBlockRule`，脚本立即返回、发起 **0 个额外请求**；不支持层叠层的旧浏览器才 polyfill `Object.hasOwn`、`Array.prototype.at`、`String.prototype.at`、`findLast`、`findLastIndex`，把旧样式表 `<link>` 插到首个样式表之前（让无层规则按原层叠优先级覆盖），并通过 `MutationObserver` 与 `astro:after-swap` 展开内联 `<style>` 中的 `@layer`。包内 `lib/locale.ts` 与 `lib/font-loader.ts` 也已改用安全的 `Object.prototype.hasOwnProperty.call` 替代 `Object.hasOwn`。
-- **边界**：这是渐进增强方案——`:has()`、`@container` 等选择器与容器查询不做 polyfill；Pagefind 的 WASM 搜索在 Chrome 90 等极老浏览器上可能不可用。KaTeX 配置仍保持 `output: "mathml"`，绝不切换为 `"html"`。
+- **构建配置**：额外把客户端构建目标设为 `chrome86`、`edge86`、`firefox90`、`safari14`、`ios14`（仅 `client` 环境 `configEnvironment` 修改 `build.target`），并把 Vite `cssTarget` 设为同一列表以避免媒体查询范围语法（如 `(width >= 768px)`）。
+- **双份独立样式表**：`astro:build:done` 中由 `emitFolioLegacyLayersCss` 输出 `dist/folio-legacy-layers.css`（按 Starlight 层顺序扁平化后的 `@layer` 规则）与 `dist/folio-legacy-86.css`（在前者基础上追加无层 Astro 作用域规则，并用 `postcss-selector-parser` 把简单 `:where()`/`:is()` 降级为普通类或 `:-webkit-any()`、拆分 `:not(:-webkit-any(:lang(...)))`、丢弃 `:has()` 与复杂否定）。原始现代 CSS 产物完全不剥层、不改动。
+- **内联加载脚本**：`Head.astro` 注入 `legacyLayerInlineLoaderScript(baseUrl)`。现代浏览器原生存在 `CSSLayerBlockRule`，脚本立即返回、发起 **0 个额外请求**；不支持层叠层的旧浏览器才 polyfill `Object.hasOwn`、`Array.prototype.at`、`String.prototype.at`、`findLast`、`findLastIndex`，再用 `CSS.supports("selector(:where(*))")` 二选一加载 `folio-legacy-86.css` 或 `folio-legacy-layers.css`，把 `<link>` 插到首个样式表之前（让无层规则按原层叠优先级覆盖），加载完成后写 `data-folio-legacy-ready`，并通过 `MutationObserver` 与 `astro:after-swap` 展开内联 `<style>` 中的 `@layer`、降级内联 `:where(.astro-*)` 作用域；`astro:before-swap` 把 `<link>` 与 ready 标记带进新文档。包内 `lib/locale.ts` 与 `lib/font-loader.ts` 也已改用安全的 `Object.prototype.hasOwnProperty.call` 替代 `Object.hasOwn`。
+- **无脚本可读兜底**：开启时随 `customCss` 注入 `styles/legacy-readable.css`，在 Chrome 86–87 补正文直接子块排版，并在回退样式未就绪或禁用脚本时退化为单栏文档流、隐藏需要 JS 的交互 chrome、保留原生答案折叠。
+- **边界**：这是渐进增强方案——`:has()`、`@container` 等选择器与容器查询不做 polyfill；Pagefind 的 WASM 搜索在 Chrome 86 等极老浏览器上可能不可用。KaTeX 配置仍保持 `output: "mathml"`，绝不切换为 `"html"`。
 
 ### `mathmlFallback`
 
