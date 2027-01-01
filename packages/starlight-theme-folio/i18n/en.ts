@@ -54,6 +54,8 @@ export const en = {
   "folio.prefs.fonts.latin": "Latin",
   "folio.prefs.fontSize": "Font size",
   "folio.prefs.blockGap": "Paragraph spacing",
+  "folio.prefs.group.font": "Fonts & code",
+  "folio.prefs.group.answers": "Answers & print",
 
   // Answers
   "folio.answers.label": "Answers",

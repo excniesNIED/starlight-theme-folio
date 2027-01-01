@@ -22,6 +22,7 @@ import {
   presetTickLabel,
 } from "../lib/reader-prefs.js";
 import SelectDropdown from "./kit/SelectDropdown.astro";
+import PrefsGroup from "./PrefsGroup.astro";
 
 const lang = Astro.locals.starlightRoute?.lang;
 const isZh = isZhLang(lang);
@@ -90,339 +91,372 @@ const codeThemeOptions = FOLIO_CODE_THEMES.map(theme => ({
       </button>
     </div>
 
-    <div class="folio-prefs-section">
-      <div class="folio-prefs-row-head">
-        <span class="folio-prefs-label" id="folio-lbl-layout">
-          {folioT(Astro.locals, "folio.prefs.layout")}
-        </span>
-      </div>
-      <div
-        class="folio-prefs-tabs"
-        role="radiogroup"
-        aria-labelledby="folio-lbl-layout"
-        data-pref-group="layout"
-        data-sliding-tabs
-        data-glider-active='[aria-checked="true"]'
-      >
-        <button
-          type="button"
-          class="folio-prefs-tab"
-          role="radio"
-          data-pref="layout"
-          data-value="all"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.layout.all")}
-        </button>
-        <button
-          type="button"
-          class="folio-prefs-tab"
-          role="radio"
-          data-pref="layout"
-          data-value="no-toc"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.layout.noToc")}
-        </button>
-        <button
-          type="button"
-          class="folio-prefs-tab folio-prefs-tab--desktop"
-          role="radio"
-          data-pref="layout"
-          data-value="no-nav"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.layout.noNav")}
-        </button>
-        <button
-          type="button"
-          class="folio-prefs-tab folio-prefs-tab--desktop"
-          role="radio"
-          data-pref="layout"
-          data-value="clean"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.layout.clean")}
-        </button>
-      </div>
-    </div>
-
-    <div class="folio-prefs-section" data-width-section>
-      <div class="folio-prefs-row-head">
-        <span class="folio-prefs-label" id="folio-lbl-width">
-          {folioT(Astro.locals, "folio.prefs.width")}
-        </span>
-      </div>
-      <div
-        class="folio-prefs-tabs"
-        role="radiogroup"
-        aria-labelledby="folio-lbl-width"
-        data-pref-group="width"
-        data-sliding-tabs
-        data-glider-active='[aria-checked="true"]'
-      >
-        <button
-          type="button"
-          class="folio-prefs-tab"
-          role="radio"
-          data-pref="width"
-          data-value="default"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.width.default")}
-        </button>
-        <button
-          type="button"
-          class="folio-prefs-tab"
-          role="radio"
-          data-pref="width"
-          data-value="wide"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.width.wide")}
-        </button>
-        <button
-          type="button"
-          class="folio-prefs-tab"
-          role="radio"
-          data-pref="width"
-          data-value="full"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.width.full")}
-        </button>
-      </div>
-    </div>
-
-    <div class="folio-prefs-section">
-      <div class="folio-prefs-row-head">
-        <span class="folio-prefs-label" id="folio-lbl-header">
-          {folioT(Astro.locals, "folio.prefs.header")}
-        </span>
-      </div>
-      <div
-        class="folio-prefs-tabs"
-        role="radiogroup"
-        aria-labelledby="folio-lbl-header"
-        data-pref-group="header"
-        data-sliding-tabs
-        data-glider-active='[aria-checked="true"]'
-      >
-        <button
-          type="button"
-          class="folio-prefs-tab"
-          role="radio"
-          data-pref="header"
-          data-value="show-all"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.header.showAll")}
-        </button>
-        <button
-          type="button"
-          class="folio-prefs-tab"
-          role="radio"
-          data-pref="header"
-          data-value="hide-title"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.header.hideTitle")}
-        </button>
-        <button
-          type="button"
-          class="folio-prefs-tab"
-          role="radio"
-          data-pref="header"
-          data-value="hide-cover"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.header.hideCover")}
-        </button>
-        <button
-          type="button"
-          class="folio-prefs-tab"
-          role="radio"
-          data-pref="header"
-          data-value="hide-both"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.header.hideBoth")}
-        </button>
-      </div>
-    </div>
-
-    <div class="folio-prefs-section">
-      <div class="folio-prefs-row-head">
-        <span class="folio-prefs-label" id="folio-lbl-table">
-          {folioT(Astro.locals, "folio.prefs.table")}
-        </span>
-      </div>
-      <div
-        class="folio-prefs-tabs"
-        role="radiogroup"
-        aria-labelledby="folio-lbl-table"
-        data-pref-group="table"
-        data-sliding-tabs
-        data-glider-active='[aria-checked="true"]'
-      >
-        <button
-          type="button"
-          class="folio-prefs-tab"
-          role="radio"
-          data-pref="table"
-          data-value="wrap"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.table.wrap")}
-        </button>
-        <button
-          type="button"
-          class="folio-prefs-tab"
-          role="radio"
-          data-pref="table"
-          data-value="full"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.table.full")}
-        </button>
-        <button
-          type="button"
-          class="folio-prefs-tab"
-          role="radio"
-          data-pref="table"
-          data-value="scroll"
-          aria-checked="false"
-        >
-          {folioT(Astro.locals, "folio.prefs.table.scroll")}
-        </button>
-      </div>
-      <p class="folio-prefs-hint">{folioT(Astro.locals, "folio.prefs.table.hint")}</p>
-    </div>
-
-    <div class="folio-prefs-section">
-      <div class="folio-prefs-row-head">
-        <span class="folio-prefs-label">{folioT(Astro.locals, "folio.prefs.fonts")}</span>
-      </div>
-      <div class="folio-prefs-font-grid">
-        <div class="folio-prefs-select-wrap" data-folio-font-dropdown="fontCjk">
-          <span class="folio-prefs-sublabel" id="folio-lbl-font-cjk">
-            {folioT(Astro.locals, "folio.prefs.fonts.cjk")}
+    <PrefsGroup
+      group="layout"
+      label={folioT(Astro.locals, "folio.prefs.layout")}
+      open
+      targets={[
+        '[data-pref="layout"][aria-checked="true"]',
+        '[data-pref="width"][aria-checked="true"]',
+        '[data-pref="header"][aria-checked="true"]',
+      ]}
+    >
+      <div class="folio-prefs-section">
+        <div class="folio-prefs-row-head">
+          <span class="folio-prefs-label" id="folio-lbl-layout">
+            {folioT(Astro.locals, "folio.prefs.layout")}
           </span>
-          <SelectDropdown
-            options={cjkOptions}
-            value={folioConfig.fonts.default.cjk}
-            ariaLabelledby="folio-lbl-font-cjk"
-            compact
-            fullWidth
-            attrs={{ "data-folio-font-select": "fontCjk" }}
-          />
         </div>
-        <div class="folio-prefs-select-wrap" data-folio-font-dropdown="fontLatin">
-          <span class="folio-prefs-sublabel" id="folio-lbl-font-latin">
-            {folioT(Astro.locals, "folio.prefs.fonts.latin")}
-          </span>
-          <SelectDropdown
-            options={latinOptions}
-            value={folioConfig.fonts.default.latin}
-            ariaLabelledby="folio-lbl-font-latin"
-            align="end"
-            compact
-            fullWidth
-            attrs={{ "data-folio-font-select": "fontLatin" }}
-          />
+        <div
+          class="folio-prefs-tabs"
+          role="radiogroup"
+          aria-labelledby="folio-lbl-layout"
+          data-pref-group="layout"
+          data-sliding-tabs
+          data-glider-active='[aria-checked="true"]'
+        >
+          <button
+            type="button"
+            class="folio-prefs-tab"
+            role="radio"
+            data-pref="layout"
+            data-value="all"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.layout.all")}
+          </button>
+          <button
+            type="button"
+            class="folio-prefs-tab"
+            role="radio"
+            data-pref="layout"
+            data-value="no-toc"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.layout.noToc")}
+          </button>
+          <button
+            type="button"
+            class="folio-prefs-tab folio-prefs-tab--desktop"
+            role="radio"
+            data-pref="layout"
+            data-value="no-nav"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.layout.noNav")}
+          </button>
+          <button
+            type="button"
+            class="folio-prefs-tab folio-prefs-tab--desktop"
+            role="radio"
+            data-pref="layout"
+            data-value="clean"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.layout.clean")}
+          </button>
         </div>
       </div>
-    </div>
 
-    <div class="folio-prefs-section">
-      <div class="folio-prefs-row-head">
-        <span class="folio-prefs-label" id="folio-lbl-code-theme">
-          {folioT(Astro.locals, "folio.theme.codeTheme")}
-        </span>
+      <div class="folio-prefs-section" data-width-section>
+        <div class="folio-prefs-row-head">
+          <span class="folio-prefs-label" id="folio-lbl-width">
+            {folioT(Astro.locals, "folio.prefs.width")}
+          </span>
+        </div>
+        <div
+          class="folio-prefs-tabs"
+          role="radiogroup"
+          aria-labelledby="folio-lbl-width"
+          data-pref-group="width"
+          data-sliding-tabs
+          data-glider-active='[aria-checked="true"]'
+        >
+          <button
+            type="button"
+            class="folio-prefs-tab"
+            role="radio"
+            data-pref="width"
+            data-value="default"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.width.default")}
+          </button>
+          <button
+            type="button"
+            class="folio-prefs-tab"
+            role="radio"
+            data-pref="width"
+            data-value="wide"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.width.wide")}
+          </button>
+          <button
+            type="button"
+            class="folio-prefs-tab"
+            role="radio"
+            data-pref="width"
+            data-value="full"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.width.full")}
+          </button>
+        </div>
       </div>
-      <SelectDropdown
-        options={codeThemeOptions}
-        value="folio"
-        ariaLabelledby="folio-lbl-code-theme"
-        compact
-        fullWidth
-        attrs={{ "data-folio-code-theme-select": "1" }}
-      />
-    </div>
 
-    <div class="folio-prefs-section">
-      <div class="folio-prefs-row-head">
-        <label class="folio-prefs-label" for="folio-font-range">
-          {folioT(Astro.locals, "folio.prefs.fontSize")}
-        </label>
-        <span class="folio-prefs-val" data-pref-font-val>{FONT_PRESETS[DEFAULT_FONT_IDX]}</span>
+      <div class="folio-prefs-section">
+        <div class="folio-prefs-row-head">
+          <span class="folio-prefs-label" id="folio-lbl-header">
+            {folioT(Astro.locals, "folio.prefs.header")}
+          </span>
+        </div>
+        <div
+          class="folio-prefs-tabs"
+          role="radiogroup"
+          aria-labelledby="folio-lbl-header"
+          data-pref-group="header"
+          data-sliding-tabs
+          data-glider-active='[aria-checked="true"]'
+        >
+          <button
+            type="button"
+            class="folio-prefs-tab"
+            role="radio"
+            data-pref="header"
+            data-value="show-all"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.header.showAll")}
+          </button>
+          <button
+            type="button"
+            class="folio-prefs-tab"
+            role="radio"
+            data-pref="header"
+            data-value="hide-title"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.header.hideTitle")}
+          </button>
+          <button
+            type="button"
+            class="folio-prefs-tab"
+            role="radio"
+            data-pref="header"
+            data-value="hide-cover"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.header.hideCover")}
+          </button>
+          <button
+            type="button"
+            class="folio-prefs-tab"
+            role="radio"
+            data-pref="header"
+            data-value="hide-both"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.header.hideBoth")}
+          </button>
+        </div>
       </div>
-      <input
-        id="folio-font-range"
-        class="folio-prefs-slider"
-        type="range"
-        min="0"
-        max={FONT_PRESETS.length - 1}
-        step="1"
-        value={DEFAULT_FONT_IDX}
-        aria-valuetext={FONT_PRESETS[DEFAULT_FONT_IDX]}
-        data-pref-font-range
-      />
-      <div class="folio-prefs-ticks" aria-hidden="true">
-        {
-          FONT_PRESETS.map((v, i) => (
-            <button
-              type="button"
-              class="folio-prefs-tick"
-              tabindex="-1"
-              title={v}
-              data-font-tick={i}
-            >
-              {presetTickLabel(v)}
-            </button>
-          ))
-        }
-      </div>
-    </div>
+    </PrefsGroup>
 
-    <div class="folio-prefs-section">
-      <div class="folio-prefs-row-head">
-        <label class="folio-prefs-label" for="folio-gap-range">
-          {folioT(Astro.locals, "folio.prefs.blockGap")}
-        </label>
-        <span class="folio-prefs-val" data-pref-gap-val>{GAP_PRESETS[DEFAULT_GAP_IDX]}</span>
+    <PrefsGroup
+      group="table"
+      label={folioT(Astro.locals, "folio.prefs.table")}
+      open
+      targets={['[data-pref="table"][aria-checked="true"]']}
+    >
+      <div class="folio-prefs-section">
+        <div class="folio-prefs-row-head">
+          <span class="folio-prefs-label" id="folio-lbl-table">
+            {folioT(Astro.locals, "folio.prefs.table")}
+          </span>
+        </div>
+        <div
+          class="folio-prefs-tabs"
+          role="radiogroup"
+          aria-labelledby="folio-lbl-table"
+          data-pref-group="table"
+          data-sliding-tabs
+          data-glider-active='[aria-checked="true"]'
+        >
+          <button
+            type="button"
+            class="folio-prefs-tab"
+            role="radio"
+            data-pref="table"
+            data-value="wrap"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.table.wrap")}
+          </button>
+          <button
+            type="button"
+            class="folio-prefs-tab"
+            role="radio"
+            data-pref="table"
+            data-value="full"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.table.full")}
+          </button>
+          <button
+            type="button"
+            class="folio-prefs-tab"
+            role="radio"
+            data-pref="table"
+            data-value="scroll"
+            aria-checked="false"
+          >
+            {folioT(Astro.locals, "folio.prefs.table.scroll")}
+          </button>
+        </div>
+        <p class="folio-prefs-hint">{folioT(Astro.locals, "folio.prefs.table.hint")}</p>
       </div>
-      <input
-        id="folio-gap-range"
-        class="folio-prefs-slider"
-        type="range"
-        min="0"
-        max={GAP_PRESETS.length - 1}
-        step="1"
-        value={DEFAULT_GAP_IDX}
-        aria-valuetext={GAP_PRESETS[DEFAULT_GAP_IDX]}
-        data-pref-gap-range
-      />
-      <div class="folio-prefs-ticks" aria-hidden="true">
-        {
-          GAP_PRESETS.map((v, i) => (
-            <button
-              type="button"
-              class="folio-prefs-tick"
-              tabindex="-1"
-              title={v}
-              data-gap-tick={i}
-            >
-              {presetTickLabel(v)}
-            </button>
-          ))
-        }
+    </PrefsGroup>
+
+    <PrefsGroup
+      group="font"
+      label={folioT(Astro.locals, "folio.prefs.group.font")}
+      targets={[
+        '[data-folio-font-select="fontCjk"] [data-folio-select-label]',
+        '[data-folio-font-select="fontLatin"] [data-folio-select-label]',
+        "[data-pref-font-val]",
+      ]}
+    >
+      <div class="folio-prefs-section">
+        <div class="folio-prefs-row-head">
+          <span class="folio-prefs-label">{folioT(Astro.locals, "folio.prefs.fonts")}</span>
+        </div>
+        <div class="folio-prefs-font-grid">
+          <div class="folio-prefs-select-wrap" data-folio-font-dropdown="fontCjk">
+            <span class="folio-prefs-sublabel" id="folio-lbl-font-cjk">
+              {folioT(Astro.locals, "folio.prefs.fonts.cjk")}
+            </span>
+            <SelectDropdown
+              options={cjkOptions}
+              value={folioConfig.fonts.default.cjk}
+              ariaLabelledby="folio-lbl-font-cjk"
+              compact
+              fullWidth
+              attrs={{ "data-folio-font-select": "fontCjk" }}
+            />
+          </div>
+          <div class="folio-prefs-select-wrap" data-folio-font-dropdown="fontLatin">
+            <span class="folio-prefs-sublabel" id="folio-lbl-font-latin">
+              {folioT(Astro.locals, "folio.prefs.fonts.latin")}
+            </span>
+            <SelectDropdown
+              options={latinOptions}
+              value={folioConfig.fonts.default.latin}
+              ariaLabelledby="folio-lbl-font-latin"
+              align="end"
+              compact
+              fullWidth
+              attrs={{ "data-folio-font-select": "fontLatin" }}
+            />
+          </div>
+        </div>
       </div>
-    </div>
+
+      <div class="folio-prefs-section">
+        <div class="folio-prefs-row-head">
+          <span class="folio-prefs-label" id="folio-lbl-code-theme">
+            {folioT(Astro.locals, "folio.theme.codeTheme")}
+          </span>
+        </div>
+        <SelectDropdown
+          options={codeThemeOptions}
+          value="folio"
+          ariaLabelledby="folio-lbl-code-theme"
+          compact
+          fullWidth
+          attrs={{ "data-folio-code-theme-select": "1" }}
+        />
+      </div>
+
+      <div class="folio-prefs-section">
+        <div class="folio-prefs-row-head">
+          <label class="folio-prefs-label" for="folio-font-range">
+            {folioT(Astro.locals, "folio.prefs.fontSize")}
+          </label>
+          <span class="folio-prefs-val" data-pref-font-val>{FONT_PRESETS[DEFAULT_FONT_IDX]}</span>
+        </div>
+        <input
+          id="folio-font-range"
+          class="folio-prefs-slider"
+          type="range"
+          min="0"
+          max={FONT_PRESETS.length - 1}
+          step="1"
+          value={DEFAULT_FONT_IDX}
+          aria-valuetext={FONT_PRESETS[DEFAULT_FONT_IDX]}
+          data-pref-font-range
+        />
+        <div class="folio-prefs-ticks" aria-hidden="true">
+          {
+            FONT_PRESETS.map((v, i) => (
+              <button
+                type="button"
+                class="folio-prefs-tick"
+                tabindex="-1"
+                title={v}
+                data-font-tick={i}
+              >
+                {presetTickLabel(v)}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="folio-prefs-section">
+        <div class="folio-prefs-row-head">
+          <label class="folio-prefs-label" for="folio-gap-range">
+            {folioT(Astro.locals, "folio.prefs.blockGap")}
+          </label>
+          <span class="folio-prefs-val" data-pref-gap-val>{GAP_PRESETS[DEFAULT_GAP_IDX]}</span>
+        </div>
+        <input
+          id="folio-gap-range"
+          class="folio-prefs-slider"
+          type="range"
+          min="0"
+          max={GAP_PRESETS.length - 1}
+          step="1"
+          value={DEFAULT_GAP_IDX}
+          aria-valuetext={GAP_PRESETS[DEFAULT_GAP_IDX]}
+          data-pref-gap-range
+        />
+        <div class="folio-prefs-ticks" aria-hidden="true">
+          {
+            GAP_PRESETS.map((v, i) => (
+              <button
+                type="button"
+                class="folio-prefs-tick"
+                tabindex="-1"
+                title={v}
+                data-gap-tick={i}
+              >
+                {presetTickLabel(v)}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+    </PrefsGroup>
 
     {
       showAnswers && (
-        <>
+        <PrefsGroup
+          group="answers"
+          label={folioT(Astro.locals, "folio.prefs.group.answers")}
+          open
+          targets={['[data-pref="answers"][aria-checked="true"]']}
+        >
           <div class="folio-prefs-section">
             <div class="folio-prefs-row-head">
               <span class="folio-prefs-label" id="folio-lbl-answers">
@@ -540,7 +574,7 @@ const codeThemeOptions = FOLIO_CODE_THEMES.map(theme => ({
               <p class="folio-prefs-hint">{folioT(Astro.locals, "folio.answers.tablePairsHint")}</p>
             </div>
           </div>
-        </>
+        </PrefsGroup>
       )
     }
   </div>
@@ -579,6 +613,7 @@ const codeThemeOptions = FOLIO_CODE_THEMES.map(theme => ({
     setSelectValue,
   } from "../lib/select-dropdown.js";
   import { initSlidingIndicators } from "../lib/sliding-indicator.js";
+  import { togglePrefsGroup } from "../lib/prefs-accordion.js";
 
   function syncPrefsPanel(root: HTMLElement, animate = false): void {
     const menu = root.querySelector<HTMLElement>("[data-folio-prefs-menu]");
@@ -646,6 +681,31 @@ const codeThemeOptions = FOLIO_CODE_THEMES.map(theme => ({
         pairsRange.setAttribute("aria-valuetext", String(pairs));
       }
       if (pairsVal) pairsVal.textContent = String(pairs);
+
+      // Mirror each group's current values into its summary. The width part only shows
+      // when the viewport-gated width section is visible.
+      const widthShown = document.documentElement.dataset.folioWidthControl === "show";
+      for (const part of root.querySelectorAll<HTMLElement>("[data-folio-prefs-to]")) {
+        const selector = part.dataset.folioPrefsTo;
+        const dest = selector ? root.querySelector<HTMLElement>(selector) : null;
+        const gated = dest?.closest("[data-width-section]");
+        part.textContent = dest && (!gated || widthShown) ? (dest.textContent || "").trim() : "";
+      }
+      // Show exactly one divider between consecutive non-empty parts (the viewport-gated
+      // width part can be empty, which must not leave a stray slash).
+      for (const group of root.querySelectorAll<HTMLElement>("[data-folio-prefs-group]")) {
+        const parts = Array.from(group.querySelectorAll<HTMLElement>(".folio-prefs-group-part"));
+        const dividers = Array.from(
+          group.querySelectorAll<HTMLElement>(".folio-prefs-group-divider")
+        );
+        for (const d of dividers) d.hidden = true;
+        let seen = false;
+        parts.forEach((p, i) => {
+          if (!p.textContent) return;
+          if (seen && dividers[i - 1]) dividers[i - 1].hidden = false;
+          seen = true;
+        });
+      }
     };
 
     if (animate && menu && !menu.hidden) {
@@ -693,6 +753,19 @@ const codeThemeOptions = FOLIO_CODE_THEMES.map(theme => ({
 
       registerPopover({ root, menu, close: closePrefs });
       initFolioSelects(root);
+
+      for (const group of root.querySelectorAll<HTMLDetailsElement>("[data-folio-prefs-group]")) {
+        const summary = group.querySelector("summary");
+        if (!summary) continue;
+        summary.addEventListener("click", e => {
+          e.preventDefault();
+          // The menu height is auto and follows the group's animated height, so bounds stay
+          // smooth without a separate FLIP pass; re-seat gliders once the group settles open.
+          togglePrefsGroup(group, () => {
+            if (group.open) initSlidingIndicators(group);
+          });
+        });
+      }
 
       toggle.addEventListener("click", () => {
         const opening = menu.hidden;

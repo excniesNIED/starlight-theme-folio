@@ -15,6 +15,8 @@ const EXCLUSIVE_LIST_SELECTOR =
   "ul[data-kit-accordion].kit-accordion-exclusive, ul.kit-accordion.kit-accordion-exclusive";
 const DURATION_MS = 280;
 const EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+/** Shared open/close timing so chrome accordions (ReaderPrefs groups) stay in sync. */
+export const DETAILS_MOTION = { duration: DURATION_MS, easing: EASING };
 const MAX_BODY_ANIMS = 6;
 const LISTENERS_ABORT_KEY = Symbol.for("folio.smoothDetails.listenersAbort");
 
@@ -61,7 +63,7 @@ function getContentChildren(details: HTMLDetailsElement): HTMLElement[] {
   return out;
 }
 
-function measureClosedHeight(details: HTMLDetailsElement, summary: HTMLElement): number {
+export function measureClosedHeight(details: HTMLDetailsElement, summary: HTMLElement): number {
   const cs = window.getComputedStyle(details);
   const padY =
     (parseFloat(cs.paddingTop) || 0) +

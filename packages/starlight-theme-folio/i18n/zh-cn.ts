@@ -56,6 +56,8 @@ export const zhCN: Record<FolioTranslationKey, string> = {
   "folio.prefs.fonts.latin": "西文字体",
   "folio.prefs.fontSize": "字体大小",
   "folio.prefs.blockGap": "段落间距",
+  "folio.prefs.group.font": "字体与代码",
+  "folio.prefs.group.answers": "答案与打印",
 
   // Answers
   "folio.answers.label": "全部答案",

@@ -1,0 +1,150 @@
+---
+/**
+ * PrefsGroup — collapsible group inside the ReaderPrefs popover.
+ *
+ * Ported from BrushUp `PaletteGroup.astro` (`3747d248`): a native `<details>` accordion
+ * whose summary mirrors the group's current values. The open/close animation lives in
+ * `lib/prefs-accordion.ts` and is wired by ReaderPrefs; while open and settled the summary
+ * values hide so the real controls carry the state.
+ */
+import { iconHref } from "../assets/icons/index.js";
+
+interface Props {
+  /** Stable group id used by `data-folio-prefs-group` and the summary value mirror. */
+  group: string;
+  label: string;
+  open?: boolean;
+  /** Selectors (scoped to the group fields) whose text is mirrored into the summary. */
+  targets: string[];
+}
+const { group, label, open = false, targets } = Astro.props;
+---
+
+<details class="folio-prefs-group not-content" data-folio-prefs-group={group} open={open}>
+  <summary>
+    <span class="folio-prefs-group-label">{label}</span>
+    <span class="folio-prefs-group-current" data-folio-prefs-value={group}>
+      {
+        targets.map((selector, index) => (
+          <>
+            {index > 0 && <span class="folio-prefs-group-divider"> / </span>}
+            <span class="folio-prefs-group-part" data-folio-prefs-to={selector} />
+          </>
+        ))
+      }
+    </span>
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <use href={iconHref("chevron-down")}></use>
+    </svg>
+  </summary>
+  <div class="folio-prefs-group-fields" data-folio-prefs-fields>
+    <slot />
+  </div>
+</details>
+
+<style>
+  .folio-prefs-group {
+    flex: none;
+    min-width: 0;
+    margin: 0;
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    gap: 0.5rem;
+    margin: 0 !important;
+    list-style: none;
+    color: var(--sl-color-gray-1);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    border-radius: var(--folio-radius-sm);
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:hover {
+    color: var(--sl-color-text-accent);
+  }
+
+  summary:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: -2px;
+  }
+
+  .folio-prefs-group-current {
+    display: flex;
+    margin-inline-start: auto;
+    pointer-events: none;
+    min-width: 0;
+    color: var(--sl-color-gray-3);
+    font-size: 0.75rem;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  .folio-prefs-group-part {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .folio-prefs-group-divider {
+    white-space: pre;
+  }
+
+  .folio-prefs-group-part:empty,
+  .folio-prefs-group-part:empty + .folio-prefs-group-divider {
+    display: none;
+  }
+
+  summary svg {
+    flex: none;
+    color: var(--sl-color-gray-3);
+  }
+
+  .folio-prefs-group[open]:not(.moving) .folio-prefs-group-current {
+    visibility: hidden;
+  }
+
+  .moving {
+    overflow: hidden;
+  }
+
+  .moving > summary {
+    position: relative;
+    z-index: 1;
+  }
+
+  .folio-prefs-group[open]:not(.is-closing) > summary svg {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    summary svg {
+      transition: transform 150ms ease-out;
+    }
+  }
+
+  .folio-prefs-group-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+</style>
